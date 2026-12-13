@@ -23,7 +23,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-13.60";
+export const POLICY_VERSION = "studio-2026-12-13.61";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -692,6 +692,7 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
     owner.restrictions.status==='not_applicable' && !owner.restrictions.value.trim() &&
     factReady(owner.restrictions,true) && !unresolved(owner.activity) && !unresolved(owner.experience);
   const regularWeek=resistanceDays!=null && stableSchedule;
+  const unknownFrequency=needsResistanceDays(owner);
   const includeAerobic = !strength || startAerobic != null;
   const notes=aerobicNotes(member);
   for (let week = onlyWeek ?? 0; week < (onlyWeek==null ? weeks : onlyWeek+1); week++) {
@@ -820,7 +821,9 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
           if (!agreed && stableSchedule && (regularWeek || practiced) && !reduced && (!record || !hasResponse(record))) {
             Object.assign(ex,goalDose(ex,member.goal,regularWeek && practiced));
           }
-          ex.sets=reduced ? 1 : Math.min(ex.sets!,profile?.maxResistanceSets??Infinity);
+          // A total session count is not evidence of practice for a new movement.
+          const trial=unknownFrequency && !agreed && !practiced;
+          ex.sets=reduced || trial ? 1 : Math.min(ex.sets!,profile?.maxResistanceSets??Infinity);
           if (record && strength) {
             // A past observation is a conservative bound, never a selected start.
             ex.sets=Math.min(ex.sets,record.observed.sets!);
@@ -1109,8 +1112,19 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
   const agreements=memoChecks(member).flatMap(c=>c.status==='linked' && c.agreement ? [c.agreement] : []);
   for (const issue of responseIssues(member,plan))
     add(issue.status,true,'수행 반응과 시작량 확인',issue.detail,issue.mismatch ?? {memberField:'resistanceRecords'});
-  if (needsResistanceDays(member) && plan.sessions.some(s=>s.exercises.some(e=>e.kind==='resistance')))
-    add('option',false,'근력운동 일수 미확인',resistanceDayQuestion(member)+' 전체 횟수만으로 반복 여유나 증량 가능성을 판단하지 않습니다.',{memberField:'recentResistanceDays'});
+  if (needsResistanceDays(member) && plan.sessions.some(s=>s.exercises.some(e=>e.kind==='resistance'))) {
+    const unverified=new Set<string>();
+    if (plan.origin==='generated') {
+      const records=[...selectedRecords(member),...priorRecords(member,plan.startDate)];
+      for(const s of plan.sessions) for(const e of s.exercises)
+        if(e.kind==='resistance' && (e.sets??0)>1 && resistanceMismatch(e,profile?.familiarResistanceIds??[]) &&
+           !records.some(r=>matchesRecord(r,s,e))) unverified.add(e.name);
+    }
+    const note=unverified.size
+      ? ' 수행을 확인하지 않은 운동이 2세트 이상입니다. '+[...unverified].join(', ')+'의 시작량을 검토하세요.'
+      : ' 전체 횟수만으로 반복 여유나 증량 가능성을 판단하지 않습니다.';
+    add('option',false,'근력운동 일수 미확인',resistanceDayQuestion(member)+note,{memberField:'recentResistanceDays'});
+  }
   const verifiedDays=confirmedResistanceDays(member);
   const requests = draftRequestIssues(member,plan.startDate);
   for (const request of requests) add(request.status, true, "희망 일정·시작 분량 확인", request.detail, {memberField:request.memberField});

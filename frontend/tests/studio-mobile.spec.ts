@@ -2473,3 +2473,38 @@ for(const width of [390,768,1440])test(width+'px 근력 일수 질문에서 해�
   await page.locator('.review-findings').getByRole('button',{name:'근력운동 일수 입력'}).click();
   await expect(page.locator('#work-member').getByLabel('이 중 근력운동을 한 날 (일)',{exact:true})).toBeFocused();
 });
+
+async function recentStrength(page:Page,width:number,total=4) {
+  await page.setViewportSize({width,height:920});
+  await member(page,'new');
+  if(width<1200)await panel(page,'setup','회원 정보');
+  const f=(name:string)=>page.getByLabel(name,{exact:true});
+  await f('우선 목표 / 케이스').selectOption('strength');
+  await page.locator('.recent-sessions summary').click();
+  await f('최근 7일 운동 횟수').fill(String(total));
+  await f('최근 7일의 마지막 날').fill('2026-12-11');
+  await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  if(width<1200)await panel(page,'setup','계획 준비');
+}
+
+for(const width of [390,768,1440])test(width+'px 근력 일수 미응답 · 미시연 동작의 시작량을 직접 조정하고 검토한다',async({page},info)=>{
+  await recentStrength(page,width);
+  const b=(name:string)=>page.getByRole('button',{name,exact:true});
+  await b('초안 구성하기').click();
+  const card=page.locator('.exercise-card').filter({hasText:/의자 앉았다 일어나기|맨몸 스쿼트/}).first();
+  if(await card.getAttribute('open')===null)await card.locator('summary').first().click();
+  const field=card.getByLabel('세트',{exact:true});
+  await expect(field).toHaveValue('1');
+  await field.fill('2');
+  if(width<1200)await panel(page,'work','검토·확정');
+  await b('현재 계획 재검토').click();
+  const note=page.locator('.review-findings').getByText(/수행을 확인하지 않은 운동이 2세트/).first();
+  await expect(note).toBeVisible();
+  await expect(note).toHaveText(/의자 앉았다 일어나기|맨몸 스쿼트/);
+  await note.screenshot({path:info.outputPath('sets.png')});
+  await page.getByLabel('계획 확인자',{exact:true}).fill('합성 검토자');
+  await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+  await b('회원용 계획 확정').click();
+  await expect(page.locator('.member-output')).toContainText('합성 검토자');
+  await noOverflow(page);
+});

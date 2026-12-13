@@ -324,3 +324,52 @@ test('최근 근력 일수 정정 뒤 이전 자동 여유 기준을 재확인�
   }
   expect(lifts(snapshot.plan.sessions[0])[0].intensity).toContain('여유');
 });
+
+for(const goal of ['strength','hypertrophy'] as const)test(goal+' · 전체 횟수만 확인한 경우 미시연 동작만 한 세트로 비교한다',()=>{
+  const m=setup([2,6],['machine-chest-press']);
+  Object.assign(m,{goal,recentSessions:4,recentWeekEnd:'2026-12-10',
+    equipment:['맨몸','의자','레그 프레스 머신','힙 쓰러스트 머신','시티드 로우 머신','체스트 프레스 머신']});
+  m.trainingProfile!.familiarOnly=false;
+  const p=generatePlan(m,start,2);
+  for (const s of p.sessions) {
+    expect(lifts(s)).toHaveLength(3);
+    expect(lifts(s).find(e=>e.cardId==='machine-chest-press')).toMatchObject({sets:2,restSeconds:goal==='strength'?120:90});
+    for (const e of lifts(s).filter(e=>e.cardId!=='machine-chest-press')) expect(e.sets).toBe(1);
+  }
+  expect(m.recentResistanceDays).toBeUndefined();
+  const known=generatePlan({...m,recentResistanceDays:2},start,2);
+  expect(totals(known.sessions).sets).toBe(24);
+  const review=reviewPlan(m,known);
+  const note=review.findings.find(f=>f.memberField==='recentResistanceDays');
+  expect(note?.detail).toContain('레그 프레스');
+  expect(note?.detail).not.toContain('체스트 프레스');
+  expect(note?.blocking).toBe(false);
+  const restored=lifts(known.sessions[0]).find(e=>e.cardId==='machine-chest-press')!;
+  restored.cardId='custom';
+  const recheck=()=>reviewPlan(m,known).findings.find(f=>f.memberField==='recentResistanceDays')!.detail;
+  expect(recheck()).not.toContain('체스트 프레스');
+  restored.cardId='machine-chest-press';
+  restored.equipment='맨몸';
+  expect(recheck()).toContain('체스트 프레스');
+  expect(totals(known.sessions).sets).toBe(24);
+  finalizePlan(m,p,reviewPlan(m,p),'합성 확인');
+});
+
+test('미응답 초안도 합의량과 관찰 상한, 다른 목표의 구성을 보존한다',()=>{
+  const m=setup([2,6],['bridge','dumbbell-row']);
+  Object.assign(m,{recentSessions:3,recentWeekEnd:'2026-12-10'});
+  m.trainingProfile!.familiarOnly=false;
+  const dose={sets:2,reps:7,restSeconds:131};
+  m.trainingProfile!.resistanceRecords=[
+    {cardId:'bridge',equipmentKey:doseOptions(m,'bridge')[0].key,performedOn:'',source:'',agreementOnly:true,
+      observed:{sets:null,reps:null,restSeconds:null},start:dose},
+    {cardId:'dumbbell-row',equipmentKey:doseOptions(m,'dumbbell-row')[0].key,performedOn:'2026-12-08',source:'합성 관찰',
+      observed:{sets:1,reps:5,restSeconds:139},start:null}];
+  const p=generatePlan(m,start,1);
+  const all=p.sessions.flatMap(lifts);
+  expect(all.find(e=>e.cardId==='bridge')).toMatchObject(dose);
+  expect(all.find(e=>e.cardId==='dumbbell-row')).toMatchObject({sets:1,reps:5,restSeconds:139});
+  expect(all.filter(e=>!m.trainingProfile!.familiarResistanceIds.includes(e.cardId)).map(e=>e.sets)).toEqual(expect.arrayContaining([1]));
+  const other=generatePlan({...m,goal:'body_composition',trainingProfile:undefined},start,1);
+  expect(other.sessions.flatMap(lifts).every(e=>e.sets===2)).toBe(true);
+});
