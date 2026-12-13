@@ -203,3 +203,20 @@ test('복귀 주간 유산소가 최근 1회인 같은 조건보다 많아지지
     expect(minutes(0)).toBeLessThanOrEqual(Math.min(20,minutes(1)));
   }
 });
+
+test('같은 주간 총량에서 일부 종목 세트만 늘면 총량 증가와 나눠 검토한다',()=>{
+  const m=setup([2,3,4]);m.goal='hypertrophy';
+  const p=generatePlan(m,start,2);
+  const result=reviewPlan(m,p).findings.filter(f=>f.title.includes('종목별 세트 분배'));
+  expect(result).toHaveLength(1);
+  expect(result[0].blocking).toBe(false);
+  expect(result[0].detail).toContain('전체 16세트 유지');
+  expect(result[0].detail).toContain('2 → 4세트');
+  const s=p.sessions.find(s=>s.id===result[0].sessionId)!;
+  expect(lifts(s).some(ex=>result[0].detail.includes(ex.name+' 2 → 4세트'))).toBe(true);
+  m.inventory={weekly:['기본','기본','기본'],places:['기본','다른 장소'].map(id=>({id,name:id,complete:true,items:[]}))};
+  for (const session of p.sessions.slice(3))session.placeId='기본';
+  expect(reviewPlan(m,p).findings.some(f=>f.title.includes('종목별 세트 분배'))).toBe(true);
+  for (const session of p.sessions.slice(3))session.placeId='다른 장소';
+  expect(reviewPlan(m,p).findings.some(f=>f.title.includes('종목별 세트 분배'))).toBe(false);
+});

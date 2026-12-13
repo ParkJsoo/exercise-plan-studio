@@ -27,6 +27,8 @@
 .studio summary { align-content:center; }
 .studio :is(input,select,textarea) { min-width:0; }
 .studio p,.studio pre,.studio strong { overflow-wrap:anywhere; }
+.studio .review-findings li p { white-space:pre-line; word-break:keep-all; overflow-wrap:anywhere; line-height:1.6; }
+.studio .review-findings li p + button { margin-top:8px; }
 .studio .finding-exercise { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; margin-top:6px; }
 .studio .finding-exercise strong { font-size:14px; }
 .studio .finding-exercise span { color:var(--muted); }

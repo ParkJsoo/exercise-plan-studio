@@ -20,7 +20,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-13.44";
+export const POLICY_VERSION = "studio-2026-12-13.45";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -934,31 +934,46 @@ function changedIntervals(plan:Plan, moved:Map<string,string>) {
   });
 }
 
-// Keep measures in their own units. Compare peak repetitions per set
-// only for the same movement, location and equipment configuration.
-function weekIncreases(before:Session[],after:Session[]) {
-  if (!before.length || !after.length || ![...before,...after].every(s=>sessionTimingReady(s))) return [];
-  const a=totals(before), b=totals(after), changes:string[]=[];
+// Keep measures in their own units. Match movements by location and
+// equipment so a redistribution isn't mistaken for a weekly volume increase.
+function weekIncreases(before:Session[],after:Session[],inventory?:Inventory) {
+  if (!before.length || !after.length || ![...before,...after].every(s=>sessionTimingReady(s))) return;
+  const a=totals(before), b=totals(after), changes:string[]=[], sets:string[]=[];
   if (b.sets>a.sets) changes.push('저항운동 '+a.sets+' → '+b.sets+'세트');
   const minutes=(n:number)=>Number(n.toFixed(2));
   if (minutes(b.aerobicMinutes)>minutes(a.aerobicMinutes))
     changes.push('유산소 '+minutes(a.aerobicMinutes)+' → '+minutes(b.aerobicMinutes)+'분');
-  function peaks(rows:Session[]) {
-    const result=new Map<string,{name:string;reps:number}>();
+  function movements(rows:Session[]) {
+    const result=new Map<string,{name:string;reps:number;sets:number;sessionId:string}>();
     for (const s of rows) for (const ex of s.exercises) {
-      if (ex.kind!=='resistance' || ex.sideDose || !wholePositive(ex.reps)) continue;
-      const key=JSON.stringify([exerciseIdentity(ex),s.placeId,ex.equipment,settingsFor(ex.equipment,ex.tools),
+      if (ex.kind!=='resistance' || ex.sideDose || !wholePositive(ex.reps) || !wholePositive(ex.sets)) continue;
+      const place=inventory ? placeAt(inventory,s.placeId)?.id??s.placeId : s.placeId;
+      const key=JSON.stringify([exerciseIdentity(ex),place,ex.equipment,settingsFor(ex.equipment,ex.tools),
         ex.allocation?.primary,ex.allocation?.support,ex.allocation?.other]);
-      if (ex.reps>(result.get(key)?.reps??0)) result.set(key,{name:ex.name,reps:ex.reps});
+      const row=result.get(key)??{name:ex.name,reps:0,sets:0,sessionId:s.id};
+      row.sets+=ex.sets;
+      if (ex.reps>row.reps) {
+        row.reps=ex.reps;
+        row.sessionId=s.id;
+      }
+      result.set(key,row);
     }
     return result;
   }
-  const prior=peaks(before);
-  for (const [key,row] of peaks(after)) {
+  const prior=movements(before);
+  let target:string|undefined;
+  for (const [key,row] of movements(after)) {
     const old=prior.get(key);
-    if (old && row.reps>old.reps) changes.push(row.name+' 세트당 최대 '+old.reps+' → '+row.reps+'회');
+    if (!old) continue;
+    if (row.reps>old.reps) changes.push(row.name+' 세트당 최대 '+old.reps+' → '+row.reps+'회');
+    if (row.sets>old.sets) sets.push(row.name+' '+old.sets+' → '+row.sets+'세트');
+    if (row.reps>old.reps || row.sets>old.sets) target??=row.sessionId;
   }
-  return changes;
+  if (!changes.length && !sets.length) return;
+  const title=changes.length?'주 운동량 증가 확인':'주 종목별 세트 분배 확인';
+  if (sets.length && b.sets<=a.sets) changes.push('저항운동 전체 '+(a.sets===b.sets ?
+    b.sets+'세트 유지' : a.sets+' → '+b.sets+'세트'));
+  return {title,detail:[...changes,...sets].join('\n'),sessionId:target??after[0].id};
 }
 
 export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review {
@@ -1012,8 +1027,8 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
     });
     const first=excess[0];
     if (first) add('unknown',true,first.name+' · 수행 기록보다 많은 시작량',
-      row.performedOn+' 기록 '+doseText(row.observed)+' / '+first.date+' 계획 합계 '+first.reps+'회'+
-      (excess.length>1?' 외 '+(excess.length-1)+'회차':'')+'. 시작량을 선택·조정해 다시 구성하거나 해당 회차의 반복량을 수정하세요.',
+      row.performedOn+' 기록 '+doseText(row.observed)+'\n'+first.date+' 계획 합계 '+first.reps+'회'+
+      (excess.length>1?' 외 '+(excess.length-1)+'회차':'')+'\n시작량을 선택·조정해 다시 구성하거나 해당 회차의 반복량을 수정하세요.',
       {memberField:'resistanceRecords'});
   }
   if (confirmedRecentSessions(member)===0 && member.trainingProfile?.resistanceRecords?.some(row=>{
@@ -1224,10 +1239,10 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
   if (validDate(plan.startDate)) for (let week = 0; week < plan.weeks; week++) {
     const sessions = plan.sessions.filter((session) => { const day = daysBetween(plan.startDate, session.date); return day >= week * 7 && day < (week + 1) * 7; });
     if (!rehab && member.goal!=='rehab' && plan.goal!=='rehab' && plan.sourceConfirmed) {
-      const changes=weekIncreases(priorWeek,sessions);
-      if (changes.length) add('option',false,(week+1)+'주 운동량 증가 확인',
-        changes.join(' · ')+'. 전주 수행 여부·노력도·회복·불편을 확인한 뒤 유지하거나 조정하세요.',
-        {sessionId:sessions[0].id});
+      const changes=weekIncreases(priorWeek,sessions,member.inventory);
+      if (changes) add('option',false,(week+1)+changes.title,
+        changes.detail+'\n전주 수행 여부·노력도·회복·불편을 확인한 뒤 유지하거나 조정하세요.',
+        {sessionId:changes.sessionId});
       priorWeek=sessions;
     }
     if (wholePositive(member.daysPerWeek) && sessions.length > member.daysPerWeek) add("conflict", true, `${week + 1}주 횟수 제한 초과`, `${sessions.length}회 / 확인한 상한 ${member.daysPerWeek}회. 같은 날 여러 세션도 각각 계산합니다.`, {sessionId:sessions[0]?.id});
