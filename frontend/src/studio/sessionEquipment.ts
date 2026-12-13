@@ -1,3 +1,4 @@
+import { recordedStock } from './resistanceDose';
 import { directed, orderFor } from './rehabOrders';
 import { sides } from './sideDose';
 import { everyday, inventoryHint } from './everyday';
@@ -16,7 +17,7 @@ export function sessionEnvironment(member: Member, slot: Slot): Member {
   const equipment: string[] = [];
   if (place && !placeIssue(member.inventory, place)) {
     for (const name of new Set(place.items.map(i => i.equipment))) {
-      const row = pickStock(place, slot, name, undefined, name === '밴드' ? 'band-row' : '');
+      const row = recordedStock(member,place,slot.date,name) ?? pickStock(place, slot, name, undefined, name === '밴드' ? 'band-row' : '');
       if (row) {
         equipment.push(name);
         Object.assign(tools, row.tools);
@@ -39,7 +40,7 @@ export function assignStock(member: Member, slot: Slot, ex: Exercise, prescribed
     return {...ex, allocation, tools:allocation.primary?.tools};
   }
   if (ex.cardId==='wall-push') {
-    const wall = place && pickStock(place,slot,'벽');
+    const wall = place && (recordedStock(member,place,slot.date,'벽',ex.cardId) ?? pickStock(place,slot,'벽'));
     return wall ? {...ex,allocation:{support:requirement(wall)}} : ex;
   }
   if (ex.equipment==='맨몸') return ex;
@@ -51,7 +52,8 @@ export function assignStock(member: Member, slot: Slot, ex: Exercise, prescribed
       i.count>=count && !availability(i,slot).length);
     return options?.length===1 ? {...ex,allocation:{primary:requirement(options[0],count)}} : ex;
   }
-  const item = place && pickStock(place, slot, ex.equipment, prescribed ? ex.tools : undefined, ex.cardId);
+  const item = place && (recordedStock(member,place,slot.date,ex.equipment,ex.cardId)
+    ?? pickStock(place, slot, ex.equipment, prescribed ? ex.tools : undefined, ex.cardId));
   return item ? {...ex, tools: prescribed ? ex.tools : item.tools && {...item.tools}, allocation: {primary:requirement(item)}} : ex;
 }
 export const normalizedExerciseName = (value: string) => value.normalize('NFC').trim().replace(/\s+/g, ' ');

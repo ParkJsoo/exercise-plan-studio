@@ -132,7 +132,7 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
       const controls:Record<string,string>={
         experience:'#member-experience',activity:'#member-activity',equipment:'.equipment-editor',rehab:'.rehab-editor',
         restrictions:'select[aria-label="확인 상태 · 운동 제한"]',health:'select[aria-label="확인 상태 · 현재 증상·건강 확인"]',
-        information:'select[aria-label="확인 상태 · 기본 정보·환경"]',availableWeekdays:'.weekday-editor',
+        resistanceRecords:'.resistance-settings',information:'select[aria-label="확인 상태 · 기본 정보·환경"]',availableWeekdays:'.weekday-editor',
       };
       const control=controls[finding.memberField];
       movePanel('work','member',control?'#work-member '+control:undefined);

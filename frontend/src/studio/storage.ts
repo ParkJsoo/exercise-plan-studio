@@ -115,7 +115,11 @@ const rehab = object({
   restrictions: text, progression: text, confirmedBy: short, confirmedAt: short,
   sessionsPerWeek:optional(amount), maxSessionsPerWeek: optional(amount), allowed: array(allowed, 200),
 });
+const resistanceDose = object({sets:amount,reps:amount,restSeconds:amount});
 const trainingProfile = object({
+  resistanceRecords:optional(array(object({
+    cardId:short,equipmentKey:text,performedOn:short,source:text,observed:resistanceDose,start:nullable(resistanceDose),
+  }),30)),
   startAerobicMinutes: optional(amount),
   familiarOnly: optional(boolean),
   familiarResistanceIds: array(short, 30),
@@ -147,6 +151,7 @@ const member = object({
   daysPerWeek: amount, minutes: amount, health: fact, restrictions: fact, information: fact, rehab: nullable(rehab), trainingProfile: optional(trainingProfile),
 });
 const exercise = object({
+  startBinding:optional(object({cardId:short,equipmentKey:text})),
   orderId:optional(short), sideDose,
   blockMinutes: optional(amount), allocation,
   tools: toolSettings,

@@ -1320,3 +1320,57 @@ for(const width of [390,768,1440])test(width+'px 재활 지시 변경 · 이전 
   await f('확인한 현재 단계').fill('합성 구간 다');
   await move('검토·확정');await expect(changes).toContainText('합성 구간 나 → 합성 구간 다');
 });
+
+async function recordChair(page:Page) {
+  const f=(name:string)=>page.getByLabel(name,{exact:true});
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  await f('우선 목표 / 케이스').selectOption('strength');
+  await page.getByText('확인한 동작과 시작 분량 (선택)',{exact:true}).click();
+  for(const name of ['확인한 저항운동만 사용','의자 앉았다 일어나기'])
+    await page.getByRole('checkbox',{name,exact:true}).check();
+  await click('의자 앉았다 일어나기 기록 추가');
+  await expect(f('수행일')).toBeFocused();
+  for(const [label,value] of Object.entries({'수행일':'2026-12-10','기록 출처':'내부 합성 기록 다람쥐','실제 세트':'3','실제 반복 (회)':'8','실제 휴식 (초)':'90'}))await f(label).fill(value);
+  await click('실제 수행량을 시작량으로 선택');
+}
+
+for(const width of [390,768,1440])test(width+'px 동작별 시작량 · 선택과 정정, 초과 복구, 저장·재검토 후 선택한 판 출력',async({page},info)=>{
+  await page.setViewportSize({width,height:900});page.setDefaultTimeout(7000);
+  await member(page,'new');
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  const f=(name:string)=>page.getByLabel(name,{exact:true});
+  const compact=await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible();
+  await f('계획 기간 (주)').fill('1');
+  if(compact)await panel(page,'setup','회원 정보');
+  await f('주당 가능 횟수').fill('1');
+  await recordChair(page);
+  await f('실제 휴식 (초)').fill('120');
+  await expect(f('시작 세트')).toHaveCount(0);
+  await click('실제 수행량을 시작량으로 선택');
+  await f('시작 반복 (회)').fill('7');
+  await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  await f('회당 가능 시간 (분)').fill('9');
+  await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  if(compact)await panel(page,'setup','계획 준비');
+  await click('초안 구성하기');await expect(page.getByRole('alert')).toContainText('9분을 넘습니다');
+  if(compact)await panel(page,'setup','회원 정보');
+  await f('시작 세트').fill('2');await f('시작 휴식 (초)').fill('90');
+  await expect(f('실제 세트')).toHaveValue('3');
+  await noOverflow(page);await page.locator('.resistance-record').screenshot({path:info.outputPath('start.png')});
+  await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  if(compact)await panel(page,'setup','계획 준비');
+  await click('초안 구성하기');await click('작업 저장');await page.reload();await click('저장한 작업 불러오기');
+  if(compact)await panel(page,'work','계획·대안');
+  const basis=page.locator('.plan-basis');await basis.locator('summary').click();
+  await expect(basis).toContainText('시작량 일치');await expect(basis).toContainText('2세트 × 7회 · 휴식 90초');
+  await basis.screenshot({path:info.outputPath('current.png')});
+  if(compact)await panel(page,'work','검토·확정');
+  await click('현재 계획 재검토');await f('계획 확인자').fill('합성 확인자');
+  await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+  await click('회원용 계획 확정');
+  const out=page.locator('.member-output');
+  await expect(out).toContainText('2세트 × 7회');await expect(out).toContainText('90초');
+  await expect(out).not.toContainText('다람쥐');await noOverflow(page);
+  const file=page.waitForEvent('download');await click('PDF 파일 받기');
+  const path=info.outputPath('start.pdf');await (await file).saveAs(path);await checkPrintSource(page,path);
+});

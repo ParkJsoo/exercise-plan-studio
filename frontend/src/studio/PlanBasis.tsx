@@ -1,4 +1,5 @@
 import { CARDS, confirmedTraining, daysBetween, sessionMinutes, sessionTimingReady, totals, type Member, type Plan, type Session } from './model';
+import { selectedRecords, matchesRecord, doseText, sameAmount } from './resistanceDose';
 import { goals } from './MemberEditor';
 
 // Recompute from the open plan so comparisons stay meaningful after an edit or restore.
@@ -40,6 +41,13 @@ export function PlanBasis({member,plan,session}:{member:Member;plan:Plan;session
     {!verified && <p>기본 정보·환경을 확인하세요. 입력한 동작과 분량의 확인이 필요합니다.</p>}
     {verified && plan.goal==='strength' && !observed.length && <p>이 회차에 수행 확인 목록과 일치하는 저항운동이 없습니다. 실제 수행을 확인하세요.</p>}
     {verified && observed.length>0 && <p>수행 확인 목록과 일치 · {observed.map(e=>e.name).join(', ')}</p>}
+    {verified && selectedRecords(member).map(row=>{
+      const match=session.exercises.find(ex=>matchesRecord(row,session,ex));
+      if (!match) return null;
+      return <p key={row.cardId}><strong>{match.name} · {sameAmount(row.start!,match)?'시작량 일치':'시작량과 다름'}</strong><br/>
+        실제 수행 {row.performedOn} · {doseText(row.observed)}<br/>선택한 시작량 · {doseText(row.start!)}
+        {!sameAmount(row.start!,match) && <><br/>현재 · {doseText(match)}</>}</p>;
+    })}
     {verified && profile?.startAerobicMinutes!=null &&
       <p>유산소 시작 합의 · {CARDS.find(c=>c.id===profile.aerobicCardId)?.name??'동작 확인 필요'} {profile.startAerobicMinutes}분</p>}
     {cardio.length>0 && <p>현재 유산소 · {cardio.map(e=>e.name).join(', ')} {ready?Number(amount.aerobicMinutes.toFixed(2))+'분':'시간 확인 필요'}</p>}
