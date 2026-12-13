@@ -1894,3 +1894,37 @@ for(const width of [390,768,1440])test(width+'px 과거 기록 뒤 변경 · 새
   await expect(out).toContainText('1세트 × 4회');
   await noOverflow(page);
 });
+
+for(const width of [390,768,1440])test(width+'px 연속 운동일 · 확인한 네 목적을 이틀에 나눠 확정한다',async({page},info)=>{
+  await page.setViewportSize({width,height:930});page.setDefaultTimeout(6000);
+  await member(page,'new');
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  const field=(name:string)=>page.getByLabel(name,{exact:true});
+  const compact=await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible();
+  await field('계획 기간 (주)').fill('1');
+  if(compact)await panel(page,'setup','회원 정보');
+  await field('우선 목표 / 케이스').selectOption('strength');
+  await page.getByText('운동 가능 요일 · 미지정',{exact:true}).click();
+  for(const day of ['수','목'])await click(day+'요일 가능');
+  await page.locator('.resistance-settings summary').click();
+  const names=['맨몸 스쿼트','힙 브리지','벽 밀기','버드독'];
+  for(const name of ['확인한 저항운동만 사용',...names])await page.getByRole('checkbox',{name,exact:true}).check();
+  await field('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  if(compact)await panel(page,'setup','계획 준비');
+  await click('초안 구성하기');
+  const basis=page.locator('.plan-basis');
+  await basis.locator('summary').click();await expect(basis).toContainText('연속 운동일');
+  await noOverflow(page);
+  if(compact)await panel(page,'work','검토·확정');
+  await click('현재 계획 재검토');await field('계획 확인자').fill('합성 확인자');
+  await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+  await click('회원용 계획 확정');
+  const out=page.locator('.member-output');
+  for(const name of names)await expect(out).toContainText(name);
+  await expect(out).toContainText('2세트 × 6회');
+  await noOverflow(page);
+  if(width===390){
+    const pending=page.waitForEvent('download');await click('PDF 파일 받기');
+    const pdf=info.outputPath('split.pdf');await (await pending).saveAs(pdf);await checkPrintSource(page,pdf);
+  }
+});

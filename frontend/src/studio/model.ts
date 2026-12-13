@@ -20,7 +20,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-13.41";
+export const POLICY_VERSION = "studio-2026-12-13.42";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -475,33 +475,49 @@ export function resistanceSelection(member: Member, session: Session) {
       '장비의 설정과 사용 기간, 회차 장소를 확인하세요.'].filter(Boolean).join(' · ') : undefined) };
 }
 
-// One movement per purpose. Count actual selections so a missed loan window
-// cannot advance the rotation. Ties follow catalog order.
-function rotateResistance(cards: Card[], counts: Map<string, number>, repeat: boolean, priority:(card:Card)=>number): string[] {
-  const count = (key:string)=>counts.get(key) ?? 0;
-  const byPurpose = new Map<string,Card>();
+// Keep a single movement per purpose. Counters belong to a schedule trial,
+// so rejected dates or unavailable stock cannot consume a rotation.
+function chooseResistance(cards:Card[], counts:Map<string,number>, goal:Goal,
+                          priority:(card:Card)=>number, familiar:string[], index:number,
+                          split:boolean, smallerHalf:boolean, capacity:number, alternatingPurpose?:string) {
+  const count=(key:string)=>counts.get(key)??0;
+  const scores=new Map(cards.map(c=>[c.id,priority(c)]));
+  const score=(c:Card)=>scores.get(c.id)??0;
+  const pending=(c:Card)=>Number(score(c)>=2);
+  const due=(c:Card)=>Number(score(c)===3);
+  const known=(c:Card)=>Number(familiar.includes(c.id));
+  const usedThisWeek=(c:Card)=>Number((counts.get('last:'+c.purpose)??-1)>=index-index%7);
+  const alternating=(c:Card)=>Number(c.purpose===alternatingPurpose);
+  const previous=(c:Card)=>counts.get('last:'+c.purpose)===index-1;
+  const byPurpose=new Map<string,Card>();
   for (const card of cards) {
-    const current = byPurpose.get(card.purpose);
-    if (!current || (!repeat && priority(current)<2 && count(card.id)<count(current.id))) byPurpose.set(card.purpose,card);
+    const other=byPurpose.get(card.purpose);
+    if (!other || (due(card)-due(other) || pending(card)-pending(other) ||
+        (goal==='strength'?0:count(other.id)-count(card.id)) ||
+        score(card)-score(other))>0) byPurpose.set(card.purpose,card);
   }
-  return [...byPurpose.values()].sort((a,b)=>Number(priority(b)===2)-Number(priority(a)===2) || count(a.purpose)-count(b.purpose)).slice(0,3).map(card=>{
-    for (const key of [card.purpose,card.id]) counts.set(key,count(key)+1);
-    return card.id;
-  });
+  const options=[...byPurpose.values()];
+  const fresh=options.filter(c=>!previous(c));
+  // Prefer a split over repeating the same purpose under another name.
+  // A sole available purpose must remain available, as must agreed starts.
+  const repeated=options.length>0 && !fresh.length;
+  const pool=repeated ? options : options.filter(c=>!previous(c) || pending(c));
+  const size=split ? Math.max(1,smallerHalf ? Math.floor(options.length/2) : Math.ceil(options.length/2)) : 3;
+  const slots=Math.min(capacity, Math.max(size,pool.filter(due).length));
+  const ranked=pool.sort((a,b)=>due(b)-due(a) || pending(b)-pending(a) ||
+    Number(previous(a))-Number(previous(b)) ||
+    // The alternating lower-body slot may be unavailable on every other day.
+    usedThisWeek(a)-usedThisWeek(b) || alternating(b)-alternating(a) || known(b)-known(a) || count(a.purpose)-count(b.purpose) || score(b)-score(a));
+  const chosen=ranked.slice(0,slots);
+  for(const card of chosen) {
+    counts.set('last:'+card.purpose,index);
+    for(const key of [card.purpose,card.id]) counts.set(key,count(key)+1);
+  }
+  return chosen;
 }
 
-function familiarResistance(member: Member, fallbackId: string, counts: Map<string, number>, priority:(card:Card)=>number, profile?: TrainingProfile): string {
-  const purpose = CARDS.find(card => card.id === fallbackId)?.purpose;
-  const candidates = CARDS.filter(card => !everyday(card.id) && card.kind === "resistance" && card.purpose === purpose &&
-    profile?.familiarResistanceIds.includes(card.id) &&
-    usableResistance(member,card));
-  if (!candidates.length) return fallbackId;
-  const count = (card:Card) => counts.get(card.id) ?? 0;
-  if (member.goal !== "strength") candidates.sort((a,b) => count(a) - count(b));
-  const selected = candidates.find(card=>priority(card)===2) ??
-    candidates.sort((a,b)=>member.goal==='strength' || count(a)===count(b) ? priority(b)-priority(a) : count(a)-count(b))[0];
-  counts.set(selected.id, count(selected) + 1);
-  return selected.id;
+class SessionBudgetError extends Error {
+  constructor(message:string,readonly day:number,readonly movements:number){ super(message); }
 }
 
 export function generatePlan(member: Member, startDate: string, weeks = 4): Plan {
@@ -539,14 +555,23 @@ export function generatePlan(member: Member, startDate: string, weeks = 4): Plan
   // pattern with fresh selection counters, preserving each session's place.
   let firstError: Error | undefined;
   for (const offsets of patterns) {
-    try {
-      const candidate=composePattern(member, {...plan, sessions:[]}, offsets, profile);
+    // If a full split cannot fit, try fewer movements per day before
+    // rejecting a feasible agreement. Every start still has to be placed.
+    const capacities=offsets.map(()=>3);
+    // A failed trial strictly reduces one weekday's capacity, never the
+    // following day's space for a movement deferred from that session.
+    while (true) try {
+      const candidate=composePattern(member, {...plan, sessions:[]}, offsets, profile,new Map(),undefined,capacities);
       checkStarts(member,candidate);
       return candidate;
     } catch (error) {
-      if (!member.inventory || !(error instanceof Error)) throw error;
+      if (!(error instanceof Error)) throw error;
       firstError ??= error;
+      if (!(error instanceof SessionBudgetError) || selectedRecords(member).length<2 ||
+          frequency===1 || error.movements<=1) break;
+      capacities[error.day]=error.movements-1;
     }
+    if (!member.inventory) break;
   }
   // Loan windows may require different weekdays. A failed attempt must not
   // consume movement rotations or leave partly built sessions in the plan.
@@ -586,7 +611,7 @@ function checkStarts(member:Member, plan:Plan) {
 }
 
 function composePattern(member: Member, plan: Plan, offsets: number[], profile?: TrainingProfile,
-                        occurrences=new Map<string,number>(), onlyWeek?:number) {
+                        occurrences=new Map<string,number>(), onlyWeek?:number, capacities?:number[]) {
   const {startDate, weeks} = plan;
   const rehab = member.rehab !== null;
   const strength = member.goal === "strength" || member.goal === "hypertrophy";
@@ -647,14 +672,62 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
           const assigned=assignStock(owner,session,makeExercise(card.id,member.tools));
           // A prior use at a different location did not consume the agreed start.
           if (!matchesRecord(row,session,assigned)) return -1;
-          return occurrences.has('start:'+card.id) ? 1 : 2;
+          if (occurrences.has('start:'+card.id)) return 1;
+          // Do not crowd the first day with starts that fit on a later day.
+          // A different location or an expired loan may remove that option.
+          const later=offsets.some((offset,i)=>{
+            if (i<=day) return false;
+            if (!owner.inventory) return true;
+            const slot={...session,date:addDays(startDate,week*7+offset),placeId:owner.inventory.weekly[i]};
+            const env=sessionEnvironment(owner,slot);
+            return usableResistance(env,card) &&
+              matchesRecord(row,slot,assignStock(owner,slot,makeExercise(card.id,env.tools)));
+          });
+          return later ? 2 : 3;
         };
-        const ids = selection ? rotateResistance([...selection.available].sort((a,b)=>priority(b)-priority(a)),
-          occurrences,member.goal === "strength",priority) : main.map(([machine, fallbackId]) => {
-          const availableId = equipmentAvailable(member, machine.equipment) ? machine.id : fallbackId;
-          return familiarResistance(member, availableId, occurrences, priority, profile);
-        });
-        const resistance = ids.map(id => {
+        const index=week*7+offsets[day];
+        // Use a repeating boundary for a multi-week schedule so the last
+        // week doesn't gain extra sets just because the plan ends there.
+        const next=offsets[day+1] ?? (weeks>1 ? offsets[0]+7 : Infinity);
+        const previous=offsets[day-1] ?? (weeks>1 ? offsets[frequency-1]-7 : -Infinity);
+        const adjacent=next-offsets[day]===1 || offsets[day]-previous===1;
+        // Split an odd number of purposes consistently even if a run
+        // begins in the preceding week. Seven consecutive days have no gap.
+        let preceding=0;
+        while (preceding<(weeks>1 ? 6 : offsets[day]) &&
+          offsets.includes((offsets[day]-preceding+6)%7)) preceding++;
+        // After day one, the actual previous selection determines the
+        // complement. Its size may differ after a time or equipment limit.
+        const smallerHalf=frequency===7 ? day%2===0 : day===0 && week===0 && preceding%2===1;
+        const familiar=profile?.familiarResistanceIds ?? [];
+        const available=CARDS.filter(c=>familiar.includes(c.id) && c.kind==='resistance' &&
+          !everyday(c.id) && usableResistance(member,c));
+        const defaults=main.map(([machine,id])=>equipmentAvailable(member,machine.equipment)
+          ? machine : CARDS.find(c=>c.id===id)!);
+        // If another day already covers a lower-body pattern, keep its slot.
+        // With a single day, both patterns and explicit starts must be considered.
+        const options=selection?.available ?? [
+          ...defaults.flatMap(base=>{
+            const known=available.filter(c=>c.purpose===base.purpose);
+            return known.length ? known : usableResistance(member,base) ? [base] : [];
+          }),
+          ...available.filter(c=>!defaults.some(base=>base.purpose===c.purpose) &&
+            (frequency===1 || adjacent || starts.some(r=>r.cardId===c.id) ||
+              ![machineCards.legPress.purpose,machineCards.hipThrust.purpose].includes(c.purpose))),
+        ];
+        // On a reduced day give the longer agreed movement the single
+        // slot, leaving shorter ones able to share another session.
+        if (capacities?.[day]===1) {
+          const time=(card:Card)=>{
+            const row=starts.find(r=>r.cardId===card.id);
+            return row?.start && priority(card)>0 ?
+              exerciseMinutes({...makeExercise(card.id,member.tools),...row.start}) : 0;
+          };
+          options.sort((a,b)=>time(b)-time(a));
+        }
+        const picked=chooseResistance(options,occurrences,member.goal,priority,familiar,index,adjacent,smallerHalf,capacities?.[day]??3,
+          !selection && frequency>1 ? defaults[0].purpose : undefined);
+        const resistance = picked.map(({id}) => {
           const exercise = makeExercise(id, member.tools);
           exercise.reps = member.goal === "strength" ? 6 : member.goal === "hypertrophy" ? 10 : 8;
           exercise.sets = Math.min(exercise.sets!, profile?.maxResistanceSets ?? exercise.sets!);
@@ -688,9 +761,9 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
           else break;
         }
         if (sessionMinutes(session) > limit) {
-          if (locked.size) throw new Error(session.date+' · '+[...locked].map(ex=>ex.name+' '+doseText(ex)).join(', ')+
+          if (locked.size) throw new SessionBudgetError(session.date+' · '+[...locked].map(ex=>ex.name+' '+doseText(ex)).join(', ')+
             (startAerobic!=null?' · 유산소 '+startAerobic+'분':'')+' · 준비·정리와 전환 포함 약 '+Number(sessionMinutes(session).toFixed(2))+
-            '분으로 '+limit+'분을 넘습니다. 합의한 시작량이나 회당 시간을 확인하세요.');
+            '분으로 '+limit+'분을 넘습니다. 합의한 시작량이나 회당 시간을 확인하세요.',day,resistance.length);
           if (startAerobic != null) throw new Error(session.date + " · 합의한 유산소 " + startAerobic +
             "분과 준비·저항운동·휴식·정리를 " + limit + "분 안에 담을 수 없습니다. 시작 분량과 일정 또는 운동 구성을 다시 확인하세요.");
           throw new Error("현재 시간 안에 준비·본운동·정리를 담는 후보가 없습니다. 시간을 늘리거나 직접 세션을 구성하세요.");
