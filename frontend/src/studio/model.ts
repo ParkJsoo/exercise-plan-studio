@@ -19,7 +19,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-13.37";
+export const POLICY_VERSION = "studio-2026-12-13.38";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -62,6 +62,7 @@ export type TrainingProfile = {
   maxResistanceSets: number | null;
 };
 export type Member = {
+  memoContext?: Partial<Record<'information'|'experience'|'activity',{raw:string;lines:string[]}>>;
   assessments?: TugRecord[];
   inventory?: Inventory;
   tools?: ToolSettings;
@@ -410,7 +411,8 @@ function draftRequestIssues(member: Member) {
   const issues: {status: "conflict" | "unknown"; detail: string; memberField: string}[] = [];
   if (member.rehab || member.goal === "rehab") return issues;
   for (const check of memoChecks(member)) {
-    if (check.status!=='linked') issues.push({status:check.status,detail:check.detail,memberField:'memoDose'});
+    if (check.status!=='linked') issues.push({status:check.status,
+      detail:check.agreement ? check.detail : '“'+check.source+'” · '+check.detail,memberField:'memoDose'});
   }
   const { preferredDaysPerWeek: days, preferredMinutes: minutes, trainingProfile: profile } = member;
   if ((member.recentSessions!=null || member.recentWeekEnd) && confirmedRecentSessions(member)==null) {
@@ -1409,6 +1411,7 @@ function aerobicExtension(member:Member,plan:Plan,session:Session,request:Altern
 
 // Explain only a demonstrable constraint. No assumption about an exercise's suitability.
 export function alternativeObstacle(member: Member, plan: Plan, request: AlternativeRequest): string {
+  if (memoChecks(member).some(c=>c.status!=='linked')) return '회원 정보의 메모에서 읽지 못한 합의나 시작량을 먼저 대조하세요.';
   if (request.scope==='exercise' && (request.objective==='replace_exercise' || !request.objective)) {
     const reasons:string[]=[];
     const session=plan.sessions.find(s=>s.id===request.sessionId);
@@ -1487,7 +1490,7 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
   const restricted = member.rehab !== null || member.goal === "rehab";
   if (restricted && (!member.rehab || rehabIssues(member.rehab).length)) return [];
   if (selectionProblem(member) || rehabLimitProblem(member)) return [];
-  if (selectedRecords(member).length && draftRequestIssues(member).length) return [];
+  if (draftRequestIssues(member).some(issue=>issue.memberField==='memoDose' || selectedRecords(member).length>0)) return [];
   const only = !restricted && member.trainingProfile?.familiarOnly ? member.trainingProfile.familiarResistanceIds : undefined;
   const outsideSelection = (slot: Session) => only && (
     slot.exercises.some(ex=>resistanceMismatch(ex,only) ||

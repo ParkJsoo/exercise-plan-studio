@@ -141,7 +141,9 @@ const inventory: Rule = (value, budget) => {
   if (!ids.length || ids.some(id => !id.trim()) || new Set(ids).size !== ids.length) throw malformed();
   return decoded;
 };
+const memoContext=optional(object({raw:text,lines:array(text,100)}));
 const member = object({
+  memoContext:optional(object({information:memoContext,experience:memoContext,activity:memoContext})),
   assessments:optional(structuredField(isAssessmentList)),
   inventory: optional(inventory),
   tools: toolSettings,

@@ -1,4 +1,4 @@
-import { memoChecks } from './memoDose';
+import { memoChecks, memoFields, memoText } from './memoDose';
 import { weekdayNames } from './weekdays';
 import { AssessmentEditor } from './AssessmentEditor';
 import { ResistanceEditor } from './ResistanceEditor';
@@ -52,6 +52,16 @@ export function EquipmentEditor({ member, onChange, visit }: { visit?: boolean; 
         </div>)}
     </fieldset>)}</div>;
 }
+function MemoField({field,value,onChange}:{
+  field:keyof typeof memoFields;value:string;onChange:(value:string)=>void;
+}) {
+  const label=(field==='information'?'내용 · ':'')+memoFields[field];
+  return <label className="studio-field"><span>{label}</span>
+    <textarea className="member-memo" id={'member-'+field} aria-label={label} rows={2}
+      value={value} onChange={e=>onChange(e.target.value)}/>
+  </label>;
+}
+
 export function FactEditor({ label, fact, onChange }: { label: string; fact: Fact; onChange: (f: Fact) => void }) {
   const restriction=label==='운동 제한' || label==='담당자 운동 제한';
   const options=restriction?{unknown:'미확인',not_applicable:'운동 제한 없음 확인',confirmed:'운동 제한 있음 · 내용 기록',conflict:'자료 간 상충'}:statuses;
@@ -67,13 +77,32 @@ export function FactEditor({ label, fact, onChange }: { label: string; fact: Fac
     {restriction && <p className="muted">{fact.status==='not_applicable'
       ? fact.value.trim()?'제한 내용이 남아 있습니다. 기록과 상태를 대조하세요. 제한이 있다면 ‘운동 제한 있음’을 선택하고, 없음이 확인되면 내용 칸을 비운 후 출처와 날짜를 확인하세요.':'제한이 없음을 확인한 출처와 날짜를 기록하세요.'
       :'제한이 없다면 확인 후 ‘운동 제한 없음 확인’을 선택하세요. 문장만으로 제한을 해제하지 않습니다.'}</p>}
-    {(!restriction || fact.status!=='not_applicable' || fact.value.trim()) && <Field label={`내용 · ${label}`} value={fact.value} onChange={value => onChange({ ...fact, value })} />}
+    {label==='기본 정보·환경' ?
+      <MemoField field="information" value={fact.value} onChange={value=>onChange({...fact,value})}/> :
+      (!restriction || fact.status!=='not_applicable' || fact.value.trim()) && <Field label={`내용 · ${label}`} value={fact.value} onChange={value => onChange({ ...fact, value })} />}
     <div className="field-pair"><Field label={`출처 · ${label}`} value={fact.source} onChange={source => onChange({ ...fact, source })} />
       <Field label={`확인일 · ${label}`} type="date" value={fact.confirmedAt} onChange={confirmedAt => onChange({ ...fact, confirmedAt })} /></div>
   </fieldset>;
 }
 export function MemberEditor({ member, onChange }: { member: Member; onChange: (v: Member) => void }) {
-  const change = (patch: Partial<Member>) => onChange({ ...member, ...patch, revision: member.revision + 1 });
+  const change = (patch: Partial<Member>) => {
+    const next={ ...member, ...patch, revision: member.revision + 1 };
+    if (member.memoContext && !patch.memoContext) {
+      next.memoContext={...member.memoContext};
+      for(const key of Object.keys(memoFields) as (keyof typeof memoFields)[]) {
+        if (memoText(next,key)!==memoText(member,key)) delete next.memoContext[key];
+      }
+    }
+    onChange(next);
+  };
+  function selectMemo(field:keyof typeof memoFields,quote:string) {
+    const input=document.getElementById('member-'+field) as HTMLTextAreaElement|null;
+    if (!input) return;
+    const index=input.value.indexOf(quote);
+    input.focus({preventScroll:true});
+    if(index>=0) input.setSelectionRange(index,index+quote.length);
+    input.scrollIntoView({block:'center'});
+  }
   const factual = (patch: Partial<Member>) => change({ ...patch, information: { ...member.information, status: 'unknown' } });
   const rehab = member.rehab;
   const emptyRehab = rehab?.status === 'unknown' && rehab.allowed.length === 0 && Object.entries(rehab).every(([key, value]) => key === 'status' || key === 'allowed' || value === '' || value == null);
@@ -140,9 +169,9 @@ export function MemberEditor({ member, onChange }: { member: Member; onChange: (
         <button onClick={()=>change({availableWeekdays:null})} type="button">요일 미지정으로 변경</button>
       </>}
     </details>
-    <Field inputId="member-experience" label="운동 경험·수행 가능한 동작" value={member.experience} onChange={experience => factual({ experience })} />
+    <MemoField field="experience" value={member.experience} onChange={experience => factual({ experience })} />
     <p className="muted">최근 어떤 운동을 얼마나 자주, 한 번에 얼마나 했나요? 최근에 운동하지 않았다면 그 사실을 기록하세요.</p>
-    <Field inputId="member-activity" label="현재 활동·확인한 기능" value={member.activity} onChange={activity => factual({ activity })} />
+    <MemoField field="activity" value={member.activity} onChange={activity => factual({ activity })} />
     <AssessmentEditor value={member.assessments} onChange={assessments=>change({assessments})}/>
     <EquipmentEditor member={member} onChange={factual} />
     <p className="muted">회차에서 사용할 장비 설정을 확인하세요. 설정은 회원용 출력에 표시됩니다. {rehab || member.goal === 'rehab' ? '재활 운동은 아래 허용표에 담당자가 확인한 설정을 따로 기록하세요.' : '스텝박스·메디슨볼·바벨은 아래에서 수행을 확인한 동작을 선택하고 기본 정보·환경을 확인하면 해당 동작을 구성할 때 우선합니다.'}</p>
@@ -192,10 +221,11 @@ export function MemberEditor({ member, onChange }: { member: Member; onChange: (
     </section>}
     <FactEditor label="기본 정보·환경" fact={member.information} onChange={information => change({ information })} />
     {!!checks.length && <section className="memo-dose" aria-label="메모의 합의량 대조" tabIndex={-1}>
-      <strong>메모의 합의량 대조</strong>
+      <strong>메모의 합의량 대조 · {checks.filter(c=>c.status==='linked').length}/{checks.length}건 일치</strong>
       <p>원문과 장비를 확인하세요. 연결하면 같은 동작과 장비의 모든 회차에 적용할 시작량이 바뀝니다. 기존 계획은 재검토 후 따로 수정하세요.</p>
       {!confirmedTraining(member) && <p className="resistance-warning">위 기본 정보·환경의 내용과 출처, 확인일을 대조하고 확인 상태를 선택하세요.</p>}
-      {checks.map(({source,detail,candidate,equipment,status,agreement},i)=><div key={i}>
+      {checks.map(({source,detail,candidate,equipment,status,agreement,field,other,context},i)=><div key={i}>
+        <small>{memoFields[field]} · {status==='linked'?'일치':status==='conflict'?'상충':agreement?'연결 확인':'해석 보류'}</small>
         <q>{source}</q>
         <p className={status==='linked'?'':'resistance-warning'}>{detail}</p>
         {candidate && <><p>적용 장비 · {equipment}</p>
@@ -204,7 +234,18 @@ export function MemberEditor({ member, onChange }: { member: Member; onChange: (
             const resistanceRecords=existing?records.map(r=>r.cardId===candidate.cardId?candidate:r):[...records,candidate];
             change({trainingProfile:{...profile,resistanceRecords}});
           }}>원문 확인 후 {agreement?.name} 시작량 연결</button></>}
-        {status!=='linked' && !candidate && <p>예시 · 이번 합의 · 맨몸 스쿼트 2세트 × 8회, 휴식 60초</p>}
+        {other && <><small>{memoFields[other.field]} · 상충</small><q>{other.quote}</q>
+          <button type="button" onClick={()=>selectMemo(other.field,other.quote)}>다른 원문 수정</button></>}
+        {context && <button type="button" disabled={!confirmedTraining(member)} onClick={()=>{
+          const raw=memoText(member,field),saved=member.memoContext?.[field];
+          const lines=saved?.raw===raw?saved.lines:[];
+          change({memoContext:{...member.memoContext,[field]:{raw,lines:status==='linked'
+            ? lines.filter(line=>line!==source):[...lines,source]}}});
+        }}>{status==='linked'?'참고 확인 취소':'운동량·제한 지시가 없는 참고 문장으로 확인'}</button>}
+        {status!=='linked' && !candidate && <>
+          {!agreement && !context && status!=='conflict' && <p>확인한 저항운동은 ‘이번 합의 · 맨몸 스쿼트 2세트 × 8회, 휴식 60초’처럼 한 문장씩 적으세요. 미확인 값은 추정하지 마세요.</p>}
+          <button type="button" onClick={()=>selectMemo(field,source)}>{memoFields[field]} 원문 수정</button>
+        </>}
       </div>)}
       <button type="button" onClick={()=>{
         const settings=document.querySelector<HTMLDetailsElement>('.resistance-settings');

@@ -1,41 +1,102 @@
 import {CARDS, type Member} from './model';
 import {doseOptions, doseText, recordProblem, sameAmount, type Dose, type ResistanceRecord} from './resistanceDose';
 
-type Agreement = {cardId:string; name:string; dose:Dose; quote:string};
+export const memoFields = {
+  information:'기본 정보·환경',activity:'현재 활동·확인한 기능',experience:'운동 경험·수행 가능한 동작',
+} as const;
+type MemoField=keyof typeof memoFields;
+type Agreement = {field:MemoField; cardId:string; name:string; dose:Dose; quote:string};
 type Check = {
-  source:string; detail:string; status:'unknown'|'conflict'|'linked';
-  agreement?:Agreement; candidate?:ResistanceRecord; equipment?:string;
+  field:MemoField; source:string; detail:string; status:'unknown'|'conflict'|'linked';
+  context?:boolean; other?:Agreement; agreement?:Agreement; candidate?:ResistanceRecord; equipment?:string;
 };
 
 // Only a marked agreement with an unambiguous movement, unit and scope is actionable.
 // A record, a limit or a conditional suggestion must never silently seed a start.
-function readPart(quote:string):Agreement | undefined {
-  const match=quote.match(/^([^()]+?)(?:\s*\(([^()]+)\))?\s+(\d+)\s*세트\s*[×xX*]\s*(\d+)\s*회\s*[,·]?\s*(?:세트\s*사이(?:\s*휴식)?|휴식)\s*(\d+)\s*초$/);
+function readPart(field:MemoField,quote:string):Agreement | undefined {
+  const match=quote.normalize('NFC').replace(/[０-９]/g,d=>String(d.charCodeAt(0)-0xff10)).replace(/\s+/g," ").match(/^([^()]+?)(?:\s*\(([^()]+)\))?\s+(\d+)\s*세트\s*[×xX*]\s*(\d+)\s*회\s*[,·]?\s*(?:세트\s*사이(?:\s*휴식)?|휴식)\s*(\d+)\s*초$/);
   if (!match) return;
   const [,name,equipment,s,r,t]=match;
   const card=CARDS.find(c=>c.kind==='resistance' && c.name===name.trim());
   if (!card || (equipment && equipment.trim()!==card.equipment)) return;
   const dose={sets:Number(s),reps:Number(r),restSeconds:Number(t)};
   if (!Object.values(dose).every(Number.isSafeInteger) || !dose.sets || !dose.reps) return;
-  return {name:card.name,cardId:card.id,dose,quote};
+  return {field,name:card.name,cardId:card.id,dose,quote};
+}
+
+// A heading applies to the whole list. Keep the original spelling for comparison.
+// Context belongs before the heading. Never infer a prescription from a past result.
+const heading=/^(?:이번\s*(?:계획\s*)?합의(?:량|사항)?|시작량\s*합의|합의한\s*시작량|합의(?:량|사항)?(?=\s*[:·]))\s*(?:는|은|[:·])?\s*/;
+const noDose=/^(?:별도\s*)?(?:저항운동\s*)?(?:시작량\s*)?(?:합의\s*)?(?:없음|없습니다|없다|해당\s*없음)$/;
+const doseHint=/세트|휴식|반복|회씩|\d\s*[x×*]\s*\d|\d\s*(?:회|분|초)|\d\s*sets?\b/i;
+const signal=/합의|약속한\s*분량|하기로\s*(?:함|했|정)/;
+const historical=/과거|실제\s*(?:기록|수행)|지난(?:달|주)|이전\s*기록/;
+
+type Line={field:MemoField;source:string};
+export function memoText(member:Member,field:MemoField) {
+  return field==='information'?member.information.value:member[field];
+}
+
+// Only a non-quantitative aside following a dose can be confirmed as context.
+// Never provide a general "ignore" switch for a failed dosage or a restriction.
+function possibleContext(text:string) {
+  return !signal.test(text) && !doseHint.test(text) &&
+    !/[0-9]|[회번개초]씩|(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*(?:회|번(?!\s*째)|개|분|초)|(?:회차|첫날|날|주차|요일)만(?:\s*적용|$)|하지\s*마|늘리면\s*안|금지|제한|보류|중단|고정|예외|제외|상한|불가|불허|통증|않|미확인|적당|만큼|생략|한쪽|각각|좌우/.test(text) &&
+    !CARDS.some(c=>c.kind==='resistance' && text.includes(c.name));
+}
+
+function readMemo(member:Member,field:MemoField,items:Agreement[],checks:Check[],negatives:Line[]) {
+  const raw=memoText(member,field);
+  let active=false, pending='', history=false, seenAmount=false;
+  const unknown=(source:string,context=false)=>{
+    const mark=member.memoContext?.[field];
+    const reviewed=context && mark?.raw===raw && mark.lines.includes(source);
+    const detail=reviewed?'실행량 합의가 아닌 참고 내용으로 확인했습니다.':context?
+      '추가 합의나 제한이 있는지 원문을 확인하세요.':
+      '합의 내용을 읽지 못했습니다. 동작별 세트·반복·휴식 초를 정수로 대조하세요. 소수는 반올림하지 마세요.';
+    checks.push({field,source,status:reviewed?'linked':'unknown',detail,context});
+  };
+  for (const fragment of raw.split(/\.(?!\d)|[。\r\n;；/／]/)) {
+    const original=fragment.trim();
+    if (!original) continue;
+    const prefix=original.match(heading)?.[0];
+    if (prefix || signal.test(original)) history=false;
+    else if (historical.test(original)) history=true;
+    let source=original;
+    if (prefix) {
+      if (pending) unknown(pending);
+      active=true;
+      pending=original;
+      seenAmount=false;
+      source=original.slice(prefix.length).trim();
+      if (!source || /^(?:해당 동작이 있는 )?(?:모든 회차에 적용|매회 적용)$/.test(source)) continue;
+    }
+    const text=source.normalize('NFKC');
+    if (noDose.test(text) && (active || /합의|시작량/.test(original))) {
+      negatives.push({field,source:original});
+      pending='';
+      continue;
+    }
+    if (!active) {
+      const named=CARDS.some(c=>c.kind==='resistance' && text.includes(c.name));
+      if ((signal.test(text) && (named || doseHint.test(text) || /(?:번|개)만|횟수/.test(text))) ||
+          (!history && /(?:세트|\d\s*[×x*]\s*\d)/.test(text) && (named || /휴식|세트\s*사이/.test(text)))) unknown(original);
+      continue;
+    }
+    pending='';
+    const item=history ? undefined : readPart(field,source);
+    if (item) { items.push(item); seenAmount=true; }
+    else unknown(source,seenAmount && possibleContext(text));
+  }
+  if (pending) unknown(pending);
 }
 
 export function memoChecks(member:Member):Check[] {
   if (member.goal==='rehab' || member.rehab) return [];
-  const items:Agreement[]=[], checks:Check[]=[];
-  const fields=[member.information.value,member.activity,member.experience];
-  for (const field of fields) {
-    const text=field.normalize('NFKC').replace(/[ \t]+/g,' ');
-    const groups=text.split(/(?:이번\s*(?:계획\s*)?합의(?:량)?|시작량\s*합의|합의한\s*시작량)\s*(?:는|은|[:·])?\s*/).slice(1);
-    for (const group of groups) {
-      const source=group.replace(/^(?:해당 동작이 있는 )?(?:모든 회차에 적용|매회 적용)[.\s:]+/,'').split(/\.(?!\d)|[\n。]/,1)[0].trim();
-      if (!/\d+\s*세트/.test(source)) continue;
-      for (const part of source.split('/')) {
-        const item=readPart(part.trim());
-        if (item) items.push(item);
-        else checks.push({source:part.trim(),status:'unknown',detail:'합의한 동작·분량과 적용 범위를 확인하세요. 세트·반복·휴식 초는 정수만 지원합니다. 소수는 임의로 반올림하지 마세요.'});
-      }
-    }
+  const items:Agreement[]=[], checks:Check[]=[], negatives:Line[]=[];
+  for (const field of Object.keys(memoFields) as MemoField[]) readMemo(member,field,items,checks,negatives);
+  if (items.length || member.trainingProfile?.resistanceRecords?.some(row=>row.start)) {
+    for (const line of negatives) checks.push({...line,status:'conflict',detail:'합의 없음과 입력한 시작량이 함께 있습니다. 원문과 동작별 시작량을 다시 확인하세요.'});
   }
   const profile=member.trainingProfile;
   for (const agreement of items) {
@@ -44,9 +105,9 @@ export function memoChecks(member:Member):Check[] {
     if (items[index]!==agreement) continue;
     const row=profile?.resistanceRecords?.find(r=>r.cardId===cardId);
     const conflict=items.find(a=>a.cardId===cardId && !sameAmount(a.dose,dose));
-    const base={source,agreement};
+    const base={field:agreement.field,source,agreement};
     if (conflict) {
-      checks.push({...base,status:'conflict',detail:name+' 합의가 서로 다릅니다. '+doseText(dose)+' / '+doseText(conflict.dose)+' · 원문을 다시 확인하세요.'});
+      checks.push({...base,other:conflict,status:'conflict',detail:name+' 합의가 서로 다릅니다. '+doseText(dose)+' / '+doseText(conflict.dose)+' · 원문을 다시 확인하세요.'});
       continue;
     }
     if (row?.start && sameAmount(row.start,dose) && !recordProblem(member,row)) {

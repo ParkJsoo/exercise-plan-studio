@@ -84,7 +84,7 @@ General drafts can use a preferred frequency and a shorter time budget within av
 
 If the movement is confirmed but past amounts are unavailable, choose **시작량 직접 입력** to enter only the agreed starting amount. Confirm the source and date under member information. Free-text notes alone do not set or verify this amount.
 
-For a general plan, mark a note in member information, activity or experience using the Korean format **이번 합의 · 맨몸 스쿼트 2세트 × 8회, 휴식 60초**. Use exact exercise names and whole numbers for sets, repetitions and rest in seconds. Separate movements with /. Check the source, confirmed movement and equipment before linking the amount. All matching sessions are checked. Free-form prose and session-specific exceptions are outside this format.
+For a general plan, mark a note in member information, activity or experience using the Korean format **이번 합의 · 맨몸 스쿼트 2세트 × 8회, 휴식 60초**. Use exact exercise names and whole numbers for sets, repetitions and rest in seconds. Separate movements with a period, line break, semicolon or /. Keep background notes before the agreement list. If a line cannot be read, review the quoted source and correct only verified values. Unlinked movements, unread entries and conflicts in this list block generation, alternatives and finalization. Check the source, confirmed movement and equipment before linking the amount. All matching sessions are checked. Free-form prose and session-specific exceptions are outside this format.
 
 When replacing a general resistance exercise, only a starting amount agreed for the new exercise and equipment can carry into the proposal. If none matches, enter sets, repetitions and rest manually and review the intensity. Check imported plans against their source again after replacement.
 

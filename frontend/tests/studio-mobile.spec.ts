@@ -1763,3 +1763,58 @@ for(const width of [390,768,1440])test(width+'px 메모 합의 · 대조 전 보
   const out=page.locator('.member-output');
   await expect(out).toContainText('75초');await expect(out).not.toContainText('이번 합의');await noOverflow(page);
 });
+
+for(const width of [390,768,1440])test(width+'px 두 문장 합의 · 원문 수정과 각각 연결 후 확정',async({page},info)=>{
+  await page.setViewportSize({width,height:950});page.setDefaultTimeout(6000);
+  await member(page,'new');
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  const field=(name:string)=>page.getByLabel(name,{exact:true});
+  const compact=await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible();
+  await field('계획 기간 (주)').fill('1');
+  if(compact)await panel(page,'setup','회원 정보');
+  await field('우선 목표 / 케이스').selectOption('strength');
+  await page.getByText('확인한 동작과 시작 분량 (선택)',{exact:true}).click();
+  for(const name of ['확인한 저항운동만 사용','의자 앉았다 일어나기','버드독'])
+    await page.getByRole('checkbox',{name,exact:true}).check();
+  const source=field('내용 · 기본 정보·환경');
+  const first='이번 합의 · 의자 앉았다 일어나기 2세트 × 8회, 휴식 96초.';
+  await source.fill(first+'\n버드독 1세트 × 4회.');
+  await field('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  await click('원문 확인 후 의자 앉았다 일어나기 시작량 연결');
+  if(compact)await panel(page,'setup','계획 준비');
+  await click('초안 구성하기');
+  const group=page.locator('.memo-dose');
+  await expect(group).toContainText('해석 보류');
+  await group.screenshot({path:info.outputPath('missing.png')});
+  await click('기본 정보·환경 원문 수정');
+  await expect(source).toBeFocused();
+  expect(await source.evaluate((e:HTMLTextAreaElement)=>e.value.slice(e.selectionStart,e.selectionEnd))).toBe('버드독 1세트 × 4회');
+  await source.fill(first+' 버드독 1세트 × 4회, 휴식 77초.');
+  await field('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  await click('원문 확인 후 버드독 시작량 연결');
+  await expect(group).toContainText('2/2건 일치');
+  const original=await source.inputValue();
+  await source.fill(original+' 일정은 추후에 논의.');
+  await click('운동량·제한 지시가 없는 참고 문장으로 확인');
+  await expect(group).toContainText('3/3건 일치');
+  await click('작업 저장');await page.reload();await click('저장한 작업 불러오기');
+  if(compact)await panel(page,'setup','회원 정보');
+  await expect(group).toContainText('3/3건 일치');
+  await source.fill(original);
+  await expect(group).toContainText('2/2건 일치');
+  await noOverflow(page);
+  if(compact)await panel(page,'setup','계획 준비');
+  await click('초안 구성하기');
+  if(compact)await panel(page,'work','검토·확정');
+  await click('현재 계획 재검토');await field('계획 확인자').fill('합성 지도자');
+  await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+  await click('회원용 계획 확정');
+  const out=page.locator('.member-output');
+  for(const text of ['버드독','1세트 × 4회','2세트 × 8회','96초'])await expect(out).toContainText(text);
+  await expect(out).not.toContainText('이번 합의');
+  await noOverflow(page);
+  if(width===390){
+    const pending=page.waitForEvent('download');await click('PDF 파일 받기');
+    const file=info.outputPath('memo.pdf');await (await pending).saveAs(file);await checkPrintSource(page,file);
+  }
+});

@@ -338,6 +338,8 @@ for (const count of [1,3]) test('메모 합의 · 주 '+count+'회, 다른 동�
 test('메모 합의 · 복수 동작, 장비·상한·문장 오류, 과거 기록과 재활',()=>{
   const {m,row}=example();
   m.information={...m.information,value:'별도 저항운동 시작량 합의 없음.'};
+  expect(memoChecks(m)[0].status).toBe('conflict');
+  row.start=null;
   expect(memoChecks(m)).toEqual([]);
   m.information.value='이번 합의 · 의자 앉았다 일어나기(의자) 2세트 × 6회, 휴식 75초 / 버드독 2세트 × 7회, 휴식 45초';
   const [chair,bird]=memoChecks(m);
@@ -372,8 +374,88 @@ test('메모 합의 · 소수인 세트·반복·휴식은 문장 끝으로 자�
   for(const amount of ['2.5세트 × 8회, 휴식 63초','2세트 × 8.5회, 휴식 63초','2세트 × 8회, 휴식 63.5초']) {
     const source='의자 앉았다 일어나기 '+amount;
     m.information={...m.information,value:'이번 합의 · '+source+'. 별도 확인 사항.'};
-    expect(memoChecks(m)).toEqual([expect.objectContaining({source,status:'unknown'})]);
+    expect(memoChecks(m)[0]).toMatchObject({source,status:'unknown'});
     expect(memoChecks(m)[0].candidate).toBeUndefined();
     expect(()=>generatePlan(m,start,1)).toThrow(/정수/);
   }
+});
+
+const chair='의자 앉았다 일어나기 2세트 × 8회, 휴식 96초';
+const bird='버드독 1세트 × 4회, 휴식 77초';
+function memoMember(text:string) {
+  const {m}=example();
+  m.trainingProfile!.resistanceRecords=[];
+  m.trainingProfile!.familiarResistanceIds.push('bird-dog');
+  m.information={...m.information,value:text};
+  m.equipment=['맨몸','의자'];
+  m.daysPerWeek=2;
+  return m;
+}
+
+test('메모 전체 · 두 문장 중 하나만 연결한 초안·이전 저장판·수기 계획·대안을 보류한다',()=>{
+  const m=memoMember('이번 합의 · '+chair+'.');
+  m.trainingProfile!.resistanceRecords=[memoChecks(m)[0].candidate!];
+  const old=generatePlan(m,start,1);
+  const prior=finalizePlan(m,old,reviewPlan(m,old),'합성');
+  const priorBird=prior.plan.sessions[0].exercises.find(e=>e.cardId==='bird-dog')!;
+  expect(priorBird).toMatchObject({sets:2,reps:6,restSeconds:60});
+  for(const separator of ['. ','。','; ','\n',' / ','. 이번 합의 · ']){
+    m.information.value='이번 합의 · '+chair+separator+bird+'.';
+    expect(memoChecks(m).map(c=>c.source)).toEqual([chair,bird]);
+    expect(()=>generatePlan(m,start,1)).toThrow(/버드독/);
+    for(const origin of ['generated','manual','imported'] as const) {
+      const plan={...old,origin};
+      const review=reviewPlan(m,plan);
+      expect(review.findings.some(f=>f.blocking && f.memberField==='memoDose')).toBe(true);
+      expect(()=>finalizePlan(m,plan,review,'합성')).toThrow();
+      expect(proposeAlternatives(m,plan,{scope:'week',week:0,reason:'시험',goal:'간격 유지'})).toEqual([]);
+    }
+  }
+  m.trainingProfile!.resistanceRecords!.push(memoChecks(m)[1].candidate!);
+  expect(()=>finalizePlan(m,old,reviewPlan(m,old),'합성')).toThrow();
+  const fixed=generatePlan(m,start,1);
+  const result=finalizePlan(m,fixed,reviewPlan(m,fixed),'합성');
+  for (const s of result.plan.sessions) {
+    expect(s.exercises.find(e=>e.cardId==='chair-squat')).toMatchObject({sets:2,reps:8,restSeconds:96});
+    expect(s.exercises.find(e=>e.cardId==='bird-dog')).toMatchObject({sets:1,reps:4,restSeconds:77});
+  }
+  expect(priorBird.reps).toBe(6);
+});
+
+test('메모 전체 · 누락·조건부·단위 미지원·모호한 제목은 원문을 보존하고 확인 전에는 적용하지 않는다',()=>{
+  for(const text of ['버드독은 편한 만큼','버드독 1×4 77s','버드독 1세트 × 4회','버드독 1세트 × 4회, 휴식 1분','첫날만 '+bird,'버드독 1세트 × 4회, 휴식 77.5초','다음 회차는 제외','장비 미확인','버드독 1세트 × 4회, 휴식 77초 금지']){
+    const m=memoMember('이번 합의 · '+chair+'. '+text+'.');
+    const unknown=memoChecks(m).find(c=>c.status==='unknown' && !c.candidate);
+    expect(unknown?.source).toBe(text);
+    expect(()=>generatePlan(m,start,1)).toThrow();
+  }
+  const m=memoMember('합의 내용은 '+bird);
+  expect(memoChecks(m)[0].candidate).toBeUndefined();
+  m.information.value='이번 합의 · '+bird+'. '+bird.replace('77초','55초');
+  expect(memoChecks(m)[0].status).toBe('conflict');
+  m.information.value='시작량 합의 없음.';
+  m.activity='지난주 '+bird;
+  expect(memoChecks(m)).toEqual([]);
+});
+
+test('메모 전체 · 합의 없음·한글 단위·위첨자·문맥 확인을 누락된 합의로 처리하지 않는다',()=>{
+  const m=memoMember('이번 합의 · '+chair+'.');
+  m.trainingProfile!.resistanceRecords=[memoChecks(m)[0].candidate!];
+  for(const value of ['이번 합의 없음.','이번 합의 · '+chair+'. 합의 없음. 버드독은 1세트 4회만.',
+    '오늘은 버드독을 네 번만 하기로 합의.','이번 합의 · 버드독 1세트 × 4²회, 휴식 77초.']) {
+    m.information.value=value;
+    expect(memoChecks(m).some(c=>c.status!=='linked' && !c.context && !c.candidate),value).toBe(true);
+    expect(()=>generatePlan(m,start,1)).toThrow();
+  }
+  for(const extra of ['첫 회차만 적용','다른 날은 하지 마세요','추가로 늘리면 안 됩니다','팔 굽혀 펴기 열 개']) {
+    m.information.value='이번 합의 · '+chair+'. '+extra;
+    expect(memoChecks(m).find(c=>c.source===extra)?.context).toBe(false);
+  }
+  const note='두 번째 자전거 시간은 상담 후 논의';
+  m.information.value='이번 합의 · '+chair+'. '+note+'.';
+  expect(memoChecks(m).find(c=>c.source===note)?.context).toBe(true);
+  m.memoContext={information:{raw:m.information.value,lines:[note]}};
+  generatePlan(m,start,1);
+  m.information.value+=' ';
+  expect(()=>generatePlan(m,start,1)).toThrow();
 });
