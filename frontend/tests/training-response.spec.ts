@@ -8,7 +8,7 @@ function setup(patch:Partial<TrainingResponse>={}) {
   const fact={source:'합성 문진',status:'confirmed' as const,value:'합성 조건 대조',confirmedAt:'2026-12-11'};
   const m:Member={...blankMember(),age:38,goal:'strength',daysPerWeek:2,minutes:30,
     activity:'합성 현장 관찰',experience:'동작 시연',equipment:['맨몸','의자'],information:fact,health:fact,
-    restrictions:{...fact,status:'not_applicable',value:''},recentSessions:2,recentWeekEnd:'2026-12-10',
+    restrictions:{...fact,status:'not_applicable',value:''},recentSessions:2,recentResistanceDays:2,recentWeekEnd:'2026-12-10',
     trainingProfile:{familiarOnly:true,familiarResistanceIds:['chair-squat','bird-dog'],
       aerobicCardId:null,maxResistanceSets:null,maxAerobicMinutes:null}};
   const response:TrainingResponse={rpe:6,targetRpe:6,rir:3,targetRir:3,fatigue:'usual',pain:'none',recovery:'ready',
@@ -113,7 +113,7 @@ test('수행 반응 · 연속일 및 최근보다 많은 빈도, 최소 분량�
   expect(s.dose).toEqual({sets:1,reps:8,restSeconds:93});
   row.start=s.dose!;
   expect(totals(generatePlan(m,day,2).sessions).sets).toBe(4);
-  m.availableWeekdays=[1,4];m.recentSessions=1;m.preferredDaysPerWeek=2;
+  m.availableWeekdays=[1,4];m.recentSessions=m.recentResistanceDays=1;m.preferredDaysPerWeek=2;
   expect(responseProposal(m,row).kind).toBe('reduce');
   row.start=null;row.response=emptyResponse();
   const blank=generatePlan(m,day,1);
@@ -133,7 +133,7 @@ test('수행 반응 · 실제 일정, 건강 정정과 공백을 없앤 수기 �
     expect(reviewPlan(m,plan).findings.some(f=>f.title.includes('수행 반응') && f.blocking)).toBe(true);
   }
   blocked(editPlan(p,d=>{d.sessions[1].date='2027-01-10';}));
-  m.recentSessions=1;blocked(p);m.recentSessions=2;
+  m.recentSessions=m.recentResistanceDays=1;blocked(p);m.recentSessions=m.recentResistanceDays=2;
   m.health={...m.health,value:'오늘 의자 앉았다 일어나기 시 통증 악화'};
   blocked(p);
   m.health={...m.health,value:'통증 악화 없음'};
@@ -338,7 +338,7 @@ test('저반복에서 큰 자동 증감을 피하고 직접 합의한 감량도 
 test('한 번의 최근 수행보다 다음 주 합계가 커지는 감량은 실제 같은 조건의 회차만 다시 대조한다',()=>{
   const {m,row}=setup({fatigue:'high'});
   m.trainingProfile!.familiarResistanceIds=[row.cardId];
-  m.daysPerWeek=m.preferredDaysPerWeek=3;m.recentSessions=1;
+  m.daysPerWeek=m.preferredDaysPerWeek=3;m.recentSessions=m.recentResistanceDays=1;
   row.start=responseProposal(m,row).dose!;
   expect(()=>generatePlan(m,day,1)).toThrow(/24회.*16회/);
   row.start.reps=5;
@@ -356,6 +356,6 @@ test('개인 목표와 1점 차이인 소수 노력도, 휴식 정수와 최근 
   expect(proposal.kind).toBe('increase');
   row.start={...row.observed,restSeconds:93.2};
   expect(compatibleStart(row,proposal)).toBe(false);
-  response.priorOn='2026-12-05';m.recentSessions=1;
+  response.priorOn='2026-12-05';m.recentSessions=m.recentResistanceDays=1;
   expect(responseProposal(m,row).kind).toBe('check');
 });

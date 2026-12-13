@@ -1,5 +1,5 @@
 import type { TrainingResponse } from './trainingResponse';
-import { CARDS, confirmedTraining, seoulDate, type Exercise, type Member, type Session } from './model';
+import { CARDS, confirmedTraining, daysBetween, seoulDate, type Exercise, type Member, type Session } from './model';
 import { validDate } from './dates';
 import { everyday } from './everyday';
 import { availability, requirement, spec, type Place, type Requirement } from './inventory';
@@ -74,6 +74,7 @@ export function priorRecords(member:Member,startDate:string) {
   const rows=member.trainingProfile?.resistanceRecords??[];
   return rows.filter(r=>!r.agreementOnly && !recordProblem(member,r) &&
     r.performedOn<=startDate && r.performedOn<=member.information.confirmedAt &&
+    (r.start!=null || (daysBetween(r.performedOn,member.information.confirmedAt)<=28 && daysBetween(r.performedOn,startDate)<=28)) &&
     rows.filter(other=>other.cardId===r.cardId).length===1);
 }
 

@@ -3,7 +3,7 @@ import {expect,test} from '@playwright/test';
 import {blankMember,generatePlan,reviewPlan,finalizePlan,daysBetween,totals,type Member,type Session} from '../src/studio/model';
 import {doseOptions} from '../src/studio/resistanceDose';
 
-const start='2027-03-01';
+const start='2026-12-14';
 const pool=['squat','bridge','push-up','band-row','bird-dog'];
 function setup(days:number[],ids=pool):Member{
   const fact={value:'현장 동작과 장소 확인',status:'confirmed' as const,source:'합성 기록',confirmedAt:'2026-12-10'};
@@ -225,7 +225,7 @@ test('같은 주간 총량에서 일부 종목 세트만 늘면 총량 증가와
 });
 
 test('목표별 분량 · 같은 기구 기록과 다른 반응 및 빈도 상태를 구분한다',()=>{
-  const person={...setup([2,5],['squat']),recentSessions:2,recentWeekEnd:'2026-12-10'};
+  const person={...setup([2,5],['squat']),recentSessions:2,recentResistanceDays:2,recentWeekEnd:'2026-12-10'};
   const first=(m:Member)=>lifts(generatePlan(m,start,1).sessions[0])[0];
   const strength=first(person);
   expect(strength).toMatchObject({sets:2,reps:6,restSeconds:120});
@@ -233,8 +233,8 @@ test('목표별 분량 · 같은 기구 기록과 다른 반응 및 빈도 상�
   expect(size).toMatchObject({sets:2,reps:10,restSeconds:90});
   expect(size.intensity).not.toEqual(strength.intensity);
   expect(size.load).not.toEqual(strength.load);
-  for (const changed of [{recentSessions:undefined,recentWeekEnd:undefined},{health:blankMember().health},
-    {recentSessions:1,preferredDaysPerWeek:2}]) {
+  for (const changed of [{recentSessions:undefined,recentResistanceDays:undefined,recentWeekEnd:undefined},{health:blankMember().health},
+    {recentSessions:1,recentResistanceDays:1,preferredDaysPerWeek:2}]) {
     const e=first({...person,...changed});
     expect(e.restSeconds).toBe(60);
     expect(e.intensity).not.toContain('근력');
@@ -252,7 +252,7 @@ test('목표별 분량 · 같은 기구 기록과 다른 반응 및 빈도 상�
 test('목표별 분량 · 짧은 회차에서도 합의한 유산소와 첫 운동을 지키고 바뀐 종목에 부하 안내를 옮기지 않는다',async()=>{
   const {applyExercisePatch}=await import('../src/studio/exerciseEdit');
   const m=setup([2,5],['squat','push-up','dumbbell-row']);
-  Object.assign(m,{minutes:28,recentSessions:2,recentWeekEnd:'2026-12-10'});
+  Object.assign(m,{minutes:28,recentSessions:2,recentResistanceDays:2,recentWeekEnd:'2026-12-10'});
   Object.assign(m.trainingProfile!,{aerobicCardId:'walk',startAerobicMinutes:14});
   const p=generatePlan(m,start,1);
   const s=p.sessions[0],e=lifts(s)[0];

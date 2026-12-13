@@ -117,15 +117,21 @@ export function MemberEditor({ member, period, onChange }: { member: Member; per
       </div>
     </div>
     {!rehab && member.goal !== 'rehab' && <details className="fact-field recent-sessions" tabIndex={-1}>
-      <summary><span>최근 7일 운동·희망 일정 (선택)</span>{member.recentSessions!=null && <span> · 최근 7일 {member.recentSessions}회</span>}</summary>
-      <p className="muted">희망 횟수가 없으면 확인한 최근 횟수까지, 둘 다 비우면 가능한 횟수까지 배치합니다. 시간은 상한으로 사용합니다.</p>
+      <summary><span>최근 7일 운동·희망 일정 (선택)</span>{member.recentSessions!=null && <span> · 최근 7일 {member.recentSessions}회{member.recentResistanceDays!=null && ' · 근력 '+member.recentResistanceDays+'일'}</span>}</summary>
+      <p className="muted">근력·근비대 목표에서는 희망 횟수, 확인한 근력운동 일수, 전체 운동 횟수 순으로 일정을 정합니다. 시간은 상한으로 사용합니다.</p>
       <div className="field-pair">
         <Field label="최근 7일 운동 횟수" type="number" min={0} value={member.recentSessions??null}
           onChange={v=>factual({recentSessions:v===''?null:Number(v)})}/>
         <Field label="최근 7일의 마지막 날" type="date" value={member.recentWeekEnd??''}
           onChange={recentWeekEnd=>factual({recentWeekEnd})}/>
       </div>
-      <p className="muted">확인한 7일간의 실제 운동 회차를 적고 기본 정보·환경에서 출처와 확인일을 대조하세요. 모르면 두 칸 모두 비워 두세요.</p>
+      <QuickNumber label="이 중 근력운동을 한 날 (일)" unit="일" values={[0,1,2,3]} min={0} max={7} value={member.recentResistanceDays??null}
+        onChange={recentResistanceDays=>factual({recentResistanceDays})}/>
+      <p className="muted">걷기만 했다면 0일, 모르면 빈칸으로 두세요. 하루 두 번 해도 1일입니다.</p>
+      {member.recentSessions!=null && member.recentResistanceDays!=null && member.recentResistanceDays>member.recentSessions &&
+        <p className="studio-notice error" role="alert">근력운동 일수가 전체 운동 횟수보다 많습니다.</p>}
+      {member.recentResistanceDays===0 && !!member.recentSessions && (member.goal==='strength'||member.goal==='hypertrophy') && member.preferredDaysPerWeek==null &&
+        <p className="studio-notice">최근 근력운동은 0일입니다. 아래 희망 횟수에 시작 횟수를 정하세요.</p>}
       {member.recentSessions===0 && member.preferredDaysPerWeek==null && <p className="studio-notice">최근 0회입니다. 새 초안의 시작 횟수를 아래 희망 횟수에 정하세요.</p>}
       <div className="field-pair">
         <Field label="희망 횟수 (주당)" type="number" min={1} max={member.daysPerWeek ?? 7} value={member.preferredDaysPerWeek ?? null}

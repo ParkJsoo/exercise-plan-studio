@@ -2,11 +2,11 @@ import { factReady, seoulDate, type Fact, type Member } from './model';
 import { unresolved } from './tools';
 import { Field } from './EquipmentFields';
 
-export function QuickNumber({label,values,value,onChange,max,unit}:{
-  label:string;values:number[];value:number|null;onChange:(value:number|null)=>void;max:number;unit:string;
+export function QuickNumber({label,values,value,onChange,max,unit,min=1}:{
+  label:string;values:number[];value:number|null;onChange:(value:number|null)=>void;max:number;unit:string;min?:number;
 }){
   return <div className="quick-number">
-    <Field type="number" min={1} max={max} value={value} label={label} onChange={n=>onChange(n===''?null:Number(n))}/>
+    <Field type="number" min={min} max={max} value={value} label={label} onChange={n=>onChange(n===''?null:Number(n))}/>
     <div role="group" aria-label={label+' 빠른 선택'}>{values.map(n=><button type="button" key={n}
       aria-pressed={n===value} onClick={()=>{if(value!==n)onChange(n);}}>{n}{unit}</button>)}</div>
   </div>;

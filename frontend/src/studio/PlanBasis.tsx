@@ -1,5 +1,5 @@
 import { hasResponse, totalRepetitions } from './trainingResponse';
-import { CARDS, confirmedRecentSessions, confirmedTraining, daysBetween, sessionMinutes, sessionTimingReady, totals, type Member, type Plan, type Session } from './model';
+import { CARDS, confirmedResistanceDays, confirmedRecentSessions, confirmedTraining, daysBetween, sessionMinutes, sessionTimingReady, totals, type Member, type Plan, type Session } from './model';
 import { selectedRecords, matchesRecord, doseText, sameAmount, priorRecords, recordProblem } from './resistanceDose';
 import { goals } from './MemberEditor';
 
@@ -7,6 +7,7 @@ import { goals } from './MemberEditor';
 export function PlanBasis({member,plan,session}:{member:Member;plan:Plan;session:Session}) {
   if (member.rehab || member.goal==='rehab' || plan.goal==='rehab' || plan.origin!=='generated') return null;
   const recent=confirmedRecentSessions(member);
+  const strengthDays=confirmedResistanceDays(member);
   const profile=member.trainingProfile;
   const verified=confirmedTraining(member);
   const week=Math.floor(daysBetween(plan.startDate,session.date)/7);
@@ -42,8 +43,10 @@ export function PlanBasis({member,plan,session}:{member:Member;plan:Plan;session
       <dd>{member.preferredMinutes!=null?'희망 '+member.preferredMinutes+'분 이내 · ':''}가능 {member.minutes??'?'}분</dd>
       {difference!=null && difference!==0 && <><dt>{difference>0?'여유':'초과'} 약 {Math.abs(difference)}분</dt><dd>{usePreference?'희망 시간 기준':'가능 시간 기준'}</dd></>}
     </dl>
-    {recent!=null && <p>최근 7일 {recent}회 · {member.recentWeekEnd}까지<br/>
-      {member.preferredDaysPerWeek!=null ? '희망 횟수를 먼저 반영합니다.' : recent===0?'시작 횟수를 직접 정하세요.':'최근 횟수와 가능한 일정 중 적은 쪽을 기준으로 합니다.'}
+    {recent!=null && <p>최근 7일 {recent}회 · 근력운동 {strengthDays==null?'일수 미확인':strengthDays+'일'} · {member.recentWeekEnd}까지<br/>
+      {member.preferredDaysPerWeek!=null ? '희망 횟수를 먼저 반영합니다.' : recent===0?'시작 횟수를 직접 정하세요.':
+        strengthDays!=null && (member.goal==='strength'||member.goal==='hypertrophy')?'근력운동 일수와 가능한 일정 중 적은 쪽을 기준으로 합니다.':
+        '최근 횟수와 가능한 일정 중 적은 쪽을 기준으로 합니다.'}
       {count>recent && ' 최근보다 회차가 늘었습니다. 새 초안은 별도 합의가 없는 저항운동을 1세트로 시작하고 유산소 기본 시간을 줄입니다. 첫 주 수행 반응을 확인하세요.'}</p>}
     {difference!=null && difference>0 && <p>여유 시간은 추가 운동량으로 계산하지 않습니다. {agreed || selectedRecords(member).some(r=>session.exercises.some(e=>matchesRecord(r,session,e)))?'선택한 시작량과 대조하세요.':'실제 수행 시간과 전환 시간을 확인하세요.'}</p>}
     {!verified && <p>기본 정보·환경을 확인하세요. 입력한 동작과 분량의 확인이 필요합니다.</p>}

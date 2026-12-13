@@ -2018,6 +2018,7 @@ for(const width of [390,768,1440])test(width+'px 수행 반응 비교 · 통증 
   await click('시작량 선택 해제');
   await f('실제 세트').fill('2');
   await page.getByText('최근 7일 운동·희망 일정 (선택)',{exact:true}).click();
+  await f('이 중 근력운동을 한 날 (일)').fill('2');
   await f('최근 7일 운동 횟수').fill('2');await f('최근 7일의 마지막 날').fill('2026-12-11');
   await click('수행 반응으로 시작량 비교');
   for(const [label,value] of Object.entries({'실제 노력도 (0~10)':'5','목표 노력도 (0~10)':'7','실제 반복 여유 (회)':'4','목표 반복 여유 (회)':'2','회복 확인일':'2026-12-11'}))
@@ -2133,6 +2134,7 @@ for (const width of [390, 768, 1440]) for (const [goal, label, reps, rest] of [
     await page.locator('.resistance-settings summary').click();
     await page.getByRole('checkbox', { name: movement, exact: true }).check();
     await page.getByText('최근 7일 운동·희망 일정 (선택)', { exact: true }).click();
+    await field('이 중 근력운동을 한 날 (일)').fill('2');
     await field('최근 7일 운동 횟수').fill('2');
     await field('최근 7일의 마지막 날').fill('2026-12-11');
     await field('확인 상태 · 기본 정보·환경').selectOption('confirmed');
@@ -2297,4 +2299,33 @@ for(const width of [390,768,1440]) test(width+'px 원문 대조 후 운동 삭�
   await page.getByLabel('추가할 운동',{exact:true}).selectOption('custom');
   await expect(compared).not.toBeChecked();
   await noOverflow(page);
+});
+
+for(const width of [390,768,1440])test(width+'px 같은 전체 4회에서 근력운동 일수로 시작량을 구분한다',async({page},info)=>{
+  await page.setViewportSize({width,height:920});
+  for(const days of [0,2]){
+    await member(page,'new');
+    const f=(name:string)=>page.getByLabel(name,{exact:true});
+    if(width<1200)await panel(page,'setup','회원 정보');
+    await f('우선 목표 / 케이스').selectOption('strength');
+    await page.locator('.resistance-settings summary').click();
+    await page.getByRole('checkbox',{name:'의자 앉았다 일어나기',exact:true}).check();
+    await page.locator('.recent-sessions summary').click();
+    await f('최근 7일 운동 횟수').fill('4');
+    await f('최근 7일의 마지막 날').fill('2026-12-11');
+    const field=f('이 중 근력운동을 한 날 (일)');
+    await field.fill('5');
+    await expect(page.getByText('근력운동 일수가 전체 운동 횟수보다 많습니다.')).toBeVisible();
+    await page.getByRole('group',{name:'이 중 근력운동을 한 날 (일) 빠른 선택'}).getByText(days+'일',{exact:true}).click();
+    if(days===0)await page.locator('.recent-sessions').screenshot({path:info.outputPath('days.png')});
+    await f('희망 횟수 (주당)').fill('2');
+    await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+    if(width<1200)await panel(page,'setup','계획 준비');
+    await page.getByRole('button',{name:'초안 구성하기',exact:true}).click();
+    const card=page.locator('.exercise-card').filter({hasText:'의자 앉았다 일어나기'}).first();
+    if(await card.getAttribute('open')===null)await card.locator('summary').first().click();
+    await expect(card.getByLabel('세트',{exact:true})).toHaveValue(days===0?'1':'2');
+    await expect(card.getByLabel('세트 사이 휴식 (초)',{exact:true})).toHaveValue(days===0?'60':'120');
+    await noOverflow(page);
+  }
 });
