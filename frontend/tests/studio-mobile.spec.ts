@@ -2436,3 +2436,40 @@ for(const width of [390,768,1440])test(width+'px 기존 계획을 복원하고 �
     await compared.check();
   }
 });
+
+for(const width of [390,768,1440])test(width+'px 근력 일수 질문에서 해당 입력으로 이동해 직접 선택한다',async({page},info)=>{
+  await page.setViewportSize({width,height:920});
+  await member(page,'new');
+  const f=(name:string)=>page.getByLabel(name,{exact:true});
+  const compact=width<1200;
+  if(compact)await panel(page,'setup','회원 정보');
+  await f('우선 목표 / 케이스').selectOption('strength');
+  await page.locator('.recent-sessions summary').click();
+  await f('최근 7일 운동 횟수').fill('3');
+  await f('최근 7일의 마지막 날').fill('2026-12-11');
+  await page.locator('.recent-sessions summary').click();
+  await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  if(compact)await panel(page,'setup','계획 준비');
+  const prompt=page.locator('.strength-question');
+  await expect(prompt).toContainText('운동 3회 중 근력운동');
+  await prompt.screenshot({path:info.outputPath('question.png')});
+  await prompt.getByRole('button').click();
+  await expect(f('이 중 근력운동을 한 날 (일)')).toBeFocused();
+  await page.getByRole('group',{name:'이 중 근력운동을 한 날 (일) 빠른 선택'}).getByText('2일',{exact:true}).click();
+  await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  if(compact)await panel(page,'setup','계획 준비');
+  await expect(prompt).toHaveCount(0);
+  await page.getByRole('button',{name:'초안 구성하기',exact:true}).click();
+  await expect(f('세션 날짜')).toHaveValue('2026-12-30');
+  await noOverflow(page);
+  await page.getByRole('button',{name:'2 케이스·정보 확인'}).click();
+  if(compact)await panel(page,'setup','회원 정보');
+  await page.locator('#setup-member .recent-sessions summary').click();
+  await f('이 중 근력운동을 한 날 (일)').fill('');
+  await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  await page.getByRole('button',{name:'3 계획·대안·검토'}).click();
+  if(compact)await panel(page,'work','검토·확정');
+  await page.getByRole('button',{name:'현재 계획 재검토',exact:true}).click();
+  await page.locator('.review-findings').getByRole('button',{name:'근력운동 일수 입력'}).click();
+  await expect(page.locator('#work-member').getByLabel('이 중 근력운동을 한 날 (일)',{exact:true})).toBeFocused();
+});

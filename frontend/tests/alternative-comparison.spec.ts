@@ -139,6 +139,8 @@ test('가져온 계획의 보류 부하는 미확인으로 남고 대조를 마�
   const row=page.locator('.exercise-card').first();
   if(!await row.getByLabel('부하 또는 현장 부하 결정 방법').isVisible())await row.locator('summary').first().click();
   await row.getByLabel('부하 또는 현장 부하 결정 방법').fill('보류');
+  await expect(source).not.toBeChecked();
+  await source.check();
   await click('세션 대안');
   await click('운동 시간 부족');
   await f('단축 후 목표 시간 (분 이하)').fill('29');

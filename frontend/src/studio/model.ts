@@ -23,7 +23,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-13.59";
+export const POLICY_VERSION = "studio-2026-12-13.60";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -413,6 +413,14 @@ export function confirmedResistanceDays(member:Member):number|undefined {
   return n;
 }
 
+export function needsResistanceDays(member:Member) {
+  return (member.goal==='strength'||member.goal==='hypertrophy') && (confirmedRecentSessions(member)??0)>0 &&
+    member.recentResistanceDays==null;
+}
+export function resistanceDayQuestion(member:Member) {
+  return '최근 7일 운동 '+member.recentSessions+'회 중 근력운동을 한 날은 며칠인가요?';
+}
+
 export function resistanceFrequency(member:Member) {
   return member.goal==='strength'||member.goal==='hypertrophy' ? confirmedResistanceDays(member) : undefined;
 }
@@ -680,9 +688,10 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
   const aerobicDefault=!addingDays ? 20 :
     recent===0 ? Math.min(10,Math.floor(20/frequency)) : Math.floor(20*recent/frequency);
   const observations=priorRecords(owner,startDate);
-  const regularWeek=resistanceDays!=null && !moreResistance && factReady(owner.health,true) &&
+  const stableSchedule=recent!=null && !moreResistance && factReady(owner.health,true) &&
     owner.restrictions.status==='not_applicable' && !owner.restrictions.value.trim() &&
     factReady(owner.restrictions,true) && !unresolved(owner.activity) && !unresolved(owner.experience);
+  const regularWeek=resistanceDays!=null && stableSchedule;
   const includeAerobic = !strength || startAerobic != null;
   const notes=aerobicNotes(member);
   for (let week = onlyWeek ?? 0; week < (onlyWeek==null ? weeks : onlyWeek+1); week++) {
@@ -806,8 +815,10 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
           const reduced=moreResistance || yesterday.has(ex.purpose);
           const agreed=starts.some(row=>matchesRecord(row,session,ex));
           const practiced=!!record || familiar.includes(id);
-          if (!agreed && regularWeek && !reduced && (!record || !hasResponse(record))) {
-            Object.assign(ex,goalDose(ex,member.goal,practiced));
+          // A demonstrated movement supports a technical cue and a rest option.
+          // Total activity alone does not establish repetitions in reserve.
+          if (!agreed && stableSchedule && (regularWeek || practiced) && !reduced && (!record || !hasResponse(record))) {
+            Object.assign(ex,goalDose(ex,member.goal,regularWeek && practiced));
           }
           ex.sets=reduced ? 1 : Math.min(ex.sets!,profile?.maxResistanceSets??Infinity);
           if (record && strength) {
@@ -846,7 +857,7 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
           // Protect the first lift. Where possible, cut a repeated purpose
           // before cutting the only exposure to a movement this week.
           const previousSets=(ex:Exercise)=>occurrences.get('week:'+week+':'+ex.purpose)??0;
-          const cut=strength && regularWeek
+          const cut=strength && stableSchedule
             ? adjustable.reverse().sort((a,b)=>previousSets(b)-previousSets(a))[0]
             : adjustable[0];
           if (cut && (preferAerobic || !aerobic)) cut.sets!--;
@@ -1098,6 +1109,9 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
   const agreements=memoChecks(member).flatMap(c=>c.status==='linked' && c.agreement ? [c.agreement] : []);
   for (const issue of responseIssues(member,plan))
     add(issue.status,true,'수행 반응과 시작량 확인',issue.detail,issue.mismatch ?? {memberField:'resistanceRecords'});
+  if (needsResistanceDays(member) && plan.sessions.some(s=>s.exercises.some(e=>e.kind==='resistance')))
+    add('option',false,'근력운동 일수 미확인',resistanceDayQuestion(member)+' 전체 횟수만으로 반복 여유나 증량 가능성을 판단하지 않습니다.',{memberField:'recentResistanceDays'});
+  const verifiedDays=confirmedResistanceDays(member);
   const requests = draftRequestIssues(member,plan.startDate);
   for (const request of requests) add(request.status, true, "희망 일정·시작 분량 확인", request.detail, {memberField:request.memberField});
   const compareRequest = !rehab && member.goal !== "rehab" && !requests.length;
@@ -1209,6 +1223,14 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
     const boundNames = new Set<string>();
     for (const ex of session.exercises) {
       const exLoc = { ...loc, exerciseId: ex.id };
+      // Reconcile an unchanged generated cue after a history correction.
+      // A hand-written intensity or a prior finalized snapshot is never rewritten.
+      if (plan.origin==='generated' && validDate(session.date) && validDate(plan.startDate) && ex.intensity===goalDose(ex,plan.goal,true)?.intensity &&
+          (verifiedDays==null || verifiedDays===0 || !profile?.familiarResistanceIds.includes(ex.cardId) ||
+           member.goal!==plan.goal || !factReady(member.health,true) || member.restrictions.status!=='not_applicable' ||
+           !!member.restrictions.value.trim() || !factReady(member.restrictions,true) ||
+           weekForMove(plan,Math.floor(daysBetween(plan.startDate,session.date)/7)).selected.length>verifiedDays))
+        add('unknown',true,'이전 반복 여유 안내 재확인',ex.name+' · 근력운동 일수 또는 수행 조건이 달라졌습니다. 강도를 직접 정하거나 현재 회원 정보로 초안을 다시 구성하세요.',{...exLoc,exerciseFields:['intensity']});
       const start=compareRequest && plan.sourceConfirmed && differentStart(member,session,ex);
       const agreement=agreements.find(a=>selectedRecords(member).some(row=>row.cardId===a.cardId && matchesRecord(row,session,ex)));
       if (agreement && !sameAmount(ex,agreement.dose)) {
@@ -1755,6 +1777,8 @@ export function alternativeObstacle(member: Member, plan: Plan, request: Alterna
       const limit=replacementLimit(member,plan,session,ex);
       if (limit) return limit;
     }
+    if (session && request.targetEquipment && !equipmentAvailable(sessionEnvironment(member,session),request.targetEquipment))
+      return '이 회차에서 사용할 수 있는 장비에 '+request.targetEquipment+'이(가) 없습니다. 회원의 장비와 장소를 확인하세요.';
     if (selectedRecords(member).length) buildAlternatives(member,plan,request,0,reasons);
     return [...new Set(reasons)].join(' ');
   }
@@ -1768,7 +1792,7 @@ export function alternativeObstacle(member: Member, plan: Plan, request: Alterna
     const result=startChange(member,plan,request);
     return typeof result==='string' ? result : '확인한 수행 정보와 계획의 제한을 다시 대조하세요.';
   }
-  if (request.objective==='shorten_session') {
+  if (request.objective==='shorten_session' || (!request.objective && request.scope==='session')) {
     if (!plan.sourceConfirmed) return '원문과 일정·실행량을 먼저 대조하세요.';
     const session=plan.sessions.find(s=>s.id===request.sessionId);
     if (!session || !sessionTimingReady(session,member.rehab)) return '세션 시간과 휴식을 확인하세요.';
@@ -1790,7 +1814,7 @@ export function alternativeObstacle(member: Member, plan: Plan, request: Alterna
     }
     return '목표 시간을 늘리거나 유지할 분량과 최소 유산소 시간을 다시 확인하세요.';
   }
-  if (request.objective==='reschedule_week') {
+  if (request.objective==='reschedule_week' || (!request.objective && request.scope==='week')) {
     if (!validDate(plan.startDate) || request.week==null || !Number.isInteger(request.week) || request.week<0 || request.week>=plan.weeks)
       return '세션 날짜를 계획 기간 안으로 정한 뒤 다시 비교하세요.';
     const {start,selected}=weekForMove(plan,request.week);

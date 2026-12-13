@@ -1,6 +1,6 @@
 import { emptyResponse } from '../src/studio/trainingResponse';
 import {expect,test} from '@playwright/test';
-import {blankMember,generatePlan,reviewPlan,finalizePlan,daysBetween,totals,type Member,type Session} from '../src/studio/model';
+import {alternativeObstacle,blankMember,generatePlan,reviewPlan,finalizePlan,daysBetween,totals,type Member,type Session} from '../src/studio/model';
 import {doseOptions} from '../src/studio/resistanceDose';
 
 const start='2026-12-14';
@@ -264,4 +264,63 @@ test('목표별 분량 · 짧은 회차에서도 합의한 유산소와 첫 운�
   e.purpose='몸통 조절';
   applyExercisePatch(p,s.id,e.id,{kind:'aerobic'});
   expect(e).toMatchObject({load:'',intensity:'담당자 직접 입력'});
+});
+
+test('근력 일수 미입력 때 확인한 동작은 목표별 휴식과 기술만 비교하고 여유를 가정하지 않는다',()=>{
+  const m={...setup([2,5],['bridge']),recentSessions:2,recentWeekEnd:'2026-12-10'};
+  for(const goal of ['strength','hypertrophy'] as const){
+    const person={...m,goal};
+    const p=generatePlan(person,start,1);
+    const e=lifts(p.sessions[0])[0];
+    expect(e.restSeconds).toBe(goal==='strength'?120:90);
+    expect(e.intensity).toContain('자세');
+    expect(e.intensity).not.toContain('여유');
+    expect(reviewPlan(person,p).findings.some(f=>!f.blocking && f.memberField==='recentResistanceDays')).toBe(true);
+    const introductory=generatePlan({...person,recentResistanceDays:0,preferredDaysPerWeek:2},start,1);
+    expect(lifts(introductory.sessions[0])[0]).toMatchObject({sets:1,restSeconds:60});
+  }
+});
+
+test('시간이 빠듯해도 고정한 시작량을 유지하며 나머지 목적 간 추가 세트를 분산한다',()=>{
+  const m=setup([1,3,5],['chair-squat','bridge','push-up']);
+  Object.assign(m,{goal:'hypertrophy',equipment:['맨몸','의자'],minutes:13,recentSessions:3,recentWeekEnd:'2026-12-10'});
+  const fixed={sets:2,reps:8,restSeconds:124};
+  m.trainingProfile!.resistanceRecords=[{cardId:'chair-squat',equipmentKey:doseOptions(m,'chair-squat')[0].key,
+    performedOn:'2026-12-09',source:'합성 확인',observed:fixed,start:fixed}];
+  const p=generatePlan(m,start,2);
+  for(const s of p.sessions){
+    expect(lifts(s).find(e=>e.cardId==='chair-squat')).toMatchObject(fixed);
+    expect(totals([s]).minutes).toBeLessThanOrEqual(13);
+  }
+  for(const week of [p.sessions.slice(0,3),p.sessions.slice(3)]){
+    const count=(id:string)=>week.flatMap(lifts).filter(e=>e.cardId===id).reduce((sum,e)=>sum+e.sets!,0);
+    expect(Math.abs(count('bridge')-count('push-up'))).toBeLessThanOrEqual(1);
+    expect(count('bridge')+count('push-up')).toBeGreaterThanOrEqual(9);
+  }
+});
+
+test('목적값을 생략한 기본 대안도 미보유 장비와 유지할 시간·가능 요일을 안내한다',()=>{
+  const m=setup([1,5],['bridge','squat']);
+  const p=generatePlan(m,start,1);
+  const s=p.sessions[0];
+  const base={sessionId:s.id,goal:'조건 대조',reason:'합성 요청'};
+  expect(alternativeObstacle(m,p,{...base,scope:'exercise',exerciseId:lifts(s)[0].id,targetEquipment:'밴드'})).toContain('밴드');
+  expect(alternativeObstacle(m,p,{...base,scope:'session',targetMinutes:5,minAerobicMinutes:6})).toContain('최소 6분');
+  expect(alternativeObstacle(m,p,{...base,scope:'week',week:0,targetFirstDate:'2026-12-15'})).toContain('요일');
+});
+
+test('최근 근력 일수 정정 뒤 이전 자동 여유 기준을 재확인하되 직접 쓴 강도와 확정 이력은 유지한다',()=>{
+  const m={...setup([1,4],['bridge','push-up']),recentSessions:2,recentWeekEnd:'2026-12-10',recentResistanceDays:2};
+  const p=generatePlan(m,start,1);
+  const snapshot=finalizePlan(m,p,reviewPlan(m,p),'합성 확인');
+  for(const days of [undefined,0,1]){
+    const edited={...m,recentResistanceDays:days};
+    const r=reviewPlan(edited,p);
+    expect(r.findings.some(f=>f.blocking && f.title.includes('반복 여유'))).toBe(true);
+    expect(()=>finalizePlan(edited,p,r,'합성 확인')).toThrow();
+    const direct=structuredClone(p);
+    direct.sessions.flatMap(lifts).forEach(e=>{e.intensity='현장에서 합의한 강도';});
+    expect(reviewPlan(edited,direct).findings.some(f=>f.title.includes('반복 여유'))).toBe(false);
+  }
+  expect(lifts(snapshot.plan.sessions[0])[0].intensity).toContain('여유');
 });

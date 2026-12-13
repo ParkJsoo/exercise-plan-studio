@@ -9,7 +9,7 @@ import { impact, pauseLabel, ranges, timeLabel } from './sideDose';
 import { sessionEnvironment } from './sessionEquipment';
 import { TOOL_LABELS, toolKeys } from './tools';
 import { useEffect, useRef, useState } from 'react';
-import { CARDS, aerobicConfirmation, differentStart, EXERCISE_FIELD_LABELS, blankMember, emptyPlan, generatePlan, editPlan, reviewPlan, reviewIsCurrent, alternativeObstacle, proposeAlternatives, applyAlternative, restorePlan, finalizePlan, seoulDate, daysBetween, totals, sessionMinutes, sessionTimingReady, type Finding, type Member, type Plan, type Review, type Alternative, type AlternativeRequest, type FinalizedPlan, type Session, type Exercise, type ExerciseField } from './model';
+import { CARDS, needsResistanceDays, resistanceDayQuestion, aerobicConfirmation, differentStart, EXERCISE_FIELD_LABELS, blankMember, emptyPlan, generatePlan, editPlan, reviewPlan, reviewIsCurrent, alternativeObstacle, proposeAlternatives, applyAlternative, restorePlan, finalizePlan, seoulDate, daysBetween, totals, sessionMinutes, sessionTimingReady, type Finding, type Member, type Plan, type Review, type Alternative, type AlternativeRequest, type FinalizedPlan, type Session, type Exercise, type ExerciseField } from './model';
 import { MemberEditor, Field, goals } from './MemberEditor';
 import { RehabChanges } from './RehabChanges';
 import { PlanEditor, type PlanFocusTarget } from './PlanEditor';
@@ -94,7 +94,7 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
       // Do not steal focus from a field the user has already started editing.
       if (document.activeElement!==trigger && element?.contains(document.activeElement) &&
           document.activeElement?.matches('input,textarea,select')) return;
-      const settings=element?.closest<HTMLDetailsElement>('details.resistance-settings');
+      const settings=element?.closest<HTMLDetailsElement>('details.resistance-settings,details.recent-sessions');
       if (settings) settings.open=true;
       if (element instanceof HTMLDetailsElement) element.open = true;
       element?.scrollIntoView({ block: element?.matches('select,input,textarea') ? 'center':'start' });
@@ -194,7 +194,7 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
           ? '.intake-availability input' : '.intake-availability .quick-number:last-child input',
         experience:'#member-experience',activity:'#member-activity',equipment:'.equipment-editor',rehab:'.rehab-editor',
         restrictions:'select[aria-label="확인 상태 · 운동 제한"]',health:'select[aria-label="확인 상태 · 현재 증상·건강 확인"]',
-        memoDose:'.memo-dose',recentSessions:'.recent-sessions',resistanceRecords:'.resistance-settings',information:'select[aria-label="확인 상태 · 기본 정보·환경"]',availableWeekdays:'.weekday-editor',
+        memoDose:'.memo-dose',recentSessions:'.recent-sessions',recentResistanceDays:'.recent-sessions .quick-number input',resistanceRecords:'.resistance-settings',information:'select[aria-label="확인 상태 · 기본 정보·환경"]',availableWeekdays:'.weekday-editor',
       };
       const control=finding.title==='수행 반응과 시작량 확인'?responseTarget(finding.detail):controls[finding.memberField];
       movePanel('work','member',control?'#work-member '+control:undefined);
@@ -358,6 +358,11 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
       {step === 'setup' && <PanelNavigation kind="setup" active={setupPanel} onChange={next => movePanel('setup', next)} items={[["member", "회원 정보"], ["prepare", "계획 준비"], ["body", "선택 자료"]]} />}
       <div hidden={step !== 'setup'} className="setup-grid"><section id="setup-member" tabIndex={-1} data-active={setupPanel === 'member'} className="studio-panel setup-task"><h1 className={mode}>{mode==='new'?'회원 정보':'기존 계획 검토 · 회원 정보'}</h1>{step === 'setup' && <MemberEditor key={workspaceEpoch} period={{startDate,weeks}} member={member} onChange={modifyMember} />}<button className="compact-only primary" onClick={() => movePanel('setup', 'prepare')}>계획 준비로 이동</button></section><div className="setup-secondary"><section id="setup-prepare" tabIndex={-1} data-active={setupPanel === 'prepare'} className="studio-panel setup-task"><h2>계획 준비</h2>
         <SetupSummary member={member} goal={goals[member.goal]} move={target=>movePanel('setup','member','#setup-member '+target)}/>
+        {needsResistanceDays(member) && <div className="studio-notice strength-question">
+          <strong>{resistanceDayQuestion(member)}</strong>
+          <p>걷기만 했다면 0일입니다. 모르면 미확인으로 두고 초안을 검토하세요.</p>
+          <button type="button" onClick={()=>movePanel('setup','member','#setup-member .recent-sessions .quick-number input')}>근력운동 일수 입력</button>
+        </div>}
         <div className="field-pair"><Field label="계획 시작일" type="date" value={startDate} onChange={setStartDate} /><Field label="계획 기간 (주)" type="number" min={1} max={8} value={weeks} onChange={v => setWeeks(Number(v))} /></div>
         <p className="muted">1~8주까지 작성할 수 있습니다. 수행 반응에 따라 다음 회차를 조절하세요.</p>
         {mode === 'import' && <><label className="studio-field"><span>기존 계획 원문</span><textarea aria-label="기존 계획 원문" value={source} maxLength={12000} onChange={e => setSource(e.target.value)} placeholder={'2026-12-14\n맨몸 스쿼트 2세트 8회; 휴식 60초\n걷기 15분; 휴식 0초'} /></label><p className="muted">날짜는 YYYY-MM-DD, 운동은 한 줄씩 읽습니다. 세트·회·분·휴식 초 등 명시 표기를 읽는 로컬 도구이며 AI 추출이 아닙니다. 주당 반복이나 모호한 강도는 추정하지 않습니다. 다른 형식은 직접 편집으로 복구할 수 있습니다.</p></>}
@@ -607,8 +612,8 @@ function ReviewFindings({ findings, plan, onNavigate, ...props }: QuickReviewPro
           <ReviewQuickEdit target={target} context={context} update={quick.update}/>
           {jump}
         </div>:jump;
-      })}</div> : (session || (!finding.sessionId && finding.blocking)) && <button onClick={() => onNavigate(finding)}>
-        {finding.planField==='schedule' && session ? date+' 날짜 수정' : finding.planField==='circuit' ? '그룹 순환표 수정' : exercise ? '해당 운동 보기' : session ? '해당 세션 보기' : finding.memberField==='restrictions'?'운동 제한 확인하기':finding.memberField==='activity'?'최근 활동 확인하기':finding.memberField==='experience'?'운동 경험 확인하기': finding.memberField ? '회원 조건 확인하기' : '계획 항목 확인하기'}
+      })}</div> : (session || (!finding.sessionId && (finding.blocking || finding.memberField==='recentResistanceDays'))) && <button onClick={() => onNavigate(finding)}>
+        {finding.planField==='schedule' && session ? date+' 날짜 수정' : finding.planField==='circuit' ? '그룹 순환표 수정' : exercise ? '해당 운동 보기' : session ? '해당 세션 보기' : finding.memberField==='recentResistanceDays'?'근력운동 일수 입력':finding.memberField==='restrictions'?'운동 제한 확인하기':finding.memberField==='activity'?'최근 활동 확인하기':finding.memberField==='experience'?'운동 경험 확인하기': finding.memberField ? '회원 조건 확인하기' : '계획 항목 확인하기'}
       </button>}
       {quick.repeat(finding)}
     </li>;
