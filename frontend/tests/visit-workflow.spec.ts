@@ -697,15 +697,17 @@ for(const width of [390,768,1440]) test(width+'px 도서관 상담 · 걷기 초
   }
 });
 
-for(const width of [390,768,1440]) test(width+'px 상담의 걷기 선호와 시간 상한 · 초과 거절 후 정정해 안내문 확정',async({page},info)=>{
+for(const width of [390,768,1440]) for (const condition of ['선호','질문','동시 행동']) test(width+'px 상담의 '+condition+' 시간 상한 · 초과 거절 후 정정해 안내문 확정',async({page},info)=>{
   await page.setViewportSize({width,height:900});
   await begin(page);
   const f=(label:string)=>field(page,label);
+  const pair=condition==='동시 행동', question=condition==='질문';
+  const preference=pair?'조용한 실내 활동':question?'걷기만':'실내 걷기 8분 이내';
   await f('방문 이유').fill('점심시간 활용');
-  await f('오늘 해결할 질문').fill('실내에서 어떤 활동이 좋을까요?');
+  await f('오늘 해결할 질문').fill(question?'점심 때 5분 이내로만 걸을까요?':'실내에서 어떤 활동이 좋을까요?');
   await pane(page,'정보·측정');
   await page.getByText('활동·경험·실천 여건',{exact:true}).click();
-  for(const [key,value] of Object.entries({'나이 (선택)':'39','가능 시간 (분)':'15','현재 활동':'근무 중 실내 이동','운동 경험·확인한 기능':'평지에서 걷기','가능한 장소':'연구동 2층 실내 복도','선호·실천이 어려운 점':'실내 걷기 8분 이내'})) await f(key).fill(value);
+  for(const [key,value] of Object.entries({'나이 (선택)':'39','가능 시간 (분)':pair?'10':'15','현재 활동':'근무 중 실내 이동','운동 경험·확인한 기능':'평지에서 걷기','가능한 장소':'연구동 2층 실내 복도','선호·실천이 어려운 점':preference})) await f(key).fill(value);
   await page.getByText('불편·건강 상태와 운동 제한',{exact:true}).click();
   for(const name of ['활동·실천 여건','불편·건강 상태','담당자 운동 제한']){
     await f('확인 상태 · '+name).selectOption(name==='활동·실천 여건'?'confirmed':'not_applicable');
@@ -718,14 +720,21 @@ for(const width of [390,768,1440]) test(width+'px 상담의 걷기 선호와 시
   const input=(name:string)=>a.getByLabel(name,{exact:true});
   await expect(input('구체적인 시작 방법')).toHaveValue(/돌아올 지점/);
   await expect(input('현장 수행 확인')).toHaveValue('');
-  await expect(input('이 행동을 논의하는 이유')).toHaveValue(/실내 걷기 8분 이내/);
-  await expect(a.locator('p').filter({hasText:'현재 선호·여건'})).toContainText('실내 걷기 8분 이내');
+  await expect(input('이 행동을 논의하는 이유')).toHaveValue(new RegExp(preference));
+  await expect(a.locator('p').filter({hasText:'현재 선호·여건'})).toContainText(preference);
   await expect(input('언제 시작할지')).toHaveValue('');
   await expect(input('선택 상태')).toHaveValue('candidate');
   await expect(input('행동에 드는 시간 (분)')).toHaveValue('');
-  await expect(page.getByRole('article',{name:'행동 3 편집'})).toHaveCount(0);
+  const second=(label:string)=>page.getByRole('article',{name:'행동 3 편집'}).getByLabel(label,{exact:true});
+  if (pair) {
+    await second('언제 시작할지').fill('월·목 점심 뒤');
+    await second('행동에 드는 시간 (분)').fill('7');
+    await second('확인한 실행량').fill('한 세트 4회');
+    await second('현장 수행 확인').fill('시범으로 수행과 자세 확인');
+    await second('선택 상태').selectOption('selected');
+  } else await expect(page.getByRole('article',{name:'행동 3 편집'})).toHaveCount(0);
   await input('언제 시작할지').fill('월·목 점심 뒤');
-  await input('행동에 드는 시간 (분)').fill('9');
+  await input('행동에 드는 시간 (분)').fill(pair?'7':'9');
   await input('현장 수행 확인').fill('내부기록 · 대화 유지와 멈추기 확인');
   await input('선택 상태').selectOption('selected');
   await notes(page,'실내 복도를 쓸 수 있습니다.');
@@ -734,9 +743,15 @@ for(const width of [390,768,1440]) test(width+'px 상담의 걷기 선호와 시
   await by(page,'현재 상담 내용 검토').click();
   await page.getByRole('checkbox',{name:/상담자로서 요점/}).check();
   await expect(by(page,'방문자 안내문 확정')).toBeDisabled();
+  if(pair) await expect(page.getByText(/14분.*10분|10분.*14분/).first()).toBeVisible();
   await by(page,'상담 내용 수정').click();
   await pane(page,'행동 선택');
-  await input('행동에 드는 시간 (분)').fill('8');
+  if (pair) {
+    await second('선택 상태').selectOption('held');
+    await second('보류 이유와 필요한 확인').fill('점심시간 부족');
+  }
+  const agreed=pair?'7':question?'5':'8';
+  await input('행동에 드는 시간 (분)').fill(agreed);
   await input('현장 수행 확인').fill('내부기록 · 다시 확인한 보행과 휴식');
   await input('선택 상태').selectOption('selected');
   await pane(page,'검토 준비');
@@ -745,7 +760,7 @@ for(const width of [390,768,1440]) test(width+'px 상담의 걷기 선호와 시
   await expect(output).toContainText('돌아올 지점');
   await expect(output).not.toContainText('내부기록');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
-  await expect(output).toContainText('8분');
+  await expect(output).toContainText(agreed+'분');
   await expect(output).toContainText('연구동 2층 실내 복도');
   await expect(output).toContainText('월·목 점심 뒤');
   await output.screenshot({path:info.outputPath('consult.png')});

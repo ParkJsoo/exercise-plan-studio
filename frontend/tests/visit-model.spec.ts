@@ -274,6 +274,8 @@ test('대여품의 마지막 실천일과 확정 시점을 검사하고 관련 �
   const a=walk(d);
   d.actions=[{...a,backup:null,placeId:'home'},{...walk(d),backup:null,cardId:'cycle',title:'고정식 자전거',equipment:'자전거',placeId:'home',
     useFrom:date,useUntil:item.end,allocation:{primary:requirement(item)}}];
+  expect(reviewVisit(d,today).findings.some(f=>f.blocking && f.detail.includes('합계 30분'))).toBe(true);
+  d.actions[1].when='오늘 저녁';
   const review=reviewVisit(d,today);
   const final=finalizeVisit(d,review,today);
   const out=JSON.stringify(projectVisit(final,1));

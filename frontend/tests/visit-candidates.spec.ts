@@ -147,3 +147,51 @@ test('수기 운동의 동사·실행량과 대안에서도 걷기 상한과 금
   d.preference='걷기 금지';
   expect(reviewVisit(d).findings.some(f=>f.blocking && f.detail.includes(d.preference))).toBe(true);
 });
+
+test('질문의 걷기 시간은 자동 선택하지 않고 선호보다 짧아도 원문과 대조한다',()=>{
+  const d=atLibrary(12);
+  Object.assign(d,{question:'휴게실에서 ５분 이내로만 걸을까요?',preference:'걷기만 최대 9분',
+    summary:'혼잡하면 쉬세요.',professional:'합성 상담자',teachBack:'시점 설명'});
+  const walk=suggestVisitActions(d)[1];
+  expect(walk).toMatchObject({status:'candidate',minutes:null,amount:'',fieldCheck:''});
+  expect(walk.rationale).toContain(d.question);
+  d.actions=[{...walk,status:'selected',minutes:9,amount:'총 9분',when:'자정',fieldCheck:'보행 확인'}];
+  expect(reviewVisit(d).findings.some(f=>f.blocking && f.detail.includes(d.question))).toBe(true);
+  expect(()=>finalizeVisit(d,reviewVisit(d))).toThrow();
+  Object.assign(d.actions[0],{minutes:5,amount:'총 5분'});
+  expect(finalizeVisit(d,reviewVisit(d)).selected).toHaveLength(1);
+  d.preference='걷기 최대 4분';
+  expect(()=>finalizeVisit(d,reviewVisit(d))).toThrow();
+});
+
+test('같은 시점·장소에 선택한 운동만 합산하고 보류·시점 변경을 반영한다',()=>{
+  const d=atLibrary(10);
+  Object.assign(d,{summary:'교대 직전 활동',professional:'합성 상담자',teachBack:'시점 설명'});
+  d.actions=suggestVisitActions(d).filter(a=>a.kind==='exercise').map((a,i)=>({...a,status:'selected',
+    minutes:7,amount:i?'1세트 4회':'총 7분',when:i?'화요일 교대 전':'화요일 교대전',where:i?'매표소 대기실':'매표소대기실',fieldCheck:'시범 확인'}));
+  expect(reviewVisit(d).findings.some(f=>f.blocking && f.detail.includes('합계 14분'))).toBe(true);
+  expect(()=>finalizeVisit(d,reviewVisit(d))).toThrow();
+  for(const change of [{when:'수요일 교대 전'},{where:'별관'},{status:'held',holdReason:'시간 부족'},{minutes:3}]) {
+    const next=editVisit(d,n=>{Object.assign(n.actions[1],change);});
+    expect(finalizeVisit(next,reviewVisit(next)).kind).toBe('practice');
+  }
+});
+
+test('걷는 시간 질문과 선호 상한은 가능 시간이 없어도 같은 시점의 두 걷기를 합쳐 대조한다',()=>{
+  const d=atLibrary(12);
+  Object.assign(d,{question:'5분 이내로 걷는 게 좋을까요?',preference:'걷기만',summary:'합성 보행',professional:'합성 상담',teachBack:'시점 설명'});
+  const a=suggestVisitActions(d)[1];
+  d.actions=[{...a,status:'selected',minutes:9,amount:'총 9분',when:'저녁',fieldCheck:'시범 확인'}];
+  expect(reviewVisit(d).findings.some(f=>f.blocking && f.detail.includes(d.question))).toBe(true);
+  Object.assign(d.actions[0],{minutes:4,amount:'총 4분'});
+  d.actions.push({...d.actions[0],id:'return',method:'돌아올 때도 통로를 비우고 천천히 걸으세요.'});
+  for (const minutes of [null,12]) {
+    d.member.minutes=minutes;
+    expect(reviewVisit(d).findings.some(f=>f.blocking && f.detail.includes('걷기 합계 8분'))).toBe(true);
+  }
+  d.question='어디서 시작할까요?';
+  d.preference='걷기 최대 7분';
+  expect(()=>finalizeVisit(d,reviewVisit(d))).toThrow();
+  d.preference='걷기 최대 8분';
+  expect(finalizeVisit(d,reviewVisit(d)).selected).toHaveLength(2);
+});
