@@ -28,7 +28,7 @@ for(const width of [390,768,1440]) test(width+'px 주 경계 · 일정 이동 �
   const card=page.locator('.alternative-card').first();
   await expect(card).toContainText('날짜 간격 3일 → 1일');
   await card.evaluate(e=>e.scrollIntoView({block:'center'}));await card.screenshot({path:info.outputPath('week.png')});
-  await click('이 대안 적용·재검토');if(compact)await click('검토·확정');
+  await click('적용하고 계속 편집');if(compact)await click('검토·확정');
   await expect(page.getByText('인접 회차의 반복 구성 확인',{exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });

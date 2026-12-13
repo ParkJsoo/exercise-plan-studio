@@ -32,7 +32,7 @@ export type PlanFocusTarget = { date?: boolean; circuit?: boolean; sessionId: st
 export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, onAlternative, focusTarget, onFocusHandled }: {
   focusTarget?: PlanFocusTarget | null; onFocusHandled?: () => void;
   plan: Plan; rehab: boolean; member: Member; selectedId: string; onSelect: (id: string) => void; onEdit: (fn: (p: Plan) => void) => void;
-  onAlternative: (scope: 'exercise' | 'session' | 'week', session: Session, exercise?: Exercise, useStart?: boolean) => void;
+  onAlternative: (scope: 'exercise' | 'session' | 'week', session: Session, exercise?: Exercise, useStart?: boolean, extend?: boolean) => void;
 }) {
   const editor = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<'day' | 'week' | 'month' | 'period'>('week');
@@ -146,7 +146,10 @@ export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, 
         section?.focus({preventScroll:true});section?.scrollIntoView({block:'start'});
       });
     }}/>
-    {selected && <section className="session-editor" tabIndex={-1} aria-label="선택 세션 편집"><div className="section-top"><h3>{selected.title}</h3><div className="button-row"><button onClick={() => onAlternative('session', selected)}>세션 대안</button><button onClick={() => onAlternative('week', selected)}>주간 대안</button></div></div>
+    {selected && <section className="session-editor" tabIndex={-1} aria-label="선택 세션 편집"><div className="section-top"><h3>{selected.title}</h3><div className="button-row"><button onClick={() => onAlternative('session', selected)}>세션 대안</button>
+      {!rehab && selected.exercises.filter(e=>e.kind==='aerobic').length===1 &&
+        <button onClick={()=>onAlternative('session',selected,undefined,false,true)}>유산소 늘리기</button>}
+      <button onClick={() => onAlternative('week', selected)}>주간 대안</button></div></div>
       <div className="field-pair"><Field label="세션 날짜" type="date" value={selected.date} onChange={date => changeSession({ date })} /><Field label="세션 이름" value={selected.title} onChange={title => changeSession({ title })} /></div>
       {member.availableWeekdays && <p className="muted">가능 요일 · {member.availableWeekdays.map(d=>weekdayNames[d-1]).join('·') || '선택 필요'}
         {validDate(selected.date) && !member.availableWeekdays.includes(isoWeekday(selected.date)) && <strong> · 선택한 날짜는 가능 요일 밖입니다.</strong>}</p>}

@@ -74,7 +74,7 @@ test('머신을 기종별로 선택해 초안을 만들고, 기존 벽 밀기를
   await button('대안 찾기').click();
   const option = page.locator('.alternative-card').filter({ hasText: '벽 밀기 → 머신 체스트 프레스' });
   await expect(option).toContainText('장비 맨몸 → 체스트 프레스 머신');
-  await option.getByRole('button', { name: '이 대안 적용·재검토', exact: true }).click();
+  await option.getByRole('button', { name: '적용하고 계속 편집', exact: true }).click();
   await expect(page.locator('.exercise-card summary').filter({ hasText: '머신 체스트 프레스' })).toHaveCount(1);
   await expect(page.getByText('현재 버전 검토 완료', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /머신 체스트 프레스 세트 수정$/ }).click();
@@ -112,7 +112,7 @@ test('회당 상한에 가까운 유산소 대안을 비교·적용·재검토�
   const option = page.locator('.alternative-card');
   await expect(option).toContainText('걷기 20 → 32분');
   await expect(option).toContainText('예상 32.9 → 44.9분');
-  await option.getByRole('button', { name: '이 대안 적용·재검토', exact: true }).click();
+  await option.getByRole('button', { name: '적용하고 계속 편집', exact: true }).click();
   await expect(rows.nth(0)).toContainText('약 45분');
   await expect(rows.nth(1)).toContainText('약 33분');
   await expect(page.getByText('현재 버전 검토 완료', { exact: true })).toBeVisible();
@@ -136,7 +136,7 @@ test('새 케이스: 대안 적용·되돌리기·stale 차단·월 경계·이�
   await page.getByLabel('바꾸려는 이유', { exact: true }).fill('시간 단축');
   await page.getByRole('button', { name: '대안 찾기', exact: true }).click();
   await expect(page.getByRole('region', { name: '대안 비교', exact: true })).toContainText('실제로 유지한 항목');
-  await page.getByRole('button', { name: '이 대안 적용·재검토', exact: true }).click();
+  await page.getByRole('button', { name: '적용하고 계속 편집', exact: true }).click();
   await expect(page.getByText('현재 버전 검토 완료', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '대안 적용 전으로 되돌리고 재검토', exact: true }).click();
   await page.getByRole('button', { name: '기간', exact: true }).click();
@@ -190,7 +190,7 @@ test('기존 계획: 읽기 실패 복구와 수기 수정 후 대안·확정', 
   await page.getByRole('button', { name: '운동 대안 비교', exact: true }).click();
   await page.getByLabel('바꾸려는 이유', { exact: true }).fill('의자 지지 사용');
   await page.getByRole('button', { name: '대안 찾기', exact: true }).click();
-  await page.locator('.alternative-card').filter({ hasText: '의자 앉았다 일어나기' }).getByRole('button', { name: '이 대안 적용·재검토' }).click();
+  await page.locator('.alternative-card').filter({ hasText: '의자 앉았다 일어나기' }).getByRole('button', { name: '적용하고 계속 편집' }).click();
   const source = page.getByRole('checkbox', { name: /원문과 일정/ });
   await expect(source).not.toBeChecked();
   await expect(page.locator('.review-findings')).toContainText('읽힌 계획 확인 대기');
@@ -257,7 +257,7 @@ test('R1: 필수 확인 부족 복구·허용 운동 대안·확정', async ({ p
   await page.getByRole('button', { name: '운동 대안 비교', exact: true }).click();
   await page.getByLabel('바꾸려는 이유', { exact: true }).fill('확인된 지지 동작으로 변경');
   await page.getByRole('button', { name: '대안 찾기', exact: true }).click();
-  await page.getByRole('button', { name: '이 대안 적용·재검토', exact: true }).click();
+  await page.getByRole('button', { name: '적용하고 계속 편집', exact: true }).click();
   await finish(page);
   await expect(page.locator('.member-output')).toContainText('프로토콜 합성 담당자 허용표');
 });
@@ -291,7 +291,7 @@ test('주간 대안은 지정일과 이동할 날짜를 비교하고 다른 주�
   await expect(page.locator('.alternative-card')).toHaveCount(1);
   await expect(page.locator('.alternative-card')).toContainText('2026-12-30 → 2027-01-01');
   await expect(page.locator('.alternative-card')).toContainText('2027-01-02 → 2027-01-04');
-  await page.getByRole('button', { name: '이 대안 적용·재검토', exact: true }).click();
+  await page.getByRole('button', { name: '적용하고 계속 편집', exact: true }).click();
   const dates = await page.locator('.schedule-list li button > span:first-child').allTextContents();
   expect(dates).toEqual(['2027-01-01 (금)', '2027-01-04 (월)', '2027-01-06 (수)', '2027-01-09 (토)']);
 });
@@ -453,7 +453,7 @@ test('생활 운동 · 가져온 물병 컬을 튜빙 컬로 바꾸고 수행 �
   const option=page.locator('.alternative-card').filter({hasText:'양손 물병 컬 → 발 고정 튜빙 컬'});
   await expect(option).toContainText('발 아래 튜빙 고정');
   await option.screenshot({path:info.outputPath('comparison.png')});
-  await click('이 대안 적용·재검토');
+  await click('적용하고 계속 편집');
   const source=page.getByRole('checkbox',{name:/원문과 일정/});
   await expect(source).not.toBeChecked();
   await expect(page.locator('.review-findings')).toContainText('읽힌 계획 확인 대기');

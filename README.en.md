@@ -88,6 +88,8 @@ For a general plan, mark a note in member information, activity or experience us
 
 When replacing a general resistance exercise, only a starting amount agreed for the new exercise and equipment can carry into the proposal. If none matches, enter sets, repetitions and rest manually and review the intensity. Check imported plans against their source again after replacement.
 
+Enter a reason, goal and relevant constraints to preview alternatives automatically. Select **적용하고 검토로 이동** to apply and open the review. If the imported source needs checking, compare it with the changes first. Use **적용하고 계속 편집** to apply and continue editing in place.
+
 After checking an imported plan against the original, open a movement flagged **선택한 시작량과 다름** in the review. Use **선택한 시작량과 비교** to compare session and weekly changes. Apply to this occurrence only or retain an intentional difference. Recheck the source after applying. Verify missing amounts and separate written instructions manually.
 
 For a general draft, optionally record **Observed movements and starting dose**. Once the source and date under member information are confirmed, the draft prioritizes familiar resistance movements for the same purpose when equipment is available and uses documented aerobic choices and dose limits. Rehabilitation plans follow the confirmed rehabilitation instructions.

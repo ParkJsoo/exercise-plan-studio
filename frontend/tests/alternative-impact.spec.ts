@@ -32,7 +32,7 @@ for (const width of [390,768,1440]) test(width+'px 단축 비교 · 주간 손�
   await field('유지할 유산소 시간 (분 이상, 선택)').fill('20');await click('대안 찾기');
   await expect(page.locator('.alternative-results')).toContainText('후보가 없습니다');
   await keep.selectOption('aerobic');await click('대안 찾기');await expect(cards).toHaveCount(1);
-  await click('이 대안 적용·재검토');await expect(row).toContainText('약 29분');
+  await click('적용하고 계속 편집');await expect(row).toContainText('약 29분');
   await click('주간 대안');await field('바꾸려는 이유').fill('복원 전 비교');await click('대안 찾기');
   await expect(cards.first()).toBeVisible();
   await click('대안 적용 전으로 되돌리고 재검토');await expect(row).toContainText('약 33분');
