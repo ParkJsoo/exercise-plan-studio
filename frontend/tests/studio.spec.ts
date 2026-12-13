@@ -40,7 +40,7 @@ test('직접 작성한 운동의 종류를 바꾸면 기본 부하 문구만 새
   await page.getByRole('button', { name: '초안 구성하기', exact: true }).click();
   await page.getByLabel('추가할 운동', { exact: true }).selectOption('custom');
   const custom = page.locator('.exercise-card').last();
-  await custom.locator('summary').click();
+  await expect(custom).toHaveAttribute('open','');
   const load = custom.getByLabel('부하 또는 현장 부하 결정 방법', { exact: true });
   const kind = custom.getByLabel('운동 종류', { exact: true });
   await expect(load).toHaveValue(/목표 반복/);

@@ -1,0 +1,63 @@
+import { expect,test } from '@playwright/test';
+
+for(const width of [390,768,1440]) test(width+'px 회차 목록에서 세트·반복·휴식을 고쳐 다른 보기와 상세 설정에 반영한다', async({page})=>{
+  await page.setViewportSize({width,height:880});
+  await page.goto('/');
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  await click('케이스로 계획 만들기');
+  await page.getByLabel('실제 나이',{exact:true}).fill('40');
+  await click('3회');await click('45분');
+  await page.getByRole('checkbox',{name:'의자',exact:true}).check();
+  if(width<1101)await click('계획 준비');
+  await page.getByLabel('계획 시작일',{exact:true}).fill('2026-12-14');
+  await click('초안 구성하기');
+  const row=page.locator('.sheet-line').filter({hasText:'의자 앉았다 일어나기'}).first();
+  const dose=row.locator('.dose-row');
+  const reps=dose.getByLabel(/세트당 반복$/);
+  await dose.getByLabel(/세트$/).fill('3');
+  await reps.fill('9');
+  await dose.getByLabel(/휴식 \(초\)$/).fill('75');
+  await row.locator('summary').first().click();
+  await expect(dose).toBeHidden();
+  for(const [key,value] of [['세트','3'],['세트당 반복','9'],['세트 사이 휴식 (초)','75']])
+    await expect(row.getByLabel(key,{exact:true})).toHaveValue(value);
+  await row.locator('summary').first().click();
+  for(const view of ['일','월','기간','주']){
+    await click(view);
+    await expect(reps).toHaveValue('9');
+  }
+  await click('일');
+  await page.getByLabel('보기 기준일',{exact:true}).fill('2026-12-16');
+  await click('세션 대안');
+  await click('주');
+  await expect(page.getByLabel('세션 날짜',{exact:true})).toHaveValue('2026-12-16');
+  await expect(page.locator('.alternative-panel')).toBeVisible();
+  await click('기간');
+  const schedule=page.locator('.schedule-list');
+  await schedule.locator('button').last().click();
+  const date=page.getByLabel('세션 날짜',{exact:true});
+  const chosen=await date.inputValue();
+  expect(chosen).not.toBe('2026-12-14');
+  for(const view of ['주','월','일','기간']){
+    await click(view);
+    await expect(date).toHaveValue(chosen);
+    await expect.poll(()=>schedule.evaluate(list=>{
+      const box=list.getBoundingClientRect(), item=list.querySelector('[aria-pressed=true]')!.getBoundingClientRect();
+      return item.left>=box.left-1 && item.right<=box.right+1 && item.top>=box.top-1 && item.bottom<=box.bottom+1;
+    })).toBe(true);
+  }
+  await schedule.locator('button').first().click();
+  await expect(reps).toHaveValue('9');
+  if(width<1101)await click('검토·확정');
+  await click('현재 계획 재검토');
+  if(width<1101)await click('계획·대안');
+  await reps.fill('');
+  await expect(reps).toHaveValue('');
+  await reps.fill('7');
+  if(width<1101)await click('검토·확정');
+  await expect(page.locator('.review-status')).toContainText('평가 갱신 필요');
+  if(width<1101)await click('계획·대안');
+  await dose.getByRole('button').click();
+  await expect(page.locator('.alternative-panel')).toBeVisible();
+  expect(await page.evaluate(()=>document.body.scrollWidth)).toBeLessThanOrEqual(width);
+});
