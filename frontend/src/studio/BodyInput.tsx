@@ -1,3 +1,4 @@
+import { seoulDate } from './model';
 import { useEffect, useId, useRef, useState } from "react";
 import "./body-input.css";
 
@@ -200,7 +201,9 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange }: {
     return Number.isFinite(number) && number > 0 && (id !== "fatPercent" || number <= 100) &&
       (!file || Boolean(rows[id].region.trim()));
   });
-  const canConfirm = draftDirty && checked && validDate(measuredOn) && validValues && Boolean(confirmedBy.trim()) && !busy;
+  const today=seoulDate();
+  const future=validDate(measuredOn) && measuredOn>today;
+  const canConfirm = draftDirty && checked && !future && validDate(measuredOn) && validValues && Boolean(confirmedBy.trim()) && !busy;
   function confirm() {
     if (!canConfirm) return;
     onChange({ measuredOn, device: device.trim(), conditions: conditions.trim(), confirmedBy: confirmedBy.trim(),
@@ -253,7 +256,8 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange }: {
         <button type="button" className="body-return-values" onClick={() => showPane("values")}>확인값으로 돌아가기</button>
       </div>}
       <div ref={valuesPane} tabIndex={-1} className="body-values-pane" role="region" aria-label="체성분 확인값 입력">
-        <label>측정일<input type="date" value={measuredOn} onChange={(event) => editDate(event.target.value)} /></label>
+        <label>측정일<input type="date" max={today} value={measuredOn} onChange={(event) => editDate(event.target.value)} /></label>
+        {future && <p role="alert">측정일이 미래입니다. 한국시간 오늘({today})까지의 실제 측정일을 확인하세요.</p>}
         {reading && blockedCandidates && <p role="alert">{reading.dates.length > 1
           ? `날짜가 여러 개 읽혔습니다 (${reading.dates.join(", ")}).`
           : `직접 입력한 측정일과 읽은 날짜(${reading.dates[0]})가 다릅니다.`} 읽은 수치는 후보로만 표시합니다. 하루치 자료를 다시 첨부하거나 원본에서 같은 날짜의 값과 단위를 확인해 직접 입력하세요.</p>}

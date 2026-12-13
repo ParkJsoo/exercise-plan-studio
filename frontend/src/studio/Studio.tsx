@@ -140,14 +140,15 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
   function changePlan(update: (draft: Plan) => void) { if (plan) { setPlan(editPlan(plan, draft=>{
     update(draft);
     if (draft.origin==='imported' && (
-      plan.sessions.length!==draft.sessions.length || draft.sessions.some((s,i)=>s.date!==plan.sessions[i]?.date) ||
+      plan.sessions.length!==draft.sessions.length || draft.sessions.some((s,i)=>s.date!==plan.sessions[i]?.date || s.exercises.length!==plan.sessions[i]?.exercises.length) ||
       draft.sessions.some((s,i)=>s.exercises.some((ex,j)=>{
         const before=plan.sessions[i]?.exercises[j];
-        return before && before.id===ex.id && (!sameAmount(ex,before) || ex.minutes!==before.minutes ||
+        return !before || before.id!==ex.id || before.name!==ex.name || before.cardId!==ex.cardId || before.kind!==ex.kind ||
+          (!sameAmount(ex,before) || ex.minutes!==before.minutes ||
           ex.blockMinutes!==before.blockMinutes || canonical(ex.sideDose)!==canonical(before.sideDose));
       })) ||
       (member.rehab && (canonical(plan.sessions)!==canonical(draft.sessions) || draft.progression!==plan.progression))
-    )) draft.sourceConfirmed=false;
+    )) { draft.sourceConfirmed=false; draft.sourceComparedWithOrders=false; }
   })); closeComparison(); setPrevious(null); setProfessionalChecked(false); } }
   function enterVisit() { onVisit(structuredClone({ member, body, bodyRevision })); }
   function chooseVisit() {
@@ -279,9 +280,12 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
     setPlan(next); closeComparison(); setProfessionalChecked(false);
     if (pendingSource===plan) { runReview(next); movePanel('work','review'); }
   }
+  const invalidMeasurement=body && (body.measuredOn>seoulDate() || body.measuredOn>seoulDate(new Date(body.confirmedAt)));
+  const measurementWarning='체성분 측정일이 오늘 또는 자료 확인일보다 늦습니다. 선택 자료에서 정정하거나 제외하세요.';
   function finish() {
     attempt(() => {
       if (!plan || !professionalChecked) throw new Error('실행량·부하 결정·제한과 다음 확인 시점을 검토하세요.');
+      if(invalidMeasurement) throw new Error(measurementWarning);
       const snapshot = finalizePlan(member, plan, review, confirmedBy, bodyRevision);
       setFinals(old => [...old, { snapshot, body: structuredClone(body) }]); setShownFinal(snapshot.id); setStep('output');
     });
@@ -371,7 +375,7 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
       {plan && <div hidden={step !== 'work'} className="studio-workspace"><aside id="work-member" tabIndex={-1} data-active={workPanel === 'member'} className="member-sidebar work-task"><h3>{goals[member.goal]}</h3><dl className="member-summary"><div><dt>가능 횟수</dt><dd>주 {member.daysPerWeek ?? '?'}회</dd></div><div><dt>회당 시간</dt><dd>{member.minutes ?? '?'}분</dd></div></dl><p className="muted">{member.inventory ? member.inventory.places.map(p=>p.name+' '+p.items.length+'종').join(' · ') : member.equipment.join(' · ') || '장비 확인 필요'}</p><details><summary>회원 정보 확인·수정</summary>{step === 'work' && <MemberEditor key={workspaceEpoch} period={plan} member={member} onChange={modifyMember} />}</details><details><summary>체성분 확인값 {body ? '있음' : '없음'}</summary>{body ? <p className="muted">{body.measuredOn} · {body.values.map(v => `${v.metric} ${v.value}${v.unit}`).join(', ')}. 기기: {body.device || '미확인'} · 측정 조건·다음 비교 참고: {body.conditions || '미확인 — 비교 전 확인 필요'}. 근력·통증·재활 단계 판단에는 사용하지 않습니다.</p> : <p className="muted">선택 입력 없이 계속 진행할 수 있습니다.</p>}<button onClick={() => { setStep('setup'); setSetupPanel('body'); }}>자료 확인·수정</button></details></aside>
         <div id="work-plan" tabIndex={-1} data-active={workPanel === 'plan'} className="work-task">
           {workPanel!=='review' && undo}
-          {plan.origin === 'imported' && <section className="source-review" tabIndex={-1}><h3>이렇게 읽었어요</h3><pre>{plan.sourceText}</pre>{notices.map((text, i) => <p key={i} className="muted">{text}</p>)}<label className="check-line"><input type="checkbox" checked={plan.sourceConfirmed} onChange={e=>compareSource(e.target.checked)} />원문과 일정·항목·수치·단위{member.rehab?' 및 현재 재활 지시':''}를 대조하고 누락을 수정했습니다{pendingSource===plan && ' · 확인하면 재검토 후 검토 화면으로 이동합니다'}</label></section>}
+          {plan.origin === 'imported' && <section className="source-review" tabIndex={-1}><h3>이렇게 읽었어요</h3><pre>{plan.sourceText}</pre>{!plan.sourceConfirmed && plan.revision>1 && <p className="notice">편집한 운동 목록과 실행량을 원문과 다시 대조하세요.</p>}{notices.map((text, i) => <p key={i} className="muted">{text}</p>)}<label className="check-line"><input type="checkbox" checked={plan.sourceConfirmed} onChange={e=>compareSource(e.target.checked)} />원문과 일정·항목·수치·단위{member.rehab?' 및 현재 재활 지시':''}를 대조하고 누락을 수정했습니다{pendingSource===plan && ' · 확인하면 재검토 후 검토 화면으로 이동합니다'}</label></section>}
           <PlanEditor key={`${plan.id}-${workspaceEpoch}`} plan={plan} member={member} rehab={member.rehab !== null || member.goal === 'rehab' || plan.goal === 'rehab'} selectedId={selectedId} focusTarget={focusTarget} onFocusHandled={() => setFocusTarget(null)} onSelect={id=>{ if(!id || id!==alternativeRequest?.sessionId) closeComparison(); setSelectedId(id); }} onEdit={changePlan} onAlternative={startAlternative} />
           {alternativeRequest && <section className="alternative-panel" tabIndex={-1} aria-label="대안 비교">
             <div className="section-top">
@@ -522,7 +526,7 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
                   movePanel('work','review');
                 }
               })}/></>}
-          <div className="confirmation-form"><h3>전문가 확정</h3><Field label="계획 확인자" value={confirmedBy} onChange={setConfirmedBy} /><label className="check-line"><input type="checkbox" checked={professionalChecked} onChange={e => setProfessionalChecked(e.target.checked)} />실행량·제한·부하 결정 방법과 다음 확인 시점을 검토했습니다</label><button className="primary" style={{ marginTop: 15 }} disabled={!current || blockers.length > 0 || !professionalChecked || !confirmedBy.trim()} onClick={finish}>회원용 계획 확정</button><p className="muted">{!current ? '현재 버전의 검토가 필요합니다.' : blockers.length ? `해결할 필수 항목 ${blockers.length}개가 남았습니다.` : '전문가 확인 후 당시 계획을 별도 확정본으로 보존합니다.'}</p></div>
+          <div className="confirmation-form"><h3>전문가 확정</h3>{invalidMeasurement && <p role="alert">{measurementWarning}</p>}<Field label="계획 확인자" value={confirmedBy} onChange={setConfirmedBy} /><label className="check-line"><input type="checkbox" checked={professionalChecked} onChange={e => setProfessionalChecked(e.target.checked)} />실행량·제한·부하 결정 방법과 다음 확인 시점을 검토했습니다</label><button className="primary" style={{ marginTop: 15 }} disabled={!!invalidMeasurement || !current || blockers.length > 0 || !professionalChecked || !confirmedBy.trim()} onClick={finish}>회원용 계획 확정</button><p className="muted">{!current ? '현재 버전의 검토가 필요합니다.' : blockers.length ? `해결할 필수 항목 ${blockers.length}개가 남았습니다.` : '전문가 확인 후 당시 계획을 별도 확정본으로 보존합니다.'}</p></div>
         </aside></div>}
       {step === 'output' && output && <><div className="saved-versions no-print">{finals.map((item, i) => <button key={item.snapshot.id} aria-pressed={item.snapshot.id === shownFinal} onClick={() => setShownFinal(item.snapshot.id)}>확정본 {i + 1} · v{item.snapshot.plan.revision}</button>)}<button onClick={() => { setStep(plan ? 'work' : 'setup'); setWorkPanel('plan'); setSetupPanel('prepare'); setMessage('기존 확정본은 유지됩니다. 현재 초안을 수정하거나 새로 구성한 뒤 다시 검토·확정하세요.'); }}>{plan ? '초안 이어서 편집' : '새 초안 준비하기'}</button><HandoutActions key={output.snapshot.id} prepare={async signal=>(await import('./handoutPdf')).preparePlanPdf(output.snapshot,output.body,finals.indexOf(output)+1,signal)}/></div><article className="member-output"><HandoutContent document={projectPlan(output.snapshot,output.body,finals.indexOf(output)+1)} caption="회원용 운동계획서"/></article></>}
       {step !== 'start' && <div className="save-state no-print"><span>{bodyDraftDirty ? '체성분 자료에 확인 전 입력이 있습니다. 체성분 원본·확인 전 입력은 작업 저장에 포함되지 않습니다.' : dirty ? '저장하지 않은 변경이 있습니다' : '현재 초안·확인값은 저장 이후 변경 없음'}</span><button onClick={saveLocal}>작업 저장</button></div>}

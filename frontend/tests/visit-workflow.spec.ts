@@ -789,3 +789,27 @@ for(const width of [390,768,1440]) for (const condition of ['선호','질문','�
   await expect(output).toContainText('월·목 점심 뒤');
   await output.screenshot({path:info.outputPath('consult.png')});
 });
+
+for(const width of [390,768,1440]) test(width+'px 상담 요점의 보류 운동 안내를 정정해 설명만 확정',async({page},info)=>{
+  await page.setViewportSize({width,height:900});
+  await begin(page);await intro(page);await pane(page,'행동 선택');
+  await by(page,'운동 행동 직접 추가').click();
+  const held=page.getByRole('article',{name:'행동 1 편집'});
+  await held.getByLabel('행동 이름').fill('걷기');
+  await held.getByLabel('선택 상태').selectOption('held');
+  await held.getByLabel('보류 이유와 필요한 확인').fill('현장 수행을 확인하지 못해 보류합니다.');
+  await notes(page);
+  const summary=field(page,'오늘 상담의 요점');
+  await summary.fill('수요일 퇴근 후 7분 걸으세요.');
+  const warning=page.getByRole('alert').filter({hasText:'7분 걸으세요'});
+  await expect(warning).toBeVisible();
+  await warning.screenshot({path:info.outputPath('held.png')});
+  await by(page,'현재 상담 내용 검토').click();
+  await page.getByRole('checkbox',{name:/상담자로서 요점/}).check();
+  await expect(by(page,'방문자 안내문 확정')).toBeDisabled();
+  await by(page,'상담 내용 수정').click();await pane(page,'검토 준비');
+  await summary.fill('걷기는 현장 확인 전까지 보류합니다.');
+  await finish(page);
+  await expect(page.locator('.visit-guide')).not.toContainText('7분 걸으세요');
+  await expect(page.locator('.visit-guide .guide-action')).toHaveCount(0);
+});

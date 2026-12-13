@@ -1,0 +1,22 @@
+import {expect,test} from '@playwright/test';
+for (const width of [390,768,1440]) test(width+'px 체성분 미래 측정일 차단 후 날짜를 바로잡아 확인',async({page})=>{
+  await page.setViewportSize({width,height:900});
+  await page.clock.setFixedTime(new Date('2026-12-09T15:30:00Z'));
+  await page.goto('/');
+  await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();
+  const selection=page.getByRole('button',{name:'선택 자료',exact:true});
+  if (await selection.isVisible()) await selection.click();
+  const field=(name:string)=>page.getByLabel(name,{exact:true});
+  const confirm=page.getByRole('button',{name:'확인값 사용 · 원본 제거',exact:true});
+  const checked=page.getByRole('checkbox',{name:/한 측정일의 지표명/});
+  await field('측정일').fill('2026-12-11');
+  await field('체중 값').fill('56');
+  await field('체성분 확인자').fill('합성 상담자');
+  await checked.check();
+  await expect(page.getByText(/측정일이 미래입니다/)).toBeVisible();
+  await expect(confirm).toBeDisabled();
+  await field('측정일').fill('2026-12-10');
+  await checked.check();
+  await confirm.click();
+  await expect(page.getByText(/확인값 사용 중 · 2026-12-10/)).toBeVisible();
+});

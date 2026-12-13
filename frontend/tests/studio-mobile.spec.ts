@@ -2281,3 +2281,20 @@ test('다른 탭의 같은 판번호와 충돌하면 출력한 판과 해당 날
   await expect(page.locator('.member-output')).toContainText('담당 가');
   await expect(page.locator('.saved-versions button[aria-pressed]')).toHaveCount(1);
 });
+
+for(const width of [390,768,1440]) test(width+'px 원문 대조 후 운동 삭제·추가 시 재확인',async({page},info)=>{
+  await page.setViewportSize({width,height:900});
+  await member(page,'import');
+  await page.getByLabel('기존 계획 원문',{exact:true}).fill('2026-12-30\n맨몸 스쿼트 2세트 8회; 휴식 60초\n힙 브리지 2세트 6회; 휴식 60초');
+  await page.getByRole('button',{name:'원문 읽고 확인하기',exact:true}).click();
+  const compared=page.getByRole('checkbox',{name:/원문과 일정/});
+  await compared.check();
+  await page.getByRole('button',{name:'이 운동 삭제',exact:true}).first().click();
+  await expect(compared).not.toBeChecked();
+  await expect(page.getByText(/편집한 운동 목록/)).toBeVisible();
+  await page.locator('.source-review').screenshot({path:info.outputPath('source.png')});
+  await compared.check();
+  await page.getByLabel('추가할 운동',{exact:true}).selectOption('custom');
+  await expect(compared).not.toBeChecked();
+  await noOverflow(page);
+});

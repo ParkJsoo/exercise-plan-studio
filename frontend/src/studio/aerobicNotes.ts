@@ -1,4 +1,4 @@
-import { restrictionClauses } from './restrictionNotes';
+import { restrictionClauses, walkingCue } from './restrictionNotes';
 import type { Exercise, Member } from './model';
 
 type Scope='walk'|'cycle'|'all';
@@ -25,20 +25,25 @@ function boundaryOf(text:string):Boundary|undefined {
 export function aerobicNotes(member:Member):Note[] {
   const notes:Note[]=[];
   const fields=[['기본 정보·환경',member.information.value],['현재 활동',member.activity],['운동 경험',member.experience],
-    ['건강 확인',member.health.value],['운동 제한',member.restrictions.value]];
+    ['건강 확인',member.health.value],['운동 제한',member.restrictions.value],['재활 제한',member.rehab?.restrictions ?? '']];
   for (const [field,value] of fields) {
     for (const {source,nonBan,past} of restrictionClauses(value)) {
       if (nonBan) continue;
       const text=source.replace(/[０-９]/g,d=>String(d.charCodeAt(0)-0xff10)).replace(/(\d)\s+(?=\d)/g,'$1?').replace(/\s/g,'').replaceAll('：',':');
-      const names=[...text.matchAll(/걷기|보행|(?:고정식|실내)?자전거|사이클|유산소/g)];
+      const names=[...text.matchAll(/걷기|보행|걷는|걸을때|산책|(?:고정식|실내)?자전거|사이클|유산소/g)];
       // A shared predicate can refer to several activities or their combined duration.
       // Do not grant each activity a separate allowance.
-      const prefix=text.slice(0,names[0]?.index).match(/(?:최대|상한|금지|불가|제외|≤|<).*$/)?.[0];
+      const prefix=text.slice(0,names[0]?.index).match(/(?:최대|상한|금지|불가|제외|≤|<|\d+(?:\.\d+)?분(?:까지|이내|이하|미만|초과|이상|만|제한)).*$/)?.[0];
       const clauses=names.map((name,i)=>text.slice(name.index!+name[0].length,names[i+1]?.index));
       const boundaries=clauses.map((clause,i)=>i===0 && prefix
         ? boundaryOf(prefix.replace(/:$/,'')+clause) ?? {kind:'unclear' as const} : boundaryOf(clause));
       const shared=names.length>1 && boundaries.some(Boolean) &&
         (clauses.slice(0,-1).some(c=>/^(?:운동)?(?:은|는|와|과|및|또는|하고|이나|나|[,·/])?$/.test(c)) || /합해|합산|합계/.test(text));
+      if (field==='재활 제한' && walkingCue(text) && /\d+(?:분|초|시간)/.test(text) &&
+          /최대|상한|제한|미만|이하|초과|이상|이내|까지|넘|[≤<]/.test(text) &&
+          !names.some((name,i)=>walkingCue(name[0]) && boundaries[i])) {
+        notes.push({source,field,boundary:{kind:'unclear'},scope:'walk'});
+      }
       for (const [i,name] of names.entries()) {
         const boundary=shared || (past && boundaries[i]?.kind==='ban') ? {kind:'unclear' as const} : boundaries[i];
         const scope=/자전거|사이클/.test(name[0])?'cycle':name[0]==='유산소'?'all':'walk';

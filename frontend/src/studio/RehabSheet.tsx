@@ -63,6 +63,7 @@ export function RehabSheet({rehab,inventory,statuses,changeRehab,editOrder,selec
     <div className="rehab-pair">{text('stage')}{text('functionalStatus')}</div>
     <h4>적용 범위와 중단 기준</h4>
     {text('restrictions')}{text('progression')}
+    <p>운동별 금지와 회차당 상한은 한 문장씩 구분해 적으세요. 허용표와 지시 원문이 일치하는지 직접 대조하세요.</p>
     <div className="rehab-pair">
       <Field inputId={id('maxSessionsPerWeek')} label="담당자가 허용한 주당 세션 상한" type="number" min={1} max={7} value={rehab.maxSessionsPerWeek??null}
         onChange={v=>changeRehab({maxSessionsPerWeek:v===''?null:Number(v)})}/>

@@ -80,6 +80,7 @@ function applies(subject:string,activity:Activity) {
 export function restrictionIssue(member:Member,activity:Activity,preference='',question='',reason=''):{status:'unknown'|'conflict';detail:string;memberField:string}|null {
   const fields=[
     ['선호·여건',preference,'상담 입력'],['상담 질문',question,'상담 입력'],['방문 이유',reason,'상담 입력'],
+    ['재활 제한',member.rehab?.restrictions ?? '',member.rehab?.source ?? ''],
     ['건강 확인',member.health.value,member.health.source],['운동 제한',member.restrictions.value,member.restrictions.source],
     ['기본 정보·환경',member.information.value,member.information.source],
     ['현재 활동',member.activity,member.information.source],['운동 경험',member.experience,member.information.source],
@@ -107,11 +108,13 @@ export function restrictionIssue(member:Member,activity:Activity,preference='',q
         }
       }
       if(!blanket && match===false)continue;
+      // The R1 whitelist is already checked by order id and exact dose.
+      if(label==='재활 제한' && /^(?:확인된|확인한|허용된|허용한)?(?:목록|허용표|지시|동작|운동)(?:밖|외)(?:의)?(?:동작|운동)?금지$/.test(text))continue;
       if(match===undefined && !blanket && !/금|불허|지말|하지마|걷지마|운동|해선안|해서는안|하면안|면안됩/.test(text))continue;
       const unclear=past || /해제|아님|여부|예정|미확인|[?]/.test(text) || (match===undefined && !blanket);
       const limit=member.restrictions.status==='not_applicable'
         ? ' · 운동 제한 없음 확인 ('+(member.restrictions.source||'출처 미확인')+')':'';
-      return {memberField:({'선호·여건':'preference','상담 질문':'question','방문 이유':'reason','건강 확인':'health','운동 제한':'restrictions','기본 정보·환경':'information','현재 활동':'activity','운동 경험':'experience'})[label],
+      return {memberField:({'선호·여건':'preference','상담 질문':'question','방문 이유':'reason','재활 제한':'rehab','건강 확인':'health','운동 제한':'restrictions','기본 정보·환경':'information','현재 활동':'activity','운동 경험':'experience'})[label],
         status:unclear?'unknown':'conflict',detail:label+' “'+quote+'” ('+(source||'출처 미확인')+')'+limit+
         ' · '+location+(unclear?'에 적용되는 시점과 범위를 확인하고 원문을 정정하거나 운동을 보류하세요.':'의 금지 기록과 충돌합니다. 해당 운동을 제외하거나 출처와 대조해 정정하세요.')};
     }

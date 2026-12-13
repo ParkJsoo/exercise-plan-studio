@@ -90,8 +90,8 @@ export function visitSlotFindings(draft: VisitDraft, entries: SlotEntry[], walkL
     const available = draft.member.minutes, cap = draft.member.trainingProfile?.maxAerobicMinutes;
     const details: string[] = [];
     if (walks.length > 1 && sum(walks) > walkLimit + 1e-9)
-      details.push('걷기 합계 ' + display(sum(walks)) + '이 ' + walkLimit + '분을 넘습니다. 질문 “' + draft.question +
-        '”' + (draft.preference ? ' · 선호 “' + draft.preference + '”' : ''));
+      details.push('걷기 합계 ' + display(sum(walks)) + '이 ' + walkLimit + '분을 넘습니다. 방문 이유 “' +
+        draft.reason + '” · 질문 “' + draft.question + '”' + (draft.preference ? ' · 선호 “' + draft.preference + '”' : ''));
     if (available != null && available > 0 && sum(rows) > available + 1e-9)
       details.push('선택 운동 합계 ' + display(sum(rows)) + '이 가능 시간 ' + available + '분을 넘습니다.');
     const timed = aerobic.map(({action, kind, minutes}) => ({

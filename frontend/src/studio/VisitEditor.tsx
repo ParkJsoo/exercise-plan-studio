@@ -1,3 +1,4 @@
+import { excludedDirections } from './visitDirections';
 import { actionRestriction } from './visitModel';
 import { AssessmentEditor } from './AssessmentEditor';
 import { checkExecution } from './sideDose';
@@ -265,6 +266,7 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
       </section>
       <section className="visit-pane visit-review" aria-label="상담 검토 준비" {...attributes('review')}>
         <h2>안내문 검토 준비</h2><p className="visit-hint">함께 선택 {draft.actions.filter(a => a.status === 'selected').length}개 · 보류 {draft.actions.filter(a => a.status === 'held').length}개. 선택한 실행 행동이 없으면 설명·추가 확인 안내로 검토합니다.</p>
+        {excludedDirections(draft).map(message=><p className="studio-notice error" role="alert" key={message}>{message}</p>)}
         <Note label="오늘 상담의 요점" value={draft.summary} onChange={v => field('summary', v)} placeholder="확인한 내용으로 설명할 수 있는 점" />
         <Note label="안내문에 담을 확인 사실·출처 (선택)" value={draft.publicFacts ?? ''} onChange={v => field('publicFacts', v)} placeholder="이번 질문에 필요한 확인 사실과 출처만 적으세요. 전체 병력이나 식별 정보는 옮기지 않습니다." />
         <Note label="먼저 확인하거나 다시 상담할 내용" value={draft.nextCheck} onChange={v => field('nextCheck', v)} />

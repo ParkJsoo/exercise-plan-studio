@@ -100,6 +100,8 @@ Check the question again if the walking time exceeds the stated limit. Exercises
 
 For general plans with health and activity confirmed, no restrictions and no increase from recent frequency, compare editable starting points of 6 reps with 120 seconds between sets for strength and 10 reps with 90 seconds for hypertrophy. Repeated movements on consecutive days and trunk control exercises have separate rules. Set the load in person. Selected starting amounts and rehabilitation orders take priority.
 
+Compare the source again after adding, removing, or changing the dose of an imported exercise. Check restrictions against rehab orders and walking limits in the visit reason and question. If flagged, remove instructions for held activities from the handout. Text checks cover a limited set of phrases. Verify measurement and visit dates.
+
 Choose a weekly frequency and session duration or type your own values. Find equipment by name or category under **장비**. Open **선택 자료** for optional body composition data. Choose an outstanding item in **계획 준비** to jump to its field.
 
 For items checked in the same interview, **오늘 회원 면담** fills the source and date only for unconfirmed entries where both fields are empty. Select each status separately. If you only edited one exercise’s response after confirming the member’s basic information, you can check the source and notes again and reconfirm from the comparison.

@@ -1,3 +1,4 @@
+import { excludedDirections } from './visitDirections';
 import { visitSlotFindings, type SlotEntry } from './visitSlots';
 import { restrictionIssue, walkingCue } from './restrictionNotes';
 import { responseHold } from './trainingResponse';
@@ -18,7 +19,7 @@ import { createEntryId } from './entryId';
 import { ambiguousIntensity, blankMember, CARDS, GOAL_LABELS, seoulDate, validDate, factReady, type Member } from './model';
 import type { BodyMeasurement } from './BodyInput';
 
-export const VISIT_POLICY = 'single-visit-2026-12-13.25';
+export const VISIT_POLICY = 'single-visit-2026-12-13.26';
 export type VisitCheckType = 'question' | 'measurement' | 'environment';
 export type VisitAction = {
   sideDose?:SideDose;
@@ -152,7 +153,7 @@ function discussionCandidate(draft: VisitDraft, id: string): VisitAction {
   action.rationale = [
     GOAL_LABELS[goal] + (familiar ? ' · 기존에 확인한 동작' : ' · 현장에서 가능 여부부터 확인'),
     draft.preference.trim() && '선호·여건 “'+draft.preference.trim()+'”',
-    id==='walk' && walkingQuestion(draft.question)?.hint,
+    id==='walk' && walkingLimits(draft).map(q=>q.hint).join(' · '),
     minutes!=null && Number.isFinite(minutes) && minutes>0 && '가능 시간 '+minutes+'분',
     aerobic && familiar && start != null && Number.isFinite(start) && start>0 && '기간 계획 시작량 '+start+'분',
     aerobic && cap != null && Number.isFinite(cap) && cap>0 && '회당 유산소 상한 '+cap+'분',
@@ -185,16 +186,23 @@ function isWalkAction(action:VisitAction) {
   return card ? card.id==='walk' : [action.title,action.purpose,action.method,action.amount].some(walkingCue);
 }
 
-function walkingQuestion(source:string) {
+function walkingQuestion(source:string,field:string) {
   const text=source.normalize('NFKC').replace(/\d+\s*시\s*\d+\s*분/g,'').replace(/\s/g,'');
   if (!walkingCue(text)) return;
-  const limits=[...text.matchAll(/(?:최대|상한:?|≤)(\d+(?:\.\d+)?)분|(\d+(?:\.\d+)?)분(?:이내|이하|까지|만|미만)/g)];
-  if (!limits.length) return;
+  const limits=[...text.matchAll(/(?:최대|상한:?|≤)(\d+(?:\.\d+)?)분|(\d+(?:\.\d+)?)분(?:이내|이하|까지|만|미만|(?:초과|이상)(?:은|는)?(?:금지|불가|제한)|(?:으로)?(?:제한|고정))/g)];
+  if (!limits.length) {
+    if (!/\d+(?:분|초|시간)/.test(text) || !/상한|최대|이상|초과|미만|이하|제한|고정|이내|까지|금지|불가|불허|넘지|넘기지|(?:초|시간|분)만|≤|</.test(text)) return;
+    return {cap:0,unclear:true,hint:field+' “'+source+'”의 걷기 시간 조건을 확인하고 최대 시간을 분 단위로 구분해 적으세요.'};
+  }
   const first=limits[0];
   const cap=Number(first[1] ?? first[2]);
-  const unclear=limits.length!==1 || /자전거|사이클|스쿼트|미만|\d(?:초|시간)/.test(text) ||
+  const unclear=limits.length!==1 || /자전거|사이클|스쿼트|미만|이상|고정|\d(?:초|시간)/.test(text) ||
     [...text.matchAll(/\d+분/g)].length!==1 || cap<=0;
-  return {cap,unclear,hint:'질문 “'+source+'”의 걷기 시간 조건과 원문을 대조하고 필요하면 정정하세요.'};
+  return {cap,unclear,hint:field+' “'+source+'”의 걷기 시간 조건과 원문을 대조하고 필요하면 정정하세요.'};
+}
+function walkingLimits(draft:VisitDraft) {
+  return [walkingQuestion(draft.reason,'방문 이유'),walkingQuestion(draft.question,'질문')]
+    .filter(q=>q!==undefined);
 }
 function walkingPreference(source:string) {
   const text=source.normalize('NFKC').trim().replace(/[.。!]$/,'').replace(/\s+/g,' ')
@@ -324,8 +332,8 @@ export function visitAerobicLimit(draft: VisitDraft, action: VisitAction): { hin
     const hint='걷기 시간 조건을 확인한 뒤 선호·여건을 한 가지 기준으로 정정하세요. “'+draft.preference+'”';
     return {hint,problem:issue('unknown',hint)};
   }
-  const question=walk ? walkingQuestion(draft.question) : undefined;
-  if (question && (question.unclear || action.minutes==null || action.minutes>question.cap)) {
+  const question=walk ? walkingLimits(draft).find(q=>q.unclear || action.minutes==null || action.minutes>q.cap) : undefined;
+  if (question) {
     const hint=question.hint+(preferred?.cap!=null ? ' 선호·여건 “'+draft.preference+'”' : '');
     return {hint,problem:issue(question.unclear || action.minutes==null ? 'unknown' : 'conflict',hint)};
   }
@@ -372,7 +380,7 @@ function otherMovementIssue(draft:VisitDraft,action:VisitAction) {
     const walk=walkingCue(value);
     if (!walk && !/자전거|사이클|유산소/.test(value)) continue;
     const primaryWalk=isWalkAction(action);
-    const question=walk && !primaryWalk && walkingQuestion(draft.question);
+    const question=walk && !primaryWalk && walkingLimits(draft)[0];
     if (question) return issue('unknown',label+'의 걷기는 별도 행동으로 분리하세요. '+question.hint);
     if (walk && !primaryWalk && walkingCue(draft.preference) && /분|초|시간|상한|이내|미만|최대/.test(draft.preference))
       return issue('unknown',label+'의 걷기는 별도 행동으로 분리해 시간을 확인하세요. 선호·여건 “'+draft.preference+'”');
@@ -463,6 +471,11 @@ export function reviewVisit(draft: VisitDraft, reviewedAt = new Date()): VisitRe
   if ([draft.reason,draft.question,draft.summary].some(unresolved)) add('unknown', true, '상담 이유·질문·요점 필요', '오늘 방문 이유와 핵심 질문, 실제 설명할 내용을 정리하세요.');
   if (unresolved(draft.teachBack)) add('unknown', true, '이해·질문 기회 확인 기록 필요', '방문자의 말이나 질문, 설명 기회를 제공한 결과를 실제 확인한 만큼만 기록하세요.');
   if (!selectedBodyValid(draft.body,draft.selectedMetrics)) add('conflict', true, '선택한 체성분 수치 확인 필요', '날짜·지표·단위·확인자·측정 조건을 확인하거나 해당 지표 선택을 해제하세요.');
+  else if (draft.selectedMetrics.length && draft.body && hasValidDate &&
+      (draft.body.measuredOn > draft.date || draft.body.measuredOn > seoulDate(new Date(draft.body.confirmedAt))))
+    add('conflict',true,'측정일 확인 필요','정보·측정에서 상담일과 자료 확인일을 넘는 측정일('+draft.body.measuredOn+')을 정정하거나 이번 안내에서 지표를 제외하세요.');
+  for (const message of excludedDirections(draft))
+    add('unknown',true,'안내문에 남은 실행 지시 확인',message);
   const selected = draft.actions.filter(a => a.status === 'selected');
   const held = draft.actions.filter(a => a.status === 'held');
   if (!selected.length && unresolved(draft.nextCheck)) add('unknown', true, '설명·추가 확인 내용 필요', '선택 행동이 없으면 보류 이유 또는 질문·선택 결과와 다음 확인 방법을 기록하세요.');
@@ -481,9 +494,8 @@ export function reviewVisit(draft: VisitDraft, reviewedAt = new Date()): VisitRe
     else add('held', false, `${action.title} · 확인 전 보류`, action.holdReason, action.id);
   }
   const entries: SlotEntry[] = [];
-  const question=walkingQuestion(draft.question);
-  const walkLimit=Math.min(question && !question.unclear ? question.cap : Infinity,
-    walkingPreference(draft.preference)?.cap ?? Infinity);
+  const limits=walkingLimits(draft).filter(q=>!q.unclear);
+  const walkLimit=Math.min(...limits.map(q=>q.cap),walkingPreference(draft.preference)?.cap ?? Infinity);
   for (const action of selected) {
     const location = action.kind==='exercise' && draft.member.inventory ? placeAt(draft.member.inventory,visitPlaceId(draft,action))?.name ?? '' : action.where;
     if (action.kind==='exercise' && location.trim() && action.when.trim()) {
