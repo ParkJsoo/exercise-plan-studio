@@ -121,13 +121,23 @@ function currentSymptoms(member:Member,row:ResistanceRecord) {
   const card=CARDS.find(c=>c.id===row.cardId);
   for (const sentence of member.health.value.normalize('NFC').split(/[.!?。;,，\n]/)) {
     const text=sentence.replace(/\s/g,'');
-    const signals=text.matchAll(/(?:새로운|새로생긴|새|악화된)통증|통증(?:이|은)?(?:더)?(?:새로(?:발생)?|악화|심해|증가)/g);
-    for (const match of signals) {
+    // Reconcile each mention separately. A negative or a contingency in one
+    // clause must not cancel a later report in the same sentence.
+    for (const match of text.matchAll(/통증/g)) {
       const subject=text.slice(0,match.index);
-      if (card && !subject.includes(compactName(card.name)) &&
-          CARDS.some(c=>subject.includes(compactName(c.name)))) continue;
-      const rest=text.slice(match.index!+match[0].length);
-      if (/^(?:은|는|이|가|생기지|지지|되지|하지|되지도|된적|된일|되지는)?(?:없|않)|^(?:시(?:즉시|중단|중지|정지|확인|문의|조절|보류|에는|엔|재확인|$)|지면|되면|하면|할경우|될경우)/.test(rest)) continue;
+      const names=CARDS.filter(c=>subject.includes(compactName(c.name)));
+      if (card && names.length && !names.some(c=>c.id===card.id)) continue;
+      const rest=text.slice(match.index!+2).split('통증')[0];
+      const signal=rest.replace(/^(?:은|이|도|을)?(?:다시|새롭게|새로이?|이전보다|전보다|평소보다|더)*/,'');
+      if (/^(?:없|전혀없)/.test(signal)) continue;
+      const change=signal.match(/^(?:악화|심해|증가|생|발생|나타|시작|재발|심하|지속|있|느껴|느끼|느꼈)/);
+      const fresh=/^(?:은|이|도|을)?새로/.test(rest) || /(?:새로운|새로생긴|새로|새|악화된)$/.test(subject);
+      if (!change && !fresh) continue;
+      if (!fresh && /^(?:있음|있다|지속|지속됨|지속된다)$/.test(signal) && (row.response?.pain==='stable' || row.response?.pain==='better')) continue;
+      const tail=signal.slice(change?.[0].length??0);
+      const negative=/^(?:은|는|이|가|소견|짐|기지|지지|되지|하지|되지도|된적|된일|되지는|나지|지진|지)?(?:없|않)/;
+      const condition=/^(?:시(?!작)|지면|기면|되면|하면|나면|으면|을경우|날경우|질경우|길경우|할경우|될경우|여부확인)/;
+      if (negative.test(tail) || condition.test(tail) || (change?.[0]==='느끼' && tail.startsWith('면'))) continue;
       return hold('건강 확인에 통증 변화가 기록돼 있습니다. 현재 증상과 수행 반응을 다시 대조하세요.');
     }
   }

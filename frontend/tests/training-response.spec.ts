@@ -165,3 +165,29 @@ test('수행 반응 · 한 주의 실제 간격과 두 주 경계, 최저 반복
     expect(responseProposal(m,row,one).kind).toBe('hold');
   }
 });
+
+test('수행 반응 · 이후의 건강 기록에서 변화와 예방 안내를 분리하고 두 번째 신호도 대조한다',()=>{
+  const {m,row}=setup(easy);
+  for(const value of ['통증을 느꼈다','통증이 새로 느껴짐','통증이 생김','통증이 이전보다 심해졌다','통증이 전보다 증가','새로 통증이 발생',
+    '통증 악화 소견 없음 그러나 지금 통증이 다시 생김','통증이 새롭게 나타남','통증이 다시 심해짐']){
+    m.health={...m.health,value};
+    expect(responseProposal(m,row).kind,value).toBe('hold');
+  }
+  for(const value of ['통증을 느끼면 즉시 중단','통증이 있으면 운동 중단','통증이 생길 경우 즉시 중단','통증이 나타나면 즉시 중단','새로운 통증이 발생하지 않음','통증 악화 소견 없음','통증 악화 시 운동을 멈추기',
+    '통증 악화 여부 확인, 악화 없음','통증이 악화될 경우 운동 중지','통증이 심해짐 없음']){
+    m.health={...m.health,value};
+    expect(responseProposal(m,row).kind,value).toBe('increase');
+  }
+});
+
+test('수행 반응 · 기존 통증 보고와 일치하는 건강 기록은 새 통증으로 해석하지 않는다',()=>{
+  const {m,row}=setup({...easy,pain:'stable'});
+  m.health={...m.health,value:'기존 통증 있음'};
+  expect(responseProposal(m,row).kind).toBe('maintain');
+  for(const value of ['새로운 통증 있음','새로 통증 있음','기존 통증이 지속되다가 오늘 악화됨','기존 통증이 지속되다가 오늘 더 심해짐']){
+    m.health={...m.health,value};
+    expect(responseProposal(m,row).kind,value).toBe('hold');
+  }
+  m.health={...m.health,value:'기존 통증 있음. 오늘 통증이 심해졌다'};
+  expect(responseProposal(m,row).kind).toBe('hold');
+});
