@@ -1,3 +1,4 @@
+import { hasResponse, totalRepetitions } from './trainingResponse';
 import { CARDS, confirmedRecentSessions, confirmedTraining, daysBetween, sessionMinutes, sessionTimingReady, totals, type Member, type Plan, type Session } from './model';
 import { selectedRecords, matchesRecord, doseText, sameAmount, priorRecords, recordProblem } from './resistanceDose';
 import { goals } from './MemberEditor';
@@ -59,10 +60,15 @@ export function PlanBasis({member,plan,session}:{member:Member;plan:Plan;session
       const problem=recordProblem(member,row);
       if (!row.start || problem) return <p key={row.cardId}>{match.name} · 시작량 확인 필요 · {problem}</p>;
       const matches=sameAmount(row.start,match);
+      const weekly=plan.sessions.filter(s=>Math.floor(daysBetween(plan.startDate,s.date)/7)===week)
+        .flatMap(s=>s.exercises.filter(e=>matchesRecord(row,s,e)));
+      const reps=week>=0 && week<plan.weeks ? totalRepetitions(weekly) : null;
       return <p key={row.cardId}><strong>{match.name} · {matches?'시작량 일치':'시작량과 다름'}</strong><br/>
         {row.agreementOnly ? <>직접 합의 · 기본 정보 확인일 {member.information.confirmedAt}</> :
           <>실제 수행 {row.performedOn} · {doseText(row.observed)}</>}
         <br/>선택한 시작량 · {doseText(row.start)}
+        {hasResponse(row) && <><br/>{reps==null?'주간 합계 계산 대기':
+          '이번 주 같은 조건 · '+weekly.length+'건 · 총 '+reps+'회'}</>}
         {!matches && <><br/>현재 · {doseText(match)}</>}</p>;
     })}
     {verified && profile?.startAerobicMinutes!=null &&

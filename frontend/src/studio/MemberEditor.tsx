@@ -1,3 +1,5 @@
+import { TrainingResponseEditor, type ResponsePeriod } from './TrainingResponseEditor';
+import { hasResponse } from './trainingResponse';
 import { memoChecks, memoFields, memoText } from './memoDose';
 import { weekdayNames } from './weekdays';
 import { AssessmentEditor } from './AssessmentEditor';
@@ -84,7 +86,7 @@ export function FactEditor({ label, fact, onChange }: { label: string; fact: Fac
       <Field label={`확인일 · ${label}`} type="date" value={fact.confirmedAt} onChange={confirmedAt => onChange({ ...fact, confirmedAt })} /></div>
   </fieldset>;
 }
-export function MemberEditor({ member, onChange }: { member: Member; onChange: (v: Member) => void }) {
+export function MemberEditor({ member, period, onChange }: { member: Member; period?:ResponsePeriod; onChange: (v: Member) => void }) {
   const change = (patch: Partial<Member>) => {
     const next={ ...member, ...patch, revision: member.revision + 1 };
     if (member.memoContext && !patch.memoContext) {
@@ -195,7 +197,8 @@ export function MemberEditor({ member, onChange }: { member: Member; onChange: (
           {card.name}
         </label>)}
       </fieldset>
-      <ResistanceEditor member={member} onChange={resistanceRecords => changeProfile({ resistanceRecords })} />
+      <ResistanceEditor member={member} period={period} onChange={(resistanceRecords,selection) =>
+        selection ? change({ trainingProfile:{...profile,resistanceRecords} }) : changeProfile({ resistanceRecords })} />
       <label className="studio-field">
         <span>현재 수행을 확인한 유산소 운동 (선택)</span>
         <select aria-label="현재 수행을 확인한 유산소 운동 (선택)" value={profile.aerobicCardId ?? ''} onChange={e => changeProfile({ startAerobicMinutes:null, aerobicCardId: e.target.value === 'walk' ? 'walk' : e.target.value === 'cycle' ? 'cycle' : null })}>
@@ -216,10 +219,23 @@ export function MemberEditor({ member, onChange }: { member: Member; onChange: (
     {(rehab || member.goal==='rehab') && <section className="order-note" aria-label="재활 지시와 대조할 회원 상한">
       <strong>회원에게 확인한 분량 상한</strong>
       {records.length > 0 && <p>일반 계획의 저항운동 입력은 유지됩니다. 재활 운동에는 일반 계획 시작량을 적용하지 않습니다.</p>}
+      {records.map((row,index)=>row.response && hasResponse(row) && <details className="resistance-settings" key={row.cardId}>
+        <summary>{CARDS.find(card=>card.id===row.cardId)?.name} · 수행 반응 확인</summary>
+        <p>수행일 {row.performedOn || '미확인'} · {row.source || '출처 미확인'}<br/>기록이 잘못된 경우에만 정정하세요. 정정 후 기본 정보를 다시 확인하세요.</p>
+        <TrainingResponseEditor row={row} member={member} period={period}
+          onChange={next=>changeProfile({resistanceRecords:records.map((item,i)=>i===index?next:item)})}/>
+      </details>)}
       <p>담당자 지시와 함께 적용합니다. 서로 맞지 않으면 두 기록의 출처와 적용 범위를 확인하세요. 값을 바꾸면 기본 정보·환경을 다시 확인해야 합니다.</p>
       {limits}
     </section>}
     <FactEditor label="기본 정보·환경" fact={member.information} onChange={information => change({ information })} />
+    {records.filter(hasResponse).map(row=><button key={row.cardId} type="button" onClick={()=>{
+      const field=Array.from(document.querySelectorAll<HTMLElement>('[data-response]')).find(el=>el.dataset.response===row.cardId);
+      const settings=field?.closest('details');
+      if (settings) settings.open=true;
+      const result=field?.querySelector<HTMLElement>('.response-result');
+      result?.focus(); result?.scrollIntoView({block:'center'});
+    }}>{CARDS.find(card=>card.id===row.cardId)?.name} 반응 비교로 이동</button>)}
     {!!checks.length && <section className="memo-dose" aria-label="메모의 합의량 대조" tabIndex={-1}>
       <strong>메모의 합의량 대조 · {checks.filter(c=>c.status==='linked').length}/{checks.length}건 일치</strong>
       <p>원문과 장비를 확인하세요. 연결하면 같은 동작과 장비의 모든 회차에 적용할 시작량이 바뀝니다. 기존 계획은 재검토 후 따로 수정하세요.</p>

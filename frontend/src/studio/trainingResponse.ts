@@ -69,6 +69,8 @@ export function responseProposal(member:Member,row:ResistanceRecord,period?:Pick
     return check('노력도와 반복 여유의 방향이 다릅니다. 마지막 세트와 목표 척도를 대조하세요.');
   const actual=row.observed;
   const cap=member.trainingProfile?.maxResistanceSets;
+  if (cap!=null && (!Number.isSafeInteger(cap) || cap<1 || cap>20))
+    return check('운동당 세트 상한을 1~20 사이 정수로 확인하세요.');
   const recent=confirmedRecentSessions(member);
   const days=Math.min(member.daysPerWeek??7,member.availableWeekdays?.length??7,
     member.preferredDaysPerWeek??recent??7);
@@ -204,4 +206,14 @@ export function responseIssues(member:Member,plan:Plan):ResponseIssue[] {
     }
   }
   return problems;
+}
+
+export function totalRepetitions(items:Pick<Dose,'sets'|'reps'>[]) {
+  let sum=0;
+  for(const {sets,reps} of items){
+    if (!sets || !reps || !Number.isSafeInteger(sets) || !Number.isSafeInteger(reps) || sets<1 || reps<1) return null;
+    sum+=sets*reps;
+    if (!Number.isSafeInteger(sum)) return null;
+  }
+  return sum || null;
 }

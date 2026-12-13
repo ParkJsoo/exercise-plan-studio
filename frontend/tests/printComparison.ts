@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 // Capture the document passed to the viewer without opening a system dialog or printing paper.
 export async function checkPrintSource(page:Page, downloadPath:string) {
   await page.evaluate(()=>{
+    delete document.documentElement.dataset.printed;
     document.addEventListener('load',event=>{
       const frame=event.target;
       if(frame instanceof HTMLIFrameElement && frame.contentWindow && frame.title==='확정본 PDF 인쇄'){

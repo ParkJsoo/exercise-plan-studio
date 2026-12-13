@@ -1,7 +1,7 @@
 import {expect,test} from '@playwright/test';
 import {blankMember,editPlan,generatePlan,finalizePlan,proposeAlternatives,reviewIsCurrent,reviewPlan,totals,type Member} from '../src/studio/model';
 import {doseOptions,type ResistanceRecord} from '../src/studio/resistanceDose';
-import {emptyResponse,responseProposal,type TrainingResponse} from '../src/studio/trainingResponse';
+import {emptyResponse,responseProposal,totalRepetitions,type TrainingResponse} from '../src/studio/trainingResponse';
 
 const day='2027-01-04';
 function setup(patch:Partial<TrainingResponse>={}) {
@@ -190,4 +190,19 @@ test('수행 반응 · 기존 통증 보고와 일치하는 건강 기록은 새
   }
   m.health={...m.health,value:'기존 통증 있음. 오늘 통증이 심해졌다'};
   expect(responseProposal(m,row).kind).toBe('hold');
+});
+
+test('수행 반응 · 잘못 입력한 운동당 상한을 시작량으로 제안하지 않는다',()=>{
+  const {m,row}=setup(easy);
+  for(const cap of [-2,0,1.5,21]){
+    m.trainingProfile!.maxResistanceSets=cap;
+    expect(responseProposal(m,row).dose).toBeUndefined();
+  }
+});
+
+test('수행 반응 · 잘못된 회차를 주간 총반복에 더하지 않는다',()=>{
+  const item={sets:2,reps:9};
+  expect(totalRepetitions([item,item])).toBe(36);
+  for(const sets of [-2,0,1.5,null,Number.MAX_SAFE_INTEGER])
+    expect(totalRepetitions([item,{sets,reps:9}])).toBeNull();
 });

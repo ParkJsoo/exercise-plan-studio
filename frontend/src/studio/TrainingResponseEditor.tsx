@@ -1,0 +1,92 @@
+import { confirmedTraining, seoulDate, type Member, type Plan } from './model';
+import { doseText, sameAmount, type Dose, type ResistanceRecord } from './resistanceDose';
+import { emptyResponse, hasResponse, responseProposal, type TrainingResponse } from './trainingResponse';
+
+export type ResponsePeriod = Pick<Plan,'startDate'|'weeks'>;
+const labels = {check:'추가 확인',hold:'해당 동작 보류',reduce:'분량 줄이기',maintain:'분량 유지',increase:'반복 늘리기'};
+const signals = [
+  ['fatigue','수행 후 피로',{usual:'평소 수준 이하',high:'평소보다 큼'}],
+  ['pain','운동 전과 비교한 통증',{none:'전후 모두 없음',stable:'기존 통증 유지',better:'기존 통증 감소',new:'새로 생김',worse:'악화됨'}],
+  ['recovery','다음 운동 전 회복',{ready:'회복됨',partial:'일부만 회복',not_ready:'회복되지 않음'}],
+] as const;
+const effort = [
+  ['rpe','실제 노력도'],['targetRpe','목표 노력도'],
+  ['rir','실제 반복 여유'],['targetRir','목표 반복 여유'],
+] as const;
+
+export function TrainingResponseEditor({member,row,period,onChange}:{
+  member:Member; row:ResistanceRecord; period?:ResponsePeriod;
+  onChange:(next:ResistanceRecord,selection?:boolean)=>void;
+}) {
+  const r=row.response;
+  if (!r) return <button type="button" onClick={()=>onChange({...row,response:emptyResponse()},true)}>수행 반응으로 시작량 비교</button>;
+  const rehab=!!member.rehab || member.goal==="rehab";
+  const update=(patch:Partial<TrainingResponse>)=>onChange({...row,response:{...r,...patch}});
+  const {kind,reason,dose}=responseProposal(member,row,period);
+  const ready=confirmedTraining(member);
+  const tooLate=period && r.checkedOn>period.startDate;
+  const canChoose=ready && dose && !tooLate;
+  const selected=dose && row.start && sameAmount(dose,row.start);
+  const choose=(next:Dose)=>{
+    if (row.start && !sameAmount(row.start,next) &&
+      !window.confirm('기존 시작량 '+doseText(row.start)+'을 '+doseText(next)+'로 변경할까요? 메모에 합의한 내용도 대조하세요.')) return;
+    onChange({...row,start:{...next}},true);
+  };
+  return <section className="response-entry" aria-label="수행 반응 비교" tabIndex={-1} data-response={row.cardId}>
+    {!rehab && <>
+    <strong>마지막 본세트 · 실제와 개인 목표</strong>
+    <p>한 쌍 이상 입력하세요. 노력도는 0(노력 없음)~10(최대), 반복 여유는 같은 자세로 더 할 수 있던 횟수입니다. 모르면 비워 두세요.</p>
+    <div className="effort-grid">{effort.map(([key,title],i)=>
+      <label className="studio-field" key={key}><span>{title} {i<2?'(0~10)':'(회)'}</span>
+        <input type="number" inputMode={i<2?'decimal':'numeric'} step={i<2?'any':1} min={0} max={i<2?10:undefined}
+          value={r[key]??''} onChange={e=>update({[key]:e.target.value===''?null:Number(e.target.value),priorOn:''})}/>
+      </label>)}</div>
+    </>}
+    <strong>수행 후부터 다음 운동 전까지</strong>
+    <div className="resistance-source">
+      {signals.map(([key,title,options])=><label key={key} className="studio-field"><span>{title}</span>
+        <select aria-label={title} value={r[key]} onChange={e=>update({[key]:e.target.value})}>
+          <option value="unknown">미확인</option>
+          {Object.entries(options).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+        </select></label>)}
+      <label className="studio-field"><span>회복 확인일</span><input type="date" max={seoulDate()}
+        value={r.checkedOn} onChange={e=>update({checkedOn:e.target.value})}/></label>
+    </div>
+    <p>수행 다음 날부터 계획 시작 전까지 확인한 반응을 기록하세요.</p>
+    {!rehab && <>
+    <label className="check-line"><input type="checkbox" checked={r.completed} onChange={e=>update({completed:e.target.checked})}/>목표 분량과 자세를 끝까지 유지함</label>
+    <label className="check-line"><input type="checkbox" checked={r.sameLoad} onChange={e=>update({sameLoad:e.target.checked,priorOn:''})}/>다음에도 같은 부하·장비·방법으로 수행</label>
+    <details open={r.priorOn?true:undefined}>
+      <summary>직전 수행과 비교해 증량 검토 (선택)</summary>
+      <p>같은 출처에서 직전에도 같은 부하·장비·방법·분량·휴식·목표로 자세를 유지하고 목표보다 여유가 있었으며, 통증 없이 평소 수준 이하의 피로와 회복을 확인한 경우에만 날짜를 입력하세요.</p>
+      <label className="studio-field"><span>직전 양호 수행일</span><input type="date" max={row.performedOn || seoulDate()} value={r.priorOn} onChange={e=>update({priorOn:e.target.value})}/></label>
+    </details>
+    </>}
+    <div tabIndex={-1} role="status" className={'response-result'+(kind==='hold'?' resistance-warning':'')}>
+      <strong>{dose && (!ready || tooLate)?'비교 전 확인':labels[kind]}</strong>
+      {canChoose ? <>
+        <div>실제　{doseText(row.observed)}</div>
+        <div><b>제안　{doseText(dose)}</b></div>
+        <p>{reason}</p>
+        <p>회당 총 {row.observed.sets!*row.observed.reps!}회 → {dose.sets!*dose.reps!}회 · 같은 동작과 장비를 쓰는 모든 회차에 적용합니다.</p>
+        {selected ? <b>제안량 선택됨</b> :
+          <button type="button" className="primary" onClick={()=>choose(dose)}>제안량을 시작량으로 선택</button>}
+        {kind==='increase' && <button type="button" disabled={!!row.start && sameAmount(row.start,row.observed)} onClick={()=>choose(row.observed)}>실제 분량 유지</button>}
+      </> : <>
+        {!dose && <p>{rehab && kind!=='hold'?'기존 반응을 대조하고 재활 허용표와 중단 조건을 확인하세요.':reason}</p>}
+        {tooLate && <p>회복 확인일이 계획 시작일보다 늦습니다.</p>}
+        {!ready && <button type="button" onClick={()=>{
+          const field=document.querySelector<HTMLElement>('select[aria-label="확인 상태 · 기본 정보·환경"]');
+          field?.focus(); field?.scrollIntoView({block:'center'});
+        }}>기본 정보·환경 확인으로 이동</button>}
+      </>}
+      {!rehab && row.start && (!canChoose || !selected) && <p>기존 선택 · {doseText(row.start)}<br/>현재 반응과 대조하세요.</p>}
+    </div>
+    {!rehab && <button type="button" className="danger-quiet" onClick={()=>{
+      const active=hasResponse(row);
+      if (active && !window.confirm('수행 반응과 시작량 선택을 지울까요? 잘못 기록한 경우에만 삭제하세요.')) return;
+      const {response,...rest}=row;
+      onChange({...rest,start:active?null:row.start},!active);
+    }}>반응 기록 삭제</button>}
+  </section>;
+}

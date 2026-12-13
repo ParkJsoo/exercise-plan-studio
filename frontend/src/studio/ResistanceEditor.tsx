@@ -1,3 +1,5 @@
+import { TrainingResponseEditor, type ResponsePeriod } from './TrainingResponseEditor';
+import { hasResponse } from './trainingResponse';
 import { useRef, useState } from 'react';
 import { Field } from './EquipmentFields';
 import { CARDS, confirmedTraining, seoulDate, type Member } from './model';
@@ -21,8 +23,8 @@ function DoseFields({ prefix, value, onChange, disabled }: {
   </div>;
 }
 
-function RecordEditor({ member, row, onChange, onRemove }: {
-  member: Member; row: ResistanceRecord; onChange: (next: ResistanceRecord) => void; onRemove: () => void;
+function RecordEditor({ member, row, period, onChange, onRemove }: {
+  member: Member; row: ResistanceRecord; period?: ResponsePeriod; onChange: (next: ResistanceRecord, selection?:boolean) => void; onRemove: () => void;
 }) {
   const [reselect, setReselect] = useState(false);
   const direct = row.agreementOnly;
@@ -33,7 +35,16 @@ function RecordEditor({ member, row, onChange, onRemove }: {
   const stale = !member.trainingProfile?.familiarResistanceIds.includes(row.cardId) || (!!row.equipmentKey && !equipment);
   const correct = (patch: Partial<ResistanceRecord>) => {
     if (row.start && Object.values(row.start).some(value => value != null)) setReselect(true);
-    onChange({ ...row, ...patch, start: direct ? emptyDose() : null });
+    const r=row.response;
+    const response=r && {...r,priorOn:'',sameLoad:false,completed:false,rpe:null,rir:null,checkedOn:''};
+    if (response && (patch.performedOn!==undefined || patch.equipmentKey!==undefined)) {
+      if (response.pain==='none' || response.pain==='better') response.pain='unknown';
+      if (response.fatigue==='usual') response.fatigue='unknown';
+      if (response.recovery==='ready') response.recovery='unknown';
+      response.targetRpe=null;
+      response.targetRir=null;
+    }
+    onChange({ ...row, ...patch, response, start: direct ? emptyDose() : null });
   };
   return <fieldset className="resistance-record">
     <legend>{name} {direct ? '시작량 직접 합의' : '수행 기록'}</legend>
@@ -62,6 +73,7 @@ function RecordEditor({ member, row, onChange, onRemove }: {
     </div>}
     <p className="muted">반복은 한 세트당 횟수, 휴식은 세트 사이 시간입니다.</p>
     {!direct && <DoseFields prefix="실제" value={row.observed} onChange={observed => correct({ observed })} />}
+    {!direct && <TrainingResponseEditor member={member} row={row} period={period} onChange={onChange} />}
     <div className="resistance-start">
       <strong>이번 계획 시작량</strong>
       {direct || row.start ? <>
@@ -73,7 +85,7 @@ function RecordEditor({ member, row, onChange, onRemove }: {
           <p className="muted">합의한 값으로 조정하세요. 위 수행 기록을 정정하면 시작량을 다시 선택해야 합니다.</p>
           <button type="button" onClick={() => onChange({ ...row, start: null })}>시작량 선택 해제</button>
         </>}
-      </> : <>
+      </> : hasResponse(row) ? <p>위에서 수행 반응을 대조하고 시작량을 선택하세요.</p> : <>
         <p role="status">{reselect ? '수행 기록을 정정해 이전 선택을 해제했습니다. 시작량을 다시 선택하세요.' :
           '기록만 남깁니다. 시작량을 선택한 뒤 조정할 수 있습니다.'}</p>
         <button type="button" disabled={!!problem} onClick={() => {
@@ -89,8 +101,8 @@ function RecordEditor({ member, row, onChange, onRemove }: {
   </fieldset>;
 }
 
-export function ResistanceEditor({ member, onChange }: {
-  member: Member; onChange: (records: ResistanceRecord[]) => void;
+export function ResistanceEditor({ member, period, onChange }: {
+  member: Member; period?: ResponsePeriod; onChange: (records: ResistanceRecord[], selection?:boolean) => void;
 }) {
   const editor = useRef<HTMLElement>(null);
   const rows = member.trainingProfile?.resistanceRecords ?? [];
@@ -115,8 +127,8 @@ export function ResistanceEditor({ member, onChange }: {
       ? <p className="muted">위에서 수행을 확인한 저항운동을 고르면 동작별로 기록과 시작량을 정할 수 있습니다.</p>
       : <p className="muted">과거 측정값이 없어도 합의한 시작량을 직접 입력할 수 있습니다. 수행 기록·출처·메모만으로 시작량을 정하지 않습니다.
         새 일반 계획에서는 같은 동작과 장비를 쓰는 모든 회차에 합의한 시작량을 적용합니다.</p>}
-    {rows.map((row, index) => <RecordEditor key={row.cardId + ':' + index} member={member} row={row}
-      onChange={next => onChange(rows.map((item, i) => i === index ? next : item))}
+    {rows.map((row, index) => <RecordEditor key={row.cardId + ':' + index} member={member} row={row} period={period}
+      onChange={(next,selection) => onChange(rows.map((item, i) => i === index ? next : item),selection)}
       onRemove={() => onChange(rows.filter((_, i) => i !== index))} />)}
     {rows.some(row => row.start) && !confirmedTraining(member) &&
       <p className="resistance-warning">아래 ‘기본 정보·환경’에서 내용과 출처, 확인일을 대조하고 확인 상태를 바꾸세요.</p>}
