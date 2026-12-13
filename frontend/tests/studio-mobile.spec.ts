@@ -1818,3 +1818,30 @@ for(const width of [390,768,1440])test(width+'px 두 문장 합의 · 원문 수
     const file=info.outputPath('memo.pdf');await (await pending).saveAs(file);await checkPrintSource(page,file);
   }
 });
+
+for (const width of [390,768,1440]) test(width+'px 유산소 메모 · 상한 초과 후 직접 정정',async({page})=>{
+  await page.setViewportSize({width,height:900});
+  await member(page,'new');
+  const compact=await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible();
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  if(compact) await panel(page,'setup','회원 정보');
+  await page.getByLabel('내용 · 기본 정보·환경',{exact:true}).fill('걷기 회차당 최대 4분');
+  await page.locator('.resistance-settings summary').click();
+  await page.getByLabel('현재 수행을 확인한 유산소 운동 (선택)').selectOption('walk');
+  const start=page.getByLabel('합의한 회당 유산소 시작 시간 (분)');
+  await start.fill('9');
+  await page.getByLabel("확인 상태 · 기본 정보·환경",{exact:true}).selectOption("confirmed");
+  if(compact) await panel(page,'setup','계획 준비');
+  await click('초안 구성하기');
+  await expect(page.getByText(/최대 4분.*합계 9분/).first()).toBeVisible();
+  await noOverflow(page);
+  if(compact) await panel(page,'setup','회원 정보');
+  await expect(start).toHaveValue('9');
+  await start.fill('4');
+  await page.getByLabel("확인 상태 · 기본 정보·환경",{exact:true}).selectOption("confirmed");
+  if(compact) await panel(page,'setup','계획 준비');
+  await click('초안 구성하기');
+  if(compact) await panel(page,'work','검토·확정');
+  await click('현재 계획 재검토');
+  await expect(page.getByLabel('계획 확인자')).toBeVisible();
+});

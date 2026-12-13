@@ -1,3 +1,4 @@
+import { aerobicNotes, aerobicNoteIssue } from './aerobicNotes';
 import { memoChecks } from './memoDose';
 import { mentionsDose, writtenLimit } from './doseLimits';
 import { doseText, sameAmount, matchesRecord, recordProblem, selectedRecords, type ResistanceRecord } from './resistanceDose';
@@ -19,7 +20,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-13.38";
+export const POLICY_VERSION = "studio-2026-12-13.39";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -594,6 +595,7 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
   const limit = member.preferredMinutes ?? member.minutes!;
   const startAerobic = profile?.startAerobicMinutes;
   const includeAerobic = !strength || startAerobic != null;
+  const notes=aerobicNotes(member);
   for (let week = onlyWeek ?? 0; week < (onlyWeek==null ? weeks : onlyWeek+1); week++) {
     for (let day = 0; day < frequency; day++) {
       const session: Session = { id: createEntryId(), date: addDays(startDate, week * 7 + offsets[day]), title: `${week + 1}주 · ${day + 1}회`, exercises: [] };
@@ -694,6 +696,8 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
           throw new Error("현재 시간 안에 준비·본운동·정리를 담는 후보가 없습니다. 시간을 늘리거나 직접 세션을 구성하세요.");
         }
       }
+      const conflict=aerobicNoteIssue(notes,session);
+      if (conflict) throw new Error(conflict.detail);
       plan.sessions.push(session);
     }
   }
@@ -901,6 +905,7 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
   if (member.restrictions.status === "confirmed" && member.restrictions.value.trim() && !rehab) {
     add("unknown", true, "서술형 제한의 적용 범위 확인 필요", "서술형 건강 제한을 자동으로 해석해 해제할 수 없습니다. 담당자가 확인한 허용 운동·용량을 재활 범위에 입력하거나 실제 제한이 없음을 출처와 함께 정정하세요.", { memberField: "restrictions" });
   }
+  const notes=aerobicNotes(member);
   const sessionIds = new Set<string>(), exerciseIds = new Set<string>();
   for (const session of plan.sessions) {
     const loc = { sessionId: session.id };
@@ -909,6 +914,8 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
       const available = weekdayNames.filter((_,i) => days.includes(i+1)).join("·");
       add("conflict",true,"운동 가능 요일 밖", session.date + " (" + label + ") · 가능한 요일 " + available + ". 회차 날짜를 다시 선택하세요.", {...loc,planField:"schedule"});
     }
+    const note=aerobicNoteIssue(notes,session);
+    if (note) add(note.status,true,'메모의 유산소 제한 대조',note.detail,{...loc,exerciseId:note.exerciseId});
     const operation=circuitFindings(member,session);
     if (operation.length) {
       const status=operation.some(i=>i.status==='unsupported')?'unsupported':operation.some(i=>i.status==='conflict')?'conflict':'unknown';
@@ -1412,6 +1419,11 @@ function aerobicExtension(member:Member,plan:Plan,session:Session,request:Altern
 // Explain only a demonstrable constraint. No assumption about an exercise's suitability.
 export function alternativeObstacle(member: Member, plan: Plan, request: AlternativeRequest): string {
   if (memoChecks(member).some(c=>c.status!=='linked')) return '회원 정보의 메모에서 읽지 못한 합의나 시작량을 먼저 대조하세요.';
+  const notes=aerobicNotes(member);
+  for (const session of plan.sessions) {
+    const issue=aerobicNoteIssue(notes,session);
+    if (issue) return issue.detail;
+  }
   if (request.scope==='exercise' && (request.objective==='replace_exercise' || !request.objective)) {
     const reasons:string[]=[];
     const session=plan.sessions.find(s=>s.id===request.sessionId);
@@ -1497,9 +1509,11 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
       (!member.inventory && (!equipmentAvailable(member,ex.equipment) || !setupMatches(member,ex)))) ||
     (plan.origin==='generated' && !slot.exercises.some(ex=>ex.kind==='resistance')));
   const proposals: Alternative[] = [];
+  const notes=aerobicNotes(member);
   const moving = new Set<string>();
   const baseKey = reviewKey(member, plan, bodyRevision);
   const push = (title: string, changed: string, tradeoff: string, candidate: Plan) => {
+    if (candidate.sessions.some(session=>aerobicNoteIssue(notes,session))) return;
     // Preserve unrelated unresolved findings so users can fix multiple sessions one at a time.
     const signature = (finding: Finding) => JSON.stringify([finding.title, finding.detail, finding.memberField, finding.sessionId, finding.exerciseId]);
     const before = new Set(reviewPlan(member, plan, bodyRevision).findings.filter((finding) => finding.status === "conflict").map(signature));
