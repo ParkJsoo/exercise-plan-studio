@@ -147,6 +147,7 @@ test('계획 전 저장본을 불러와도 현재 확정본을 보존하고 새 
   await page.getByRole('button', { name: '회원용 계획 확정', exact: true }).click();
   const original = await page.locator('.member-output').innerText();
   await page.getByRole('button', { name: '저장한 작업 불러오기', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button',{name:/변경을 버리고 열기/}).click();
   await page.getByRole('button', { name: '확정본 1', exact: true }).click();
   expect(await page.locator('.member-output').innerText()).toBe(original);
   await page.getByRole('button', { name: '새 초안 준비하기', exact: true }).click();
@@ -1324,7 +1325,7 @@ for(const width of [390,768,1440])test(width+'px 재활 지시 변경 · 이전 
   await click('작업 저장');
   // Simulate a legacy working copy without a comparison record. Its finals stay intact.
   await page.evaluate(()=>{
-    const key='exercise-plan-studio.workspace.v1';
+    const key=Object.keys(localStorage).find(k=>k.startsWith('exercise-plan-studio.workspace.v1.'))!;
     const saved=JSON.parse(localStorage.getItem(key)!);
     // A second tab may have appended an older edition after the newest one.
     saved.finals.reverse();
@@ -2179,3 +2180,104 @@ for (const width of [390, 768, 1440]) for (const [goal, label, reps, rest] of [
     await expect(input('부하 또는 현장 부하 결정 방법')).toHaveValue('');
   });
 }
+
+for (const width of [390,768,1440]) test(width+'px 회원 전환 · 저장본과 미저장 확정 이력·확인자를 분리한다', async ({page},info)=>{
+  await page.setViewportSize({width,height:900});
+  const f=(name:string)=>page.getByLabel(name,{exact:true});
+  const b=(name:string)=>page.getByRole('button',{name,exact:true});
+  const picker=page.getByRole('dialog');
+  const output=page.locator('.member-output');
+  for (const name of ['가','나']){
+    await member(page,'new');
+    await f('계획 시작일').fill(name==='가'?'2026-12-14':'2026-12-28');
+    await b('초안 구성하기').click();
+    await f('세션 이름').fill('합성 '+name+' 회원');
+    if(width<1200)await panel(page,'work','검토·확정');
+    await b('현재 계획 재검토').click();
+    await f('계획 확인자').fill('담당 '+name);
+    await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+    await b('회원용 계획 확정').click();
+    await expect(output).toContainText('합성 '+name+' 회원');
+    if(name==='가')await b('작업 저장').click();
+  }
+  await b('저장한 작업 불러오기').click();
+  await expect(picker).toContainText('저장하지 않은');
+  await b('현재 작업 유지').click();
+  await expect(output).toContainText('담당 나');
+  if(width===768){
+    await b('저장한 작업 불러오기').click();
+    await picker.getByRole('button',{name:/변경을 버리고 열기/}).click();
+    await b('4 회원용 확정본').click();
+    await expect(output).toContainText('합성 가 회원');
+    await expect(page.locator('.saved-versions button[aria-pressed]')).toHaveCount(1);
+    return;
+  }
+  await b('작업 저장').click();
+  await b('저장한 작업 불러오기').click();
+  await expect(picker.getByRole('button',{name:/시작 · 확정/})).toHaveCount(2);
+  await picker.screenshot({path:info.outputPath('choices.png')});
+  await picker.getByRole('button',{name:/12-14 시작/}).click();
+  await expect(f('세션 이름')).toHaveValue('합성 가 회원');
+  if(width<1200)await panel(page,'work','검토·확정');
+  await expect(f('계획 확인자')).toHaveValue('');
+  await b('4 회원용 확정본').click();
+  await expect(output).toContainText('합성 가 회원');
+  await expect(output).not.toContainText('담당 나');
+  await expect(page.locator('.saved-versions button[aria-pressed]')).toHaveCount(1);
+  await noOverflow(page);
+  if(width===390){
+    const [file]=await Promise.all([page.waitForEvent('download'),b('PDF 파일 받기').click()]);
+    await file.saveAs(info.outputPath('restored.pdf'));
+    await checkPrintSource(page,info.outputPath('restored.pdf'));
+  }
+  await b('새 회원 시작').click();
+  await b('빈 작업 열기').click();
+  await page.getByRole('button',{name:'케이스로 계획 만들기'}).click();
+  await expect(f('실제 나이')).toHaveValue('');
+  await expect(page.locator('.flow-steps button[aria-label="4 회원용 확정본"]')).toBeDisabled();
+});
+
+test('다른 탭의 변경은 덮어쓰지 않는다',async({page,context})=>{
+  await member(page,'new');
+  const save=page.getByRole('button',{name:'작업 저장',exact:true});
+  await save.click();
+  const other=await context.newPage();
+  await other.goto('/');
+  await other.getByRole('button',{name:'저장한 작업 불러오기'}).click();
+  await other.getByLabel('실제 나이',{exact:true}).fill('39');
+  await other.getByRole('button',{name:'작업 저장',exact:true}).click();
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('덮어쓰지 않았습니다');
+  await page.reload();
+  await page.getByRole('button',{name:'저장한 작업 불러오기'}).click();
+  await expect(page.getByLabel('실제 나이',{exact:true})).toHaveValue('39');
+});
+
+test('다른 탭의 같은 판번호와 충돌하면 출력한 판과 해당 날짜를 유지한다',async({page,context})=>{
+  await page.setViewportSize({width:1440,height:960});
+  await member(page,'new');
+  const b=(p:Page,name:string)=>p.getByRole('button',{name,exact:true});
+  await b(page,'초안 구성하기').click();
+  await b(page,'작업 저장').click();
+  const other=await context.newPage();
+  await other.setViewportSize({width:1440,height:960});
+  await other.goto('/');
+  await b(other,'저장한 작업 불러오기').click();
+  for(const p of [page,other]){
+    await b(p,'현재 계획 재검토').click();
+    await p.getByLabel('계획 확인자',{exact:true}).fill(p===page?'담당 가':'담당 나');
+    await p.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+    await b(p,'회원용 계획 확정').click();
+    await expect(p.locator('.member-output')).toBeVisible();
+  }
+  await b(other,'작업 저장').click();
+  await b(page,'2 케이스·정보 확인').click();
+  await page.getByLabel('계획 시작일',{exact:true}).fill('2027-01-18');
+  await b(page,'4 회원용 확정본').click();
+  await expect(page.locator('.case-context')).toContainText('2026-12-30');
+  await b(page,'저장한 작업 불러오기').click();
+  await page.getByRole('dialog').getByRole('button',{name:/변경을 버리고 열기/}).click();
+  await expect(page.getByRole('alert')).toContainText('판번호');
+  await expect(page.locator('.member-output')).toContainText('담당 가');
+  await expect(page.locator('.saved-versions button[aria-pressed]')).toHaveCount(1);
+});

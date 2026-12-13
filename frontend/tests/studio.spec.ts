@@ -164,6 +164,7 @@ test('새 케이스: 대안 적용·되돌리기·stale 차단·월 경계·이�
   await page.getByRole('button', { name: '초안 이어서 편집', exact: true }).click();
   await finish(page);
   await page.getByRole('button', { name: '저장한 작업 불러오기', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button',{name:/변경을 버리고 열기/}).click();
   await expect(page.getByRole('button', { name: '확정본 2', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '이 기기에 작업 저장', exact: true }).click();
   await page.reload();

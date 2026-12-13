@@ -249,12 +249,12 @@ function enforceSize(serialized: string): void {
     throw tooLarge();
   }
 }
-export function saveWorkspace(storage: Storage, value: SavedWorkspace): void {
+export function saveWorkspace(storage: Storage, value: SavedWorkspace, key=WORKSPACE_STORAGE_KEY): void {
   // Validate and serialize before writing. Web Storage setItem is atomic if quota or access fails.
   const serialized = JSON.stringify(decode(value));
   enforceSize(serialized);
   try {
-    storage.setItem(WORKSPACE_STORAGE_KEY, serialized);
+    storage.setItem(key, serialized);
   } catch (error) {
     if (error instanceof Error && (error.name === "QuotaExceededError" || error.name === "NS_ERROR_DOM_QUOTA_REACHED")) {
       throw new Error("브라우저 저장 공간이 부족합니다. 현재 작업과 이전 저장 자료는 유지됩니다.");
@@ -262,9 +262,9 @@ export function saveWorkspace(storage: Storage, value: SavedWorkspace): void {
     throw new Error("이 브라우저에서 로컬 저장을 사용할 수 없습니다. 현재 작업과 이전 저장 자료는 유지됩니다.");
   }
 }
-export function loadWorkspace(storage: Storage): SavedWorkspace | null {
+export function loadWorkspace(storage: Storage,key=WORKSPACE_STORAGE_KEY): SavedWorkspace | null {
   let serialized: string | null;
-  try { serialized = storage.getItem(WORKSPACE_STORAGE_KEY); }
+  try { serialized = storage.getItem(key); }
   catch { throw new Error("이 브라우저에서 저장 자료에 접근할 수 없습니다. 현재 작업은 그대로 유지됩니다."); }
   if (serialized === null) return null;
   enforceSize(serialized);

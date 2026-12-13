@@ -1,3 +1,4 @@
+import { WorkspacePicker, savedChoices, newKey, workNumber, type WorkChoice } from './WorkspacePicker';
 import { ReviewQuickEdit, focusMissing, useReviewEdits, type QuickReviewProps } from './ReviewQuickEdit';
 import { memoChecks } from './memoDose';
 import { sameAmount } from './resistanceDose';
@@ -31,12 +32,16 @@ const canonical = (value: unknown): string => JSON.stringify(value, (_key, item)
 
 type VisitContext = { member: Member; body: BodyMeasurement | null; bodyRevision: number };
 export function Studio() {
+  const [generation,reset]=useState(0);
   const seed = useRef<VisitContext | null>(null);
   const [visiting, setVisiting] = useState(false);
   useEffect(() => { if (visiting) seed.current = null; }, [visiting]);
-  return visiting ? <VisitStudio initialContext={seed.current ?? {}} onExit={() => setVisiting(false)} /> : <PlanStudio onVisit={context => { seed.current = context; setVisiting(true); }} />;
+  return visiting ? <VisitStudio initialContext={seed.current ?? {}} onExit={() => setVisiting(false)} /> : <PlanStudio key={generation} onNew={()=>reset(v=>v+1)} onVisit={context => { seed.current = context; setVisiting(true); }} />;
 }
-function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
+function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: VisitContext) => void }) {
+  const [workKey,setWorkKey]=useState(newKey);
+  const baseline=useRef<string|null>(null);
+  const [picker,setPicker]=useState<WorkChoice[]|null>(null);
   const [switching, setSwitching] = useState(false);
   const [step, setStep] = useState<'start' | 'setup' | 'work' | 'output'>('start');
   const [mode, setMode] = useState<'new' | 'import'>('new');
@@ -283,17 +288,34 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
   }
   function saveLocal() {
     attempt(() => {
-      saveWorkspace(localStorage, workspace);
+      if(localStorage.getItem(workKey)!==baseline.current)
+        throw new Error('다른 창에서 저장 자료가 바뀌었습니다. 덮어쓰지 않았습니다. 현재 작업을 유지하고 저장본을 확인하세요.');
+      saveWorkspace(localStorage, workspace,workKey);
+      baseline.current=localStorage.getItem(workKey);
       setSavedText(workspaceText);
       setMessage('현재 초안·확정 이력·확인값을 이 브라우저에 저장했습니다. 작성 중인 TUG와 정정 이력도 포함합니다. 체성분 원본과 확인 전 체성분 입력은 제외합니다. 이후 수정은 다시 저장해야 합니다.');
     });
   }
   function restoreLocal() {
     attempt(() => {
-      const saved = loadWorkspace(localStorage);
+      const choices=savedChoices(localStorage);
+      if(!choices.length)throw new Error('이 브라우저에 저장된 작업이 없습니다.');
+      const [only]=choices;
+      if(choices.length===1 && !dirty) {
+        openWork(only);
+      } else setPicker(choices);
+    });
+  }
+  function openWork(choice:WorkChoice) {
+    attempt(()=>{
+      const {key,raw}=choice;
+      if(localStorage.getItem(key)!==raw)throw new Error('저장 자료가 변경되었습니다. 목록을 다시 열어 확인하세요.');
+      const saved = loadWorkspace(localStorage,key);
       if (!saved) throw new Error('이 브라우저에 저장된 작업이 없습니다.');
       const retained = new Map(saved.finals.map(item => [item.snapshot.id, item]));
-      for (const item of finals) {
+      for (const [index,item] of (key===workKey ? finals : []).entries()) {
+        if (saved.finals[index] && saved.finals[index].snapshot.id!==item.snapshot.id)
+          throw new Error(`확정본 ${index+1}의 판번호가 다른 창의 확정본과 겹칩니다. 현재 판을 유지합니다. 다른 창에서 저장본을 확인하세요.`);
         const duplicate = retained.get(item.snapshot.id);
         if (duplicate && canonical(duplicate) !== canonical(item)) throw new Error('같은 확정본의 내용이 저장 자료와 다릅니다. 현재 작업을 유지하며 불러오기를 중단했습니다.');
         retained.set(item.snapshot.id, item);
@@ -303,6 +325,10 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
       // Reopen only the working copy. Never rewrite a historical approval.
       const draft=saved.plan;
       const reopen=draft?.origin==='imported' && saved.member.rehab && draft.sourceConfirmed && !draft.sourceComparedWithOrders;
+      setWorkKey(key);baseline.current=raw;
+      setSwitching(false);setConfirmedBy('');setPendingSource(null);setFocusTarget(null);
+      setBodyDraftDirty(false);editedGoal.current=false;
+      window.scrollTo(0,0);
       setMember(saved.member); setPlan(reopen ? editPlan(draft,p=>{p.sourceConfirmed=false;}) : draft); setBody(saved.body); setBodyRevision(saved.bodyRevision); setFinals(restoredFinals);
       setReview(null); setProfessionalChecked(false); setAlternativeRequest(null); setAlternatives(null); setPrevious(null); setSelectedId(''); setNotices([]);
       setShownFinal(restoredFinals.at(-1)?.snapshot.id ?? null); setWorkspaceEpoch(v => v + 1);
@@ -317,6 +343,13 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
         <button className="return-start" aria-label="1 시작" onClick={()=>{setStep('start');setError('');}}>시작으로</button>
         <span className="local-pill">로컬 작업 · 원본 미보관</span><a href="/?legacy=1" target="_blank" rel="noreferrer">기존 유산소 검사기</a>{finals.length > 0 && <button onClick={() => { setShownFinal(finals.at(-1)!.snapshot.id); setStep('output'); }}>확정본 {finals.length}</button>}</div></header>
     <div className="studio-content">
+      {picker && <WorkspacePicker choices={picker} current={workKey} dirty={dirty} close={()=>setPicker(null)}
+        choose={item=>{setPicker(null);if(item)openWork(item);else {window.scrollTo(0,0);onNew();}}}/>}
+      {(step!=='start'||plan||dirty||baseline.current) && <div className="case-context no-print">
+        <strong>작업 {workNumber(workKey)}</strong>
+        <span>{step==='start'?'같은 회원으로 계속합니다.':(step==='output' ? output?.snapshot.plan.startDate : step==='work' ? plan?.startDate : startDate)+' 시작'}</span>
+        <button onClick={()=>setPicker([])}>새 회원 시작</button>
+      </div>}
       {(step !== 'start' || dirty || plan || finals.length>0) &&
       <nav className="flow-steps" aria-label="계획 작성 단계">{([['start', '시작'], ['setup', '케이스·정보 확인'], ['work', '계획·대안·검토'], ['output', '회원용 확정본']] as const).map(([key, label], index) => <button key={key} aria-label={`${index+1} ${label}`} aria-current={step === key ? 'step' : undefined} disabled={(key === 'work' && !plan) || (key === 'output' && !finals.length)} onClick={() => { setStep(key); setError(''); }}><span className="step-number">{index + 1}</span><span className="step-long">{label}</span><span className="step-short">{['시작','정보','계획','확정본'][index]}</span></button>)}</nav>}
       {error && <p role="alert" className="studio-notice error">{error}</p>}{message && <p role="status" className="studio-notice">{message}</p>}
@@ -493,7 +526,7 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
         </aside></div>}
       {step === 'output' && output && <><div className="saved-versions no-print">{finals.map((item, i) => <button key={item.snapshot.id} aria-pressed={item.snapshot.id === shownFinal} onClick={() => setShownFinal(item.snapshot.id)}>확정본 {i + 1} · v{item.snapshot.plan.revision}</button>)}<button onClick={() => { setStep(plan ? 'work' : 'setup'); setWorkPanel('plan'); setSetupPanel('prepare'); setMessage('기존 확정본은 유지됩니다. 현재 초안을 수정하거나 새로 구성한 뒤 다시 검토·확정하세요.'); }}>{plan ? '초안 이어서 편집' : '새 초안 준비하기'}</button><HandoutActions key={output.snapshot.id} prepare={async signal=>(await import('./handoutPdf')).preparePlanPdf(output.snapshot,output.body,finals.indexOf(output)+1,signal)}/></div><article className="member-output"><HandoutContent document={projectPlan(output.snapshot,output.body,finals.indexOf(output)+1)} caption="회원용 운동계획서"/></article></>}
       {step !== 'start' && <div className="save-state no-print"><span>{bodyDraftDirty ? '체성분 자료에 확인 전 입력이 있습니다. 체성분 원본·확인 전 입력은 작업 저장에 포함되지 않습니다.' : dirty ? '저장하지 않은 변경이 있습니다' : '현재 초안·확인값은 저장 이후 변경 없음'}</span><button onClick={saveLocal}>작업 저장</button></div>}
-      <footer className="studio-footer no-print"><div><p>직접 저장한 작업은 이 브라우저에만 남습니다. 회원 정보·계획·확정 이력·확인값·작성 중인 TUG와 정정 이력을 포함합니다. 체성분 원본과 확인 전 입력은 제외합니다.</p><p>공용 기기에서는 저장하지 마세요. 불러오기는 현재 초안을 저장본으로 교체하며, 저장 데이터는 브라우저의 이 사이트 데이터 삭제로 제거할 수 있습니다.</p></div><div className="button-row"><button onClick={saveLocal}>이 기기에 작업 저장</button><button onClick={restoreLocal}>저장한 작업 불러오기</button></div></footer>
+      <footer className="studio-footer no-print"><div><p>직접 저장한 작업은 이 브라우저에만 남습니다. 회원 정보·계획·확정 이력·확인값·작성 중인 TUG와 정정 이력을 포함합니다. 체성분 원본과 확인 전 입력은 제외합니다.</p><p>공용 기기에서는 저장하지 마세요. 불러오기는 현재 초안을 저장본으로 교체하며, 저장 데이터는 브라우저의 이 사이트 데이터 삭제로 제거할 수 있습니다.</p></div><div className="button-row"><button disabled={step==="start"&&!plan&&!dirty&&!baseline.current} onClick={saveLocal}>이 기기에 작업 저장</button><button onClick={restoreLocal}>저장한 작업 불러오기</button></div></footer>
     </div>
   </main>;
 }
