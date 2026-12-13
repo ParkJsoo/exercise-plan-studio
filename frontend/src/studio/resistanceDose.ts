@@ -70,7 +70,7 @@ export function matchesRecord(row:Binding,session:Session,ex:Exercise) {
   const name=card.id==='wall-push'?'벽':ex.equipment;
   if (ex.allocation?.other || (card.id==='wall-push'?ex.allocation?.primary:ex.allocation?.support)) return false;
   const item=card.id==='wall-push'?ex.allocation?.support:ex.allocation?.primary;
-  if (item && item.equipment!==name) return false;
+  if (item && (item.equipment!==name || (item.quantity??1)!==1)) return false;
   return row.equipmentKey===identity(name,ex.tools,name==='맨몸'?undefined:session.placeId,item);
 }
 

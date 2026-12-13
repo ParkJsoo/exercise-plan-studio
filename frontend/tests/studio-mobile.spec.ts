@@ -1413,3 +1413,132 @@ for(const width of [390,768,1440])test(width+'px 최근 주간 구성 · 0회와
     const path=info.outputPath('weekly.pdf');await (await file).saveAs(path);await checkPrintSource(page,path);
   }
 });
+
+for (const width of [390, 768, 1440]) for (const route of ['직접 수정','비교와 되돌리기',...(width===390?['한 세트 휴식']:[])])
+test(width+'px 기존 계획 · 선택한 시작량 '+route+' 후 원문 재대조와 저장·복구·확정', async ({page}, info) => {
+  await page.setViewportSize({width, height:900});
+  await member(page,'import');
+  const field = (name:string) => page.getByLabel(name,{exact:true});
+  const button = (name:string) => page.getByRole('button',{name,exact:true});
+  const compact = await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible();
+  const move = async (name:string) => { if (compact) await panel(page,'work',name); };
+  const single=route==='한 세트 휴식';
+  const original = single?'2026-12-30\n의자 앉았다 일어나기 1세트 8회; 휴식 30초':'2026-12-30\n의자 앉았다 일어나기 2세트 5회; 휴식 60초';
+  const source = page.getByRole('checkbox',{name:/원문과 일정/});
+  const exercise = page.locator('.exercise-card');
+  const finding = page.locator('.review-findings li').filter({hasText:'선택한 시작량과 다름'});
+  const openExercise = finding.getByRole('button',{name:'해당 운동 보기',exact:true});
+  const option = page.locator('.alternative-card');
+  const checkDose = async (sets:string, reps:string, rest:string) => {
+    await expect(field('세트')).toHaveValue(sets);
+    await expect(field('세트당 반복')).toHaveValue(reps);
+    await expect(field('세트 사이 휴식 (초)')).toHaveValue(rest);
+  };
+  const apply = async () => {
+    await option.getByRole('button',{name:'이 대안 적용·재검토'}).click();
+    await expect(source).not.toBeChecked();
+    await expect(page.locator('.source-review pre')).toHaveText(original);
+    await checkDose('3','8','90');
+  };
+
+  await field('계획 기간 (주)').fill('1');
+  if (compact) await panel(page,'setup','회원 정보');
+  await recordChair(page);
+  if(single)await field('시작 세트').fill('1');
+  await field('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  if (compact) await panel(page,'setup','계획 준비');
+  await field('기존 계획 원문').fill(original);
+  await button('원문 읽고 확인하기').click();
+  await expect(exercise).toHaveCount(1);
+  await expect(field('세션 날짜')).toHaveValue('2026-12-30');
+  await expect(field('운동 이름')).toHaveValue('의자 앉았다 일어나기');
+  await expect(field('필요 장비')).toHaveValue('의자');
+  if(single)await checkDose('1','8','30');else await checkDose('2','5','60');
+  for (const [name,value] of Object.entries({
+    '운동 목적':'하체 밀기', '강도·척도':'자각적 노력 0~10 중 3',
+    '부하 또는 현장 부하 결정 방법':'추가 중량 없이 체중만 사용',
+    '수행 설명':'고정한 의자에 앉았다가 천천히 일어납니다.',
+    '조절·중단·재확인 조건':'불편하면 중단하고 담당자와 다시 확인하세요.',
+  })) {
+    await expect(field(name)).toHaveValue('');
+    await field(name).fill(value);
+  }
+  await source.check();
+  await exercise.locator('summary').first().click();
+  await expect(field('세트')).toBeHidden();
+  await move('검토·확정');
+  await button('현재 계획 재검토').click();
+  await expect(finding).toContainText('의자 앉았다 일어나기');
+  if(single) {
+    await openExercise.click();
+    await button('선택한 시작량과 비교').click();
+    await expect(option.locator('.impact-exercise')).toContainText('30초 × 0회 → 90초 × 0회');
+    return;
+  }
+  await expect(finding).toContainText('2세트 × 5회 · 휴식 60초');
+  await expect(finding).toContainText('3세트 × 8회 · 휴식 90초');
+  await openExercise.click();
+  await expect(exercise).toBeFocused();
+  await expect(field('세트')).toBeVisible();
+  if (route==='직접 수정') {
+    await field('세트').fill('3');
+    await field('세트당 반복').fill('8');
+    await field('세트 사이 휴식 (초)').fill('90');
+    await expect(source).not.toBeChecked();
+  } else {
+    await button('선택한 시작량과 비교').click();
+    await expect(option).toHaveCount(1);
+    await expect(option.locator('.impact-exercise')).toContainText('2세트 × 5회 → 3세트 × 8회');
+    await expect(option.locator('.impact-exercise')).toContainText('60초 × 1회 → 90초 × 2회');
+    const weekly = option.locator('.impact-scope').filter({hasText:'계획 1주차 합계'});
+    await expect(weekly).toContainText('2 → 3세트');
+    await expect(weekly).toContainText('1분 30초 → 4분 12초');
+    await expect(option).toContainText('적용 후 원문을 다시 대조하세요.');
+    await checkDose('2','5','60');
+    await noOverflow(page);
+    await option.screenshot({path:info.outputPath('compare.png')});
+    await apply();
+    await move('검토·확정');
+    await expect(page.locator('.review-findings')).toContainText('읽힌 계획 확인 대기');
+    await expect(finding).toHaveCount(0);
+    await field('계획 확인자').fill('합성 확인자');
+    await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+    await expect(button('회원용 계획 확정')).toBeDisabled();
+    await move('계획·대안');
+    await button('대안 적용 전으로 되돌리고 재검토').click();
+    await expect(source).toBeChecked();
+    await checkDose('2','5','60');
+    await move('검토·확정');
+    await expect(finding).toHaveCount(1);
+    await openExercise.click();
+    await button('선택한 시작량과 비교').click();
+    await apply();
+  }
+  await source.check();
+  await button('작업 저장').click();
+  await page.reload();
+  await button('저장한 작업 불러오기').click();
+  await expect(source).toBeChecked();
+  await expect(page.locator('.source-review pre')).toHaveText(original);
+  await checkDose('3','8','90');
+  await move('검토·확정');
+  await expect(button('회원용 계획 확정')).toBeDisabled();
+  await button('현재 계획 재검토').click();
+  await expect(finding).toHaveCount(0);
+  await field('계획 확인자').fill('합성 확인자');
+  await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+  await button('회원용 계획 확정').click();
+  const output = page.locator('.member-output');
+  for (const value of ['2026-12-30','의자 앉았다 일어나기','3세트 × 8회','90초','불편하면 중단하고 담당자와 다시 확인하세요.'])
+    await expect(output).toContainText(value);
+  await expect(output).not.toContainText('2세트');
+  await expect(output).not.toContainText('다람쥐');
+  await noOverflow(page);
+  if (width === 390 && route!=='직접 수정') {
+    const file = page.waitForEvent('download');
+    await button('PDF 파일 받기').click();
+    const path = info.outputPath('imported.pdf');
+    await (await file).saveAs(path);
+    await checkPrintSource(page,path);
+  }
+});

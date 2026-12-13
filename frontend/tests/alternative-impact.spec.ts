@@ -17,9 +17,9 @@ for (const width of [390,768,1440]) test(width+'px 단축 비교 · 주간 손�
   const cards=page.locator('.alternative-card');
   await expect(cards).toHaveCount(2);
   await expect(cards.first()).toContainText('저항운동 세트 유지');
-  await expect(cards.first().locator('.alternative-impact')).toContainText('17.1');
+  await expect(cards.first().locator('.alternative-impact')).toContainText('17분 6초');
   const impact=cards.last().locator('.alternative-impact');
-  for(const value of ['32.9','28.7','머신 레그 프레스','머신 체스트 프레스','머신 시티드 로우'])await expect(impact).toContainText(value);
+  for(const value of ['32분 54초','28분 42초','머신 레그 프레스','머신 체스트 프레스','머신 시티드 로우'])await expect(impact).toContainText(value);
   await expect(impact).toContainText(/18\s*→\s*15/);
   await expect(impact).toContainText(/6\s*→\s*3/);
   await page.getByRole('navigation',{name:'단축 방식별 결과로 이동'}).getByRole('button',{name:/유산소 시간 유지/}).click();

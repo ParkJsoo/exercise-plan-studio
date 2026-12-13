@@ -5,7 +5,8 @@ import { allocationLabel } from './inventory';
 import { setupLabel } from './tools';
 import './alternativeImpact.css';
 
-function briefMinutes(value: number) {
+export function briefMinutes(value: number) {
+  if (!value) return "0분";
   // Use seconds for recurring decimals. Ignore only floating point timing noise.
   const exact = value * 60;
   const nearest = Math.round(exact);
@@ -13,12 +14,8 @@ function briefMinutes(value: number) {
   return '약 ' + secondsLabel(Math.ceil(exact));
 }
 
-function shortDecimal(value:number) {
-  return Math.abs(value - Number(value.toFixed(2))) < 1e-9 && (value === 0 || value >= 0.01);
-}
-
 function measure(before: number | undefined, after: number | undefined, unit: string) {
-  const asClock = unit === '분' && [before,after].some(v => v !== undefined && !shortDecimal(v));
+  const asClock = unit === '분' && [before,after].some(v => v !== undefined && !Number.isInteger(v));
   const label = (value?:number) => value === undefined ? '계산 대기'
     : asClock ? briefMinutes(value) : Number(value.toFixed(2)) + unit;
   if (before === undefined || after === undefined)
@@ -48,13 +45,13 @@ function execution(ex: Exercise) {
   const side = sideInfo(ex);
   const dose = side ? side.summary || '수행 방식 확인' : ex.kind === 'resistance'
     ? (ex.sets ?? '?') + '세트 × ' + (ex.reps ?? '?') + '회'
-    : ex.minutes === null ? '시간 미확인' : shortDecimal(ex.minutes) ? Number(ex.minutes.toFixed(2)) + '분' : briefMinutes(ex.minutes);
+    : ex.minutes === null ? '시간 미확인' : briefMinutes(ex.minutes);
   let rest = ex.restSeconds === null ? '미확인' : ex.restSeconds + '초';
   if (side) {
     const gaps = sides(ex.sideDose).reduce((sum,k) => sum + Math.max(0, (ex.sideDose?.[k]?.sets ?? 0) - 1), 0);
     rest = side.seconds == null ? '확인 필요' : gaps ? ex.sideDose!.rest + '초 × ' + gaps + '회' : '0회';
   } else if (ex.kind === 'resistance' && ex.sets !== null) {
-    rest = ex.sets === 1 ? '0회' : rest + ' × ' + (ex.sets - 1) + '회';
+    rest += ' × ' + Math.max(0,ex.sets - 1) + '회';
   }
   return {
     실행량: dose, 휴식: rest, 강도: ex.intensity, 목적: ex.purpose,
@@ -81,7 +78,7 @@ function ExerciseChange({before,after}: {before:Exercise; after:Exercise}) {
 }
 
 export function AlternativeImpact({plan,member,option}: {plan:Plan; member:Member; option:Alternative}) {
-  // The three operations keep session IDs, exercise IDs and plan week boundaries.
+  // Comparison operations keep session IDs, exercise IDs and plan week boundaries.
   const originals = new Map(plan.sessions.map(s => [s.id,s]));
   const changes = option.plan.sessions.flatMap(after => {
     const before = originals.get(after.id);
@@ -100,6 +97,8 @@ export function AlternativeImpact({plan,member,option}: {plan:Plan; member:Membe
   const sessions = changes.map(({before,after}) =>
     <ImpactScope key={before.id} title={before.date + ' 회차'} before={[before]} after={[after]} member={member}/>);
   return <div className="alternative-impact">
+    {option.objective==='use_start' && changes[0].exercises[0]?.before.sourceQuote &&
+      <details><summary>원문 대조</summary><blockquote>{changes[0].exercises[0].before.sourceQuote}</blockquote></details>}
     <div className="impact-heading">현재 → 적용 후</div>
     <div className="impact-scopes">
       {option.scope !== 'week' && sessions}

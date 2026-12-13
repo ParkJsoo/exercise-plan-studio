@@ -443,6 +443,12 @@ test('생활 운동 · 가져온 물병 컬을 튜빙 컬로 바꾸고 수행 �
   await field('준비·전환·휴식 포함 총시간 (분)').fill('4');
   await click('작업 저장');await page.reload();await click('저장한 작업 불러오기');
   await expect(field('양쪽 손잡이 잡기')).toHaveValue('yes');
+  const source=page.getByRole('checkbox',{name:/원문과 일정/});
+  await expect(source).not.toBeChecked();
+  await source.check();
+  await field('준비·전환·휴식 포함 총시간 (분)').fill('5');
+  await expect(source).not.toBeChecked();
+  await source.check();
   await finish(page);
   await expect(page.locator('.member-output')).toContainText('합성 B형 약');
   await expect(page.locator('.member-output')).not.toContainText('물병');
@@ -503,7 +509,11 @@ test('좌우 운동 · 한 팔 로우 원문에서 서로 다른 덤벨을 배�
     await field('추가 보조 시간 합계 (초)').fill('5');
     for(const control of await card.locator('.allocation-fields select:has(option[value="yes"])').all())await control.selectOption('yes');
   };
-  await dose(0,false);await page.getByRole('checkbox',{name:/원문과 일정/}).check();
+  const source=page.getByRole('checkbox',{name:/원문과 일정/});
+  await dose(0,false);await source.check();
+  await f('오른쪽 세트당 반복').fill('7');
+  await expect(source).not.toBeChecked();
+  await f('오른쪽 세트당 반복').fill('6');
   await f('추가할 운동').selectOption('loop-steps');
   await f('이동 방향과 순서').selectOption('leftFirst');await f('루프 착용 위치').selectOption('무릎 바로 위');
   await dose(1,true);
@@ -511,6 +521,7 @@ test('좌우 운동 · 한 팔 로우 원문에서 서로 다른 덤벨을 배�
   await loop.getByLabel('강도·척도').fill('노력 0~10 중 3');
   await loop.getByLabel('부하 또는 현장 부하 결정 방법').fill('확인한 루프 사용');
   await expect(page.locator('.plan-metrics')).toContainText('4분 24초');
+  await source.check();
   await click('작업 저장');await page.reload();await click('저장한 작업 불러오기');
   await expect(f('오른팔 덤벨').locator('option:checked')).toContainText('6 kg');
   await finish(page);

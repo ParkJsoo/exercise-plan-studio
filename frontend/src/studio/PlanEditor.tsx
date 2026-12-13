@@ -5,7 +5,7 @@ import { CircuitEditor } from './CircuitEditor';
 import { facility, facilityLimit } from './facility';
 import { OrderComparison, orderName } from './OrderComparison';
 import { directed, keyOf, omissions, pendingComparison } from './rehabOrders';
-import { allowedExercise, resistanceSelection } from './model';
+import { differentStart, allowedExercise, resistanceSelection } from './model';
 import { SideFields } from './SideFields';
 import { detachHandTool, handChange, replaceHandTool, ambiguousVariant, kneeVariantQuestion, sideInfo, sideOf, updateSetup } from './sideMovement';
 import { impactLimit } from './impact';
@@ -32,7 +32,7 @@ export type PlanFocusTarget = { date?: boolean; circuit?: boolean; sessionId: st
 export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, onAlternative, focusTarget, onFocusHandled }: {
   focusTarget?: PlanFocusTarget | null; onFocusHandled?: () => void;
   plan: Plan; rehab: boolean; member: Member; selectedId: string; onSelect: (id: string) => void; onEdit: (fn: (p: Plan) => void) => void;
-  onAlternative: (scope: 'exercise' | 'session' | 'week', session: Session, exercise?: Exercise) => void;
+  onAlternative: (scope: 'exercise' | 'session' | 'week', session: Session, exercise?: Exercise, useStart?: boolean) => void;
 }) {
   const editor = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<'day' | 'week' | 'month' | 'period'>('week');
@@ -175,6 +175,8 @@ export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, 
         <summary><span className="exercise-index">{index + 1}</span><span><strong>{exercise.name || '운동 이름 확인 필요'}</strong><small>{sideOf(exercise) ? sideInfo(exercise)?.summary.replaceAll('\n',' · ') || '수행 방식 확인' : exercise.kind === 'resistance' ? `${exercise.sets ?? '?'}세트 × ${exercise.reps ?? '?'}회` : `${exercise.minutes ?? '?'}분`} · {exercise.intensity || '강도 확인 필요'}</small>
           {(allocationLabel(exercise.allocation) || setupLabel(exercise.equipment, exercise.tools)) && <small>{allocationLabel(exercise.allocation) || setupLabel(exercise.equipment, exercise.tools)}</small>}</span></summary>
         <div className="exercise-fields">
+          {plan.sourceConfirmed && differentStart(member,selected,exercise) &&
+            <div className="button-row"><button type="button" onClick={()=>onAlternative('exercise',selected,exercise,true)}>선택한 시작량과 비교</button></div>}
           {protocol && <OrderComparison rehab={protocol} exercise={exercise} onApply={row=>{
             if (!window.confirm('이 운동의 수행 조건과 장비 배정을 선택한 지시로 바꿀까요? 원문은 유지됩니다.')) return;
             const corrected=assignStock(member,selected,allowedExercise(row),true);

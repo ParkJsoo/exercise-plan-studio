@@ -1,4 +1,5 @@
-import { AlternativeImpact } from './AlternativeImpact';
+import { sameAmount } from './resistanceDose';
+import { AlternativeImpact, briefMinutes } from './AlternativeImpact';
 import { facility } from './facility';
 import { sideOf } from './sideMovement';
 import { suspension } from './suspension';
@@ -6,7 +7,7 @@ import { impact, pauseLabel, ranges, timeLabel } from './sideDose';
 import { sessionEnvironment } from './sessionEquipment';
 import { TOOL_LABELS, toolKeys } from './tools';
 import { useEffect, useRef, useState } from 'react';
-import { EXERCISE_FIELD_LABELS, blankMember, emptyPlan, generatePlan, editPlan, reviewPlan, reviewIsCurrent, alternativeObstacle, proposeAlternatives, applyAlternative, restorePlan, finalizePlan, seoulDate, daysBetween, totals, sessionMinutes, sessionTimingReady, type Finding, type Member, type Plan, type Review, type Alternative, type AlternativeRequest, type FinalizedPlan, type Session, type Exercise, type ExerciseField } from './model';
+import { differentStart, EXERCISE_FIELD_LABELS, blankMember, emptyPlan, generatePlan, editPlan, reviewPlan, reviewIsCurrent, alternativeObstacle, proposeAlternatives, applyAlternative, restorePlan, finalizePlan, seoulDate, daysBetween, totals, sessionMinutes, sessionTimingReady, type Finding, type Member, type Plan, type Review, type Alternative, type AlternativeRequest, type FinalizedPlan, type Session, type Exercise, type ExerciseField } from './model';
 import { MemberEditor, Field, goals } from './MemberEditor';
 import { RehabChanges } from './RehabChanges';
 import { PlanEditor, type PlanFocusTarget } from './PlanEditor';
@@ -85,6 +86,8 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
   const current = plan ? reviewIsCurrent(review, member, plan, bodyRevision) : false;
   const blockers = review?.findings.filter(f => f.blocking) ?? [];
   const alternativeSession = plan?.sessions.find(session => session.id === alternativeRequest?.sessionId);
+  const canCompareStart=plan?.sourceConfirmed && alternativeSession?.exercises.some(ex=>
+    ex.id===alternativeRequest?.exerciseId && differentStart(member,alternativeSession,ex));
   const needsSessionTiming = (alternativeRequest?.objective === 'shorten_session' || alternativeRequest?.objective === 'extend_aerobic') &&
     (!alternativeSession || !sessionTimingReady(alternativeSession,member.rehab));
   const output = finals.find(f => f.snapshot.id === shownFinal);
@@ -105,6 +108,11 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
     update(draft);
     if (draft.origin==='imported' && (
       plan.sessions.length!==draft.sessions.length || draft.sessions.some((s,i)=>s.date!==plan.sessions[i]?.date) ||
+      draft.sessions.some((s,i)=>s.exercises.some((ex,j)=>{
+        const before=plan.sessions[i]?.exercises[j];
+        return before && before.id===ex.id && (!sameAmount(ex,before) || ex.minutes!==before.minutes ||
+          ex.blockMinutes!==before.blockMinutes || canonical(ex.sideDose)!==canonical(before.sideDose));
+      })) ||
       (member.rehab && (canonical(plan.sessions)!==canonical(draft.sessions) || draft.progression!==plan.progression))
     )) draft.sourceConfirmed=false;
   })); closeComparison(); setPrevious(null); setProfessionalChecked(false); } }
@@ -140,8 +148,16 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
     else if (finding.planField === 'setup') { setStep('setup'); movePanel('setup', 'prepare'); }
     else movePanel('work', 'plan', finding.planField === 'source' ? '.source-review' : finding.planField === 'period' ? '.period-notes' : '.plan-editor');
   }
-  function startAlternative(scope: AlternativeRequest['scope'], session: Session, exercise?: Exercise) {
+  function startAlternative(scope: AlternativeRequest['scope'], session: Session, exercise?: Exercise, useStart=false) {
     if (!plan) return;
+    if (useStart) {
+      const request:AlternativeRequest={scope,sessionId:session.id,exerciseId:exercise?.id,
+        reason:'선택한 시작량 반영',goal:goals[member.goal],objective:'use_start'};
+      setAlternativeRequest(request);
+      setAlternatives(proposeAlternatives(member,plan,request,bodyRevision));
+      movePanel('work','plan','.alternative-results');
+      return;
+    }
     setAlternativeRequest({ scope, sessionId: session.id, exerciseId: exercise?.id, week: Math.floor(daysBetween(plan.startDate, session.date) / 7), reason: '', goal: goals[member.goal], objective: scope === 'exercise' ? 'replace_exercise' : scope === 'session' ? 'shorten_session' : 'reschedule_week', ...(scope === 'session' && sessionTimingReady(session,member.rehab) ? { targetMinutes: Math.max(1, Math.floor(sessionMinutes(session) * 0.75)) } : {}) }); setAlternatives(null);
     movePanel('work','plan','.alternative-panel');
   }
@@ -154,7 +170,9 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
     const targetMinutes = objective === 'extend_aerobic' ? member.minutes ?? undefined
       : objective === 'shorten_session' && alternativeSession && sessionTimingReady(alternativeSession,member.rehab)
         ? Math.max(1, Math.floor(sessionMinutes(alternativeSession) * 0.75)) : undefined;
-    updateAlternative({ objective, targetMinutes, keepVolume:undefined, minAerobicMinutes: undefined, maxAddedAerobicMinutes: undefined });
+    updateAlternative({ objective, targetMinutes, targetEquipment:undefined,
+      ...(objective==='use_start'?{reason:'선택한 시작량 반영'}:
+        alternativeRequest?.objective==='use_start'?{reason:''}:{}), keepVolume:undefined, minAerobicMinutes: undefined, maxAddedAerobicMinutes: undefined });
   }
   function runReview(next = plan) { if (next) { setReview(reviewPlan(member, next, bodyRevision)); setProfessionalChecked(false); setMessage('현재 회원 정보·선택 자료·계획으로 검토를 갱신했습니다.'); } }
   function finish() {
@@ -222,6 +240,7 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
               <span>자동 대안 기준</span>
               <select aria-label="자동 대안 기준" value={alternativeRequest.objective}
                 onChange={e => selectAlternativeObjective(e.target.value as AlternativeRequest['objective'])}>
+                {canCompareStart && <option value="use_start">선택한 시작량으로 이번 회차만 변경</option>}
                 {alternativeRequest.scope === 'exercise' && <option value="replace_exercise">같은 움직임 목적의 운동으로 교체</option>}
                 {alternativeRequest.scope === 'session' && <option value="shorten_session">운동 종류와 휴식 간격을 지키며 단축</option>}
                 {alternativeRequest.scope === 'session' && !member.rehab && member.goal !== 'rehab' && <option value="extend_aerobic">기존 유산소로 상한에 가까운 대안</option>}
@@ -285,7 +304,7 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
                   const amount=totals([target]);
                   return <button key={option.id} onClick={()=>movePanel('work','plan','#choice-'+i)}>
                     <strong>{option.title}</strong>
-                    <span>약 {+amount.minutes.toFixed(2)}분 · 저항 {amount.sets}세트 · 유산소 {+amount.aerobicMinutes.toFixed(2)}분</span>
+                    <span>예상 {briefMinutes(amount.minutes)} · 저항 {amount.sets}세트 · 유산소 {briefMinutes(amount.aerobicMinutes)}</span>
                   </button>;
                 })}
               </nav>}

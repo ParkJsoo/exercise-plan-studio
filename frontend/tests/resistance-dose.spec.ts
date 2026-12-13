@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {blankMember,editPlan,generatePlan,totals,reviewPlan,reviewIsCurrent,proposeAlternatives,finalizePlan, type Member} from '../src/studio/model';
+import {alternativeObstacle,applyAlternative,restorePlan,blankMember,editPlan,generatePlan,totals,reviewPlan,reviewIsCurrent,proposeAlternatives,finalizePlan, type Member} from '../src/studio/model';
 import {doseOptions, type ResistanceRecord} from '../src/studio/resistanceDose';
 import {stock} from '../src/studio/inventory';
 
@@ -74,6 +74,10 @@ test('동작별 시작량 · 같은 장비의 여러 규격을 구분하고 장�
   const changed=editPlan(p,d=>{d.sessions[0].exercises[1].allocation!.primary!.kg=4;});
   expect(changed.sessions[0].exercises[1]).toMatchObject({sets:null,reps:null,restSeconds:null});
   expect(reviewPlan(m,changed).findings.some(f=>f.blocking)).toBe(true);
+  const two=editPlan(p,d=>{d.sessions[0].exercises[1].allocation!.primary!.quantity=2;});
+  const retyped=editPlan(two,d=>Object.assign(d.sessions[0].exercises[1],observed));
+  expect(proposeAlternatives(m,retyped,{scope:'exercise',objective:'use_start',reason:'대조',goal:'근력',
+    sessionId:p.sessions[0].id,exerciseId:ex.id})).toEqual([]);
   items[1].kg=10;
   expect(()=>generatePlan(m,start,1)).toThrow(/장비/);
 });
@@ -133,4 +137,81 @@ test('최근 주간 구성 · 0회와 단발 수행일의 집계 범위는 대�
   expect(check()).toMatchObject([{blocking:false}]);
   row.performedOn='2026-12-03';
   expect(check()).toEqual([]);
+});
+
+function importedDose() {
+  const {m,row}=example();
+  const plan=editPlan(generatePlan(m,start,1),p=>{
+    p.origin='imported';
+    const ex=p.sessions[1].exercises[1];
+    delete ex.startBinding;
+    ex.sourceQuote=p.sourceText='의자 앉았다 일어나기 1세트 5회, 휴식 90초';
+  });
+  row.start={...observed};
+  const session=plan.sessions[1], ex=session.exercises[1];
+  const request={scope:'exercise' as const,objective:'use_start' as const,reason:'시작량',goal:'근력',
+    sessionId:session.id,exerciseId:ex.id};
+  return {m,row,plan,session,ex,request};
+}
+
+test('시작량 대안 · 해당 운동만 적용하고 과거 판과 인용을 보존하며 원문을 다시 확인한다',()=>{
+  const {m,plan,request,ex}=importedDose();
+  const review=reviewPlan(m,plan);
+  const snapshot=finalizePlan(m,plan,review,'합성');
+  const [option]=proposeAlternatives(m,plan,request);
+  const next=applyAlternative(m,plan,option);
+  expect(next.sessions[1].exercises[1]).toEqual({...ex,...observed,
+    startBinding:{cardId:ex.cardId,equipmentKey:doseOptions(m,ex.cardId)[0].key}});
+  expect(next.sessions[1].exercises[0]).toEqual(plan.sessions[1].exercises[0]);
+  for(const i of [0,2]) expect(next.sessions[i]).toEqual(plan.sessions[i]);
+  expect(next.sourceConfirmed).toBe(false);
+  expect(()=>finalizePlan(m,next,reviewPlan(m,next),'합성')).toThrow();
+  expect(snapshot.plan.sessions[1].exercises[1].sets).toBe(1);
+  expect(restorePlan(next,plan)).toEqual({...plan,revision:next.revision+1});
+  expect(()=>applyAlternative(m,next,option)).toThrow();
+  expect(()=>applyAlternative({...m,minutes:30},plan,option)).toThrow();
+  expect(()=>applyAlternative(m,plan,option,1)).toThrow();
+});
+
+test('시작량 대안 · 구두 지시와 혼동하거나 미해결 조건을 자동 변경하지 않는다',()=>{
+  for (const note of ['3세트 불가','5회에서 중단','2세트 보류','미끄럼 조심']) {
+    const {m,plan,ex,request}=importedDose();
+    ex.sourceQuote=plan.sourceText+='; 주의: '+note;
+    expect(proposeAlternatives(m,plan,request)).toHaveLength(note==='미끄럼 조심'?1:0);
+  }
+  for (const text of ['최대 5반복으로 제한','최대 ５회로 제한','최대 5개','두 세트','8회','휴식 90초','2 x 8','2 sets','반복 10','60 sec','1분 쉬기']) {
+    const {m,plan,ex,request}=importedDose();
+    ex.load=text;
+    expect(proposeAlternatives(m,plan,request)).toEqual([]);
+    expect(alternativeObstacle(m,plan,request)).toContain('부하');
+  }
+  for(const change of [
+    ({m}:ReturnType<typeof importedDose>)=>{m.information.status='unknown';},
+    ({plan}:ReturnType<typeof importedDose>)=>{plan.sourceConfirmed=false;},
+    ({plan}:ReturnType<typeof importedDose>)=>{plan.sourceText+=' 초과 금지';},
+    ({plan}:ReturnType<typeof importedDose>)=>{plan.progression='이번 주 모든 운동 1세트 제한';},
+    ({ex}:ReturnType<typeof importedDose>)=>{ex.restSeconds=null;},
+    ({ex}:ReturnType<typeof importedDose>)=>{ex.equipment='맨몸';},
+    ({ex}:ReturnType<typeof importedDose>)=>{ex.instructions='';},
+    ({ex}:ReturnType<typeof importedDose>)=>{ex.blockMinutes=5;},
+    ({ex,session}:ReturnType<typeof importedDose>)=>{session.exercises.push({...ex,id:'extra',cardId:'custom'});},
+    ({m}:ReturnType<typeof importedDose>)=>{m.trainingProfile!.maxResistanceSets=2;},
+    ({row}:ReturnType<typeof importedDose>)=>{row.start=null;},
+    ({m}:ReturnType<typeof importedDose>)=>{m.goal='rehab';},
+    ({m}:ReturnType<typeof importedDose>)=>{m.restrictions={...m.information,value:'의자 운동 1세트 제한'};},
+    ({m}:ReturnType<typeof importedDose>)=>{m.health={...m.information,value:'5회 초과 금지'};},
+  ]){
+    const c=importedDose();change(c);
+    expect(proposeAlternatives(c.m,c.plan,c.request)).toEqual([]);
+  }
+});
+
+test('시작량 대안 · 기존 초과도 차단하고 희망 시간 차이는 별도로 안내한다',()=>{
+  const {m,plan,request}=importedDose();
+  for (const minutes of [5,9]) {
+    expect(proposeAlternatives({...m,minutes},plan,request)).toEqual([]);
+    expect(alternativeObstacle({...m,minutes},plan,request)).toContain('시간 제한 초과');
+  }
+  const [proposal]=proposeAlternatives({...m,preferredMinutes:9},plan,request);
+  expect(proposal.tradeoff).toContain('희망 시간 9분');
 });

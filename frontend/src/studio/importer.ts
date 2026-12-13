@@ -1,3 +1,4 @@
+import { contextual } from './doseLimits';
 import { tugSourceMention, tugNotice } from './assessment';
 import { facilityQuestions, facilitySource } from './facility';
 import { suspensionVariant, suspensionLimit, suspensionQuestions } from './suspension';
@@ -36,7 +37,7 @@ function singleNumber(unit: string, scoped: string) {
 }
 
 // Read only exercise quantities. Other fields can contain examples, ceilings or stop criteria.
-const contextual = /주의|제한|금지|중단|통증|불가|초과|이상|이하|이내|미만|최대|최소|상한|하한|넘지|피하|보류|미확인|미정|제외|하지\s*않|까지/;
+
 const frequency = /(?:매주|일주일|주간?|매일|하루|일일|매월|월)(?:에|당)?\s*\d+(?:\s*[~～–—-]\s*\d+)?\s*회|\d+\s*회\s*\/\s*(?:주|일|월)|빈도\s*[:：]?\s*\d+\s*회/g;
 // A session qualifier such as "1회 20분" is distinct from "2세트 1회".
 const perSession = /(?<!\d)1\s*회(?:\s*(?:당|에)|(?=\s*\d+\s*(?:시간|분|초)))/g;
