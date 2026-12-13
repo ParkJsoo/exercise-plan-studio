@@ -1,3 +1,4 @@
+import { ReviewQuickEdit, focusMissing, useReviewEdits, type QuickReviewProps } from './ReviewQuickEdit';
 import { memoChecks } from './memoDose';
 import { sameAmount } from './resistanceDose';
 import { AlternativeImpact, briefMinutes } from './AlternativeImpact';
@@ -436,10 +437,24 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
             </div>}
           </section>}
           {previous && <button style={{ marginTop: 16 }} onClick={() => attempt(() => { const next = restorePlan(plan, previous); closeComparison(); setPrevious(null); setPlan(next); runReview(next); })}>대안 적용 전으로 되돌리고 재검토</button>}
-        </div><aside id="work-review" tabIndex={-1} data-active={workPanel === 'review'} className="review-sidebar work-task"><span className="eyebrow">REVIEW & CONFIRM</span><h2>검토 의견</h2><span className={`review-status ${current ? 'current' : ''}`}>{current ? '현재 버전 검토 완료' : review ? '평가 갱신 필요 · 이전 결과' : '초안 · 검토 전'}</span><button className="primary" onClick={() => attempt(() => runReview())}>현재 계획 재검토</button><p className="muted">명시 조건과 실행 정보 검사입니다. 추천 품질·임상 안전성의 합격 판정이 아닙니다.</p>
+        </div><aside id="work-review" tabIndex={-1} data-active={workPanel === 'review'} className="review-sidebar work-task"><div className="review-heading"><h2>검토 의견</h2>{current && <strong>확정 전 해결 {blockers.length}건</strong>}</div><span className={`review-status ${current ? 'current' : ''}`}>{current ? '현재 버전 검토 완료' : review ? '평가 갱신 필요 · 이전 결과' : '초안 · 검토 전'}</span><button className="primary" onClick={() => attempt(() => runReview())}>현재 계획 재검토</button><p className="muted">명시 조건과 실행 정보 검사입니다. 추천 품질·임상 안전성의 합격 판정이 아닙니다.</p>
           <RehabChanges finals={finals} plan={plan} member={member}/>
-          {review && <><p className="muted">{review.policyVersion} · {new Date(review.reviewedAt).toLocaleString('ko-KR')}</p>
-            <ReviewFindings findings={review.findings} plan={plan} onNavigate={navigateFinding} /></>}
+          {review && <><details className="review-meta"><summary>검토 시점과 기준</summary><p className="muted">{review.policyVersion} · {new Date(review.reviewedAt).toLocaleString('ko-KR')}</p></details>
+            <ReviewFindings key={plan.id+'-'+workspaceEpoch} findings={review.findings} plan={plan} onNavigate={navigateFinding}
+              member={member} current={current} bodyRevision={bodyRevision} onEdit={changePlan}
+              onFocusSession={id=>{
+                if(alternativeRequest && alternativeRequest.sessionId!==id) closeComparison();
+                setSelectedId(id);
+              }}
+              onReview={()=>attempt(()=>{
+                if (plan.origin==='imported' && !plan.sourceConfirmed) {
+                  setPendingSource(plan);
+                  movePanel('work','plan','.source-review');
+                } else {
+                  runReview();
+                  movePanel('work','review');
+                }
+              })}/></>}
           <div className="confirmation-form"><h3>전문가 확정</h3><Field label="계획 확인자" value={confirmedBy} onChange={setConfirmedBy} /><label className="check-line"><input type="checkbox" checked={professionalChecked} onChange={e => setProfessionalChecked(e.target.checked)} />실행량·제한·부하 결정 방법과 다음 확인 시점을 검토했습니다</label><button className="primary" style={{ marginTop: 15 }} disabled={!current || blockers.length > 0 || !professionalChecked || !confirmedBy.trim()} onClick={finish}>회원용 계획 확정</button><p className="muted">{!current ? '현재 버전의 검토가 필요합니다.' : blockers.length ? `해결할 필수 항목 ${blockers.length}개가 남았습니다.` : '전문가 확인 후 당시 계획을 별도 확정본으로 보존합니다.'}</p></div>
         </aside></div>}
       {step === 'output' && output && <><div className="saved-versions no-print">{finals.map((item, i) => <button key={item.snapshot.id} aria-pressed={item.snapshot.id === shownFinal} onClick={() => setShownFinal(item.snapshot.id)}>확정본 {i + 1} · v{item.snapshot.plan.revision}</button>)}<button onClick={() => { setStep(plan ? 'work' : 'setup'); setWorkPanel('plan'); setSetupPanel('prepare'); setMessage('기존 확정본은 유지됩니다. 현재 초안을 수정하거나 새로 구성한 뒤 다시 검토·확정하세요.'); }}>{plan ? '초안 이어서 편집' : '새 초안 준비하기'}</button><HandoutActions key={output.snapshot.id} prepare={async signal=>(await import('./handoutPdf')).preparePlanPdf(output.snapshot,output.body,finals.indexOf(output)+1,signal)}/></div><article className="member-output"><HandoutContent document={projectPlan(output.snapshot,output.body,finals.indexOf(output)+1)} caption="회원용 운동계획서"/></article></>}
@@ -453,12 +468,21 @@ function PanelNavigation({ kind, active, items, onChange }: { kind: string; acti
   return <nav className="task-navigation compact-only no-print" aria-label={kind === 'setup' ? '정보 입력 이동' : '작업 패널 이동'}>{items.map(([id, label]) => <button key={id} aria-controls={`${kind}-${id}`} aria-current={active === id ? 'true' : undefined} onClick={() => onChange(id)}>{label}</button>)}</nav>;
 }
 
-function ReviewFindings({ findings, plan, onNavigate }: {
+function ReviewFindings({ findings, plan, onNavigate, ...props }: QuickReviewProps & {
   findings: Finding[]; plan: Plan; onNavigate: (finding: Finding, field?: ExerciseField) => void;
 }) {
   const sessions = new Map([...plan.sessions].sort((a, b) => a.date.localeCompare(b.date))
     .map((session, index) => [session.id, { session, round: index + 1 }]));
-  return <ul className="review-findings">{findings.map(finding => {
+  const quick=useReviewEdits(plan,findings,props);
+  const sourcePending=plan.origin==='imported' && !plan.sourceConfirmed;
+  return <>
+    {quick.count>0 && quick.active && <div className="review-quick-lead">
+      <strong aria-live="polite">{quick.remaining ? '바로 입력할 값 '+quick.remaining+'개' : '입력 완료 · 재검토 필요'}</strong>
+      <p>수정하면 초안에 반영됩니다. Enter로 다음 빈칸, ‘이동’으로 운동 상세를 엽니다.</p>
+      {plan.origin==='imported' && <p>수정 후 원문과 다시 대조하세요.</p>}
+      {quick.remaining>0 && <button type="button" onClick={e=>focusMissing(e.currentTarget.closest('.review-sidebar'))}>남은 입력으로 이동</button>}
+    </div>}
+    <ul className="review-findings">{findings.map(finding => {
     const entry = finding.sessionId ? sessions.get(finding.sessionId) : undefined;
     const session = entry?.session;
     const index = session?.exercises.findIndex(exercise => exercise.id === finding.exerciseId) ?? -1;
@@ -489,19 +513,33 @@ function ReviewFindings({ findings, plan, onNavigate }: {
       if (field === 'sets' || field === 'reps') return exercise.kind === 'resistance';
       return field !== 'minutes' || exercise.kind !== 'resistance';
     }) : [];
+    const quickFields=quick.fields(finding);
+    const context=date+' '+entry?.round+'회차 '+(index+1)+'번 운동 '+name;
     return <li key={finding.id}>
       <span className="finding-type">{findingLabels[finding.status]}{finding.blocking ? ' · 확정 전 해결' : ''}</span>
       {exercise && <div className="finding-exercise"><strong>{name}</strong><span>{date} · {entry?.round}회차 · {index + 1}번 운동</span></div>}
       <p><strong>{finding.title}</strong></p>
       {finding.detail && <p>{finding.detail}</p>}
-      {fields.length > 0 ? <div className="finding-fields">{fields.map(field =>
-        <button key={field} type="button" onClick={() => onNavigate(finding, field)}
-          aria-label={`${date} ${entry?.round}회차 ${index + 1}번 운동 ${name} ${fieldLabel(field)} 수정`}>
-          {fieldLabel(field)}
-        </button>
-      )}</div> : (session || (!finding.sessionId && finding.blocking)) && <button onClick={() => onNavigate(finding)}>
+      {quickFields && exercise?.sourceQuote && <details className="quick-review-quote">
+        <summary>해당 줄 원문</summary><p>{exercise.sourceQuote}</p>
+      </details>}
+      {fields.length > 0 ? <div className={'finding-fields'+(quickFields?' quick-review-fields':'')}>{fields.map(field => {
+        const target=quickFields?.get(field);
+        const jump=<button key={field} type="button" onClick={() => onNavigate(finding, field)}
+          aria-label={context+' '+fieldLabel(field)+' 수정'}>
+          {target?'이동':fieldLabel(field)}
+        </button>;
+        return target?<div key={field} className="quick-review-pair" onFocus={()=>props.onFocusSession(target.session.id)}>
+          <ReviewQuickEdit target={target} context={context} update={quick.update}/>
+          {jump}
+        </div>:jump;
+      })}</div> : (session || (!finding.sessionId && finding.blocking)) && <button onClick={() => onNavigate(finding)}>
         {finding.planField==='schedule' && session ? date+' 날짜 수정' : finding.planField==='circuit' ? '그룹 순환표 수정' : exercise ? '해당 운동 보기' : session ? '해당 세션 보기' : finding.memberField==='restrictions'?'운동 제한 확인하기':finding.memberField==='activity'?'최근 활동 확인하기':finding.memberField==='experience'?'운동 경험 확인하기': finding.memberField ? '회원 조건 확인하기' : '계획 항목 확인하기'}
       </button>}
     </li>;
-  })}</ul>;
+  })}</ul>
+    {quick.editing && <button className="primary quick-review-action" type="button" onClick={props.onReview}>
+      {sourcePending?'원문 대조 후 재검토':'입력한 계획 재검토'}
+    </button>}
+  </>;
 }

@@ -82,6 +82,8 @@ For rehabilitation, separately record the authorized setup, load, instructions a
 
 Select a session and edit sets, repetitions or duration and rest in the exercise list. Select the movement name for intensity, instructions, equipment and specialized settings such as separate prescriptions for each side. All date views use the same draft. Review the changes before finalizing.
 
+Fill missing values such as volume, intensity and instructions for ordinary movements directly in the review. Press Enter to find the next gap or choose **이동** to open the exercise. Edit rehabilitation, side-specific work and equipment settings in the full editor. After filling the gaps, compare against the source again when required and rerun the review.
+
 Choose a weekly frequency and session duration or type your own values. Find equipment by name or category under **장비**. Open **선택 자료** for optional body composition data. Choose an outstanding item in **계획 준비** to jump to its field.
 
 For items checked in the same interview, **오늘 회원 면담** fills the source and date only for unconfirmed entries where both fields are empty. Select each status separately. If you only edited one exercise’s response after confirming the member’s basic information, you can check the source and notes again and reconfirm from the comparison.

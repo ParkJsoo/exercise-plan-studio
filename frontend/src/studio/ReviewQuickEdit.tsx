@@ -1,0 +1,115 @@
+import { unresolved } from './tools';
+import { useState } from 'react';
+import { everyday } from './everyday';
+import { directed } from './rehabOrders';
+import { sideOf } from './sideMovement';
+import { toolKeys } from './tools';
+import { applyExercisePatch } from './exerciseEdit';
+import { EXERCISE_FIELD_LABELS, type Exercise, type ExerciseField, type Finding, type Member, type Plan, type Session } from './model';
+import './reviewQuickEdit.css';
+
+const numbers = ['sets','reps','minutes','restSeconds'] as const;
+const texts = ['purpose','intensity','load','instructions','adjustment'] as const;
+type QuickField = typeof numbers[number] | typeof texts[number];
+const allowed: readonly string[] = [...numbers, ...texts];
+const simpleFindings = new Set(['운동 실행 정보 부족','실행량 확인 필요','휴식 시간 확인 필요']);
+
+export type QuickReviewProps = {
+  member:Member; current:boolean; bodyRevision:number;
+  onEdit:(update:(draft:Plan)=>void)=>void;
+  onReview:()=>void;
+  onFocusSession:(id:string)=>void;
+};
+
+type Target = {session:Session; exercise:Exercise; field:QuickField};
+
+function quickTargets(plan:Plan,member:Member,findings:Finding[]) {
+  const targets=new Map<Finding,Map<ExerciseField,Target>>();
+  if (member.rehab || member.goal==='rehab' || plan.goal==='rehab') return targets;
+  for (const finding of findings) {
+    if (!finding.blocking || finding.status!=='unknown' || !simpleFindings.has(finding.title)) continue;
+    const session=plan.sessions.find(s=>s.id===finding.sessionId);
+    const exercise=session?.exercises.find(e=>e.id===finding.exerciseId);
+    if (!exercise || !session || session.circuit || exercise.orderId || exercise.sideDose ||
+        sideOf(exercise) || directed(exercise.cardId) || everyday(exercise.cardId,exercise.name) ||
+        exercise.blockMinutes!=null || toolKeys(exercise.equipment).length) continue;
+    const fields=new Map<ExerciseField,Target>();
+    for(const key of finding.exerciseFields??[]) {
+      if(!allowed.includes(key)) continue;
+      if((key==='sets'||key==='reps') && exercise.kind!=='resistance') continue;
+      if(key==='minutes' && exercise.kind==='resistance') continue;
+      fields.set(key,{session,exercise,field:key as QuickField});
+    }
+    if(fields.size) targets.set(finding,fields);
+  }
+  return targets;
+}
+
+function entered({exercise,field}:Target) {
+  const value=exercise[field];
+  if(typeof value==='string')return !unresolved(value);
+  if(value==null || !Number.isFinite(value)) return false;
+  if(field==='restSeconds') return value>=0;
+  return value>0 && (field==='minutes' || Number.isInteger(value));
+}
+
+// A single review may cover many missing fields. Keep them available while
+// editing this batch only, even though the first edit invalidates the review.
+export function useReviewEdits(plan:Plan,findings:Finding[],props:QuickReviewProps) {
+  const {current,member,bodyRevision,onEdit}=props;
+  const [batch,setBatch]=useState<{
+    revision:number; findings:Finding[]; member:Member; bodyRevision:number;
+  }>();
+  const editing=batch?.findings===findings && batch.member===member &&
+    batch.bodyRevision===bodyRevision && batch.revision===plan.revision;
+  const targets=quickTargets(plan,member,findings);
+  const all=Array.from(targets.values()).flatMap(row=>Array.from(row.values()));
+  const active=current || editing;
+  function update({session,exercise,field}:Target,raw:string) {
+    if(!active) return;
+    const value=typeof exercise[field]==='string'?raw:raw===''?null:Number(raw);
+    setBatch({revision:plan.revision+1,findings,member,bodyRevision});
+    onEdit(draft=>{
+      applyExercisePatch(draft,session.id,exercise.id,{[field]:value});
+      if(draft.origin==='imported')draft.sourceConfirmed=false;
+    });
+  }
+  return {
+    fields:(finding:Finding)=>active ? targets.get(finding) : undefined,
+    update, editing, active, count:all.length, remaining:all.filter(t=>!entered(t)).length,
+  };
+}
+
+export function focusMissing(root:HTMLElement|null, after?:HTMLInputElement) {
+  if (!root) return;
+  const items=Array.from(root.querySelectorAll<HTMLInputElement>('.quick-review-value input'));
+  const start=after ? items.indexOf(after)+1 : 0;
+  const next=[...items.slice(start),...items.slice(0,start)].find(input=>input.dataset.missing==='true');
+  const target=next ?? root.querySelector<HTMLButtonElement>('.quick-review-action');
+  target?.focus({preventScroll:true});
+  target?.scrollIntoView({block:'center'});
+}
+
+export function ReviewQuickEdit({target,context,update}:{
+  target:Target; context:string; update:(target:Target,value:string)=>void;
+}) {
+  const {exercise,field}=target;
+  const numeric=typeof exercise[field]!=='string';
+  const integral=field==='sets' || field==='reps';
+  const label=EXERCISE_FIELD_LABELS[field];
+  return <label className="quick-review-value">
+    <span>{label}</span>
+    <input data-missing={!entered(target)} enterKeyHint="next"
+      onKeyDown={e=>{
+        if(e.key==='Enter' && !e.nativeEvent.isComposing){
+          e.preventDefault();
+          focusMissing(e.currentTarget.closest('.review-sidebar'),e.currentTarget);
+        }
+      }} aria-label={'검토 입력 · '+context+' · '+label}
+      type={numeric?'number':'text'}
+      inputMode={numeric?integral?'numeric':'decimal':undefined}
+      min={numeric?integral?1:0:undefined} step={numeric?integral?1:'any':undefined}
+      value={exercise[field]??''}
+      onChange={e=>update(target,e.target.value)}/>
+  </label>;
+}

@@ -15,7 +15,8 @@ import { suspension, suspensionLimit } from './suspension';
 import { checkExecution, siteRule, secondsLabel } from './sideDose';
 import { everyday, manualCards, inventoryHint, timingHint, sideTimingHint } from './everyday';
 import { AllocationFields, PlaceSelect } from './InventoryEditor';
-import { allocationLabel, placeAt, resetStrapChecks } from './inventory';
+import { applyExercisePatch } from './exerciseEdit';
+import { allocationLabel, placeAt } from './inventory';
 import { assignStock, sessionEnvironment } from './sessionEquipment';
 import { setupLabel } from './tools';
 import { createEntryId } from './entryId';
@@ -109,22 +110,7 @@ export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, 
       Object.assign(patch,{intensity:'',load:'',instructions:'',adjustment:'',
         tools:patch.allocation?.primary?.tools,sideDose:change==='detach' ? undefined : {mode}});
     }
-    onEdit(p => {
-      const e = p.sessions.flatMap(s => s.exercises).find(e => e.id === id);
-      if (!e) return;
-      if (checkExecution(sideOf(e)) && e.allocation && ('load' in patch || 'instructions' in patch || 'intensity' in patch))
-        e.allocation.conditions=undefined;
-      if (everyday(e.cardId,e.name)) {
-        if ('sets' in patch || 'reps' in patch || 'restSeconds' in patch || 'kind' in patch || 'equipment' in patch ||
-            'tools' in patch || 'name' in patch || ('allocation' in patch && patch.allocation?.conditions===undefined)) e.blockMinutes=null;
-        if (e.allocation && ('kind' in patch || 'tools' in patch || 'name' in patch)) e.allocation.conditions='tools' in patch ? resetStrapChecks(e.allocation) : undefined;
-      }
-      if (patch.name!==undefined && (sideOf(e) || everyday('',patch.name)?.sideType) &&
-          everyday(e.cardId,e.name)?.id!==everyday('',patch.name)?.id) {
-        Object.assign(e,{sideDose:undefined,sets:null,reps:null,restSeconds:null,minutes:null,allocation:undefined,blockMinutes:null});
-      }
-      Object.assign(e, patch);
-    });
+    if (selected) onEdit(p=>applyExercisePatch(p,selected.id,id,patch));
   };
   const executionFields=(exercise:Exercise)=><>
     <Field {...exerciseInput(exercise.id, 'intensity')} value={exercise.intensity} onChange={intensity => changeExercise(exercise.id, { intensity })} />

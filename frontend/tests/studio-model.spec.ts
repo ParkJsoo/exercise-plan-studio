@@ -1635,3 +1635,23 @@ test('확인 목록 · 간편 장비 삭제와 규격 변경 뒤 기존 회차�
     expect(fix.plan.sessions[0].exercises[1].cardId).toBe('squat');
   }
 });
+
+test('일반 운동 설명에 미정 표기만 적으면 대조 후에도 미확인으로 남는다',()=>{
+  const user=member();
+  const plan=generatePlan(user,'2026-12-14',1);
+  const original=reviewPlan(user,plan);
+  expect(original.findings.filter(f=>f.blocking)).toEqual([]);
+  expect(reviewIsCurrent({...original,policyVersion:'studio-2026-12-13.50'},user,plan)).toBe(false);
+  const draft=editPlan(plan,p=>{
+    p.origin='imported'; p.sourceConfirmed=true;
+    Object.assign(p.sessions[0].exercises[0],{
+      name:'미확인',purpose:'보류',load:'미정',adjustment:'확인 필요',intensity:'TBD',instructions:'?',equipment:'미확인',
+    });
+    p.progression='추후 결정';
+  });
+  const review=reviewPlan(user,draft);
+  expect(review.findings.find(f=>f.title==='운동 실행 정보 부족')?.exerciseFields)
+    .toEqual(['name','purpose','instructions','intensity','load','adjustment']);
+  expect(review.findings.filter(f=>f.blocking).map(f=>f.title)).toEqual(expect.arrayContaining(['장비 확인 필요','재확인 시점·진행 조건 필요']));
+  expect(()=>finalizePlan(user,draft,review,'합성 담당')).toThrow();
+});
