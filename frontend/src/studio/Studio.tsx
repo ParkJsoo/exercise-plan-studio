@@ -23,6 +23,7 @@ import './studio.css';
 import { StartChoices } from './StartChoices';
 import { SetupSummary } from './Intake';
 import './intake.css';
+import './system.css';
 
 type SavedPlan = { snapshot: FinalizedPlan; body: BodyMeasurement | null };
 const findingLabels = { conflict: '명시 조건과 충돌', unknown: '추가 확인 필요', unsupported: '지원 밖', option: '검토 선택지', clear: '검사 범위 내 확인' };

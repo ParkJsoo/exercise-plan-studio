@@ -72,9 +72,24 @@ for(const width of [390,768,1360])test(`${width}px 상담: 행동 일부 선택�
 
 test('0개 설명 안내, 이전 판 유지·명시 보관·다음 방문자 격리·복원',async({page})=>{
   await begin(page);await intro(page);await notes(page);await finish(page);const text=await page.locator('.visit-guide').innerText();expect(text).toContain('설명·추가 확인 안내');
-  await by(page,'현재 상담 초안 수정').click();await field(page,'오늘 상담의 요점').fill('추가로 확인한 두 번째 요점');await finish(page);await by(page,'안내문 1판 · 미전달').click();expect(await page.locator('.visit-guide').innerText()).toBe(text);await by(page,'이 상담 저장').click();
+  await by(page,'현재 상담 초안 수정').click();await field(page,'오늘 상담의 요점').fill('추가로 확인한 두 번째 요점');await finish(page);await expect(by(page,'안내문 2판 · 미전달')).toHaveAttribute('aria-pressed','true');
+  await field(page,'실제 전달 방식').selectOption('screen');
+  await field(page,'전달 확인자').fill('합성 상담자');
+  await by(page,'안내문 2판 · 미전달').click();
+  await expect(field(page,'실제 전달 방식')).toHaveValue('screen');
+  await expect(field(page,'전달 확인자')).toHaveValue('합성 상담자');
+  await by(page,'안내문 1판 · 미전달').click();
+  await expect(field(page,'실제 전달 방식')).toHaveValue('');
+  await expect(field(page,'전달 확인자')).toHaveValue('');
+  await expect(by(page,'안내문 1판 · 미전달')).toHaveAttribute('aria-pressed','true');
+  await expect(by(page,'안내문 2판 · 미전달')).toHaveAttribute('aria-pressed','false');
+  expect(await page.locator('.visit-guide').innerText()).toBe(text);await by(page,'이 상담 저장').click();
   await by(page,'다음 방문자 시작').click();await expect(page.getByLabel('방문자 전환 확인')).toContainText('미전달 확정본 2개');await by(page,'현재 화면 닫고 전환').click();await expect(field(page,'방문 이유')).toHaveValue('');await expect(page.locator('.visit-guide')).toHaveCount(0);
-  await by(page,'보관한 상담 열기').click();await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();await by(page,'현재 화면 닫고 전환').click();await expect(field(page,'방문 이유')).toHaveValue('합성 상담: 여건 확인');await by(page,'안내문 1판 · 미전달').click();expect(await page.locator('.visit-guide').innerText()).toBe(text);
+  await by(page,'보관한 상담 열기').click();await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();await by(page,'현재 화면 닫고 전환').click();await expect(field(page,'방문 이유')).toHaveValue('합성 상담: 여건 확인');await expect(by(page,'안내문 2판 · 미전달')).toHaveAttribute('aria-pressed','false');
+  await by(page,'안내문 1판 · 미전달').click();
+  await expect(by(page,'안내문 1판 · 미전달')).toHaveAttribute('aria-pressed','true');
+  await expect(by(page,'안내문 2판 · 미전달')).toHaveAttribute('aria-pressed','false');
+  expect(await page.locator('.visit-guide').innerText()).toBe(text);
 });
 
 test('현장 인계는 일반 종결·전달을 차단하며 저장 실패에서 입력을 보존한다',async({page})=>{

@@ -1,0 +1,274 @@
+/* Shared screen defaults. Keep component layouts, the legacy checker and print independent. */
+@media screen {
+  .studio {
+    --ink: #17293c;
+    --muted: #53657a;
+    --line: #dbe3ec;
+    --paper: #fff;
+    --accent: #1657c5;
+    --accent-hover: #10449e;
+    --accent-soft: #edf4ff;
+    --canvas: #f5f7fb;
+    --subtle: #f7f9fc;
+    --control: #b4c4d8;
+    --label: #354d65;
+    --alert: #943520;
+    --warning: #774611;
+    --gap: 16px;
+    --target: 44px;
+    min-height: 100dvh;
+    color: var(--ink);
+    background: var(--canvas);
+    font-family: Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+    line-height: 1.6;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  .studio :is(h1,h2,h3) { line-height: 1.4; letter-spacing: -.03em; }
+  .studio :is(.review-sidebar,.visit-panel,.visit-pane) > h2 { font-size: 21px; }
+  .studio .eyebrow {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.4;
+    letter-spacing: .1em;
+    margin-bottom: 6px;
+  }
+  .studio :is(.muted,.studio-footer,.visit-hint,.visit-save > p,.agenda-basis) {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  .studio .studio-field > span, .studio legend {
+    font-size: 13px;
+    color: var(--label);
+    line-height: 1.5;
+    font-weight: 650;
+  }
+  .studio :is(.member-summary,.review-status,.round-date,.handout-section,input[type=number],input[type=date]) {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Low specificity protects the dose grid, selectable tiles and segmented controls. */
+  .studio :is(input,textarea,select,button) { border-color: var(--control); border-radius: 8px; }
+  .studio :is(.studio-field,.body-values-pane,.visit-panel) :where(input:not([type=checkbox]),select) {
+    min-height: var(--target);
+    max-width: 100%;
+    line-height: 1.5;
+  }
+  .studio :is(input,textarea)::placeholder { opacity: 1; color: #64758b; }
+  .studio input[type=checkbox] { flex-shrink: 0; accent-color: var(--accent); }
+  .studio :is(.check-line,.visit-check) { gap: 9px; font-size: 14px; }
+  .studio :is(.check-line,.visit-check) input[type=checkbox] { margin: 0; }
+  .studio .tug-editor .tug-check input[type=checkbox] { accent-color: var(--accent); }
+  .studio :is(input,textarea,select):disabled { background: #edf1f7; color: var(--muted); cursor: not-allowed; }
+  .studio :is(button,summary) { min-height: var(--target); }
+  .studio button { max-width: 100%; overflow-wrap: anywhere; line-height: 1.4; }
+  .studio button:hover { border-color: #8faee4; background: var(--accent-soft); }
+  .studio .primary { border-color: var(--accent); color: var(--paper); background: var(--accent); }
+  .studio .primary:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
+  .studio button.danger-quiet { color: var(--alert); }
+  .studio button.danger-quiet:hover { background: #fff2ee; border-color: #e8b8ae; }
+  .studio button:disabled { opacity: .6; }
+  .studio :is(button,a,input,textarea,select,summary,[tabindex]):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .studio :is(input:not([type=checkbox]),textarea,select):focus-visible {
+    border-color: var(--accent);
+    outline: 3px solid #c5ddff;
+    outline-offset: 0;
+  }
+  .studio :is(.inventory-row,.schedule-list) button:focus-visible { outline-offset: -3px; }
+  .studio :is(.body-pane-nav,.available-days,.inventory-tabs,.saved-versions,.guide-selector) button[aria-pressed=true],
+  .studio .inventory .tool-results button[aria-pressed=true],
+  .studio .inventory-add button {
+    color: white;
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+  .studio :is(.setup-footer,.handout-actions) { gap: 8px; }
+  .studio .setup-task > .compact-only.primary { justify-content: center; width: 100%; margin-top: var(--gap); }
+  .studio .flow-steps button:hover { border-color: var(--control); background: transparent; color: var(--accent); }
+  .studio .flow-steps button:disabled { color: var(--muted); border-color: transparent; opacity: .7; }
+  .studio .task-navigation button { border-color: var(--control); }
+  .studio .studio-field textarea { line-height: 1.55; }
+
+  /* A refreshed review is informational, even when unresolved conditions remain. */
+  .studio .studio-notice {
+    background: var(--accent-soft);
+    border-color: #bfd4f4;
+    color: #204879;
+    margin-block: 12px;
+  }
+  .studio .studio-notice.error { color: var(--alert); background: #fff2ee; border-color: #e8b8ae; }
+  .studio .review-status { color: var(--warning); background: #fff2d9; font-size: 13px; font-weight: 650; }
+  .studio .review-status.current { color: var(--accent-hover); background: var(--accent-soft); }
+  .studio .review-findings li { font-size: 14px; }
+  .studio .finding-type { font-size: 12px; color: var(--warning); }
+  .studio .review-sidebar .confirmation-form > .muted { margin-top: 8px; }
+  .studio .exercise-fields { border-top-color: var(--line); }
+  .studio :is(.source-review,.exercise-fields blockquote,.body-reader-status,.memo-dose) {
+    background: var(--accent-soft);
+    color: var(--ink);
+    border-color: #bcd3f6;
+  }
+  .studio .source-review { margin-top: 0; scroll-margin-top: 84px; }
+  .studio .source-review pre {
+    background: var(--paper);
+    font-size: 14px;
+    padding: 12px;
+    border-radius: 8px;
+    white-space: pre-wrap;
+  }
+  .studio .exercise-fields blockquote { font-size: 14px; }
+  .studio .exercise-fields blockquote span { font-size: 12px; color: var(--muted); }
+  .studio :is(.inventory-intro,.inventory,.allocation-fields:not(:empty),.circuit-editor,.period-comparison,
+    .tug-form,.tug-record,.tool-setup,.side-dose,.visit-alternative,.fact-field) {
+    background: var(--subtle);
+    border-color: var(--line);
+  }
+  .studio :is(.plan-basis dl,.inventory-row,.tool-picker,.circuit-assignment,.resistance-start,
+    .memo-dose > div,.rehab-changes details,.rehab-changes details > p,.tug-editor fieldset) { border-color: var(--line); }
+  .studio :is(.memo-dose q,.response-entry > strong,.resistance-start strong,.period-frequency strong:where(:not(.period-over)),
+    .circuit-editor legend,.tug-editor strong,.tool-note small,.suspension-setup strong) { color: var(--ink); }
+  .studio :is(.memo-dose small,.period-comparison-note,.period-budget,.period-week-gap,.inventory-row small,
+    .circuit-editor small,.inventory p:not([role=alert]),.inventory-intro p,.allocation-fields small) { color: var(--muted); }
+  .studio :is(.resistance-actions button:first-child,.body-original-link,.tug-editor a,.rehab-changes details[open] > summary) {
+    color: var(--accent);
+    border-color: #b6ccef;
+  }
+  .studio :is(.tool-note,.suspension-setup) { border-left-color: var(--accent); }
+  .studio .body-image-viewport { background: #e9eef6; border-color: var(--control); }
+  .studio .body-source-pane p { font-size: 13px; }
+  .studio .body-values-pane > label > :is(input:not([type=checkbox]),textarea) { margin-top: 5px; }
+  .studio .response-result { background: var(--accent-soft); }
+  .studio .side-result { color: var(--ink); background: var(--accent-soft); }
+
+  /* Single visit uses the same shell tones and reading widths as a period plan. */
+  .studio.visit-shell .visit-editor { --visit-line: var(--line); --visit-accent: var(--accent); }
+  .studio.visit-shell .studio-content { padding-top: 14px; }
+  .studio.visit-shell .visit-toolbar { margin-top: 0; gap: 12px; }
+  .studio.visit-shell .visit-toolbar h1 { font-size: clamp(21px,2.1vw,26px); }
+  .studio.visit-shell .visit-toolbar p { color: var(--muted); margin-top: 4px; }
+  .studio.visit-shell .visit-panel,
+  .studio.visit-shell .guide-selector { max-width: 900px; margin-inline: auto; }
+  .studio.visit-shell .visit-pane { container: visit-pane / inline-size; }
+  .studio.visit-shell .visit-action-tag { background: var(--accent-soft); font-weight: 650; font-size: 13px; }
+  .studio.visit-shell :is(.visit-buttons,.visit-reasons,.visit-control-row) { gap: 8px; }
+  .studio.visit-shell .visit-reasons button { color: var(--accent-hover); font-size: 13px; }
+  .studio.visit-shell :is(.visit-next,.visit-review > .primary) { width: 100%; }
+  .studio.visit-shell .visit-next { color: var(--accent); border-color: #99baed; background: var(--accent-soft); }
+  .studio.visit-shell .visit-review-issues { padding-left: 20px; }
+  .studio.visit-shell .visit-review-issues li { margin-bottom: 8px; }
+  .studio.visit-shell .visit-panel label > :is(select,input:not([type=checkbox])) { display: block; margin-top: 6px; }
+  .studio.visit-shell .visit-handoff { border-color: #efd4a0; }
+  .studio.visit-shell .visit-handoff legend { color: var(--warning); }
+  .studio.visit-shell .visit-save { margin-top: 24px; }
+  .studio.visit-shell .visit-save .visit-control-row { margin: 4px 0 0; }
+  .studio :is(.visit-guide,.member-output) { color: var(--ink); font-size: 15px; line-height: 1.7; }
+  .studio .handout-heading { border-bottom-color: var(--accent); }
+  .studio .handout-heading h1 { font-size: clamp(22px,2.2vw,30px); }
+  .studio .handout-heading p { color: var(--muted); font-size: 14px; }
+  .studio .handout-section h2 { font-size: 18px; margin-bottom: 8px; }
+  .studio .handout-section:is(.guide-action,.output-exercise) { border-color: var(--line); }
+  .studio .handout-section.output-exercise p { font-size: 15px; }
+  .studio .saved-versions { max-width: 950px; margin-inline: auto; }
+  .studio .save-state { border-top: 1px solid var(--line); gap: 8px; color: var(--muted); }
+  .studio .studio-footer { margin-top: 20px; }
+  .studio .save-state + .studio-footer { border-top: none; margin-top: 0; padding-top: 0; }
+}
+
+@container visit-pane (max-width: 334px) {
+  .studio .visit-pane .visit-pair { grid-template-columns: minmax(0,1fr); gap: 0; }
+}
+@media screen and (max-width: 1100px) {
+  .studio.visit-shell :is(.visit-editor,.visit-save,.visit-toolbar) { max-width: 850px; margin-inline: auto; }
+  .studio.visit-shell .visit-pane-nav { gap: 6px; }
+  .studio.visit-shell .visit-pane-nav small { font-size: 11px; }
+  .studio :is(.studio-field,.visit-panel) :is(input:not([type=checkbox]),textarea,select) { font-size: 16px; }
+}
+@media screen and (max-width: 650px) {
+  .studio :is(.save-state,.handout-actions) > button { flex: 1 1 auto; }
+  .studio.visit-shell .studio-content { padding: 10px 10px max(36px,env(safe-area-inset-bottom)); }
+  .studio.visit-shell :is(.visit-toolbar,.visit-panel,.visit-pane,.visit-save,.guide-selector) { padding: 14px; }
+  .studio.visit-shell .visit-pane-nav { gap: 4px; }
+  .studio.visit-shell .visit-action { padding: 12px; }
+  .studio.visit-shell .visit-control-row > button { flex: 1 1 auto; }
+  .studio.visit-shell .visit-guide { padding: 16px; }
+  .studio.visit-shell .visit-panel .visit-guide { padding-inline: 0; border: 0; border-radius: 0; border-block: 1px solid var(--line); }
+  .studio .studio-footer .button-row { gap: 8px; }
+}
+@media screen and (max-width: 360px) {
+  .studio[data-step] .intake-links { position: static; }
+  .studio[data-step] .setup-footer { flex-direction: column; }
+  .studio .step-number { margin-right: 4px; }
+  .studio.visit-shell .visit-buttons button { flex-basis: 100%; }
+}
+
+@media screen {
+  .studio .sheet-columns, .studio .sheet-line summary small { font-size: 13px; }
+  .studio .sheet-line summary strong { font-size: 16px; }
+  .studio .sheet-line:focus-within { background: #f4f8ff; }
+  .studio .dose-row input { min-height: var(--target); }
+  .studio .dose-row input:focus-visible { border-color: var(--accent); }
+  .studio .studio-field :is(input,textarea,select):not(:focus,:disabled) { border-color: var(--control); }
+  .studio .review-sidebar .confirmation-form { line-height: 1.55; }
+  .studio .review-sidebar .check-line { align-items: start; }
+  .studio .review-sidebar .check-line input { margin-top: 3px; }
+  .studio .exercise-card > summary, .studio .dose-row { scroll-margin-block: 90px; }
+}
+
+@media screen {
+  .studio.visit-shell .visit-editor .visit-next { display:block; margin-top:16px; }
+  .studio.visit-shell .visit-pane .studio-field textarea {
+    min-height:84px;
+    field-sizing:content;
+    max-height:45vh;
+  }
+  .studio.visit-shell .visit-reasons { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .studio.visit-shell .visit-reasons button { padding-inline:5px; }
+  .studio.visit-shell .visit-reasons button[aria-pressed=true] {
+    border-color:var(--accent);
+    background:var(--accent-soft);
+  }
+  .studio .primary:disabled, .studio[data-step] .primary:disabled:hover {
+    background:#e4eaf3;
+    border-color:#dbe3ec;
+    color:#50647d;
+    opacity:1;
+  }
+  .studio .session-editor .plan-basis { background:var(--subtle); border-color:var(--accent); color:var(--ink); }
+  .studio .visit-pane:focus-visible { outline-offset:-3px; }
+}
+@media screen and (max-width:700px) {
+  .studio.visit-shell .visit-toolbar { display:flex; flex-wrap:wrap; padding:0; border:0; background:transparent; gap:6px; }
+  .studio.visit-shell .visit-toolbar :is(.eyebrow,p) { display:none; }
+  .studio.visit-shell .visit-toolbar button { margin-top:0; padding-inline:8px; font-size:13px; }
+  .studio.visit-shell .visit-toolbar h1 { font-size:19px; }
+}
+@media screen {
+  .studio.visit-shell .visit-pane-nav {
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    position:sticky;
+    top:0;
+    z-index:3;
+    padding:6px 0;
+    background:var(--canvas);
+    margin-bottom:8px;
+  }
+  .studio.visit-shell .visit-pane :is(button,summary,input,select,textarea) { scroll-margin-block:78px; }
+}
+@media screen and (min-width:1101px) {
+  .studio.visit-shell .visit-toolbar { padding:4px 0; border:0; background:transparent; margin-bottom:6px; }
+  .studio.visit-shell .visit-pane-nav { display:flex; gap:10px; border-bottom:1px solid var(--line); margin-bottom:16px; }
+  .studio.visit-shell .visit-pane-nav button {
+    display:flex; align-items:center; gap:8px; background:none;
+    color:var(--muted); border:0; border-bottom:2px solid transparent; border-radius:0;
+  }
+  .studio.visit-shell .visit-pane-nav button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); }
+  .studio.visit-shell .visit-pane-nav button:hover { background:var(--accent-soft); }
+}
+@media screen and (max-height:480px) {
+  .studio.visit-shell .visit-pane-nav { position:static; }
+}
