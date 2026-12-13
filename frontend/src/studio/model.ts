@@ -1,4 +1,4 @@
-import { responseIssues } from './trainingResponse';
+import { hasResponse, responseIssues } from './trainingResponse';
 import { aerobicNotes, aerobicNoteIssue } from './aerobicNotes';
 import { memoChecks } from './memoDose';
 import { mentionsDose, writtenLimit } from './doseLimits';
@@ -21,7 +21,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-13.46";
+export const POLICY_VERSION = "studio-2026-12-13.47";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -521,6 +521,14 @@ class SessionBudgetError extends Error {
   constructor(message:string,readonly day:number,readonly movements:number){ super(message); }
 }
 
+const responseLoad='지난 수행과 같은 부하·장비 설정·방법을 확인하세요. 조건이 달라지면 시작 전에 전문가와 분량을 다시 정하세요.';
+// Only for newly generated exercises. Do not overwrite imported or edited cues.
+function applyResponseGuidance(ex:Exercise,row:ResistanceRecord) {
+  if (!hasResponse(row) || !row.response?.sameLoad) return;
+  ex.intensity='정확한 자세로 반복 여유를 남길 수 있는 수준으로 수행하세요. 마지막 세트의 노력도를 확인하세요.';
+  ex.load=responseLoad;
+}
+
 export function generatePlan(member: Member, startDate: string, weeks = 4): Plan {
   const plan = emptyPlan(member, startDate, weeks); plan.origin = "generated";
   if (!Number.isInteger(member.daysPerWeek) || (member.daysPerWeek ?? 0) < 1 || (member.daysPerWeek ?? 8) > 7 || !Number.isFinite(member.minutes) || (member.minutes ?? 0) <= 0) {
@@ -759,6 +767,7 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
           const ex=resistance.find(e=>matchesRecord(row,session,e));
           if (ex) {
             Object.assign(ex,row.start);
+            applyResponseGuidance(ex,row);
             ex.startBinding={cardId:row.cardId,equipmentKey:row.equipmentKey};
             occurrences.set('start:'+row.cardId,1);
             locked.add(ex);
@@ -1130,6 +1139,10 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
           '모든 해당 회차에 합의한 '+doseText(agreement.dose)+' · 동작과 장비, 실행량을 확인하세요.',exLoc);
       } else if (start) add('option',false,'선택한 시작량과 다름',
         '현재 '+doseText(ex)+' → 선택 '+doseText(start)+'. 이번 회차의 차이가 의도한 것이라면 그대로 두세요.',exLoc);
+      if (ex.load.trim()===responseLoad && !selectedRecords(member).some(row=>
+        row.response?.sameLoad && confirmedTraining(member) && matchesRecord(row,session,ex)))
+        add('unknown',true,'지난 수행과 부하 대조 필요',ex.name+' · 같은 부하로 확인한 수행 기록과 시작량이 없습니다. 부하 안내를 정정하거나 초안을 다시 구성하세요.',
+          {...exLoc,exerciseFields:['load']});
       if (ex.startBinding && !matchesRecord(ex.startBinding,session,ex))
         add('conflict',true,'시작량을 선택한 운동·장비와 다름','변경된 동작과 장비에 맞게 실행량과 휴식을 다시 확인하세요.',exLoc);
       const tests:ExerciseField[] = [
@@ -1426,6 +1439,7 @@ function startChange(member:Member,plan:Plan,request:AlternativeRequest,replacem
     const exercises=draft.sessions.find(s=>s.id===session.id)!.exercises;
     const index=exercises.findIndex(e=>e.id===ex.id);
     exercises[index]={...clone(selected),...row.start,startBinding:{cardId:row.cardId,equipmentKey:row.equipmentKey}};
+    if (replacement) applyResponseGuidance(exercises[index],row);
     if (draft.origin==='imported') draft.sourceConfirmed=false;
   });
   const issue=reviewPlan(member,next).findings.find(f=>f.blocking &&

@@ -2058,6 +2058,7 @@ for(const width of [390,768,1440])test(width+'px 수행 반응 비교 · 통증 
   const out=page.locator('.member-output');
   await expect(out).toContainText('3세트 × 9회');await expect(out).toContainText('90초');
   await expect(out).not.toContainText('다람쥐');await noOverflow(page);
+  await expect(out).toContainText('지난 수행과 같은 부하');
   const file=page.waitForEvent('download');await click('PDF 파일 받기');
   const path=info.outputPath('response.pdf');await (await file).saveAs(path);await checkPrintSource(page,path);
   await page.getByRole('button',{name:/케이스·정보 확인/}).click();await move('회원 정보');

@@ -206,3 +206,35 @@ test('수행 반응 · 잘못된 회차를 주간 총반복에 더하지 않는�
   for(const sets of [-2,0,1.5,null,Number.MAX_SAFE_INTEGER])
     expect(totalRepetitions([item,{sets,reps:9}])).toBeNull();
 });
+
+test('수행 반응 · 새 초안의 해당 동작에만 동일 조건 확인을 안내하고 지난 목표를 처방하지 않는다',()=>{
+  const {m,row}=setup({...easy,targetRpe:7.5});
+  row.start=responseProposal(m,row).dose!;
+  const plan=generatePlan(m,day,1);
+  const exercises=plan.sessions.flatMap(s=>s.exercises);
+  const selected=exercises.filter(e=>e.cardId===row.cardId);
+  expect(selected.length).toBeGreaterThan(0);
+  for(const e of selected){
+    expect(e.load).toContain('지난 수행과 같은 부하');
+    expect(e.intensity).toContain('반복 여유');
+    expect(e.intensity).not.toMatch(/7.5|4~6/);
+  }
+  expect(exercises.filter(e=>e.cardId!==row.cardId).every(e=>!e.load.includes('지난 수행'))).toBe(true);
+  delete row.response;
+  expect(generatePlan(m,day,1).sessions.flatMap(s=>s.exercises).every(e=>!e.load.includes('지난 수행'))).toBe(true);
+});
+
+test('수행 반응 · 수행 기록을 삭제하면 기존 안내로 재확정할 수 없고 직접 정정하면 복구된다',()=>{
+  const {m,row}=setup(easy);
+  row.start=responseProposal(m,row).dose!;
+  const plan=generatePlan(m,day,1);
+  m.trainingProfile!.resistanceRecords=[];
+  const review=reviewPlan(m,plan);
+  expect(review.findings.some(f=>f.blocking && f.exerciseFields?.includes('load'))).toBe(true);
+  expect(()=>finalizePlan(m,plan,review,'합성')).toThrow();
+  const edited=editPlan(plan,draft=>{
+    for(const s of draft.sessions)for(const e of s.exercises)
+      if(e.cardId===row.cardId)e.load='추가 중량 없이 의자 높이를 직접 확인';
+  });
+  expect(()=>finalizePlan(m,edited,reviewPlan(m,edited),'합성')).not.toThrow();
+});
