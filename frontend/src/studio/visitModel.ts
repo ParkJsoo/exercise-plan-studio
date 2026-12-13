@@ -17,7 +17,7 @@ import { createEntryId } from './entryId';
 import { ambiguousIntensity, blankMember, CARDS, GOAL_LABELS, seoulDate, validDate, factReady, type Member } from './model';
 import type { BodyMeasurement } from './BodyInput';
 
-export const VISIT_POLICY = 'single-visit-2026-12-13.23';
+export const VISIT_POLICY = 'single-visit-2026-12-13.24';
 export type VisitCheckType = 'question' | 'measurement' | 'environment';
 export type VisitAction = {
   sideDose?:SideDose;
@@ -133,7 +133,7 @@ function cardSuggestion(draft: VisitDraft, cardId: string, prior?:VisitAction): 
 }
 export function actionRestriction(draft:VisitDraft,action:VisitAction) {
   const card=CARDS.find(c=>c.id===action.cardId) ?? CARDS.find(c=>movementName(c.name)===movementName(action.title));
-  return restrictionIssue(draft.member,{cardId:action.cardId || card?.id,name:action.title,kind:card?.kind,equipment:action.equipment,instructions:[action.method,action.amount].join('\n'),alternative:action.alternative},draft.preference);
+  return restrictionIssue(draft.member,{cardId:action.cardId || card?.id,name:action.title,kind:card?.kind,equipment:action.equipment,instructions:[action.method,action.amount].join('\n'),alternative:action.alternative},draft.preference,draft.question,draft.reason);
 }
 function visitNote(draft:VisitDraft,action:VisitAction) {
   const card=CARDS.find(c=>c.id===action.cardId);

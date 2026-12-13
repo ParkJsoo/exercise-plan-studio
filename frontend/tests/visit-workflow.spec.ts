@@ -684,6 +684,26 @@ for(const width of [390,768,1440]) test(width+'px 도서관 상담 · 걷기 초
   await notes(page,'실내 복도를 쓸 수 있습니다.');
   await f('오늘 상담의 요점').fill('점심 뒤 붐비지 않는 시간에 복도를 걸어보기로 했습니다.');
   await f('먼저 확인하거나 다시 상담할 내용').fill('출발 전에 통로가 비어 있는지 살펴보세요.');
+  // A new restriction in the question invalidates an earlier selection.
+  await pane(page,'오늘 질문');
+  await f('오늘 해결할 질문').fill('현재 걷기 금지. 다른 방법이 있을까요?');
+  await pane(page,'행동 선택');
+  await expect(input('선택 상태')).toHaveValue('candidate');
+  await expect(input('현장 수행 확인')).toHaveValue('');
+  await input('현장 수행 확인').fill('합성 재선택');
+  await input('선택 상태').selectOption('selected');
+  await pane(page,'검토 준비');
+  await by(page,'현재 상담 내용 검토').click();
+  await page.getByRole('checkbox',{name:/상담자로서 요점/}).check();
+  await expect(by(page,'방문자 안내문 확정')).toBeDisabled();
+  await expect(page.getByRole('listitem').filter({hasText:/상담 질문.*현재 걷기 금지/}).first()).toBeVisible();
+  await by(page,'상담 내용 수정').click();
+  await pane(page,'오늘 질문');
+  await f('오늘 해결할 질문').fill('걷기 금지가 해제되었습니다. 점심 뒤 어디서 걸을까요?');
+  await pane(page,'행동 선택');
+  await input('현장 수행 확인').fill('내부기록 · 현장 확인 및 합의');
+  await input('선택 상태').selectOption('selected');
+  await pane(page,'검토 준비');
   await finish(page);
   const output=page.locator('.visit-guide');
   await expect(output).toContainText('돌아올 지점');
