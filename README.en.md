@@ -90,7 +90,7 @@ Under **Confirmed movements and starting amounts**, search by exercise or jump t
 
 Plans and consultations block exercise approval when a detected prohibition conflicts with the activity. Compare the source with the current restrictions and distinguish historical notes. Free text detection is incomplete. After changing health or restriction records during a consultation, repeat the on-site check and exercise selection.
 
-For matching bodyweight or chair exercises in an imported plan, enter the purpose, instructions, intensity, load and adjustment criteria in review. Choose ‘다른 회차에 적용’ to fill empty descriptions for selected sessions with identical source lines and doses. Undo before the next edit or review. Compare the original again and review the plan.
+For matching bodyweight or chair exercises in an imported plan, enter the purpose, instructions, intensity, load and adjustment criteria in review. Choose ‘다른 회차에 적용’ to fill empty descriptions for selected sessions with identical source lines and doses. If no matching row can be filled, expand ‘다른 회차에 적용할 수 없는 이유’ to check exclusions. Undo before the next edit or review. Compare the original again and review the plan.
 
 When review shows ‘확정 전 해결’, check the next exercise and missing values, then use ‘남은 입력으로 이동’. Review again after editing. The comparison shows independently known exercise amounts even when total time is pending.
 

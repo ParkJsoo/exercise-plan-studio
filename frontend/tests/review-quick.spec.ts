@@ -222,3 +222,27 @@ test('복원한 계획의 회차 또는 운동 식별자가 중복이면 여러 
   c.exercises[1].id=b.exercises[0].id;
   expect(options()).toEqual([]);
 });
+
+for(const width of [390,768,1440])test(width+'px 같은 운동이 모두 제외되면 회차별 이유와 기존 입력을 확인한다',async({page},info)=>{
+  const {quick}=await prepareImport(page,width,weeklySource(true),4);
+  const second=quick(dates[1]+' 2회차 1번 운동 '+chair,'수행 설명');
+  const fourth=quick(dates[3]+' 4회차 1번 운동 '+chair,'강도·척도');
+  await second.fill('팔걸이 사용');
+  await fourth.fill('시범과 같은 강도');
+  const movement=repeatedMovement(page,quick,chair);
+  await movement.fill();
+  const reasons=page.locator('.repeat-reasons');
+  await reasons.locator('summary').click();
+  await expect(reasons).toContainText('2회차 · 1번 운동 — 이미 입력한 내용이 있음');
+  await expect(reasons).toContainText('3회차 · 1번 운동 — 실행량이나 휴식이 다름');
+  await expect(reasons).toContainText('4회차 · 1번 운동 — 이미 입력한 내용이 있음');
+  await expect(page.getByRole('button',{name:'다른 회차에 적용',exact:true})).toHaveCount(0);
+  await expect(second).toHaveValue('팔걸이 사용');
+  await expect(fourth).toHaveValue('시범과 같은 강도');
+  await reasons.screenshot({path:info.outputPath('reasons.png')});
+  await fourth.fill('');
+  await movement.select([3]);
+  await movement.apply(1).click();
+  await movement.verify([3],true);
+  await expect(second).toHaveValue('팔걸이 사용');
+});

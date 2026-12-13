@@ -102,7 +102,8 @@ export function useReviewEdits(plan:Plan,findings:Finding[],props:QuickReviewPro
       }}>적용 취소</button>
     </div>;
     if (!texts.every(field=>entered({exercise,session,field}))) return null;
-    const options=repeatCandidates(plan,session,exercise).filter(row=>editable.has(row.exercise));
+    const options=repeatCandidates(plan,session,exercise).filter(row=>
+      editable.has(row.exercise) || (row.reason && texts.some(field=>unresolved(row.exercise[field]))));
     if (!options.length) return null;
     return <RepeatEdit key={plan.revision} options={options} source={exercise} apply={ids=>{
       const selected=options.filter(row=>!row.reason && ids.includes(row.exercise.id));
@@ -166,7 +167,14 @@ function RepeatEdit({source,options,apply}:{
   const [open,setOpen]=useState(false);
   const [ids,select]=useState<string[]>([]);
   const available=options.filter(row=>!row.reason);
-  if(!available.length) return null;
+  if(!available.length) {
+    if (options.every(row=>texts.every(field=>!unresolved(row.exercise[field])))) return null;
+    return <details className="quick-review-quote repeat-reasons">
+      <summary>다른 회차에 적용할 수 없는 이유</summary>
+      {options.map(({session,round,exercise,reason})=>
+        <p key={exercise.id}>{session.date} · {round}회차 · {session.exercises.indexOf(exercise)+1}번 운동 — {reason}</p>)}
+    </details>;
+  }
   return <div className="repeat-edit">
     <button type="button" aria-expanded={open} onClick={()=>setOpen(!open)}>다른 회차에 적용</button>
     {open && <>
