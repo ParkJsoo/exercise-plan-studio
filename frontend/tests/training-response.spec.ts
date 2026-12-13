@@ -1,7 +1,7 @@
 import {expect,test} from '@playwright/test';
 import {applyAlternative,blankMember,editPlan,generatePlan,finalizePlan,proposeAlternatives,reviewIsCurrent,reviewPlan,totals,type Member} from '../src/studio/model';
 import {doseOptions,type ResistanceRecord} from '../src/studio/resistanceDose';
-import {emptyResponse,responseProposal,totalRepetitions,type TrainingResponse} from '../src/studio/trainingResponse';
+import {compatibleStart,emptyResponse,responseProposal,totalRepetitions,type TrainingResponse} from '../src/studio/trainingResponse';
 
 const day='2027-01-04';
 function setup(patch:Partial<TrainingResponse>={}) {
@@ -25,7 +25,7 @@ for(const [name,patch,kind,sets,reps] of [
   ['같은 노력·다른 개인 목표',{rpe:8,targetRpe:8},'maintain',2,8],
   ['여유 부족',{rir:1},'reduce',2,7],
   ['여유 0도 실제 보고',{rpe:null,targetRpe:null,rir:0},'reduce',2,7],
-  ['피로만 증가',{fatigue:'high'},'reduce',1,8],
+  ['피로만 증가',{fatigue:'high'},'reduce',2,7],
   ['여유 있지만 한 날짜',{rpe:4,rir:5},'maintain',2,8],
   ['여유 있는 두 날짜',easy,'increase',2,9],
   ['기존 통증 개선만으로 증량하지 않음',{...easy,pain:'better'},'maintain',2,8],
@@ -289,4 +289,73 @@ test('수행 반응 · 같은 회차의 다른 운동이 어긋나도 하나씩 
     plan=applyAlternative(m,plan,option);
   }
   expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성')).not.toThrow();
+});
+
+test('피로만 높으면 세트와 반복 중 작은 변화 한 가지를 비교하고 기존 합의도 대조한다',()=>{
+  for(const [sets,reps,nextSets,nextReps] of [[2,12,2,11],[2,5,2,4],[1,8,1,7],[5,3,4,3],[6,2,5,2],[5,5,5,4]]){
+    const {m,row}=setup({fatigue:'high'});
+    row.observed={sets,reps,restSeconds:93};
+    const proposal=responseProposal(m,row);
+    expect(proposal.dose).toEqual({sets:nextSets,reps:nextReps,restSeconds:93});
+  }
+  const {m,row,response}=setup({fatigue:'high'});
+  for(const [sets,reps] of [[1,8],[2,7],[1,6]]){
+    row.start={sets,reps,restSeconds:100};
+    const plan=generatePlan(m,day,1);
+    expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성')).not.toThrow();
+  }
+  for(const [sets,reps,restSeconds] of [[1,9,93],[2,8,93],[2,7,90]]){
+    row.start={sets,reps,restSeconds};
+    expect(()=>generatePlan(m,day,1)).toThrow();
+  }
+  response.rir=0;row.start={sets:1,reps:8,restSeconds:93};
+  expect(()=>generatePlan(m,day,1)).toThrow();
+});
+
+test('저반복에서 큰 자동 증감을 피하고 직접 합의한 감량도 과도한 노력을 그대로 두지 않는다',()=>{
+  for(const reps of [1,2,3,4]){
+    const {m,row,response}=setup(easy);
+    row.observed.reps=reps;
+    expect(responseProposal(m,row).kind).toBe('maintain');
+    response.fatigue='high';
+    expect(responseProposal(m,row).dose).toBeUndefined();
+    expect(()=>generatePlan(m,day,1)).toThrow();
+    row.start={...row.observed,sets:1};
+    expect(()=>generatePlan(m,day,1)).not.toThrow();
+    response.rpe=9;response.rir=1;
+    expect(()=>generatePlan(m,day,1)).toThrow();
+    if (reps>1) {
+      row.start={...row.observed,reps:reps-1};
+      expect(()=>generatePlan(m,day,1)).not.toThrow();
+    }
+  }
+  for(const patch of [{rpe:5.9},{rir:1,targetRir:0}]){
+    const {m,row}=setup({...easy,...patch});
+    expect(responseProposal(m,row).kind).toBe('maintain');
+  }
+});
+
+test('한 번의 최근 수행보다 다음 주 합계가 커지는 감량은 실제 같은 조건의 회차만 다시 대조한다',()=>{
+  const {m,row}=setup({fatigue:'high'});
+  m.trainingProfile!.familiarResistanceIds=[row.cardId];
+  m.daysPerWeek=m.preferredDaysPerWeek=3;m.recentSessions=1;
+  row.start=responseProposal(m,row).dose!;
+  expect(()=>generatePlan(m,day,1)).toThrow(/24회.*16회/);
+  row.start.reps=5;
+  const plan=generatePlan(m,day,1);
+  expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성')).not.toThrow();
+  row.start.reps=8;
+  expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성')).toThrow();
+  row.performedOn='2026-11-27';
+  expect(()=>generatePlan(m,day,1)).not.toThrow();
+});
+
+test('개인 목표와 1점 차이인 소수 노력도, 휴식 정수와 최근 두 수행일을 대조한다',()=>{
+  const {m,row,response}=setup({...easy,rpe:7.2,targetRpe:8.2});
+  const proposal=responseProposal(m,row);
+  expect(proposal.kind).toBe('increase');
+  row.start={...row.observed,restSeconds:93.2};
+  expect(compatibleStart(row,proposal)).toBe(false);
+  response.priorOn='2026-12-05';m.recentSessions=1;
+  expect(responseProposal(m,row).kind).toBe('check');
 });

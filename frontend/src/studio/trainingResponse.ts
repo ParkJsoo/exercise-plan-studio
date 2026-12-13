@@ -19,7 +19,7 @@ export const emptyResponse=():TrainingResponse=>({
 });
 export type ResponseProposal={
   kind:'hold'|'check'|'reduce'|'maintain'|'increase';
-  reason:string; dose?:Dose;
+  reason:string; dose?:Dose; reductionLimits?:Dose[];
 };
 const check=(reason:string):ResponseProposal=>({kind:'check',reason});
 const hold=(reason:string):ResponseProposal=>({kind:'hold',reason});
@@ -72,6 +72,10 @@ export function responseProposal(member:Member,row:ResistanceRecord,period?:Pick
   if (cap!=null && (!Number.isSafeInteger(cap) || cap<1 || cap>20))
     return check('운동당 세트 상한을 1~20 사이 정수로 확인하세요.');
   const recent=confirmedRecentSessions(member);
+  if (recent===1 && r.priorOn && [r.priorOn,row.performedOn].every(date=>{
+    const gap=daysBetween(date,member.recentWeekEnd!);
+    return gap>=0 && gap<7;
+  })) return check('최근 7일 운동은 한 번인데 두 수행일이 모두 포함됩니다. 운동 횟수와 직전 비교일을 대조하세요.');
   const days=Math.min(member.daysPerWeek??7,member.availableWeekdays?.length??7,
     member.preferredDaysPerWeek??recent??7);
   const singlePurpose=member.trainingProfile?.familiarOnly && new Set(CARDS.filter(c=>
@@ -88,25 +92,37 @@ export function responseProposal(member:Member,row:ResistanceRecord,period?:Pick
     reps:actual.reps!,restSeconds:actual.restSeconds!};
   const reasons:string[]=[];
   if (dose.sets<actual.sets!) reasons.push(moreDays?'최근보다 잦은 운동일':repeated?'연속일에 같은 목적 반복':'운동당 세트 상한');
-  if (effort>0 || reserve>0 || r.rir===0 || r.rpe===10) {
-    if (dose.reps<=1) return hold('반복을 더 낮출 수 없습니다. 부하와 동작을 직접 재평가하세요.');
-    dose.reps--;
-    reasons.push(r.rir===0?(r.targetRir===0?'목표와 같은 여유 0회 · 실패 지점 반복을 피하는 안':'목표보다 적은 반복 여유 0회'):reserve>0?'목표보다 적은 반복 여유':effort>0?'목표보다 높은 노력도':'최대 노력 보고');
+  const excess=effort>0 || reserve>0 || r.rir===0 || r.rpe===10;
+  const tired=r.fatigue==='high';
+  if (excess) reasons.push(r.rir===0?'반복 여유 0회':reserve>0?'목표보다 적은 반복 여유':effort>0?'목표보다 높은 노력도':'최대 노력 보고');
+  if (tired) reasons.push('평소보다 큰 피로');
+  // A comparison step, not a prescribed percentage. Skip changes over a
+  // fifth of observed repetitions when every set has the same rep count.
+  const capped=dose.sets<actual.sets!;
+  if (excess || (tired && !capped)) {
+    const limits:Dose[]=[];
+    if (dose.reps>1) limits.push({...dose,reps:dose.reps-1});
+    if (!excess && dose.sets>1) limits.push({...dose,sets:dose.sets-1});
+    if (!limits.length) return hold('더 줄일 수 없습니다. 다음 운동 전 부하와 수행 조건을 다시 확인하세요.');
+    // Preserve sets on ties. Only fatigue alone can be addressed by dropping a set.
+    const bySet=!excess && dose.sets>dose.reps;
+    const units=bySet?dose.sets:dose.reps;
+    if (units<5) return {
+      kind:'check', reductionLimits:limits,
+      reason:reasons.join(' · ')+' · 한 단계만 바꿔도 회당 총반복이 20% 넘게 줄어듭니다. 부하와 목표를 재검토한 뒤 '+
+        (excess?'세트당 반복을 줄여':'세트 또는 세트당 반복을 줄여')+' 직접 합의하세요.',
+    };
+    reasons.push(bySet?'반복을 유지하고 한 세트 줄입니다.':'세트당 1회 줄입니다.');
+    return {kind:'reduce',dose:bySet?limits[limits.length-1]:limits[0],reductionLimits:limits,reason:reasons.join(' · ')};
   }
-  if (r.fatigue==='high') {
-    if (!reasons.length) {
-      if (dose.sets>1) dose.sets--;
-      else if (dose.reps>1) dose.reps--;
-      else return hold('피로가 높고 분량을 더 줄일 수 없습니다. 다음 수행 조건을 재확인하세요.');
-    }
-    reasons.push('평소보다 큰 피로');
-  }
-  if (reasons.length) return {kind:'reduce',dose,reason:reasons.join(' · ')};
+  if (capped) return {kind:'reduce',dose,reason:reasons.join(' · ')};
   const margin=(r.rpe==null || effort<0) && (r.rir==null || reserve<0);
   const cleared=factReady(member.health,true) && member.restrictions.status==='not_applicable' &&
     !member.restrictions.value.trim() && factReady(member.restrictions,true);
-  if (margin && dose.reps===1)
-    return {kind:'maintain',dose,reason:'한 번 더 하면 반복량이 두 배가 됩니다. 직접 조건을 재평가하세요.'};
+  if (margin && dose.reps<5)
+    return {kind:'maintain',dose,reason:'세트당 1회를 더하면 회당 총반복이 20% 넘게 늘어납니다. 분량을 유지하고 부하를 다시 검토하세요.'};
+  if (margin && ((r.rir!=null && r.rir<=1) || (r.rpe!=null && effort > -1 + 1e-12)))
+    return {kind:'maintain',dose,reason:'반복 여유가 1회뿐이거나 목표와 노력도 차이가 1점 미만입니다. 여유를 다시 확인하세요.'};
   if (margin && r.priorOn && r.pain==='none' && cleared && !moreDays && !repeated &&
       recent!=null && recent>0 && Number.isSafeInteger(dose.reps+1))
     return {kind:'increase',dose:{...dose,reps:dose.reps+1},reason:'다른 두 날짜에 목표보다 여유가 있었습니다. 부하·세트·휴식을 유지하고 세트당 1회만 늘리는 안입니다.'};
@@ -157,6 +173,16 @@ export function responseHold(member:Member,cardId:string,name:string) {
   }
 }
 
+// A deliberate earlier agreement can remove a set instead of a rep for
+// fatigue alone. Never trade more reps per set for fewer sets after excess effort.
+export function compatibleStart(row:ResistanceRecord,proposal:ResponseProposal) {
+  const start=row.start;
+  if (!start || totalRepetitions([start])==null || !Number.isSafeInteger(start.restSeconds)) return false;
+  const limits=proposal.reductionLimits ?? (proposal.dose?[proposal.dose]:[]);
+  return limits.some(limit=>start.sets!<=limit.sets! && start.reps!<=limit.reps! &&
+    start.restSeconds!>=limit.restSeconds!);
+}
+
 type ResponseIssue={status:'unknown'|'conflict';detail:string;cardId:string; mismatch?:{sessionId:string;exerciseId:string}};
 export function responseIssues(member:Member,plan:Plan):ResponseIssue[] {
   const problems:ResponseIssue[]=[];
@@ -180,20 +206,27 @@ export function responseIssues(member:Member,plan:Plan):ResponseIssue[] {
       if (!matches.length) continue;
       if (!confirmedTraining(member) || r.checkedOn>member.information.confirmedAt || r.checkedOn>plan.startDate || r.checkedOn>s.date) {
         issue('unknown','회복 확인일과 기본 정보 확인일, 계획 시작일 순서를 대조하고 기본 정보를 다시 확인하세요.');
-      } else if (!proposal.dose) issue(proposal.kind==='hold'?'conflict':'unknown',proposal.reason);
+      } else if (!proposal.dose && (!proposal.reductionLimits || !row.start)) issue(proposal.kind==='hold'?'conflict':'unknown',proposal.reason);
       else if (!row.start) issue('unknown','수행 반응과 제안을 대조하고 이번 시작량을 선택하세요.');
       else {
-        const fits=(d:Dose,limit:Dose)=>d.sets!<=limit.sets! && d.reps!<=limit.reps! && d.restSeconds!>=limit.restSeconds!;
         const start=row.start;
         const recent=confirmedRecentSessions(member);
         const index=Math.floor(daysBetween(plan.startDate,s.date)/7);
-        const moreDays=recent!=null && plan.sessions.filter(other=>
-          Math.floor(daysBetween(plan.startDate,other.date)/7)===index).length>recent;
+        const week=plan.sessions.filter(other=>Math.floor(daysBetween(plan.startDate,other.date)/7)===index);
+        const moreDays=recent!=null && week.length>recent;
+        const gap=daysBetween(row.performedOn,member.recentWeekEnd??'');
+        // Only one recent session with this dated observation is comparable.
+        // Count actual matching slots, never assume all training days use it.
+        const slots=week.filter(other=>other.exercises.some(e=>matchesRecord(row,other,e))).length;
+        const planned=slots*start.sets!*start.reps!;
+        const observed=row.observed.sets!*row.observed.reps!;
         const adjacent=plan.sessions.some(other=>other!==s && Math.abs(daysBetween(s.date,other.date))<=1 &&
           other.exercises.some(e=>e.purpose===card.purpose || e.cardId===card.id || sameName(e.name)));
         if ((moreDays || adjacent) && (start.sets!>1 || start.reps!>row.observed.reps!))
           issue('conflict',s.date+' · 최근보다 많아진 회차나 인접일의 같은 운동 목적을 확인하세요. 간격을 조정하거나 한 세트 이내로 반복을 늘리지 않는 시작량을 정하세요.');
-        else if (!fits(start,proposal.dose)) issue('conflict','선택한 시작량이 반응에 따른 제안보다 많거나 휴식이 짧습니다. 시작량과 합의를 다시 대조하세요.');
+        else if (!compatibleStart(row,proposal)) issue('conflict','선택한 시작량과 반응이 맞지 않거나 휴식이 짧습니다. 시작량과 합의를 다시 대조하세요.');
+        else if (recent===1 && gap>=0 && gap<7 && slots>1 && planned>observed)
+          issue('conflict',(index+1)+'주차에 같은 조건으로 '+slots+'회차, 총 '+planned+'회입니다. 최근 7일 한 회차의 기록 '+observed+'회를 넘습니다. 반복 수나 회차를 줄이고 주간 분량을 재확인하세요.');
         else if (matches.length>1) issue('conflict',s.date+' · 같은 동작이 중복됩니다. 선택한 시작량과 대조하세요.');
         else {
           if (!sameAmount(matches[0],start)) problems.push({

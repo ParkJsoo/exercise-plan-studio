@@ -1,6 +1,6 @@
 import { confirmedTraining, seoulDate, type Member, type Plan } from './model';
 import { doseText, sameAmount, type Dose, type ResistanceRecord } from './resistanceDose';
-import { emptyResponse, hasResponse, responseProposal, type TrainingResponse } from './trainingResponse';
+import { compatibleStart, totalRepetitions, emptyResponse, hasResponse, responseProposal, type TrainingResponse } from './trainingResponse';
 
 export type ResponsePeriod = Pick<Plan,'startDate'|'weeks'>;
 const labels = {check:'추가 확인',hold:'해당 동작 보류',reduce:'분량 줄이기',maintain:'분량 유지',increase:'반복 늘리기'};
@@ -22,7 +22,12 @@ export function TrainingResponseEditor({member,row,period,onChange}:{
   if (!r) return <button type="button" onClick={()=>onChange({...row,response:emptyResponse()},true)}>수행 반응으로 시작량 비교</button>;
   const rehab=!!member.rehab || member.goal==="rehab";
   const update=(patch:Partial<TrainingResponse>)=>onChange({...row,response:{...r,...patch}});
-  const {kind,reason,dose}=responseProposal(member,row,period);
+  const proposal=responseProposal(member,row,period);
+  const {kind,reason,dose,reductionLimits}=proposal;
+  const before=totalRepetitions([row.observed]);
+  const after=dose && totalRepetitions([dose]);
+  const manual=!dose && reductionLimits;
+  const percent=(amount:number)=>Number((100*amount).toFixed(1))+'%';
   const ready=confirmedTraining(member);
   const tooLate=period && r.checkedOn>period.startDate;
   const canChoose=ready && dose && !tooLate;
@@ -35,7 +40,7 @@ export function TrainingResponseEditor({member,row,period,onChange}:{
   return <section className="response-entry" aria-label="수행 반응 비교" tabIndex={-1} data-response={row.cardId}>
     {!rehab && <>
     <strong>마지막 본세트 · 실제와 개인 목표</strong>
-    <p>한 쌍 이상 입력하세요. 노력도는 0(노력 없음)~10(최대), 반복 여유는 같은 자세로 더 할 수 있던 횟수입니다. 모르면 비워 두세요.</p>
+    <p>지난 수행 당시의 목표와 실제를 한 쌍 이상 입력하세요. 노력도는 0(노력 없음)~10(최대), 반복 여유는 같은 자세로 더 할 수 있던 횟수입니다. 모르면 비워 두세요.</p>
     <div className="effort-grid">{effort.map(([key,title],i)=>
       <label className="studio-field" key={key}><span>{title} {i<2?'(0~10)':'(회)'}</span>
         <input type="number" inputMode={i<2?'decimal':'numeric'} step={i<2?'any':1} min={0} max={i<2?10:undefined}
@@ -68,19 +73,32 @@ export function TrainingResponseEditor({member,row,period,onChange}:{
         <div>실제　{doseText(row.observed)}</div>
         <div><b>제안　{doseText(dose)}</b></div>
         <p>{reason}</p>
-        <p>회당 총 {row.observed.sets!*row.observed.reps!}회 → {dose.sets!*dose.reps!}회 · 같은 동작과 장비를 쓰는 모든 회차에 적용합니다.</p>
+        {before && after && <p>회당 총 {before}회 → {after}회
+          {after!==before && <b> · {percent(Math.abs(after-before)/before)} {after<before?'감소':'증가'}</b>}</p>}
+        {reductionLimits?.length===2 && before && <p>
+          {dose.sets===row.observed.sets
+            ? '한 세트를 빼면 총반복이 '+percent(1/row.observed.sets!)+' 줄어듭니다. 세트를 유지하는 안을 먼저 비교하세요.'
+            : '세트당 1회를 빼면 총반복이 '+percent(1/row.observed.reps!)+' 줄어듭니다. 한 세트를 줄이는 쪽이 변화가 작습니다.'}
+        </p>}
+        <p>같은 동작과 장비의 모든 회차에 적용합니다. 주간 합계는 초안에서 확인하세요.</p>
         {selected ? <b>제안량 선택됨</b> :
           <button type="button" className="primary" onClick={()=>choose(dose)}>제안량을 시작량으로 선택</button>}
         {kind==='increase' && <button type="button" disabled={!!row.start && sameAmount(row.start,row.observed)} onClick={()=>choose(row.observed)}>실제 분량 유지</button>}
       </> : <>
         {!dose && <p>{rehab && kind!=='hold'?'기존 반응을 대조하고 재활 허용표와 중단 조건을 확인하세요.':reason}</p>}
+        {manual && ready && !tooLate && !row.start && <button type="button" onClick={()=>{
+          choose({sets:null,reps:null,restSeconds:row.observed.restSeconds});
+        }}>합의한 감량 직접 입력</button>}
         {tooLate && <p>회복 확인일이 계획 시작일보다 늦습니다.</p>}
         {!ready && <button type="button" onClick={()=>{
           const field=document.querySelector<HTMLElement>('select[aria-label="확인 상태 · 기본 정보·환경"]');
           field?.focus(); field?.scrollIntoView({block:'center'});
         }}>기본 정보·환경 확인으로 이동</button>}
       </>}
-      {!rehab && row.start && (!canChoose || !selected) && <p>기존 선택 · {doseText(row.start)}<br/>현재 반응과 대조하세요.</p>}
+      {!rehab && row.start && (!canChoose || !selected) && <p>기존 선택 · {doseText(row.start)}<br/>{
+        ready && !tooLate && (dose || manual) ? compatibleStart(row,proposal)
+          ? '기존 선택을 유지할 수 있습니다. 일정과 합의 조건은 초안에서 다시 대조합니다.'
+          : '아래 시작량에서 세트·반복·휴식을 다시 대조하세요.' : '현재 반응과 대조하세요.'}</p>}
     </div>
     {!rehab && <button type="button" className="danger-quiet" onClick={()=>{
       const active=hasResponse(row);
