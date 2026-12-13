@@ -139,7 +139,7 @@ export function drawSession(s:Sheet,session:SessionSheet,num:number,weekday:stri
   }else s.paragraph(name,20,27,ink,true);
   const {common,local}=sessionConditions(session.rows);
   const showSettings=session.rows.some(r=>r.setup);
-  const rows=session.rows.map((r,i)=>layoutRow(s,r,i,local[i],showSettings));
+  let rows=session.rows.map((r,i)=>layoutRow(s,r,i,local[i],showSettings));
   const phaseHeight=20;
   const max=bottom-66-headerHeight;
   const changesPhase=(i:number)=>rows[i].phase!==rows[i-1]?.phase;
@@ -151,6 +151,13 @@ export function drawSession(s:Sheet,session:SessionSheet,num:number,weekday:stri
       s.field('공통 조절·중단',text,'stop',11);
       s.y+=6;
     }
+  }
+
+  // Reuse the equipment layout when individual load notes would split a
+  // session. Only move context beside the name if it fits the first column.
+  const tableHeight=rows.reduce((h,row,i)=>h+row.height+(changesPhase(i)?phaseHeight:0),headerHeight);
+  if (!showSettings && s.y+tableHeight>bottom && session.rows.some((r,i)=>r.load && local[i].has('load'))) {
+    rows=session.rows.map((r,i)=>layoutRow(s,r,i,local[i],true));
   }
 
   function reserve(i:number,showPhase:boolean){

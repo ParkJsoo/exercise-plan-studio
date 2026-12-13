@@ -1,3 +1,4 @@
+import { detachGoalDose } from './goalDose';
 import type { Exercise, Plan } from './model';
 import { everyday } from './everyday';
 import { resetStrapChecks } from './inventory';
@@ -8,6 +9,10 @@ import { sideOf } from './sideMovement';
 export function applyExercisePatch(draft:Plan, sessionId:string, exerciseId:string, patch:Partial<Exercise>) {
   const e=draft.sessions.find(s=>s.id===sessionId)?.exercises.find(ex=>ex.id===exerciseId);
   if (!e) return;
+  if (draft.origin==='generated' && !e.orderId) {
+    patch={...patch};
+    detachGoalDose(e,draft.goal,patch);
+  }
   if (checkExecution(sideOf(e)) && e.allocation && ('load' in patch || 'instructions' in patch || 'intensity' in patch))
     e.allocation.conditions=undefined;
   if (everyday(e.cardId,e.name)) {

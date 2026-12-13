@@ -1,3 +1,4 @@
+import { goalDose } from './goalDose';
 import { restrictionIssue } from './restrictionNotes';
 import { hasResponse, responseIssues } from './trainingResponse';
 import { aerobicNotes, aerobicNoteIssue } from './aerobicNotes';
@@ -22,7 +23,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-13.53";
+export const POLICY_VERSION = "studio-2026-12-13.54";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -638,6 +639,9 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
   const aerobicDefault=!addingDays ? 20 :
     recent===0 ? Math.min(10,Math.floor(20/frequency)) : Math.floor(20*recent/frequency);
   const observations=priorRecords(owner,startDate);
+  const regularWeek=recent!=null && !addingDays && factReady(owner.health,true) &&
+    owner.restrictions.status==='not_applicable' && !owner.restrictions.value.trim() &&
+    factReady(owner.restrictions,true) && !unresolved(owner.activity) && !unresolved(owner.experience);
   const includeAerobic = !strength || startAerobic != null;
   const notes=aerobicNotes(member);
   for (let week = onlyWeek ?? 0; week < (onlyWeek==null ? weeks : onlyWeek+1); week++) {
@@ -755,12 +759,23 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
         const resistance = picked.map(({id}) => {
           const exercise = makeExercise(id, member.tools);
           exercise.reps = member.goal === "strength" ? 6 : member.goal === "hypertrophy" ? 10 : 8;
+          const baseSets=exercise.sets!;
           const ex=assignStock(owner, session, exercise);
           const record=observations.find(r=>!r.start && matchesRecord(r,session,ex));
-          const exceeds=record && (ex.sets!>record.observed.sets! ||
-            ex.sets!*ex.reps!>record.observed.sets!*record.observed.reps!);
-          ex.sets=addingDays || yesterday.has(ex.purpose) || exceeds ? 1 :
-            Math.min(ex.sets!,profile?.maxResistanceSets??Infinity);
+          const reduced=addingDays || yesterday.has(ex.purpose);
+          const agreed=starts.some(row=>matchesRecord(row,session,ex));
+          const practiced=!!record || familiar.includes(id);
+          if (!agreed && regularWeek && !reduced && (!record || !hasResponse(record))) {
+            Object.assign(ex,goalDose(ex,member.goal,practiced));
+          }
+          ex.sets=reduced ? 1 : Math.min(ex.sets!,profile?.maxResistanceSets??Infinity);
+          if (record && strength) {
+            // A past observation is a conservative bound, never a selected start.
+            ex.sets=Math.min(ex.sets,record.observed.sets!);
+            ex.reps=Math.min(ex.reps!,record.observed.reps!);
+            ex.restSeconds=Math.max(ex.restSeconds!,record.observed.restSeconds!);
+          } else if (record && (baseSets>record.observed.sets! ||
+              baseSets*ex.reps!>record.observed.sets!*record.observed.reps!)) ex.sets=1;
           return ex;
         }).filter(ex => !member.inventory || ex.cardId !== "wall-push" || !!ex.allocation?.support);
         const locked=new Set<Exercise>();
@@ -786,8 +801,14 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
         // Retain each movement, its rest and any agreed aerobic duration.
         while (sessionMinutes(session) > limit) {
           const aerobic = startAerobic == null && session.exercises.find(ex => ex.kind === "aerobic" && (ex.minutes ?? 0) > 1);
-          const resistance = session.exercises.find(ex => ex.kind === "resistance" && !locked.has(ex) && (ex.sets ?? 0) > 1);
-          if (resistance && (preferAerobic || !aerobic)) resistance.sets!--;
+          const adjustable=resistance.filter(ex=>!locked.has(ex) && (ex.sets??0)>1);
+          // Protect the first lift. Where possible, cut a repeated purpose
+          // before cutting the only exposure to a movement this week.
+          const previousSets=(ex:Exercise)=>occurrences.get('week:'+week+':'+ex.purpose)??0;
+          const cut=strength && regularWeek
+            ? adjustable.reverse().sort((a,b)=>previousSets(b)-previousSets(a))[0]
+            : adjustable[0];
+          if (cut && (preferAerobic || !aerobic)) cut.sets!--;
           else if (aerobic) aerobic.minutes = Math.max(1, aerobic.minutes! - 1);
           else break;
         }
@@ -805,6 +826,10 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
       for(const ex of session.exercises) {
         const issue=restrictionIssue(member,ex);
         if(issue) throw new Error(session.date+' · '+issue.detail);
+      }
+      for (const ex of session.exercises.filter(e=>e.kind==='resistance')) {
+        const key='week:'+week+':'+ex.purpose;
+        occurrences.set(key,(occurrences.get(key)??0)+(ex.sets??0));
       }
       plan.sessions.push(session);
     }

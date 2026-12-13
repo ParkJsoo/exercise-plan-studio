@@ -118,3 +118,13 @@
   .studio .dose-row :is(input,button) { min-height:44px; }
   .studio .dose-row button { background:#edf4ff; }
 }
+.studio .exercise-card .studio-field textarea.exercise-cue {
+  field-sizing:content;
+  height:auto;
+  min-height:3.5rem;
+  max-height:16rem;
+  resize:vertical;
+  line-height:1.5;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}

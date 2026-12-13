@@ -1,3 +1,4 @@
+import { emptyResponse } from '../src/studio/trainingResponse';
 import {expect,test} from '@playwright/test';
 import {blankMember,generatePlan,reviewPlan,finalizePlan,daysBetween,totals,type Member,type Session} from '../src/studio/model';
 import {doseOptions} from '../src/studio/resistanceDose';
@@ -147,6 +148,8 @@ test('수행 이력과 합의 구분 · 기록 초과를 보류하고 수정·�
   m.trainingProfile!.resistanceRecords=[row];
   const plan=generatePlan(m,start,2);
   expect(totals(plan.sessions).sets).toBe(4);
+  for(const s of plan.sessions)expect(lifts(s)[0]).toMatchObject({sets:1,reps:3,restSeconds:131});
+  lifts(plan.sessions[0])[0].reps=6;
   expect(reviewPlan(m,plan).findings.filter(f=>f.blocking)).toMatchObject([{status:'unknown',memberField:'resistanceRecords'}]);
   expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성')).toThrow();
   for(const s of plan.sessions)lifts(s)[0].reps=3;
@@ -219,4 +222,46 @@ test('같은 주간 총량에서 일부 종목 세트만 늘면 총량 증가와
   expect(reviewPlan(m,p).findings.some(f=>f.title.includes('종목별 세트 분배'))).toBe(true);
   for (const session of p.sessions.slice(3))session.placeId='다른 장소';
   expect(reviewPlan(m,p).findings.some(f=>f.title.includes('종목별 세트 분배'))).toBe(false);
+});
+
+test('목표별 분량 · 같은 기구 기록과 다른 반응 및 빈도 상태를 구분한다',()=>{
+  const person={...setup([2,5],['squat']),recentSessions:2,recentWeekEnd:'2026-12-10'};
+  const first=(m:Member)=>lifts(generatePlan(m,start,1).sessions[0])[0];
+  const strength=first(person);
+  expect(strength).toMatchObject({sets:2,reps:6,restSeconds:120});
+  const size=first({...person,goal:'hypertrophy'});
+  expect(size).toMatchObject({sets:2,reps:10,restSeconds:90});
+  expect(size.intensity).not.toEqual(strength.intensity);
+  expect(size.load).not.toEqual(strength.load);
+  for (const changed of [{recentSessions:undefined,recentWeekEnd:undefined},{health:blankMember().health},
+    {recentSessions:1,preferredDaysPerWeek:2}]) {
+    const e=first({...person,...changed});
+    expect(e.restSeconds).toBe(60);
+    expect(e.intensity).not.toContain('근력');
+  }
+  const row={cardId:'squat',equipmentKey:doseOptions(person,'squat')[0].key,source:'직접 확인',performedOn:'2026-12-08',
+    observed:{sets:2,reps:4,restSeconds:142},start:null};
+  person.trainingProfile!.resistanceRecords=[row];
+  expect(first({...person,goal:'hypertrophy'})).toMatchObject(row.observed);
+  person.trainingProfile!.resistanceRecords=[{...row,response:emptyResponse(),observed:{...row.observed,restSeconds:60}}];
+  expect(first(person)).toMatchObject({restSeconds:120,intensity:strength.intensity});
+  person.trainingProfile!.resistanceRecords=[{...row,start:{sets:1,reps:5,restSeconds:83}}];
+  expect(first(person)).toMatchObject({sets:1,reps:5,restSeconds:83});
+});
+
+test('목표별 분량 · 짧은 회차에서도 합의한 유산소와 첫 운동을 지키고 바뀐 종목에 부하 안내를 옮기지 않는다',async()=>{
+  const {applyExercisePatch}=await import('../src/studio/exerciseEdit');
+  const m=setup([2,5],['squat','push-up','dumbbell-row']);
+  Object.assign(m,{minutes:28,recentSessions:2,recentWeekEnd:'2026-12-10'});
+  Object.assign(m.trainingProfile!,{aerobicCardId:'walk',startAerobicMinutes:14});
+  const p=generatePlan(m,start,1);
+  const s=p.sessions[0],e=lifts(s)[0];
+  expect(totals([s])).toMatchObject({sets:5,aerobicMinutes:14});
+  expect(totals([s]).minutes).toBeLessThanOrEqual(28);
+  expect(e.sets).toBe(2);
+  expect(lifts(s).every(ex=>ex.restSeconds===120)).toBe(true);
+  e.intensity='담당자 직접 입력';
+  e.purpose='몸통 조절';
+  applyExercisePatch(p,s.id,e.id,{kind:'aerobic'});
+  expect(e).toMatchObject({load:'',intensity:'담당자 직접 입력'});
 });

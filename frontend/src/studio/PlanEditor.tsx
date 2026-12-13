@@ -30,6 +30,15 @@ const exerciseInputId = (exerciseId: string, field: ExerciseField) => `plan-exer
 const exerciseInput = (exerciseId: string, field: ExerciseField) => ({
   inputId: exerciseInputId(exerciseId, field), label: EXERCISE_FIELD_LABELS[field],
 });
+function CueField({label,inputId,value,onChange}:{
+  label:string;inputId:string;value:string;onChange:(value:string)=>void;
+}) {
+  return <label className="studio-field"><span>{label}</span>
+    <textarea aria-label={label} className="exercise-cue" rows={4} id={inputId} value={value}
+      onChange={e=>onChange(e.currentTarget.value)} />
+  </label>;
+}
+
 export type PlanFocusTarget = { date?: boolean; circuit?: boolean; sessionId: string; exerciseId?: string; field?: ExerciseField };
 
 export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, onAlternative, focusTarget, onFocusHandled }: {
@@ -113,13 +122,13 @@ export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, 
     if (selected) onEdit(p=>applyExercisePatch(p,selected.id,id,patch));
   };
   const executionFields=(exercise:Exercise)=><>
-    <Field {...exerciseInput(exercise.id, 'intensity')} value={exercise.intensity} onChange={intensity => changeExercise(exercise.id, { intensity })} />
-    <Field {...exerciseInput(exercise.id, 'load')} value={exercise.load} onChange={load => changeExercise(exercise.id, { load })} />
-    <Field {...exerciseInput(exercise.id, 'instructions')} value={exercise.instructions} onChange={instructions => changeExercise(exercise.id, { instructions })} />
+    <CueField {...exerciseInput(exercise.id, 'intensity')} value={exercise.intensity} onChange={intensity => changeExercise(exercise.id, { intensity })} />
+    <CueField {...exerciseInput(exercise.id, 'load')} value={exercise.load} onChange={load => changeExercise(exercise.id, { load })} />
+    <CueField {...exerciseInput(exercise.id, 'instructions')} value={exercise.instructions} onChange={instructions => changeExercise(exercise.id, { instructions })} />
   </>;
   function changeKind(exercise: Exercise, kind: Exercise['kind']) {
     const usesDefault = !rehab && !exercise.sourceQuote.trim() && exercise.load === defaultExerciseLoad(exercise.kind);
-    changeExercise(exercise.id, { kind, load: usesDefault ? defaultExerciseLoad(kind) : exercise.load });
+    changeExercise(exercise.id, usesDefault ? { kind, load: defaultExerciseLoad(kind) } : { kind });
   }
   const summary = totals(sessions);
   useEffect(() => {
@@ -231,7 +240,7 @@ export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, 
           {everyday(exercise.cardId,exercise.name) && !sideOf(exercise) && <Field {...exerciseInput(exercise.id,'blockMinutes')} type="number" step="any" min={0}
             value={exercise.blockMinutes ?? null} onChange={v=>changeExercise(exercise.id,{blockMinutes:v===''?null:Number(v)})} />}
           {!checkExecution(sideOf(exercise)) && executionFields(exercise)}
-          <Field {...exerciseInput(exercise.id, 'adjustment')} value={exercise.adjustment} onChange={adjustment => changeExercise(exercise.id, { adjustment })} />
+          <CueField {...exerciseInput(exercise.id, 'adjustment')} value={exercise.adjustment} onChange={adjustment => changeExercise(exercise.id, { adjustment })} />
           {!protocol && exercise.sourceQuote && <blockquote><span>원문</span>{exercise.sourceQuote}</blockquote>}
           <div className="button-row"><button onClick={() => onAlternative('exercise', selected, exercise)}>운동 대안 비교</button><button className="danger-quiet" onClick={() => changeSession({ exercises: selected.exercises.filter(e => e.id !== exercise.id) })}>이 운동 삭제</button></div>
         </div>

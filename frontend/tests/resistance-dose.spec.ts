@@ -32,7 +32,7 @@ test('동작별 시작량 · 과거 수행과 합의를 구분하고 변경한 �
   expect(totals(more.sessions).minutes).toBeCloseTo(33.6,9);
   expect(snapshot.plan.sessions[0].exercises[1].sets).toBe(1);
   row.start=null;
-  expect(generatePlan(m,start,1).sessions[0].exercises[1]).toMatchObject({sets:2,reps:6,restSeconds:60});
+  expect(generatePlan(m,start,1).sessions[0].exercises[1]).toMatchObject({sets:2,reps:6,restSeconds:120});
 });
 
 test('동작별 시작량 · 출처·상한·휴식·최소 시간과 날짜를 확인하고 자동 축소하지 않는다',()=>{

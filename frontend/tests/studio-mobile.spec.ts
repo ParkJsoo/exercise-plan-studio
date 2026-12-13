@@ -1939,14 +1939,22 @@ for(const width of [390,768,1440])test(width+'px 수행 기록 초과 · 시작�
   if(compact)await panel(page,'setup','회원 정보');
   await recordChair(page);
   await f('실제 세트').fill('1');await f('실제 반복 (회)').fill('3');await f('실제 휴식 (초)').fill('131');
-  const generate=async()=>{
+  const generate=async(edit=false)=>{
     if(compact)await panel(page,'setup','계획 준비');
     await click('초안 구성하기');
+    if(edit){
+      const card=page.locator('.exercise-card').filter({has:page.getByText('의자 앉았다 일어나기',{exact:true})});
+      if(await card.getAttribute('open')===null)await card.locator('summary').click();
+      const reps=card.getByLabel('세트당 반복',{exact:true});
+      await expect(reps).toHaveValue('3');
+      await expect(card.getByLabel('세트 사이 휴식 (초)',{exact:true})).toHaveValue('131');
+      await reps.fill('6');
+    }
     if(compact)await panel(page,'work','검토·확정');
     await click('현재 계획 재검토');
   };
   const confirm=()=>f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
-  await confirm();await generate();
+  await confirm();await generate(true);
   const issue=page.locator('.review-findings li').filter({hasText:'수행 기록보다 많은 시작량'});
   await expect(issue).toContainText('1세트 × 3회');await expect(issue).toContainText('합계 6회');
   await noOverflow(page);await issue.screenshot({path:info.outputPath('review.png')});
@@ -2107,3 +2115,67 @@ for(const width of [390,768,1440])test(width+'px 수행 반응 비교 · 통증 
   await f('수행일').fill('2026-12-08');
   await expect(result).toContainText('해당 동작 보류');
 });
+
+for (const width of [390, 768, 1440]) for (const [goal, label, reps, rest] of [
+  ['strength', '근력', '6', '120'],
+  ['hypertrophy', '근비대', '10', '90'],
+] as const) {
+  test(`${width}px 목표별 시작량 · ${label} 초안과 확정본의 반복·휴식·강도·부하`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 940 });
+    await member(page, 'new');
+    const compact = await page.getByRole('navigation', { name: '정보 입력 이동' }).isVisible();
+    const field = (name: string) => page.getByLabel(name, { exact: true });
+    const click = (name: string) => page.getByRole('button', { name, exact: true }).click();
+    const movement = '의자 앉았다 일어나기';
+    if (compact) await panel(page, 'setup', '회원 정보');
+    await field('우선 목표 / 케이스').selectOption(goal);
+    await page.locator('.resistance-settings summary').click();
+    await page.getByRole('checkbox', { name: movement, exact: true }).check();
+    await page.getByText('최근 7일 운동·희망 일정 (선택)', { exact: true }).click();
+    await field('최근 7일 운동 횟수').fill('2');
+    await field('최근 7일의 마지막 날').fill('2026-12-11');
+    await field('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+    if (compact) await panel(page, 'setup', '계획 준비');
+    await click('초안 구성하기');
+    await expect(field('세션 날짜')).toHaveValue('2026-12-30');
+    const card = page.locator('.exercise-card').filter({ has: page.getByText(movement, { exact: true }) });
+    if (await card.getAttribute('open') === null) await card.locator('summary').first().click();
+    const input = (name: string) => card.getByLabel(name, { exact: true });
+    await expect(input('세트')).toHaveValue('2');
+    await expect(input('세트당 반복')).toHaveValue(reps);
+    await expect(input('세트 사이 휴식 (초)')).toHaveValue(rest);
+    const intensity = await input('강도·척도').inputValue();
+    const load = await input('부하 또는 현장 부하 결정 방법').inputValue();
+    expect(intensity).toContain(label);
+    expect(load).toContain(label);
+    for (const name of ['강도·척도','부하 또는 현장 부하 결정 방법'])
+      expect(await input(name).evaluate(el=>el.scrollHeight<=el.clientHeight+1 && el.scrollWidth<=el.clientWidth+1)).toBe(true);
+    await noOverflow(page);
+    await card.screenshot({ path: info.outputPath('goal.png') });
+
+    if (compact) await panel(page, 'work', '검토·확정');
+    await click('현재 계획 재검토');
+    await field('계획 확인자').fill('합성 확인자');
+    await page.getByRole('checkbox', { name: /실행량·제한·부하/ }).check();
+    await click('회원용 계획 확정');
+    const output = page.locator('.member-output .output-exercise').filter({ hasText: movement }).first();
+    await expect(output).toContainText(`2세트 × ${reps}회 · 휴식: ${rest}초`);
+    await expect(output).toContainText(intensity);
+    await expect(output).toContainText(load);
+    await noOverflow(page);
+    if (width===390) {
+      const [download]=await Promise.all([page.waitForEvent('download'),click('PDF 파일 받기')]);
+      await download.saveAs(info.outputPath(goal+'.pdf'));
+      const {PDFDocument}=await import('pdf-lib');
+      const {readFile}=await import('node:fs/promises');
+      const pdf=await PDFDocument.load(await readFile(info.outputPath(goal+'.pdf')));
+      expect(pdf.getPageCount()).toBe(5);
+      await checkPrintSource(page,info.outputPath(goal+'.pdf'));
+    }
+    await click('초안 이어서 편집');
+    if (await card.getAttribute('open')===null) await card.locator('summary').first().click();
+    await input('운동 종류').selectOption('aerobic');
+    await expect(input('강도·척도')).toHaveValue('');
+    await expect(input('부하 또는 현장 부하 결정 방법')).toHaveValue('');
+  });
+}
