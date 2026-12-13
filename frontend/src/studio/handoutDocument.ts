@@ -17,7 +17,7 @@ export type Guide = {
 };
 export type ExerciseRow = {
   name:string; hand?:string; posture?:string; route?:boolean; site?:string; phase:string; dose:string; rest:string; equipment:string; setup?:string; timing?:string; intensity:string;
-  purpose:string; instructions:string; load:string; adjustment:string;
+  purpose:string; instructions:string; load:string; adjustment:string; singleSet?:boolean;
 };
 export type SessionSheet = { duration?:string; date:string; title:string; minutes:number; rows:ExerciseRow[] };
 export type PlanBook = {
@@ -131,15 +131,17 @@ export function projectPlan(snapshot: FinalizedPlan, body: BodyMeasurement | nul
         e.cardId==='warm-up' ? '준비' : e.cardId==='cool-down' ? '정리' : '본운동';
       const load = e.kind !== 'resistance' && e.load === defaultExerciseLoad(e.kind) && e.load === e.intensity ? '' : e.load;
       const rest = measured ? measured.rest : e.restSeconds==null?'미확인':e.restSeconds+'초';
+      const singleSet = !e.sideDose && e.kind==='resistance' && e.sets===1;
       const setup = [allocationLabel(e.allocation) || setupLabel(e.equipment, e.tools),
         e.blockMinutes!=null && '준비·전환·휴식 포함 총 '+e.blockMinutes+'분'].filter(Boolean).join(' · ');
       const type=sideOf(e), mode=e.sideDose?.mode;
       const site=measured && siteRule(type);
       const hand=type && handTool(type) && (mode==='left' || mode==='right') ? rowLabel(type,mode) : undefined;
-      rows.push({phase,name:e.name,hand,site,route:type==='water'||type==='cane',posture:measured?.posture,dose,rest:measured && e.sideDose?.rest ? e.sideDose.rest+'초' : rest,equipment:e.equipment,
+      rows.push({phase,name:e.name,hand,site,route:type==='water'||type==='cane',posture:measured?.posture,dose,singleSet,rest:measured && e.sideDose?.rest ? e.sideDose.rest+'초' : rest,equipment:e.equipment,
         timing:measured && [measured.clock,e.sideDose?.rest ? '휴식은 '+measured.rest : ''].filter(Boolean).join(' · '),
         intensity:e.intensity,purpose:e.purpose,setup,instructions,load,adjustment:e.adjustment});
-      sections.push({ title: `${order + 1}. ${e.name}`, role: 'exercise', lines: [`실행량: ${dose} · 휴식: ${rest} · 장비: ${e.equipment}`,
+      const restText=singleSet ? '세트 간 휴식 없음 (설정 휴식: '+rest+')' : '휴식: '+rest;
+      sections.push({ title: `${order + 1}. ${e.name}`, role: 'exercise', lines: [`실행량: ${dose} · ${restText} · 장비: ${e.equipment}`,
         '목적: ' + e.purpose, '강도: ' + e.intensity, ...(setup ? ['장비 설정: ' + setup] : []), ...(site ? ['현장 조건: '+site] : []), ...(measured ? ['시간: '+measured.timing] : []), '방법: ' + instructions, ...(load ? ['부하 결정: ' + load] : []), '조절·중단: ' + e.adjustment] });
     }
   }

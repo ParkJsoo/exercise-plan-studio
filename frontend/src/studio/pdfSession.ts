@@ -48,9 +48,10 @@ function layoutRow(s:Sheet,r:ExerciseRow,i:number,local:Set<Condition>,showSetti
   const compact=dose.replace(/왼쪽 발 /g,'왼발 ').replace(/오른쪽 발 /g,'오른발 ').replace('양어깨 동시 ','양어깨 ').replace(/ · 매회 /g,'\n매회 ').replace(/왼쪽 다리 /g,'왼발 ').replace(/오른쪽 다리 /g,'오른발 ')
     .replace(/왼쪽 팔 /g,'왼팔 ').replace(/오른쪽 팔 /g,'오른팔 ')
     .replace(/왼쪽 방향 /g,'좌 ').replace(/오른쪽 방향 /g,'우 ').replace(/왼쪽 /g,'좌 ').replace(/오른쪽 /g,'우 ').replace('양팔 동시 ','동시 ');
-  const primary=[r.name,compact,r.rest].map((value,col)=>
+  const primary=[r.name,compact,r.singleSet?'없음':r.rest].map((value,col)=>
     s.wrap(value,columns[col+1]-columns[col]-11,15));
-  const context=[r.purpose===r.phase?'':r.purpose,r.equipment && '장비 '+r.equipment,r.setup].filter(Boolean).join('  ·  ');
+  const context=[r.purpose===r.phase?'':r.purpose,r.equipment && '장비 '+r.equipment,r.setup,
+    r.singleSet && '세트 간 휴식 없음 (설정 '+r.rest+')'].filter(Boolean).join('  ·  ');
   const contextLines=s.wrap(context,W-columns[0]-12,11);
   const contextX=columns[0]+s.bold.widthOfTextAtSize(primary[0][0] ?? '',15)+12;
   const inline=showSettings && primary[0].length===1 && contextLines.length===1 &&
@@ -153,10 +154,16 @@ export function drawSession(s:Sheet,session:SessionSheet,num:number,weekday:stri
     }
   }
 
-  // Reuse the equipment layout when individual load notes would split a
-  // session. Only move context beside the name if it fits the first column.
+  // Account for the shared load fields too. Each uses Sheet.field at 11 pt,
+  // with 16 pt leading and 9 pt padding above and below the text.
+  const loads=common.filter(c=>c.field==='load').map(({value,scope})=>
+    scope==='전체 운동'?value:scope+'  ·  '+value);
+  const loadHeight=loads.reduce((h,text)=>h+18+16*s.wrap(text,W-122,11).length,loads.length?8:0);
+  const recordHeight=64;
   const tableHeight=rows.reduce((h,row,i)=>h+row.height+(changesPhase(i)?phaseHeight:0),headerHeight);
-  if (!showSettings && s.y+tableHeight>bottom && session.rows.some((r,i)=>r.load && local[i].has('load'))) {
+  // Use the same type sizes. Move short equipment captions beside the name
+  // only if they fit, leaving the exercise and its exceptions together.
+  if (!showSettings && s.y+tableHeight+loadHeight+recordHeight>bottom) {
     rows=session.rows.map((r,i)=>layoutRow(s,r,i,local[i],true));
   }
 
@@ -166,8 +173,10 @@ export function drawSession(s:Sheet,session:SessionSheet,num:number,weekday:stri
     // Keep the final pair together when a short cool-down would be orphaned.
     if(i===rows.length-2){
       const pair=phase+row.height+rows[i+1].height+(changesPhase(i+1)?phaseHeight:0);
+      if(i>0 && pair+loadHeight<=max)return pair+loadHeight;
       if(pair<=max)return pair;
     }
+    if(i>0 && i===rows.length-1 && phase+row.height+loadHeight<=max)return phase+row.height+loadHeight;
     return phase+(phase+row.height<=max?row.height:row.minimum);
   }
   s.ensure(headerHeight+(rows.length?reserve(0,true):0));
@@ -188,14 +197,9 @@ export function drawSession(s:Sheet,session:SessionSheet,num:number,weekday:stri
   });
   s.onContinue=undefined;
   s.y+=8;
-  for(const {field,value,scope} of common){
-    if(field==='load'){
-      const text=scope==='전체 운동'?value:scope+'  ·  '+value;
-      s.field('공통 부하 결정',text,'note',11);
-    }
-  }
+  for(const text of loads)s.field('공통 부하 결정',text,'note',11);
   drawLimits();
-  if(bottom-s.y>=64){
+  if(bottom-s.y>=recordHeight){
     s.text('현장 기록',0,s.y+18,11,teal,true);
     s.text('실제 수행량과 조절한 내용',60,s.y+19,10,muted);
     s.line(0,s.y+58,W,s.y+58);
