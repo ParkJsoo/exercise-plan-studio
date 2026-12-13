@@ -86,7 +86,9 @@ Fill missing values such as volume, intensity and instructions for ordinary move
 
 Choose a reason or type your own under **대안**, then check the goal. Compare the current exercise, session volume or weekly schedule with the proposed result. Applying a choice reruns the review. You can restore the previous version and review it again before making further edits.
 
-Under **Confirmed movements and starting amounts**, search by exercise or jump to a record, aerobic activity or limits. In the rehabilitation table, enter the load decision and adjustment or stop conditions for each exercise. Jump to restrictions or an exercise field needing attention. Navigating or expanding a section leaves confirmation unchanged.
+Under **Confirmed movements and starting amounts**, search by name, equipment or purpose, or filter to selected movements. If the experience field is empty, check the full selection and choose **운동 경험에 연결**. The field follows selection changes until you edit it manually. Recheck the member information and its source.
+
+Jump directly to a record, aerobic activity or limits. In the rehabilitation table, enter the load decision and adjustment or stop conditions for each exercise. Jump to restrictions or an exercise field needing attention. Navigating or expanding a section leaves confirmation unchanged.
 
 Plans and consultations block exercise approval when a detected prohibition conflicts with the activity. Compare the source with the current restrictions and distinguish historical notes. The visit reason and question are also checked. A clear release such as “걷기 금지가 해제되었습니다” is distinguished from a conditional one such as “재검 후 걷기 금지 해제”. Check uncertain instructions against the original. A release alone does not authorize exercise. Free text detection is incomplete. After changing health or restriction records during a consultation, repeat the on-site check and exercise selection.
 

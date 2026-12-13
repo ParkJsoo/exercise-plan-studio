@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { TrainingResponseEditor, type ResponsePeriod } from './TrainingResponseEditor';
 import { hasResponse } from './trainingResponse';
 import { memoChecks, memoFields, memoText } from './memoDose';
@@ -7,7 +7,7 @@ import { AssessmentEditor } from './AssessmentEditor';
 import { ResistanceEditor } from './ResistanceEditor';
 import { RehabSheet } from './RehabSheet';
 import { createEntryId } from './entryId';
-import { StartIndex } from './StartIndex';
+import { StartIndex, movementExperience } from './StartIndex';
 import type { AllowedExercise, Fact, Member, Rehab, TrainingProfile } from './model';
 import { CARDS, confirmedTraining } from './model';
 
@@ -83,7 +83,16 @@ export function MemberEditor({ member, period, onChange }: { member: Member; per
   const records = profile.resistanceRecords ?? [];
   const checks=memoChecks(member);
   const directCount = records.filter(row => row.agreementOnly).length;
-  const changeProfile = (patch: Partial<TrainingProfile>) => factual({ trainingProfile: { ...profile, ...patch } });
+  const openMovements=useRef<() => void>(null);
+  const preview=movementExperience(profile.familiarResistanceIds);
+  const linked=!!preview && !!member.experienceFromMovements && member.experience===preview;
+  const changeProfile = (patch: Partial<TrainingProfile>) => {
+    const trainingProfile={...profile,...patch};
+    if(linked && patch.familiarResistanceIds) {
+      const experience=movementExperience(patch.familiarResistanceIds);
+      factual({trainingProfile,experience,experienceFromMovements:!!experience});
+    } else factual({trainingProfile});
+  };
   const changeRehab = (patch: Partial<Rehab>) => change({ rehab: { ...rehab!, status:rehab!.status==='conflict'?'conflict':'unknown', ...patch } });
   const editOrder=(index:number, patch:Partial<AllowedExercise>)=>changeRehab({
     allowed:rehab!.allowed.map((r,n)=>n===index?{...r,orderId:r.orderId??createEntryId(),...patch}:r)
@@ -155,7 +164,12 @@ export function MemberEditor({ member, period, onChange }: { member: Member; per
       </>}
     </details>
     <div className="field-pair intake-notes">
-      <MemoField field="experience" value={member.experience} onChange={experience => factual({ experience })} />
+      <div>
+        <MemoField field="experience" value={member.experience} onChange={experience => factual({ experience,experienceFromMovements:false })} />
+        {!rehab && member.goal!=='rehab' && (linked || !member.experience) &&
+          <button type="button" className="experience-jump" onClick={()=>openMovements.current?.()}>{linked?'연결한 동작 보기':'확인한 동작으로 입력'}</button>}
+        {linked && <p className="muted">직접 수정하면 목록과의 연결이 해제됩니다.</p>}
+      </div>
       <MemoField field="activity" value={member.activity} onChange={activity => factual({ activity })} />
     </div>
     <AssessmentEditor value={member.assessments} onChange={assessments=>change({assessments})}/>
@@ -166,15 +180,23 @@ export function MemberEditor({ member, period, onChange }: { member: Member; per
         {records.length > directCount && <span className="muted"> · 수행 기록 {records.length-directCount}건 · 시작량 선택 {records.filter(row => !row.agreementOnly && row.start).length}건</span>}
         {directCount > 0 && <span className="muted"> · 시작량 직접 입력 {directCount}건</span>}
       </summary>
-      <StartIndex records={records} selected={profile.familiarResistanceIds}
+      <StartIndex ref={openMovements} records={records} selected={profile.familiarResistanceIds}
         onSelect={familiarResistanceIds=>changeProfile({familiarResistanceIds})}>
-        <p className="muted">확인한 항목만 고르세요. 기본 정보·환경에 출처와 확인일을 기록해 확인하면 일반 계획에 반영됩니다. 자유 문장과 연령만으로 수행량을 추정하지 않습니다.</p>
+        <p className="muted">직접 확인한 동작을 고르고 기본 정보·환경에서 출처와 확인일을 확인하세요.</p>
         <label className="check-line"><input type="checkbox" checked={!!profile.familiarOnly}
           onChange={e=>changeProfile({familiarOnly:e.target.checked})}/>확인한 저항운동만 사용</label>
         <p className="muted">{profile.familiarOnly
           ? '일반 기간 계획에서 회차별로 가능한 동작을 목적별 한 가지씩 최대 세 가지로 구성합니다. 수기·가져오기와 운동 교체에도 같은 목록을 적용합니다.'
           : '기본 설정은 확인한 동작을 우선하고, 다른 운동도 초안과 대안에 포함합니다.'}</p>
       </StartIndex>
+      {preview && (!member.experience || linked) && <div className="experience-link">
+        <strong>{linked?'운동 경험에 연결됨':'운동 경험으로 사용할 동작'}</strong>
+        <p>{preview}</p>
+        {linked ? <p>선택을 바꾸면 운동 경험도 바뀝니다. 경험을 직접 수정하면 연결이 해제됩니다.</p> :
+          <button type="button" onClick={()=>factual({experience:preview,experienceFromMovements:true})}>
+            운동 경험에 연결
+          </button>}
+      </div>}
       <ResistanceEditor member={member} period={period}
         reconfirm={pending?.member===member ? {cardId:pending.cardId, confirm:()=>{
           change({information:{...member.information,status:'confirmed'}});

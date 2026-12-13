@@ -68,6 +68,7 @@ export type TrainingProfile = {
   maxResistanceSets: number | null;
 };
 export type Member = {
+  experienceFromMovements?: boolean;
   memoContext?: Partial<Record<'information'|'experience'|'activity',{raw:string;lines:string[]}>>;
   assessments?: TugRecord[];
   inventory?: Inventory;

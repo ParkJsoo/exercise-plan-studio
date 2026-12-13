@@ -238,7 +238,7 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
               maxAerobicMinutes: v === '' ? null : Number(v),
             } }, true)} />
           <Field label="현재 활동" value={draft.member.activity} onChange={activity => member({ activity }, true)} />
-          <Field label="운동 경험·확인한 기능" value={draft.member.experience} onChange={experience => member({ experience }, true)} />
+          <Field label="운동 경험·확인한 기능" value={draft.member.experience} onChange={experience => member({ experience,experienceFromMovements:false }, true)} />
           <Field label="가능한 장소" value={draft.place} onChange={v => field('place', v)} /><Field label="선호·실천이 어려운 점" value={draft.preference} onChange={v => field('preference', v)} />
           <p className="visit-hint">장비 설정은 선택한 운동의 안내문에 표시됩니다. 설정을 바꾸면 해당 운동의 현장 확인과 선택을 다시 진행하세요.</p>
           <EquipmentEditor visit member={draft.member} onChange={patch => member(patch, true)} />

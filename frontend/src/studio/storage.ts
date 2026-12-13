@@ -149,6 +149,7 @@ const inventory: Rule = (value, budget) => {
 };
 const memoContext=optional(object({raw:text,lines:array(text,100)}));
 const member = object({
+  experienceFromMovements:optional(boolean),
   memoContext:optional(object({information:memoContext,experience:memoContext,activity:memoContext})),
   assessments:optional(structuredField(isAssessmentList)),
   inventory: optional(inventory),
