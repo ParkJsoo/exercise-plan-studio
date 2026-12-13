@@ -69,3 +69,10 @@
 @media(min-width:1101px) {
   .studio .review-sidebar { position:sticky; top:12px; max-height:calc(100dvh - 24px); overflow:auto; }
 }
+.studio .repeat-edit {display:grid;gap:8px;margin-top:12px;overflow-wrap:anywhere;font-size:14px}
+.studio .repeat-edit dl {margin:0;padding:10px 12px;border-radius:8px;background:#f2f6fb}
+.studio .repeat-edit dt {font-size:12px;color:#425874}
+.studio .repeat-edit dd {margin:1px 0 6px;color:#122c4d}
+.studio .repeat-edit label {display:flex;align-items:center;gap:10px;min-height:44px;padding-inline:10px;border:1px solid #cbd6e5;border-radius:8px}
+.studio .repeat-edit input {height:20px;width:20px;accent-color:#2158c6}
+.studio .repeat-edit label:has(:checked) {border-color:#2158c6;background:#eef4ff}

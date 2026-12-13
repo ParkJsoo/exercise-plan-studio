@@ -1,3 +1,4 @@
+import { repeatCandidates } from './repeatEdits';
 import { unresolved } from './tools';
 import { useState } from 'react';
 import { everyday } from './everyday';
@@ -60,6 +61,7 @@ export function useReviewEdits(plan:Plan,findings:Finding[],props:QuickReviewPro
   const [batch,setBatch]=useState<{
     revision:number; findings:Finding[]; member:Member; bodyRevision:number;
   }>();
+  const [last,setLast]=useState<{source:string; rows:Exercise[];revision:number}>();
   const editing=batch?.findings===findings && batch.member===member &&
     batch.bodyRevision===bodyRevision && batch.revision===plan.revision;
   const targets=quickTargets(plan,member,findings);
@@ -74,8 +76,42 @@ export function useReviewEdits(plan:Plan,findings:Finding[],props:QuickReviewPro
       if(draft.origin==='imported')draft.sourceConfirmed=false;
     });
   }
+  const editable=new Set(all.filter(t=>t.field==='instructions').map(t=>t.exercise));
+  function repeat(finding:Finding) {
+    const target=targets.get(finding)?.get('instructions');
+    if (!active || !target || plan.origin!=='imported') return null;
+    const {exercise,session}=target;
+    const undo=editing && last?.revision===plan.revision && last.source===exercise.id ? last : undefined;
+    if (undo) return <div className="repeat-edit">
+      <strong role="status">{undo.rows.length}회차에 적용했어요</strong>
+      <button type="button" onClick={()=>{
+        setLast(undefined);
+        setBatch({revision:plan.revision+1,findings,member,bodyRevision});
+        onEdit(draft=>{
+          for (const item of draft.sessions) for (const row of item.exercises) {
+            const original=undo.rows.find(e=>e.id===row.id);
+            if(original) applyExercisePatch(draft,item.id,row.id,copyText(original));
+          }
+          draft.sourceConfirmed=false;
+        });
+      }}>적용 취소</button>
+    </div>;
+    if (!texts.every(field=>entered({exercise,session,field}))) return null;
+    const options=repeatCandidates(plan,session,exercise).filter(row=>editable.has(row.exercise));
+    if (!options.length) return null;
+    return <RepeatEdit key={plan.revision} options={options} source={exercise} apply={ids=>{
+      const selected=options.filter(row=>!row.reason && ids.includes(row.exercise.id));
+      if (!selected.length) return;
+      setLast({source:exercise.id,revision:plan.revision+1,rows:selected.map(row=>row.exercise)});
+      setBatch({revision:plan.revision+1,findings,member,bodyRevision});
+      onEdit(draft=>{
+        for (const row of selected) applyExercisePatch(draft,row.session.id,row.exercise.id,copyText(exercise));
+        draft.sourceConfirmed=false;
+      });
+    }}/>;
+  }
   return {
-    fields:(finding:Finding)=>active ? targets.get(finding) : undefined,
+    repeat, fields:(finding:Finding)=>active ? targets.get(finding) : undefined,
     update, editing, active, count:all.length, remaining:all.filter(t=>!entered(t)).length,
   };
 }
@@ -112,4 +148,32 @@ export function ReviewQuickEdit({target,context,update}:{
       value={exercise[field]??''}
       onChange={e=>update(target,e.target.value)}/>
   </label>;
+}
+
+
+function copyText(exercise:Exercise) {
+  return Object.fromEntries(texts.map(field=>[field,exercise[field]]));
+}
+
+function RepeatEdit({source,options,apply}:{
+  source:Exercise;options:ReturnType<typeof repeatCandidates>;apply:(ids:string[])=>void
+}) {
+  const [open,setOpen]=useState(false);
+  const [ids,select]=useState<string[]>([]);
+  const available=options.filter(row=>!row.reason);
+  if(!available.length) return null;
+  return <div className="repeat-edit">
+    <button type="button" aria-expanded={open} onClick={()=>setOpen(!open)}>다른 회차에 적용</button>
+    {open && <>
+      <strong>{source.name} · 빈칸 5개씩 채우기</strong>
+      <dl>{texts.map(field=><div key={field}><dt>{EXERCISE_FIELD_LABELS[field]}</dt><dd>{source[field]}</dd></div>)}</dl>
+      {options.map(({round,session,exercise,reason})=>reason?
+        <p key={exercise.id}>{session.date} · {round}회차 제외 · {reason}</p>:
+        <label key={exercise.id}><input type="checkbox" checked={ids.includes(exercise.id)}
+          onChange={e=>select(e.target.checked?[...ids,exercise.id]:ids.filter(id=>id!==exercise.id))}/>
+          {session.date} · {round}회차 · {session.exercises.indexOf(exercise)+1}번 운동
+        </label>)}
+      <button className="primary" type="button" disabled={!ids.length} onClick={()=>apply(ids)}>선택한 {ids.length}회차에 적용</button>
+    </>}
+  </div>;
 }

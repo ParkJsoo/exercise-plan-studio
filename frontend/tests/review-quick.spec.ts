@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-async function prepareImport(page:Page,width:number,source:string) {
+async function prepareImport(page:Page,width:number,source:string,weeks=2) {
   await page.setViewportSize({width,height:844});
   const field=(name:string)=>page.getByLabel(name,{exact:true});
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
@@ -20,7 +20,7 @@ async function prepareImport(page:Page,width:number,source:string) {
   await field('내용 · 기본 정보·환경').fill('합성 환경 대조');
   if(compact)await nav.getByRole('button',{name:'계획 준비'}).click();
   await field('계획 시작일').fill('2026-12-30');
-  await field('계획 기간 (주)').fill('2');
+  await field('계획 기간 (주)').fill(String(weeks));
   await field('기존 계획 원문').fill(source);
   await button('원문 읽고 확인하기').click();
   const sourceCheck=page.getByRole('checkbox',{name:/원문과 일정/});
@@ -106,4 +106,119 @@ test('가져온 운동에서 미정 표기를 원문과 다시 대조해도 확�
   await sourceCheck.check();
   await expect(page.locator('.review-quick-lead')).toContainText('바로 입력할 값 5개');
   await expect(button('회원용 계획 확정')).toBeDisabled();
+});
+
+const dates=['2026-12-30','2027-01-06','2027-01-13','2027-01-20'];
+const chair='의자 앉았다 일어나기';
+const bridge='힙 브리지';
+function weeklySource(exception=false) {
+  return dates.map((date,i)=>[
+    date,chair+' 2세트 '+(exception && i===2?9:8)+'회; 휴식 45초',bridge+' 2세트 6회; 휴식 60초',
+  ].join('\n')).join('\n');
+}
+type Quick=Awaited<ReturnType<typeof prepareImport>>['quick'];
+function repeatedMovement(page:Page,quick:Quick,name:typeof chair|typeof bridge) {
+  const context=(i:number)=>dates[i]+' '+(i+1)+'회차 '+(name===chair?1:2)+'번 운동 '+name;
+  const row=page.locator('.review-sidebar li').filter({has:quick(context(0),'운동 목적')});
+  const values={
+    '운동 목적':name===chair?'하체 밀기':'엉덩관절 펴기',
+    '강도·척도':'자각적 노력 0~10 중 4',
+    '부하 또는 현장 부하 결정 방법':'추가 중량 없이 실시',
+    '수행 설명':name===chair?'안정된 의자에서 반동 없이 일어나기':'발로 바닥을 밀어 골반 들기',
+    '조절·중단·재확인 조건':'새 통증 시 중단하고 담당자 확인',
+  };
+  const button=(label:string)=>row.getByRole('button',{name:label,exact:true});
+  const choice=(i:number)=>row.getByRole('checkbox',{name:new RegExp(dates[i])});
+  return {
+    async fill(){
+      for(const [label,value] of Object.entries(values))await quick(context(0),label).fill(value);
+    },
+    async select(rounds:number[]){
+      await button('다른 회차에 적용').click();
+      for(const i of rounds){
+        await expect(choice(i)).not.toBeChecked();
+        await choice(i).check();
+      }
+    },
+    async verify(rounds:number[],filled:boolean){
+      for(const i of rounds)for(const [label,value] of Object.entries(values))
+        await expect(quick(context(i),label)).toHaveValue(filled?value:'');
+    },
+    choice,apply:(count:number)=>button('선택한 '+count+'회차에 적용'),
+  };
+}
+
+for(const width of [390,768,1440])test(width+'px 4주 40칸 · 운동별 반복 입력을 취소하고 재적용한 뒤 원문 대조와 확정',async({page},info)=>{
+  const {quick,button,field,sourceCheck}=await prepareImport(page,width,weeklySource(),4);
+  await expect(page.locator('.quick-review-value input')).toHaveCount(40);
+  const remaining=[1,2,3];
+  for(const name of [chair,bridge] as const){
+    const movement=repeatedMovement(page,quick,name);
+    await movement.fill();
+    await movement.select(remaining);
+    await movement.verify(remaining,false);
+    if(name===chair){
+      await movement.apply(3).evaluate(el=>el.scrollIntoView({block:'center'}));
+      await page.screenshot({path:info.outputPath('repeat.png')});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+      await movement.apply(3).click();
+      await movement.verify(remaining,true);
+      await repeatedMovement(page,quick,bridge).verify([0,...remaining],false);
+      await button('적용 취소').click();
+      await movement.verify([0],true);
+      await movement.verify(remaining,false);
+      await movement.select(remaining);
+    }
+    await movement.apply(3).click();
+    await movement.verify([0,...remaining],true);
+  }
+  await expect(button('회원용 계획 확정')).toBeDisabled();
+  await button('원문 대조 후 재검토').click();
+  await expect(sourceCheck).not.toBeChecked();
+  await sourceCheck.check();
+  await expect(page.locator('.review-status')).toHaveText('현재 버전 검토 완료');
+  await expect(page.locator('.quick-review-value')).toHaveCount(0);
+  await field('계획 확인자').fill('합성 확인자');
+  await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+  await button('회원용 계획 확정').click();
+  const exercises=page.locator('.member-output .output-exercise');
+  await expect(exercises.filter({hasText:'안정된 의자에서 반동 없이 일어나기'})).toHaveCount(4);
+  await expect(exercises.filter({hasText:'발로 바닥을 밀어 골반 들기'})).toHaveCount(4);
+});
+
+test('4주 반복 입력 · 반복 횟수가 다른 3회차는 적용 대상에서 제외하고 원문과 빈칸을 유지한다',async({page})=>{
+  const {quick,button}=await prepareImport(page,390,weeklySource(true),4);
+  const movement=repeatedMovement(page,quick,chair);
+  await movement.fill();
+  await movement.select([1,3]);
+  await expect(movement.choice(2)).toHaveCount(0);
+  await expect(page.locator('.repeat-edit')).toContainText('2027-01-13 · 3회차 제외 · 실행량이나 휴식이 다름');
+  await movement.apply(2).click();
+  await movement.verify([0,1,3],true);
+  await movement.verify([2],false);
+  const exception=page.locator('.review-sidebar li').filter({has:quick(dates[2]+' 3회차 1번 운동 '+chair,'운동 목적')});
+  await expect(exception.locator('.quick-review-quote')).toContainText('2세트 9회');
+  await expect(button('회원용 계획 확정')).toBeDisabled();
+});
+
+test('복원한 계획의 회차 또는 운동 식별자가 중복이면 여러 회차에 적용하지 않는다',async()=>{
+  const {blankMember}=await import('../src/studio/model');
+  const {readPlanText}=await import('../src/studio/importer');
+  const {repeatCandidates}=await import('../src/studio/repeatEdits');
+  const {plan}=readPlanText(weeklySource(),blankMember(),dates[0],4);
+  const [a,b,c]=plan.sessions;
+  const source=a.exercises[0];
+  Object.assign(source,{purpose:'하체 밀기',instructions:'의자에서 반동 없이',intensity:'편하게',load:'맨몸',adjustment:'불편하면 중단'});
+  const options=()=>repeatCandidates(plan,a,source);
+  expect(options().filter(row=>!row.reason)).toHaveLength(3);
+  c.date=b.date;
+  expect(options().slice(0,2).map(o=>o.round)).toEqual([2,3]);
+  b.exercises.push({...b.exercises[0],id:'second'});
+  expect(options().filter(o=>o.session===b && !o.reason)).toHaveLength(0);
+  const id=c.id;
+  c.id=b.id;
+  expect(options()).toEqual([]);
+  c.id=id;
+  c.exercises[1].id=b.exercises[0].id;
+  expect(options()).toEqual([]);
 });

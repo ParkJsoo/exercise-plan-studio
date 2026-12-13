@@ -562,6 +562,7 @@ function ReviewFindings({ findings, plan, onNavigate, ...props }: QuickReviewPro
       })}</div> : (session || (!finding.sessionId && finding.blocking)) && <button onClick={() => onNavigate(finding)}>
         {finding.planField==='schedule' && session ? date+' 날짜 수정' : finding.planField==='circuit' ? '그룹 순환표 수정' : exercise ? '해당 운동 보기' : session ? '해당 세션 보기' : finding.memberField==='restrictions'?'운동 제한 확인하기':finding.memberField==='activity'?'최근 활동 확인하기':finding.memberField==='experience'?'운동 경험 확인하기': finding.memberField ? '회원 조건 확인하기' : '계획 항목 확인하기'}
       </button>}
+      {quick.repeat(finding)}
     </li>;
   })}</ul>
     {quick.editing && <button className="primary quick-review-action" type="button" onClick={props.onReview}>
