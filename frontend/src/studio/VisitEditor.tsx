@@ -14,7 +14,7 @@ import { Field, FactEditor, EquipmentEditor } from './MemberEditor';
 import { setupLabel, toolKeys } from './tools';
 import { CARDS, type Member } from './model';
 import {
-  applyVisitAlternative, createVisitAction, editVisit, proposeVisitAlternatives, suggestVisitActions, visitAerobicLimit,
+  applyVisitAlternative, createVisitAction, editVisit, proposeVisitAlternatives, suggestVisitActions, visitAerobicLimit, visitTimeObstacle,
   setVisitCheckType, VISIT_CHECK_TEMPLATES, type VisitAction, type VisitCheckType, type VisitDraft,
 } from './visitModel';
 import './visit.css';
@@ -54,8 +54,8 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
   const onChange = (patch: Partial<VisitAction>) => {
     if ('cardId' in patch || 'title' in patch && movement?.sideType) patch.sideDose=undefined;
     if ('equipment' in patch || 'cardId' in patch) patch.allocation=undefined;
-    if ('cardId' in patch && patch.cardId!==action.cardId && (movement || everyday(patch.cardId ?? ''))) {
-      Object.assign(patch,{alternative:'',backup:undefined,adjustment:'',holdReason:'',useFrom:undefined,useUntil:undefined});
+    if ('cardId' in patch && patch.cardId!==action.cardId && (action.cardId || movement || everyday(patch.cardId ?? ''))) {
+      Object.assign(patch,{alternative:'',backup:undefined,adjustment:'',holdReason:'',useFrom:undefined,useUntil:undefined,rationale:''});
     }
     const change=handChange(movement?.sideType,action,patch);
     if (change && !patch.cardId) {
@@ -74,9 +74,11 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
     }
     const fields = Object.keys(patch);
     if (action.status === 'selected' && !patch.status && fields.some(key => !['fieldCheck', 'holdReason', 'rationale'].includes(key))) patch.status = 'candidate';
-    if (exercise && fields.some(key => ['title', 'cardId', 'sideDose', 'where', 'allocation','backup','placeId','useFrom','useUntil','recurrence','alternative', 'method', 'amount', 'minutes', 'equipment', 'intensity', 'rest', 'adjustment'].includes(key))) patch.fieldCheck = '';
+    if (exercise && fields.some(key => ['title', 'cardId', 'sideDose', 'when', 'where', 'allocation','backup','placeId','useFrom','useUntil','recurrence','alternative', 'method', 'amount', 'minutes', 'equipment', 'intensity', 'rest', 'adjustment'].includes(key))) patch.fieldCheck = '';
     commit(patch);
   };
+  const obstacle = objective === 'time' && Number(targetMinutes)>0 && action.minutes!=null && Number(targetMinutes)<action.minutes
+    ? visitTimeObstacle(draft,action,Number(targetMinutes)) : undefined;
   const compare = () => {
     reset();
     try {
@@ -90,6 +92,7 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
     <p className="visit-hint">운동 실행 지시가 아닌 한 번의 확인입니다. 안내 유형을 고르면 아래의 문구가 사용됩니다. 자유 기록은 후보·보류로만 남습니다.</p>
     <label className="studio-field"><span>안내 유형</span><select aria-label="안내 유형" value={action.checkType ?? ''} onChange={e => commit(e.target.value ? setVisitCheckType(action, e.target.value as VisitCheckType) : { ...createVisitAction('check'), id: action.id, checkType: undefined, rationale: action.rationale })}><option value="">자유 기록 · 선정 불가</option>{Object.entries(VISIT_CHECK_TEMPLATES).map(([type, t]) => <option key={type} value={type}>{t.title}</option>)}</select></label>
     {action.checkType ? <div><p><b>목적</b> {action.purpose}</p><p>{action.when} · {action.where}</p><p>{action.method}</p><p><b>어려울 때</b> {action.alternative}</p><p><b>재확인</b> {action.adjustment}</p></div> : <Field label="행동 이름" value={action.title} onChange={title => onChange({ title })} />}
+    <p className="visit-hint">제안 당시 기록입니다. 바뀐 여건과 현재 상한을 다시 대조하세요.</p>
     <Note label="이 행동을 논의하는 이유" value={action.rationale} onChange={rationale => onChange({ rationale })} />
     <label className="studio-field"><span>선택 상태</span><select aria-label="선택 상태" value={action.status} onChange={e => onChange({ status: e.target.value as VisitAction['status'] })}>{Object.entries(statusNames).map(([key, label]) => <option key={key} value={key} disabled={key === 'selected' && !action.checkType}>{label}</option>)}</select></label>
     {action.status === 'held' && <Note label="보류 이유와 필요한 확인" value={action.holdReason} onChange={holdReason => onChange({ holdReason })} />}
@@ -103,12 +106,13 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
     {action.status === 'held' && <Note label="보류 이유와 필요한 확인" value={action.holdReason} onChange={holdReason => onChange({ holdReason })} placeholder="어떤 정보가 없어 무엇을 확인할지" />}
     <Field label="행동 이름" value={action.title} onChange={title => onChange({ title, ...(exercise && action.cardId ? { cardId: '', fieldCheck: '', status: 'candidate' as const } : {}) })} />
     <Field label="행동 목적" value={action.purpose} onChange={purpose => onChange({ purpose })} />
+    <p className="visit-hint">제안 당시 기록입니다. 바뀐 여건과 현재 상한을 다시 대조하세요.</p>
     <Note label="이 행동을 논의하는 이유" value={action.rationale} onChange={rationale => onChange({ rationale })} placeholder="오늘의 질문·방문자가 확인한 여건과 연결" />
     {exercise ? <label className="studio-field"><span>실행 방식</span><select aria-label="실행 방식" value={action.recurrence} onChange={e => onChange({ recurrence: e.target.value as VisitAction['recurrence'] })}><option value="once">한 번 확인·실행</option><option value="repeat">반복 실천</option></select></label> : <p className="visit-hint">실행 방식: 한 번 확인</p>}
     <div className="visit-pair"><Field label="언제 시작할지" value={action.when} onChange={when => onChange({ when })} /><Field label={book?'장소 안의 세부 위치 (선택)':'어디서 할지'} value={action.where} onChange={where => onChange({ where })} /></div>
     <Note label="구체적인 시작 방법" value={action.method} onChange={method => onChange({ method })} />
     {exercise && <fieldset><legend>운동 실행 조건</legend>
-      <p className="visit-hint">운동 카드는 논의할 동작을 식별합니다. 기입한 운동량·강도·방법을 현장에서 확인하세요.</p>
+      <p className="visit-hint">카드를 바꾸면 이전 동작의 실행 안내와 현장 확인이 초기화됩니다. 새 동작의 실행량·강도·방법을 확인하세요.</p>
       <label className="studio-field"><span>비교할 운동 카드</span><select aria-label="비교할 운동 카드" value={action.cardId} onChange={e => { const card = CARDS.find(c => c.id === e.target.value); onChange({ cardId: card?.id ?? '', title: card?.name ?? action.title, purpose: card?.purpose ?? action.purpose, equipment: card?.equipment ?? '', amount: '', minutes: null, intensity: '', rest: '', method: card && everyday(card.id) ? card.instructions : '', fieldCheck: '', status: 'candidate' }); }}><option value="">직접 작성 / 카드 미지정</option>{choices.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       <div className="visit-pair"><Field label="필요 장비" value={action.equipment} onChange={equipment => onChange({ equipment })} />{!movement?.sideType && <Field label="행동에 드는 시간 (분)" type="number" min={0.1} step="any" value={action.minutes} onChange={v => onChange({ minutes: v === '' ? null : Number(v), ...(timedCard ? { amount: v === '' ? '' : `휴식 포함 총 ${v}분` } : {}) })} />}</div>
       {aerobic && <p className="visit-hint" role="status">{aerobic.problem?.detail ?? aerobic.hint}</p>}
@@ -162,7 +166,7 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
       {objective === 'preference' && <label className="studio-field"><span>선호하는 운동</span><select aria-label="선호하는 운동" value={targetCard} onChange={e => { setTargetCard(e.target.value); reset(); }}><option value="">선택하세요</option>{choices.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
       <button type="button" onClick={compare} disabled={objective === 'time' ? !(Number(targetMinutes) > 0) : objective === 'equipment' ? !targetEquipment : !targetCard}>조건에 맞는 대안 찾기</button>
       {notice && <p role="alert">{notice}</p>}
-      {options !== null && comparedRevision !== draft.revision ? <p role="status">상담 내용이 바뀌었습니다. 현재 조건으로 대안을 다시 찾으세요.</p> : options?.length === 0 ? <p role="status">현재 조건을 충족하는 대안이 없습니다. 조건을 다시 확인하거나 행동을 직접 수정·보류하세요.</p> : options?.map(alt => <div className="visit-alternative" key={`${alt.actionId}-${alt.action.cardId}-${alt.title}`}>
+      {options !== null && comparedRevision !== draft.revision ? <p role="status">상담 내용이 바뀌었습니다. 현재 조건으로 대안을 다시 찾으세요.</p> : options?.length === 0 ? <p role="status">{obstacle ?? '현재 조건을 충족하는 대안이 없습니다. 조건을 다시 확인하거나 행동을 직접 수정·보류하세요.'}</p> : options?.map(alt => <div className="visit-alternative" key={`${alt.actionId}-${alt.action.cardId}-${alt.title}`}>
         <strong>{alt.title}</strong><p>바뀌는 점: {alt.changed}</p><p>유지하는 점: {alt.preserved}</p><p>추가 확인: {alt.check}</p><button type="button" onClick={() => { try { onApply(applyVisitAlternative(draft, alt)); reset(); } catch (error) { setNotice(error instanceof Error ? error.message : '현재 조건으로 다시 비교하세요.'); } }}>이 대안 적용</button>
       </div>)}
     </details>}
@@ -236,7 +240,7 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
       </section>
       </div>
       <section className="visit-pane visit-actions" aria-label="상담 행동 선택" {...attributes('actions')}>
-        <span className="eyebrow">03 · CHOOSE TOGETHER</span><h2>함께 정할 행동</h2><p className="visit-hint">확인한 질문·여건으로 후보를 만들거나 직접 작성하세요. 1~3개가 읽기 편하지만 행동을 선택하지 않고 설명만 마쳐도 됩니다. 후보는 자동 채택되지 않습니다.</p>
+        <span className="eyebrow">03 · CHOOSE TOGETHER</span><h2>함께 정할 행동</h2><p className="visit-hint">운동 후보의 강도·휴식·대안은 수정할 수 있는 초안입니다. 시작 시점과 실행량은 함께 정하고 현장 반응을 확인한 뒤 선택하세요. 행동 없이 설명만 마쳐도 됩니다.</p>
         <div className="visit-buttons"><button type="button" onClick={propose}>현재 정보로 후보 제안</button><button type="button" onClick={() => addAction('check')}>비운동 확인 행동 추가</button><button type="button" onClick={() => addAction('exercise')}>운동 행동 직접 추가</button></div>
         {candidateMessage && <p className="visit-hint" role="status">{candidateMessage}</p>}
         {draft.actions.map((action, index) => <ActionForm key={action.id} action={action} index={index} draft={draft} onApply={onChange} onChange={patch => update(v => { const target = v.actions.find(a => a.id === action.id); if (target) Object.assign(target, patch); })} />)}

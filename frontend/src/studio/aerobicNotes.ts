@@ -1,4 +1,4 @@
-import type { Exercise, Member, Session } from './model';
+import type { Exercise, Member } from './model';
 
 type Scope='walk'|'cycle'|'all';
 type Boundary={kind:'ban'} | {kind:'unclear'} | {kind:'cap';minutes:number;strict:boolean};
@@ -9,6 +9,7 @@ const labels={walk:'걷기',cycle:'고정식 자전거',all:'유산소'};
 function boundaryOf(text:string):Boundary|undefined {
   if (/^(?:은|는|을|를|운동|사용|실시|타기|:)*(?:절대|당분간|일단)?(?:금지|불가|불허|제외|중단|중지|(?:타|하|걷|실시하|사용하)지(?:말|마|않))/.test(text))
     return {kind:'ban'};
+  if (/고정(?!식)|단축금지|시간변경금지|(?:분|초)(?:은|는|을|를)?유지/.test(text)) return {kind:'unclear'};
   // Keep historical durations and a prohibition on *increasing* time distinct from an exercise ban.
   if (/금지|불가|불허|제외/.test(text) && !/연장|추가|증량|시간변경|늘리|초과|이상/.test(text)) return {kind:'unclear'};
   if (!/최대|상한|이내|이하|미만|까지만|넘기지|넘지|피하|피할|피해|하지마|타지마|하지말|타지말|(?:초과|이상).*(?:금지|불가|불허)|제한|분까지|초까지|분만|초만|시간까지|[≤<]/.test(text)) return;
@@ -47,14 +48,25 @@ export function aerobicNotes(member:Member):Note[] {
   return notes;
 }
 
-function matches(scope:Scope,ex:Exercise) {
+type Activity=Pick<Exercise,'name'|'cardId'|'equipment'|'kind'>;
+type TimedActivity=Activity & Pick<Exercise,'id'|'minutes'|'sideDose'>;
+
+function matches(scope:Scope,ex:Activity) {
   const name=ex.name.replace(/(\d)\s+(?=\d)/g,'$1?').replace(/\s/g,'');
   const walk=ex.cardId==='walk' || /걷기|보행/.test(name);
   const cycle=ex.cardId==='cycle' || /자전거|사이클/.test(name) || ex.equipment==='자전거';
   return scope==='walk'?walk:scope==='cycle'?cycle:ex.kind==='aerobic' || walk || cycle;
 }
 
-export function aerobicNoteIssue(notes:Note[],session:Session) {
+export function visitNoteIssue(member:Member,date:string,activity:TimedActivity) {
+  const notes=aerobicNotes(member).filter(note=>matches(note.scope,activity));
+  // A positive ceiling can be discussed before the visitor chooses a duration.
+  const blocking=notes.filter(note=>activity.minutes!=null || note.boundary.kind!=='cap' || note.boundary.minutes<=0);
+  const issue=aerobicNoteIssue(blocking,{date,exercises:[activity]});
+  return {issue,hint:notes.map(note=>note.field+' “'+note.source+'”').join(' · ')};
+}
+
+export function aerobicNoteIssue(notes:Note[],session:{date:string;exercises:TimedActivity[]}) {
   for (const {source,boundary,scope,field} of notes) {
     const exercises=session.exercises.filter(ex=>matches(scope,ex));
     if (!exercises.length) continue;

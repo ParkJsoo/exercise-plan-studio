@@ -1,3 +1,4 @@
+import { visitNoteIssue } from './aerobicNotes';
 import { tugDoseFields, tugMention, tugNotice } from './assessment';
 import { assistanceConflict, assistanceMessage, caneConflict, facilityAlternative, outsideDepth, facilityConflict, facilityLimit } from './facility';
 import { ambiguousVariant, sideMovement } from './sideMovement';
@@ -11,10 +12,10 @@ import { sessionEnvironment } from './sessionEquipment';
 import type { Requirement, Allocation } from './inventory';
 import { differentSettings, missingSettings, setupLabel, toolKeys, unresolved } from './tools';
 import { createEntryId } from './entryId';
-import { ambiguousIntensity, blankMember, CARDS, seoulDate, validDate, factReady, type Member } from './model';
+import { ambiguousIntensity, blankMember, CARDS, GOAL_LABELS, seoulDate, validDate, factReady, type Member } from './model';
 import type { BodyMeasurement } from './BodyInput';
 
-export const VISIT_POLICY = 'single-visit-2026-12-13.18';
+export const VISIT_POLICY = 'single-visit-2026-12-13.19';
 export type VisitCheckType = 'question' | 'measurement' | 'environment';
 export type VisitAction = {
   sideDose?:SideDose;
@@ -76,7 +77,10 @@ export function editVisit(draft: VisitDraft, update: (next: VisitDraft) => void)
       visitDependencies(draft,before)!==visitDependencies(next,action);
     const limitChanged = before && draft.member.trainingProfile?.maxAerobicMinutes !== next.member.trainingProfile?.maxAerobicMinutes &&
       (visitAerobicLimit(draft,before) || visitAerobicLimit(next,action));
-    if (limitChanged || siteChanged || changed || differentSettings(action.equipment, draft.member.tools, next.member.tools).length ||
+    const contextChanged=before && (next.question!==draft.question || next.reason!==draft.reason ||
+      next.preference!==draft.preference || next.place!==draft.place);
+    if (contextChanged && !next.member.inventory && draft.place!==next.place && action.where===draft.place) action.where='';
+    if (contextChanged || limitChanged || siteChanged || changed || differentSettings(action.equipment, draft.member.tools, next.member.tools).length ||
         (draft.member.equipment.includes(action.equipment) && !next.member.equipment.includes(action.equipment))) {
       action.fieldCheck = '';
       if (action.status === 'selected') action.status = 'candidate';
@@ -90,6 +94,8 @@ type Issue = { status: 'unknown' | 'conflict' | 'unsupported'; detail: string };
 const issue = (status: Issue['status'], detail: string): Issue => ({ status, detail });
 function exerciseGate(draft: VisitDraft, today=seoulDate()): Issue | null {
   const m = draft.member;
+  if (/설명만|운동(?:은|을)?(?:없이|보류|제외|안함|원하지않)|결과만/.test([draft.reason,draft.question,draft.preference].join(' ').replace(/\s/g,'')))
+    return issue('unknown','설명만 원하거나 운동을 보류한 기록이 있습니다. 방문자의 현재 의사를 확인하세요.');
   if (draft.handoff.active) return issue('conflict', '현장 담당자가 인계 상태를 기록했습니다. 일반 운동 실행을 확정하지 않습니다.');
   if (m.rehab?.status === 'conflict') return issue('conflict', '재활 정보가 상충합니다. 담당자 지시를 확인할 행동으로 보류하세요.');
   if (m.rehab !== null || m.goal === 'rehab') return issue('unsupported', '재활 허용표·단계의 적용 판단은 이 상담의 운동 제안 범위 밖입니다. 담당자 지시를 확인할 행동으로 보류하세요.');
@@ -116,16 +122,101 @@ function cardSuggestion(draft: VisitDraft, cardId: string, prior?:VisitAction): 
     rationale: `방문 이유 ‘${draft.reason}’에 대해 ${site?.name || draft.place || '현장'}의 장비와 여건을 확인할 후보입니다.`, where: draft.member.inventory ? '' : draft.place,
     method: card.instructions, adjustment: '새로운 불편이나 예상과 다른 반응이 있으면 해당 행동을 멈추고 현장 담당자에게 확인합니다.' };
 }
+// These are editable prompts only. Agreement, amount, elapsed time and observed response stay blank.
+function visitNote(draft:VisitDraft,action:VisitAction) {
+  const card=CARDS.find(c=>c.id===action.cardId);
+  return visitNoteIssue(draft.member,draft.date,{...action,name:action.title,kind:card?.kind ?? 'aerobic'});
+}
+
+function discussionCandidate(draft: VisitDraft, id: string): VisitAction {
+  const action = cardSuggestion(draft,id);
+  const {trainingProfile:profile,goal,minutes} = draft.member;
+  const aerobic = id === 'walk' || id === 'cycle';
+  const familiar = aerobic ? profile?.aerobicCardId === id : profile?.familiarResistanceIds.includes(id);
+  const start = profile?.startAerobicMinutes;
+  const cap = profile?.maxAerobicMinutes;
+  action.rationale = [
+    GOAL_LABELS[goal] + (familiar ? ' · 기존에 확인한 동작' : ' · 현장에서 가능 여부부터 확인'),
+    draft.preference.trim() && '선호·여건 “'+draft.preference.trim()+'”',
+    minutes!=null && Number.isFinite(minutes) && minutes>0 && '가능 시간 '+minutes+'분',
+    aerobic && familiar && start != null && Number.isFinite(start) && start>0 && '기간 계획 시작량 '+start+'분',
+    aerobic && cap != null && Number.isFinite(cap) && cap>0 && '회당 유산소 상한 '+cap+'분',
+    visitNote(draft,action).hint,
+    '시작 시점과 휴식 포함 총시간은 따로 합의하세요.',
+  ].filter(Boolean).join(' · ');
+  action.adjustment = '새 불편이나 평소와 다른 반응이 있으면 중단하고 재개 전 담당자에게 확인하세요.';
+  if (aerobic) {
+    if (id==='walk' && /복도|통로|실내|도서관/.test(action.where)) {
+      action.method = '통행을 막지 않는 평탄한 구간을 고르고 돌아올 지점을 정한 뒤 천천히 걸으세요.';
+    }
+    action.intensity = '말을 이어갈 수 있는 편안한 속도';
+    action.rest = (id==='cycle' ? '페달을 천천히 멈추고 쉬세요.' : '통행을 피해 멈춰 쉬세요.') +
+      ' 쉬는 시간도 총시간에 포함하세요.';
+    action.alternative = id==='cycle'
+      ? '안장 조절이나 조작이 어렵다면 타지 말고 사용법을 먼저 확인하세요.'
+      : '붐비면 한산할 때 같은 길을 걸으세요. 시간이 없으면 오늘은 쉬세요.';
+  } else {
+    action.intensity = '확인한 자세와 움직임 범위를 유지할 수 있는 가벼운 노력';
+    action.rest = '동작을 멈추고 첫 자세를 편안하게 잡을 수 있을 때까지 쉬세요.';
+    action.alternative = id==='chair-squat' ? '의자가 흔들리면 시작하지 말고 고정된 의자를 확보하세요.'
+      : '확인한 자세를 잡을 공간이나 지지가 부족하면 이번에는 건너뛰세요.';
+  }
+  return action;
+}
+
 export function suggestVisitActions(draft: VisitDraft): VisitAction[] {
   if (draft.handoff.active || !nonblank(draft.reason) || !nonblank(draft.question)) return [];
-  const check = setVisitCheckType(createVisitAction('check'), 'question');
-  check.rationale = `오늘의 질문을 담당자와 확인할 후보입니다. 방문 이유: ${draft.reason}`;
-  if (exerciseGate(draft)) return [check];
-  const preferred = draft.member.goal === 'strength' || draft.member.goal === 'hypertrophy' ? 'squat' : 'walk';
+  const subject = draft.reason+' '+draft.question;
+  const measurement = /측정|결과지|인바디|체성분/.test(subject);
+  const check = setVisitCheckType(createVisitAction('check'), measurement ? 'measurement' : 'question');
+  const gate = exerciseGate(draft);
+  check.rationale = measurement
+    ? '측정일과 단위, 측정 조건을 원본에서 확인하세요. '+draft.question
+    : '오늘 함께 확인할 질문 · '+draft.question;
+  if (gate && /운동|걷기|걸을|자전거|근력/.test(subject)) check.rationale+=' · 운동 제안 보류 · '+gate.detail;
+  if (gate) return [check];
+
+  if (/(걷|걸|자전거|사이클|운동|스쿼트).{0,20}(어려|힘들|대신|말고|불가|못|제외|피하|싫|원하지|하지\s*말)/.test(subject)) {
+    check.rationale='원하는 행동과 어려운 조건을 직접 확인하세요. '+subject;
+    return [check];
+  }
   const env = sessionEnvironment(draft.member,{date:seoulDate(),placeId:visitPlaceId(draft)});
-  const alternate = preferred === 'walk' ? (env.equipment.includes('자전거') ? 'cycle' : 'squat') : (env.equipment.includes('의자') ? 'chair-squat' : 'wall-push');
-  return [check, cardSuggestion(draft, preferred), ...(
-    alternate==='wall-push' && draft.member.inventory && !env.equipment.includes('벽') ? [] : [cardSuggestion(draft, alternate)])];
+  const profile = env.trainingProfile;
+  const strength = env.goal==='strength' || env.goal==='hypertrophy';
+  const text = draft.preference.replace(/\s/g,'').replace(/[.。!]$/,'');
+  // Only unambiguous single preferences. Further qualifications require the original wording.
+  const explicit = /^(?:집에서(?:는)?)?(?:(?:걷기|(?:고정식)?자전거)대신)?(걷기|(?:고정식)?자전거)(만)?(?:선호|가능|원함|선호합니다|가능합니다)?$/.exec(text);
+  const single = subject.replace(/\s/g,'').match(/(자전거|사이클|걷기)만/);
+  if (single && (!explicit || (single[1]==='걷기')!==(explicit[1]==='걷기'))) {
+    check.rationale='원하는 운동과 실천 여건을 확인하세요. '+subject;
+    return [check];
+  }
+  const askedWalk = !explicit && !/자전거/.test(subject) && /걸을까요|걸으면\s*될까요/.test(draft.question);
+  const choice = explicit ? (explicit[1]==='걷기' ? 'walk' : 'cycle') : askedWalk ? 'walk' : null;
+  const only = !!single || askedWalk || (explicit && (explicit[2] || text.includes('대신')));
+  const aerobic = choice || profile?.aerobicCardId || 'walk';
+  const resistance = [...(profile?.familiarResistanceIds ?? []), ...(
+    profile?.familiarOnly ? [] : ['squat','chair-squat','wall-push'])];
+  const pool = only ? [aerobic] : strength && !choice ? resistance
+    : [aerobic, aerobic==='cycle'?'walk':'cycle', ...resistance];
+  const ids = [...new Set(pool)].filter(id=>{
+    const card = CARDS.find(c=>c.id===id);
+    return card && !everyday(id) && (card.kind==='resistance' || id==='walk' || id==='cycle') &&
+      (id!=='wall-push' || env.equipment.includes('벽')) &&
+      (card.equipment==='맨몸' || env.equipment.includes(card.equipment)) && !missingSettings(card.equipment,env.tools).length;
+  });
+  const unclear = !explicit && /걷기|걸을|보행|자전거|스쿼트|금지|불가|제한|피하기|못해|힘들|어려|불편|통증/.test(text);
+  if (unclear || /금지|불가|제외|못하|통증|불편/.test(subject) || (choice && !ids.includes(choice)) || !ids.length) {
+    check.rationale = '선호·장비와 가능한 동작을 먼저 대조하세요. '+[draft.question,draft.preference].filter(Boolean).join(' · ');
+    return [check];
+  }
+  const actions=ids.map(id=>discussionCandidate(draft,id));
+  const available=actions.filter(action=>{
+    const note=visitNote(draft,action);
+    if (note.issue) check.rationale+=' · '+note.issue.detail;
+    return !note.issue;
+  });
+  return [check,...available.slice(0,2)];
 }
 function selectedBody(draft: VisitDraft): BodyMeasurement | null {
   if (!draft.body || !draft.selectedMetrics.length) return null;
@@ -147,49 +238,83 @@ function statedMinutes(text: string): number | null {
   const hits = [...text.matchAll(/(\d+(?:\.\d+)?)\s*분/g)];
   return hits.length === 1 ? Number(hits[0][1]) : null;
 }
-// A visit records elapsed time including breaks. Never subtract an assumed rest interval.
-export function visitAerobicLimit(draft: VisitDraft, action: VisitAction): { hint: string; problem?: Issue } | null {
-  const limit = draft.member.trainingProfile?.maxAerobicMinutes;
-  if (limit == null || action.kind !== 'exercise') return null;
-  const card = CARDS.find(c => c.id === action.cardId) ?? CARDS.find(c => movementName(c.name) === movementName(action.title));
-  if (card && card.kind !== 'aerobic') return null;
-  if (!card && !/걷기|보행|자전거|유산소|조깅|달리기/.test(action.title + action.purpose)) {
-    const hint = '회당 유산소 상한이 있습니다. 운동 카드를 연결해 해당 여부를 확인하거나 행동을 보류하세요.';
-    return { hint, problem: issue('unknown', hint) };
-  }
-  if (!factReady(draft.member.information) || draft.member.information.confirmedAt > seoulDate() ||
-      !Number.isFinite(limit) || limit <= 0 || limit > 240) {
-    const hint = '정보·측정에서 회당 유산소 상한과 활동·실천 여건을 다시 확인하세요.';
-    return { hint, problem: issue(draft.member.information.status === 'conflict' ? 'conflict' : 'unknown', hint) };
-  }
-  const hint = `확인한 회당 유산소 상한 ${limit}분. 상담에서는 휴식 포함 총시간을 상한 이내로 적어 주세요.`;
-  const noBreak = /^(?:휴식\s*)?(?:없음|없이|0\s*분|쉬지 않음|무휴식)$/.test(action.rest.trim());
-  for (const field of [action.method, action.amount, action.rest]) {
-    // A stale interval can remain in the instructions after only the elapsed time was edited.
+// Compare visitor-facing durations with elapsed time even when no clinical cap was recorded.
+const timedFields = [
+  ['method','시작 방법'], ['amount','실행량'], ['rest','휴식'], ['alternative','어려울 때 대안'],
+  ['adjustment','조절·중단 조건'], ['intensity','강도'], ['when','시작 시점'], ['purpose','행동 목적'], ['title','행동 이름'],
+] as const;
+const noBreak = (rest:string) => /^(?:휴식\s*)?(?:없음|없이|0\s*분|쉬지 않음|무휴식)$/.test(rest.trim());
+function describedTimeIssue(action: VisitAction, limit: number | null): Issue | undefined {
+  for (const [key,label] of timedFields) {
+    // Calendar times are not durations. Keep any separate instruction following a clock time.
+    const field = action[key].normalize('NFKC').replace(/\d{1,2}\s*시\s*\d{1,2}\s*분(?:\s*\d{1,2}\s*초)?/g,' ');
+    let durations=0;
     for (const match of field.matchAll(/\d+(?:\.\d+)?\s*(?:시간|분|초)(?:\s*\d+(?:\.\d+)?\s*(?:시간|분|초))*/g)) {
+      const before = field.slice(0,match.index);
+      const after = field.slice(match.index + match[0].length);
+      if ((key==='when' || key==='alternative') && /^\s*(?:뒤|후|전)(?=\s|에|부터|까지|$)/.test(after) &&
+          !/중단|멈|종료|정지|마치/.test(after)) continue;
+      if (++durations>1 || /^\s*(?:씩|[×xX*]\s*\d)/.test(after) || /(?:반복|나누어|나눠|두\s*번|세\s*번|\d+\s*(?:회|번))/.test(field))
+        return issue('unknown',label+'의 구간별 시간이나 반복을 확인하세요. “'+action[key]+'” · 휴식 포함 총시간 하나로 정리하세요.');
       const parts = [...match[0].matchAll(/(\d+(?:\.\d+)?)\s*(시간|분|초)/g)];
       const minutes = parts.reduce((sum,[,value,unit]) =>
         sum + Number(value) * (unit === '시간' ? 3600 : unit === '초' ? 1 : 60), 0) / 60;
       const overTotal = action.minutes != null && minutes > action.minutes;
-      if (!overTotal && minutes <= limit) continue;
-      if (/금지|않|이상|초과|미만|피하|피해|말고|중단|\d\s*시\s*\d/.test(field))
-        return { hint, problem: issue('unknown', `${match[0]}이 실행량인지 제한인지 불명확합니다. 실행할 시간만 적고 제한은 조절·중단 방법에 적어 주세요.`) };
-      const continuous = noBreak || /연속(?:으로)?\s*$/.test(field.slice(0,match.index)) ||
-        /^\s*(?:간|동안)?\s*연속/.test(field.slice(match.index + match[0].length));
-      if (!overTotal && !continuous) continue;
-      const boundary = continuous && minutes > limit ? `회당 유산소 상한 ${limit}분` : `총시간 ${action.minutes}분`;
-      return { hint, problem: issue('conflict', `안내에 적은 ${match[0]}이 ${boundary}을 넘습니다. 시작 방법·실행량·휴식을 수정하거나 보류하세요.`) };
+      const continuous = noBreak(action.rest) || /연속(?:으로)?\s*$/.test(before) || /^\s*(?:간|동안)?\s*연속/.test(after);
+      const overCap = limit != null && minutes > limit && (continuous || key==='alternative');
+      if (!overTotal && !overCap) continue;
+      if (/금지|않|이상|초과|미만|피하|피해|말고|중단/.test(field))
+        return issue('unknown', `${label}에 적은 ${match[0]}이 실행량인지 제한인지 불명확합니다. 총시간과 원문을 대조하고 해당 지시를 다시 확인하세요.`);
+      const boundary = overCap ? `회당 유산소 상한 ${limit}분` : `휴식 포함 총시간 ${action.minutes}분`;
+      return issue('conflict', `${label}에 적은 ${match[0]}이 ${boundary}을 넘습니다. 원문과 대조해 수정하거나 보류하세요.`);
     }
   }
+}
+// A visit records elapsed time including breaks. Never subtract an assumed rest interval.
+export function visitAerobicLimit(draft: VisitDraft, action: VisitAction): { hint: string; problem?: Issue } | null {
+  const limit = draft.member.trainingProfile?.maxAerobicMinutes ?? null;
+  if (action.kind !== 'exercise') return null;
+  const card = CARDS.find(c => c.id === action.cardId) ?? CARDS.find(c => movementName(c.name) === movementName(action.title));
+  if (card && card.kind !== 'aerobic') return null;
+  if (!card && !/걷기|보행|자전거|사이클|유산소|조깅|달리기/.test(action.title + action.purpose)) {
+    if (limit == null) return null;
+    const hint = '회당 유산소 상한이 있습니다. 운동 카드를 연결해 해당 여부를 확인하거나 행동을 보류하세요.';
+    return { hint, problem: issue('unknown', hint) };
+  }
+  if (limit != null && (!factReady(draft.member.information) || draft.member.information.confirmedAt > seoulDate() ||
+      !Number.isFinite(limit) || limit <= 0 || limit > 240)) {
+    const hint = '정보·측정에서 회당 유산소 상한과 활동·실천 여건을 다시 확인하세요.';
+    return { hint, problem: issue(draft.member.information.status === 'conflict' ? 'conflict' : 'unknown', hint) };
+  }
+  const hint = limit == null ? '휴식 포함 총시간과 안내 문구를 대조하세요.' :
+    `확인한 회당 유산소 상한 ${limit}분. 상담에서는 휴식 포함 총시간을 상한 이내로 적어 주세요.`;
+  const note=visitNote(draft,action);
+  if (note.issue) return {hint:note.hint,problem:issue(note.issue.status,note.issue.detail)};
+  const problem = describedTimeIssue(action,limit);
+  if (problem) return {hint,problem};
+  if (limit == null) return note.hint ? {hint:note.hint} : null;
   if (action.minutes == null || !Number.isFinite(action.minutes) || action.minutes <= 0)
     return { hint, problem: issue('unknown', hint) };
   if (action.minutes > limit) {
-    if (noBreak)
+    if (noBreak(action.rest))
       return { hint, problem: issue('conflict', `휴식 없는 ${action.minutes}분이 회당 유산소 상한 ${limit}분을 넘습니다. 소요 시간을 줄이거나 행동을 보류하세요.`) };
     return { hint, problem: issue('unknown', `휴식 포함 총 ${action.minutes}분 중 실제 유산소 시간이 상한 ${limit}분 이내인지 알 수 없습니다. 총시간을 줄이거나 행동을 보류하세요.`) };
   }
   return { hint };
 }
+function otherMovementIssue(draft:VisitDraft,action:VisitAction) {
+  const fields=[['시작 방법',action.method],['여건이 어려울 때의 대안',action.alternative]];
+  for (const [label,value] of fields) {
+    if (!/자전거|사이클|걷기|보행|유산소|걸으|걷다/.test(value)) continue;
+    const name=value.replace(/걸으|걷다/g,'걷기');
+    const note=visitNoteIssue(draft.member,draft.date,{id:action.id,name,cardId:'',equipment:'',kind:'aerobic',minutes:action.minutes});
+    if (note.issue) return issue(note.issue.status,label+' · '+note.issue.detail);
+    const other=/자전거|사이클/.test(name) && !/자전거|사이클/.test(action.title) ||
+      /걷기|보행/.test(name) && !/걷기|보행/.test(action.title);
+    if (other && note.hint) return issue('unknown',label+'에 적힌 운동의 제한을 별도 행동에서 확인하세요. '+note.hint);
+  }
+}
+
 function exerciseIssues(draft: VisitDraft, action: VisitAction, today: string): Issue[] {
   const issues: Issue[] = [], gate = exerciseGate(draft,today); if (gate) issues.push(gate);
   const type=everyday(action.cardId,action.title)?.sideType;
@@ -241,6 +366,8 @@ function exerciseIssues(draft: VisitDraft, action: VisitAction, today: string): 
     else if (stated !== action.minutes) issues.push(issue('conflict', '실행량에 적은 총시간이 확인한 행동 소요 시간과 다릅니다.'));
   }
   if (action.minutes !== null && (!Number.isFinite(action.minutes) || action.minutes <= 0)) issues.push(issue('unknown', '확인한 소요 시간은 양수여야 합니다.'));
+  const backup=otherMovementIssue(draft,action);
+  if(backup) issues.push(backup);
   const aerobic = visitAerobicLimit(draft, action);
   if (aerobic?.problem) issues.push(aerobic.problem);
   if (draft.member.minutes !== null && (!Number.isFinite(draft.member.minutes) || draft.member.minutes <= 0 || action.minutes === null)) issues.push(issue('unknown', '행동 소요 시간과 방문자가 가능한 시간을 확인하세요.'));
@@ -290,6 +417,27 @@ export function finalizeVisit(draft: VisitDraft, review: VisitReview | null, con
   return freeze({ id: createEntryId(), visitId: draft.id, revision: draft.revision, kind: selected.length ? 'practice' : 'explanation',
     confirmedAt: verified.reviewedAt, policyVersion: VISIT_POLICY, draft: copy(draft), review: verified, selected, held: copy(draft.actions.filter(a => a.status === 'held')), body: selectedBody(draft) });
 }
+function shortenedVisitAction(action:VisitAction,minutes:number):VisitAction {
+  return {...copy(action),minutes,amount:`총 ${minutes}분 이내 (휴식 포함)`,intensity:'',rest:''};
+}
+// Leave the original instructions intact and never drop a duration-specific restriction.
+export function visitTimeObstacle(draft:VisitDraft, action:VisitAction, targetMinutes:number):string|undefined {
+  if (action.kind!=='exercise' || CARDS.find(c=>c.id===action.cardId)?.kind!=='aerobic') return;
+  for (const [key,label] of timedFields) {
+    const text=action[key].normalize('NFKC').replace(/\s/g,'').replaceAll('고정식자전거','자전거');
+    if (/금지|고정|최소|반드시|줄이지|줄이면안|단축불가|변경불가|줄일수없|시간(?:은|을)?유지|(?:분|초|시간)(?:이상|이하로줄이지)/.test(text))
+      return label+'에 고정 또는 제한 지시가 있습니다. 기존 지시와 변경 가능 여부를 먼저 확인하세요.';
+  }
+  if (/\d\s*(?:분|초|시간)/.test(action.intensity.normalize('NFKC')) ||
+      /\d\s*(?:분|초|시간)/.test(action.rest.normalize('NFKC').replace(/(?:총|전체)\s*(\d+(?:\.\d+)?)\s*분\s*이내/g,
+          (original,minutes)=>Number(minutes)===action.minutes ? '' : original)))
+    return '강도 또는 휴식에 따로 정한 시간이 있습니다. 기존 안내를 대조하고 직접 수정하세요.';
+  if (action.amount.trim() && (statedMinutes(action.amount)==null || statedMinutes(action.amount)!==action.minutes))
+    return '기존 실행량과 총시간을 대조한 뒤 단축하세요.';
+  // A selected dose loses its field approval. Never transfer its effort or rest automatically.
+  const next=shortenedVisitAction(action,targetMinutes);
+  return otherMovementIssue(draft,next)?.detail ?? visitAerobicLimit(draft,next)?.problem?.detail;
+}
 export function proposeVisitAlternatives(draft: VisitDraft, actionId: string, request: VisitAlternativeRequest): VisitAlternative[] {
   const old = draft.actions.find(a => a.id === actionId);
   if (!old || old.kind !== 'exercise' || exerciseGate(draft)) return [];
@@ -298,6 +446,7 @@ export function proposeVisitAlternatives(draft: VisitDraft, actionId: string, re
   const env = sessionEnvironment(draft.member,{date:base.useFrom || seoulDate(), placeId:visitPlaceId(draft,old)});
   const candidates: VisitAlternative[] = [];
   const add = (action: VisitAction, changed: string, preserved: string) => {
+    if (visitNote(draft,action).issue) return;
     const missing = visitStockIssues(draft,action,seoulDate());
     const movement = everyday(action.cardId);
     if (missing.some(p=>p.status==='conflict' || (movement ? p.target!=='conditions' && p.target!=='grip' : p.target!=='quantity'))) return;
@@ -314,10 +463,8 @@ export function proposeVisitAlternatives(draft: VisitDraft, actionId: string, re
     const card = CARDS.find(c => c.id === old.cardId);
     if (!card || card.kind !== 'aerobic' || old.minutes === null || time === undefined || !Number.isFinite(time) || time <= 0 || time >= old.minutes ||
       draft.member.minutes !== null && time > draft.member.minutes || (old.equipment !== '맨몸' && !env.equipment.includes(old.equipment))) return [];
-    const next = copy(old); next.minutes = time; next.amount = `총 ${time}분 이내 (휴식 포함)`;
-    // Pace/intervals/rest from the old amount may no longer fit. Do not promise an executable dose before rechecking.
-    next.rest = ''; next.intensity = ''; next.method = card.instructions;
-    if (visitAerobicLimit(draft, next)?.problem) return [];
+    if (visitTimeObstacle(draft,old,time)) return [];
+    const next = shortenedVisitAction(old,time);
     add(next, `휴식 포함 ${old.minutes}분 → ${time}분 이내로 변경합니다. 기존 강도·휴식은 재확인합니다.`, `같은 운동·목적·장비·장소: ${old.title}, ${old.purpose}`);
   } else if (request.objective === 'equipment' || request.objective === 'preference') {
     for (const card of CARDS) {

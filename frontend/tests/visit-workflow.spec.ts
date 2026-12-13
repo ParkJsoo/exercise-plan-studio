@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { PDFDocument } from 'pdf-lib';
 import { caneDose, poolDose, suspensionDose, impactDose, coneWalk, inputMovement, confirmConditions } from './equipmentTask';
 import { checkPrintSource } from './printComparison';
 import { expect, test, type Page } from '@playwright/test';
@@ -612,4 +614,70 @@ test('유산소 상한 · 케이스에서 온 5분 상한을 넘는 8분 걷기�
   await click('상담 내용 수정');await pane(page,'행동 선택');await f('구체적인 시작 방법').fill('확인한 복도에서 걷기');
   await f('행동에 드는 시간 (분)').fill('5');await f('현장 수행 확인').fill('합성 재확인');await f('선택 상태').selectOption('selected');
   await pane(page,'검토 준비');await finish(page);
+});
+
+test('상담 단축 불가 사유를 표시하고 다른 카드로 바꾸면 이전 행동 안내를 이월하지 않는다',async({page})=>{
+  await begin(page);
+  await intro(page);
+  await pane(page,'행동 선택');
+  await by(page,'운동 행동 직접 추가').click();
+  const action=page.getByRole('article',{name:'행동 1 편집'});
+  const f=(label:string)=>action.getByLabel(label,{exact:true});
+  await f('비교할 운동 카드').selectOption('walk');
+  await f('구체적인 시작 방법').fill('오늘은 반드시 6분으로 고정해 걷기');
+  await f('행동에 드는 시간 (분)').fill('6');
+  await f('여건이 어려울 때의 대안').fill('혼잡할 때는 걷지 않습니다.');
+  await f('조절·중단·재확인 조건').fill('통로가 붐비면 중단');
+  await f('현장 수행 확인').fill('합성 확인');
+  await f('선택 상태').selectOption('selected');
+  await action.getByText('여건을 바꿔 대안 비교').click();
+  await f('목표 시간 (분)').fill('3');
+  await by(page,'조건에 맞는 대안 찾기').click();
+  await expect(action.getByText(/시작 방법에 고정 또는 제한 지시/)).toBeVisible();
+  await expect(f('구체적인 시작 방법')).toHaveValue('오늘은 반드시 6분으로 고정해 걷기');
+  await f('비교할 운동 카드').selectOption('cycle');
+  for (const name of ['구체적인 시작 방법','행동에 드는 시간 (분)','여건이 어려울 때의 대안','조절·중단·재확인 조건','현장 수행 확인'])
+    await expect(f(name)).toHaveValue('');
+  await expect(f('선택 상태')).toHaveValue('candidate');
+});
+
+for(const width of [390,768,1440]) test(width+'px 도서관 상담 · 걷기 초안에서 실제 시점과 반응을 확인해 안내문 전달 준비',async({page},info)=>{
+  await page.setViewportSize({width,height:900});
+  await begin(page);
+  const f=(label:string)=>field(page,label);
+  await f('방문 이유').fill('도서관 교대 중 짧은 활동');
+  await f('오늘 해결할 질문').fill('점심 뒤 어디서 걸을까요?');
+  await pane(page,'정보·측정');
+  await page.getByText('활동·경험·실천 여건',{exact:true}).click();
+  for(const [key,value] of Object.entries({'나이 (선택)':'39','가능 시간 (분)':'6','현재 활동':'근무 중 실내 이동','운동 경험·확인한 기능':'평지에서 걷기','가능한 장소':'도서관 열람실 앞 실내 복도','선호·실천이 어려운 점':'조용한 실내 활동'})) await f(key).fill(value);
+  await page.getByText('불편·건강 상태와 운동 제한',{exact:true}).click();
+  for(const name of ['활동·실천 여건','불편·건강 상태','담당자 운동 제한']){
+    await f('확인 상태 · '+name).selectOption(name==='활동·실천 여건'?'confirmed':'not_applicable');
+    await f('출처 · '+name).fill('합성 상담');await f('확인일 · '+name).fill('2026-12-12');
+  }
+  await f('내용 · 활동·실천 여건').fill('실내 여건 확인');
+  await pane(page,'행동 선택');
+  await by(page,'현재 정보로 후보 제안').click();
+  const a=page.getByRole('article',{name:'행동 2 편집'});
+  const input=(name:string)=>a.getByLabel(name,{exact:true});
+  await expect(input('구체적인 시작 방법')).toHaveValue(/돌아올 지점/);
+  await expect(input('현장 수행 확인')).toHaveValue('');
+  await input('언제 시작할지').fill('월·목 점심 뒤');
+  await input('행동에 드는 시간 (분)').fill('6');
+  await input('현장 수행 확인').fill('내부기록 · 대화 유지와 멈추기 확인');
+  await input('선택 상태').selectOption('selected');
+  await notes(page,'실내 복도를 쓸 수 있습니다.');
+  await f('오늘 상담의 요점').fill('점심 뒤 붐비지 않는 시간에 복도를 걸어보기로 했습니다.');
+  await f('먼저 확인하거나 다시 상담할 내용').fill('출발 전에 통로가 비어 있는지 살펴보세요.');
+  await finish(page);
+  const output=page.locator('.visit-guide');
+  await expect(output).toContainText('돌아올 지점');
+  await expect(output).not.toContainText('내부기록');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
+  if(width===390){
+    const [file]=await Promise.all([page.waitForEvent('download'),by(page,'PDF 파일 받기').click()]);
+    await file.saveAs(info.outputPath('walk.pdf'));
+    await checkPrintSource(page,info.outputPath('walk.pdf'));
+    expect((await PDFDocument.load(await readFile(info.outputPath('walk.pdf')))).getPageCount()).toBe(1);
+  }
 });

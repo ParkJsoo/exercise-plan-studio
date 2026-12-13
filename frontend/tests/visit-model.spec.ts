@@ -93,7 +93,7 @@ test('행동 0개 설명 안내는 운동 능력·체성분·주차 없이 확�
 test('후보 생성은 확인된 일반 성인 범위에 한하고 선택·동의·실행량을 자동 확정하지 않는다', () => {
   const d = adult(), candidates = suggestVisitActions(d);
   expect(candidates).toHaveLength(3); expect(candidates.every(a => a.status === 'candidate')).toBe(true);
-  expect(candidates.filter(a => a.kind === 'exercise').every(a => !a.amount && !a.intensity && !a.fieldCheck)).toBe(true);
+  expect(candidates.filter(a => a.kind === 'exercise').every(a => !a.amount && a.minutes===null && !a.when && !!a.intensity && !a.fieldCheck)).toBe(true);
   expect(d.actions).toEqual([]);
   for (const m of [{...d.member, age:16}, {...d.member, experience:''}, {...d.member, information:{...fact('경험'),source:''}}, {...d.member,health:{...fact(''), status:'unknown' as const}}]) {
     expect(suggestVisitActions({...d,member:m}).every(a => a.kind === 'check')).toBe(true);
@@ -186,7 +186,10 @@ test('미정·추후 결정·미확인 메모를 구체적인 운동 실행 안�
 });
 
 test('시간 운동의 실행량과 구조화 시간, RPE·백분율 기준을 모순된 채 확정하지 않는다', () => {
-  const d=adult(); d.member.minutes=10;const a={...walk(d),minutes:10,amount:'휴식 포함 총 10분'};
+  const d=adult(); d.member.minutes=10;const a={...walk(d),minutes:10,amount:'휴식 포함 총 10분',rest:'필요할 때 멈춰 쉬며 전체 10분 이내'};
+  const stale={...d,actions:[{...a,rest:'필요할 때 멈춰 쉬며 전체 15분 이내'}]};
+  expect(blocking(stale).some(f=>f.detail.includes('15분'))).toBe(true);
+  expect(()=>finalizeVisit(stale,reviewVisit(stale))).toThrow();
   for(const amount of ['총 30분 걷기','5분 걷고 5분 쉬기','5~10분','추후 확인','30초','적당히']){
     const next={...d,actions:[{...a,amount}]};expect(blocking(next).some(f=>f.detail.includes('총시간'))).toBe(true);
   }
