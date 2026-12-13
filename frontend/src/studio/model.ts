@@ -1,3 +1,4 @@
+import { memoChecks } from './memoDose';
 import { mentionsDose, writtenLimit } from './doseLimits';
 import { doseText, sameAmount, matchesRecord, recordProblem, selectedRecords, type ResistanceRecord } from './resistanceDose';
 import { isoWeekday, validWeekdays, weekdayNames, weekPatterns } from "./weekdays";
@@ -18,7 +19,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-13.35";
+export const POLICY_VERSION = "studio-2026-12-13.36";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -407,6 +408,9 @@ function weekdayProblem(member: Member) {
 function draftRequestIssues(member: Member) {
   const issues: {status: "conflict" | "unknown"; detail: string; memberField: string}[] = [];
   if (member.rehab || member.goal === "rehab") return issues;
+  for (const check of memoChecks(member)) {
+    if (check.status!=='linked') issues.push({status:check.status,detail:check.detail,memberField:'memoDose'});
+  }
   const { preferredDaysPerWeek: days, preferredMinutes: minutes, trainingProfile: profile } = member;
   if ((member.recentSessions!=null || member.recentWeekEnd) && confirmedRecentSessions(member)==null) {
     const problem=!confirmedTraining(member)?'최근 횟수의 출처와 확인일을 기본 정보·환경에서 확인하세요.':
@@ -866,6 +870,7 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
   const weekdayIssue = weekdayProblem(member);
   if (weekdayIssue) add("conflict", true, "운동 가능 요일 확인", weekdayIssue, {memberField:"availableWeekdays"});
   const days = validWeekdays(member.availableWeekdays) ? member.availableWeekdays : null;
+  const agreements=memoChecks(member).flatMap(c=>c.status==='linked' && c.agreement ? [c.agreement] : []);
   const requests = draftRequestIssues(member);
   for (const request of requests) add(request.status, true, "희망 일정·시작 분량 확인", request.detail, {memberField:request.memberField});
   const compareRequest = !rehab && member.goal !== "rehab" && !requests.length;
@@ -950,10 +955,15 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
     if (rehab && !pendingComparison(rehab,session)) for(const detail of omissions(rehab,session,row=>allowedExercise(row).name))
       add('conflict',true,'회차별 재활 지시 확인',detail,loc);
     const names = new Set<string>();
+    const boundNames = new Set<string>();
     for (const ex of session.exercises) {
       const exLoc = { ...loc, exerciseId: ex.id };
       const start=compareRequest && plan.sourceConfirmed && differentStart(member,session,ex);
-      if (start) add('option',false,'선택한 시작량과 다름',
+      const agreement=agreements.find(a=>selectedRecords(member).some(row=>row.cardId===a.cardId && matchesRecord(row,session,ex)));
+      if (agreement && !sameAmount(ex,agreement.dose)) {
+        add('conflict',true,agreement.name+' · 메모의 합의와 다름',
+          '모든 해당 회차에 합의한 '+doseText(agreement.dose)+' · 동작과 장비, 실행량을 확인하세요.',exLoc);
+      } else if (start) add('option',false,'선택한 시작량과 다름',
         '현재 '+doseText(ex)+' → 선택 '+doseText(start)+'. 이번 회차의 차이가 의도한 것이라면 그대로 두세요.',exLoc);
       if (ex.startBinding && !matchesRecord(ex.startBinding,session,ex))
         add('conflict',true,'시작량을 선택한 운동·장비와 다름','변경된 동작과 장비에 맞게 실행량과 휴식을 다시 확인하세요.',exLoc);
@@ -1040,8 +1050,11 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
       }
       const identity = rehab ? ex.orderId || ex.cardId || ex.name :
         handTool(movement?.sideType) ? movement!.id+':'+ex.sideDose?.mode : exerciseIdentity(ex);
-      if (names.has(identity)) add(rehab ? "conflict" : "option", !!rehab, "세션 안 같은 운동 반복", rehab ? "허용 운동을 여러 항목으로 나누면 확인한 세션 용량을 초과할 수 있습니다. 하나의 항목으로 합쳐 확인한 범위에서 구성하세요." : "의도한 구성인지 확인하세요. 중복 자체를 위험이나 오류로 단정하지 않습니다.", exLoc);
+      if (agreement && boundNames.has(identity)) add('conflict',true,'합의한 운동의 중복',
+        agreement.name+' · 회차별 합의량을 넘지 않도록 한 항목으로 합치세요.',exLoc);
+      else if (names.has(identity)) add(rehab ? "conflict" : "option", !!rehab, "세션 안 같은 운동 반복", rehab ? "허용 운동을 여러 항목으로 나누면 확인한 세션 용량을 초과할 수 있습니다. 하나의 항목으로 합쳐 확인한 범위에서 구성하세요." : "의도한 구성인지 확인하세요. 중복 자체를 위험이나 오류로 단정하지 않습니다.", exLoc);
       names.add(identity);
+      if (agreement) boundNames.add(identity);
       if (rehab) {
         const allowed = orderFor(rehab,ex);
         if (!allowed) add("conflict", true, "확인된 허용 운동 밖", ex.name+" · 운동과 수행할 쪽을 허용 지시와 대조한 뒤 수정하세요.", exLoc);

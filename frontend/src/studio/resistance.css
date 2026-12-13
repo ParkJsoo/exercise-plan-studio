@@ -62,3 +62,8 @@
   }
   .studio .resistance-amount input { padding-inline:6px; }
 }
+
+.memo-dose { word-break:keep-all; scroll-margin-top: 88px; padding: 1rem; border: 1px solid #80ada3; border-radius: 12px; background: #f3faf7; overflow-wrap: anywhere; }
+.memo-dose > div { border-top: 1px solid #c4ddd5; padding: .8rem 0; }
+.memo-dose q { display: block; color: #244d46; font-weight: 650; }
+.memo-dose button { min-height: 44px; white-space: normal; }

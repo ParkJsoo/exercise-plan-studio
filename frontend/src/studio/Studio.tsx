@@ -1,3 +1,4 @@
+import { memoChecks } from './memoDose';
 import { sameAmount } from './resistanceDose';
 import { AlternativeImpact, briefMinutes } from './AlternativeImpact';
 import { facility } from './facility';
@@ -123,6 +124,11 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
   }
   function begin(kind: 'new' | 'import') { setMode(kind); setStep('setup'); setError(''); }
   function compose(kind: 'generate' | 'manual' | 'read') {
+    if (kind==='generate' && memoChecks(member).some(c=>c.status!=='linked')) {
+      movePanel('setup','member','.memo-dose');
+      setError('회원 정보에서 메모의 합의량과 시작량을 대조하세요.');
+      return;
+    }
     attempt(() => {
       let next: Plan;
       if (kind === 'read') { const imported = readPlanText(source, member, startDate, weeks); next = imported.plan; setNotices(imported.notices); }
@@ -140,7 +146,7 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
       const controls:Record<string,string>={
         experience:'#member-experience',activity:'#member-activity',equipment:'.equipment-editor',rehab:'.rehab-editor',
         restrictions:'select[aria-label="확인 상태 · 운동 제한"]',health:'select[aria-label="확인 상태 · 현재 증상·건강 확인"]',
-        recentSessions:'.recent-sessions',resistanceRecords:'.resistance-settings',information:'select[aria-label="확인 상태 · 기본 정보·환경"]',availableWeekdays:'.weekday-editor',
+        memoDose:'.memo-dose',recentSessions:'.recent-sessions',resistanceRecords:'.resistance-settings',information:'select[aria-label="확인 상태 · 기본 정보·환경"]',availableWeekdays:'.weekday-editor',
       };
       const control=controls[finding.memberField];
       movePanel('work','member',control?'#work-member '+control:undefined);

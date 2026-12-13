@@ -1,3 +1,4 @@
+import { memoChecks } from './memoDose';
 import { weekdayNames } from './weekdays';
 import { AssessmentEditor } from './AssessmentEditor';
 import { ResistanceEditor } from './ResistanceEditor';
@@ -7,7 +8,7 @@ import { SideFields } from './SideFields';
 import { everyday } from './everyday';
 import { toolKeys, setupLabel } from './tools';
 import type { AllowedExercise, Fact, Member, Rehab, TrainingProfile } from './model';
-import { CARDS, MACHINE_EQUIPMENT } from './model';
+import { CARDS, MACHINE_EQUIPMENT, confirmedTraining } from './model';
 
 export const goals: Record<Member['goal'], string> = {
   fitness: '체력 증진', body_composition: '체성분 관리', strength: '근력', hypertrophy: '근비대', rehab: '확인된 재활 범위',
@@ -78,6 +79,7 @@ export function MemberEditor({ member, onChange }: { member: Member; onChange: (
   const emptyRehab = rehab?.status === 'unknown' && rehab.allowed.length === 0 && Object.entries(rehab).every(([key, value]) => key === 'status' || key === 'allowed' || value === '' || value == null);
   const profile = member.trainingProfile ?? { familiarResistanceIds: [], aerobicCardId: null, maxAerobicMinutes: null, maxResistanceSets: null };
   const records = profile.resistanceRecords ?? [];
+  const checks=memoChecks(member);
   const directCount = records.filter(row => row.agreementOnly).length;
   const changeProfile = (patch: Partial<TrainingProfile>) => factual({ trainingProfile: { ...profile, ...patch } });
   const changeRehab = (patch: Partial<Rehab>) => change({ rehab: { ...rehab!, status:rehab!.status==='conflict'?'conflict':'unknown', ...patch } });
@@ -189,6 +191,26 @@ export function MemberEditor({ member, onChange }: { member: Member; onChange: (
       {limits}
     </section>}
     <FactEditor label="기본 정보·환경" fact={member.information} onChange={information => change({ information })} />
+    {!!checks.length && <section className="memo-dose" aria-label="메모의 합의량 대조" tabIndex={-1}>
+      <strong>메모의 합의량 대조</strong>
+      <p>원문과 장비를 확인하세요. 연결하면 같은 동작과 장비의 모든 회차에 적용할 시작량이 바뀝니다. 기존 계획은 재검토 후 따로 수정하세요.</p>
+      {!confirmedTraining(member) && <p className="resistance-warning">위 기본 정보·환경의 내용과 출처, 확인일을 대조하고 확인 상태를 선택하세요.</p>}
+      {checks.map(({source,detail,candidate,equipment,status,agreement},i)=><div key={i}>
+        <q>{source}</q>
+        <p className={status==='linked'?'':'resistance-warning'}>{detail}</p>
+        {candidate && <><p>적용 장비 · {equipment}</p>
+          <button type="button" disabled={!confirmedTraining(member)} onClick={()=>{
+            const existing=records.some(r=>r.cardId===candidate.cardId);
+            const resistanceRecords=existing?records.map(r=>r.cardId===candidate.cardId?candidate:r):[...records,candidate];
+            change({trainingProfile:{...profile,resistanceRecords}});
+          }}>원문 확인 후 {agreement?.name} 시작량 연결</button></>}
+        {status!=='linked' && !candidate && <p>예시 · 이번 합의 · 맨몸 스쿼트 2세트 × 8회, 휴식 60초</p>}
+      </div>)}
+      <button type="button" onClick={()=>{
+        const settings=document.querySelector<HTMLDetailsElement>('.resistance-settings');
+        if (settings) { settings.open=true; settings.focus(); settings.scrollIntoView({block:'start'}); }
+      }}>수행 동작·시작량 확인하기</button>
+    </section>}
     <FactEditor label="현재 증상·건강 확인" fact={member.health} onChange={health => change({ health })} />
     <FactEditor label="운동 제한" fact={member.restrictions} onChange={restrictions => change({ restrictions })} />
     {<section className="rehab-editor" tabIndex={-1}><h3>담당자가 확인한 재활 허용 범위</h3>

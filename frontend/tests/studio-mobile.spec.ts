@@ -1725,3 +1725,35 @@ for (const width of [390, 768, 1440]) test(width+'px 기존 계획 교체 · 새
     await checkPrintSource(page,path);
   }
 });
+
+for(const width of [390,768,1440])test(width+'px 메모 합의 · 대조 전 보류, 연결과 저장 복구 후 확정',async({page},info)=>{
+  await page.setViewportSize({width,height:940});page.setDefaultTimeout(6000);
+  await member(page,'new');
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  const f=(name:string)=>page.getByLabel(name,{exact:true});
+  const compact=await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible();
+  await f('계획 기간 (주)').fill('1');
+  if(compact)await panel(page,'setup','회원 정보');
+  await f('주당 가능 횟수').fill('1');
+  await f('우선 목표 / 케이스').selectOption('strength');
+  await page.getByText('확인한 동작과 시작 분량 (선택)',{exact:true}).click();
+  for(const name of ['확인한 저항운동만 사용','의자 앉았다 일어나기'])
+    await page.getByRole('checkbox',{name,exact:true}).check();
+  await f('내용 · 기본 정보·환경').fill('이번 합의 · 의자 앉았다 일어나기(의자) 2세트 × 6회, 휴식 75초');
+  await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  if(compact)await panel(page,'setup','계획 준비');
+  await click('초안 구성하기');
+  const card=page.locator('.memo-dose');await expect(card).toBeFocused();
+  await card.screenshot({path:info.outputPath('memo.png')});
+  await click('원문 확인 후 의자 앉았다 일어나기 시작량 연결');
+  await expect(card).toContainText('시작량과 일치');await noOverflow(page);
+  await click('작업 저장');await page.reload();await click('저장한 작업 불러오기');
+  if(compact)await panel(page,'setup','계획 준비');
+  await click('초안 구성하기');
+  if(compact)await panel(page,'work','검토·확정');
+  await click('현재 계획 재검토');await f('계획 확인자').fill('합성 확인자');
+  await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+  await click('회원용 계획 확정');
+  const out=page.locator('.member-output');
+  await expect(out).toContainText('75초');await expect(out).not.toContainText('이번 합의');await noOverflow(page);
+});

@@ -1,3 +1,4 @@
+import {memoChecks} from '../src/studio/memoDose';
 import {test,expect} from '@playwright/test';
 import {alternativeObstacle,applyAlternative,restorePlan,blankMember,editPlan,generatePlan,totals,reviewPlan,reviewIsCurrent,proposeAlternatives,finalizePlan, type Member} from '../src/studio/model';
 import {doseOptions, type ResistanceRecord} from '../src/studio/resistanceDose';
@@ -144,8 +145,10 @@ test('동작별 시작량 · 다른 장소에서 먼저 같은 동작을 써도 
     {id:'센터',name:'센터',complete:true,items:[stock('의자')]},
     {id:'집',name:'집',complete:true,items:[stock('의자'),{...stock('덤벨'),count:1,kg:4}]}]};
   row.equipmentKey=doseOptions(m,row.cardId)[1].key;
+  m.information={...m.information,value:'이번 합의 · 의자 앉았다 일어나기 1세트 × 5회, 휴식 90초'};
   const p=generatePlan(m,start,1);
   expect(p.sessions[0].exercises[1].sets).toBe(2);
+  expect(reviewPlan(m,p).findings.filter(f=>f.blocking && f.title.includes('메모'))).toEqual([]);
   expect(p.sessions[1].exercises[1]).toMatchObject({cardId:row.cardId,...row.start});
 });
 
@@ -299,4 +302,67 @@ test('교체 수량 · 이전 덤벨 수량은 의자 합의에 옮기지 않고
   row.equipmentKey=doseOptions(m,row.cardId)[0].key;
   expect(proposeAlternatives(m,chair,request)).toEqual([]);
   expect(alternativeObstacle(m,chair,request)).toContain('사용 수량');
+});
+
+const note='이번 합의는 해당 동작이 있는 모든 회차에 적용. 머신 레그 프레스(레그 프레스 머신) 2세트 × 8회, 세트 사이 96초.';
+for (const count of [1,3]) test('메모 합의 · 주 '+count+'회, 다른 동작의 과거 기록과 구분하고 모든 회차 재확인',()=>{
+  const {m,row}=example('bird-dog');
+  row.start=null;
+  m.preferredDaysPerWeek=count;
+  m.goal='hypertrophy';
+  m.equipment=['맨몸','레그 프레스 머신'];
+  m.trainingProfile!.familiarResistanceIds.push('machine-leg-press');
+  m.activity='실제 기록 버드독(맨몸) 2세트 × 6회, 세트 사이 44초.';
+  const old=generatePlan(m,start,2);
+  m.information={...m.information,value:note};
+  expect(()=>generatePlan(m,start,2)).toThrow(/시작량 연결/);
+  expect(()=>finalizePlan(m,old,reviewPlan(m,old),'합성')).toThrow();
+  const [check]=memoChecks(m);
+  expect(check.candidate?.agreementOnly).toBe(true);
+  m.trainingProfile!.resistanceRecords!.push(check.candidate!);
+  const p=generatePlan(m,start,2);
+  const all=p.sessions.flatMap(s=>s.exercises.filter(e=>e.cardId==='machine-leg-press'));
+  expect(all).toHaveLength(2*count);
+  for(const e of all)expect(e).toMatchObject({sets:2,reps:8,restSeconds:96});
+  expect(row.start).toBeNull();
+  const frozen=finalizePlan(m,p,reviewPlan(m,p),'합성');
+  all[0].restSeconds=60;
+  expect(()=>finalizePlan(m,p,reviewPlan(m,p),'합성')).toThrow();
+  expect(frozen.plan.sessions[0].exercises.find(e=>e.cardId==='machine-leg-press')?.restSeconds).toBe(96);
+  m.information.value=note.replace('96초','98초');
+  expect(memoChecks(m)[0].status).toBe('conflict');
+  m.information.value+=note;
+  expect(memoChecks(m)[0].candidate).toBeUndefined();
+});
+
+test('메모 합의 · 복수 동작, 장비·상한·문장 오류, 과거 기록과 재활',()=>{
+  const {m,row}=example();
+  m.information={...m.information,value:'별도 저항운동 시작량 합의 없음.'};
+  expect(memoChecks(m)).toEqual([]);
+  m.information.value='이번 합의 · 의자 앉았다 일어나기(의자) 2세트 × 6회, 휴식 75초 / 버드독 2세트 × 7회, 휴식 45초';
+  const [chair,bird]=memoChecks(m);
+  expect(chair.candidate?.observed).toEqual(row.observed);
+  expect(chair.candidate?.start?.restSeconds).toBe(75);
+  expect(bird.candidate).toBeUndefined();
+  m.trainingProfile!.maxResistanceSets=1;
+  expect(memoChecks(m)[0].candidate).toBeUndefined();
+  m.information.value='이번 합의 · 의자 앉았다 일어나기(바벨) 1세트 × 6회, 휴식 75초';
+  expect(memoChecks(m)[0].status).toBe('unknown');
+  m.goal='rehab';
+  expect(memoChecks(m)).toEqual([]);
+});
+
+test('메모 합의 · 수기 공백과 같은 회차의 중복으로 합의량을 넘길 수 없다',()=>{
+  const {m,row}=example();
+  m.information={...m.information,value:'이번 합의 · 의자 앉았다 일어나기 2세트 × 8회, 휴식 75초'};
+  row.start={sets:2,reps:8,restSeconds:75};
+  const p=generatePlan(m,start,1);
+  const e=p.sessions[0].exercises[1];
+  e.cardId='custom';e.name='의자  앉았다 일어나기';e.reps=12;
+  expect(()=>finalizePlan(m,p,reviewPlan(m,p),'합성')).toThrow();
+  e.reps=8;
+  finalizePlan(m,p,reviewPlan(m,p),'합성');
+  p.sessions[0].exercises.push({...e,id:'another'});
+  expect(reviewPlan(m,p).findings.some(f=>f.blocking && f.title==='합의한 운동의 중복')).toBe(true);
+  expect(()=>finalizePlan(m,p,reviewPlan(m,p),'합성')).toThrow();
 });
