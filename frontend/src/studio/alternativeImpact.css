@@ -190,3 +190,20 @@
 .studio .reason-shortcuts button { background:#edf4ff; color:#164aa9; border-color:#bed4f3; }
 .studio .alternative-panel > .section-top h3 { margin:0; }
 .studio .alternative-panel > .section-top button { flex-shrink:0; }
+
+.observed-option { padding: 14px; background: #eef6f4; color: #15433d; border-left: 3px solid #267068; line-height: 1.55; overflow-wrap: anywhere; }
+.observed-option p { margin: 4px 0 8px; font-variant-numeric: tabular-nums; }
+.observed-option .check-line { padding: 8px 0; }
+@container (width < 460px) {
+  .impact-description { grid-template-columns: minmax(0,1fr); }
+  .impact-description dt { font-weight: 650; }
+  .impact-description dd { text-align: left; }
+  .impact-description .impact-pair { grid-template-columns: minmax(0,1fr); }
+  .impact-description .impact-pair > span:nth-child(2) { display: none; }
+  .impact-description .impact-pair > :first-child::before { content: '현재'; }
+  .impact-description .impact-pair > strong::before { content: '적용 후'; }
+  .impact-description .impact-pair > :is(:first-child,strong) {
+    display: grid; grid-template-columns: 3.7em minmax(0,1fr); font-weight: 450;
+  }
+  .impact-description .impact-pair > ::before { font-weight: 650; }
+}

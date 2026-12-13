@@ -160,7 +160,7 @@ const member = object({
   daysPerWeek: amount, minutes: amount, health: fact, restrictions: fact, information: fact, rehab: nullable(rehab), trainingProfile: optional(trainingProfile),
 });
 const exercise = object({
-  startBinding:optional(object({cardId:short,equipmentKey:text})),
+  startBinding:optional(object({cardId:short,equipmentKey:text,observed:optional(object({performedOn:short,sessionDate:short,sessionId:short,memberRevision:counter}))})),
   orderId:optional(short), sideDose,
   blockMinutes: optional(amount), allocation,
   tools: toolSettings,

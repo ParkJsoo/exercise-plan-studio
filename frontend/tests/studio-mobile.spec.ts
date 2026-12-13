@@ -2329,3 +2329,88 @@ for(const width of [390,768,1440])test(width+'px 같은 전체 4회에서 근력
     await noOverflow(page);
   }
 });
+
+for (const width of [390, 768, 1440]) test(width+'px 기존 계획 · 교체 운동의 실제 기록을 비교해 한 회차에만 적용', async ({page},info) => {
+  await page.setViewportSize({width,height:940});
+  await member(page,'import');
+  const field = (name:string) => page.getByLabel(name,{exact:true});
+  const click = (name:string) => page.getByRole('button',{name,exact:true}).click();
+  const compact = await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible();
+  const source = page.getByRole('checkbox',{name:/원문과 일정/});
+  const original = '2026-12-30\n맨몸 스쿼트 2세트 5회; 휴식 60초';
+  await field('계획 기간 (주)').fill('1');
+  if (compact) await panel(page,'setup','회원 정보');
+  await field('우선 목표 / 케이스').selectOption('strength');
+  await page.getByText('확인한 동작과 시작 분량 (선택)',{exact:true}).click();
+  for (const name of ['확인한 저항운동만 사용','맨몸 스쿼트','의자 앉았다 일어나기'])
+    await page.getByRole('checkbox',{name,exact:true}).check();
+  await click('의자 앉았다 일어나기 기록 추가');
+  for(const [label,value] of Object.entries({'수행일':'2026-12-10','기록 출처':'내부 합성 확인','실제 세트':'3','실제 반복 (회)':'7','실제 휴식 (초)':'75'}))
+    await field(label).fill(value);
+  await field('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  if (compact) await panel(page,'setup','계획 준비');
+  await field('기존 계획 원문').fill(original);
+  await click('원문 읽고 확인하기');
+  await expect(field('운동 이름')).toHaveValue('맨몸 스쿼트');
+  for (const [name,value] of Object.entries({
+    '운동 목적':'하체 밀기', '강도·척도':'자각적 노력 0~10 중 3',
+    '부하 또는 현장 부하 결정 방법':'체중만 사용',
+    '수행 설명':'편안한 범위에서 무릎과 엉덩관절을 굽혔다 폅니다.',
+    '조절·중단·재확인 조건':'불편하면 중단하고 담당자와 확인합니다.',
+  })) await field(name).fill(value);
+  await source.check();
+  await click('운동 대안 비교');
+  await field('바꿀 장비 (선택)').selectOption('의자');
+  await field('바꾸려는 이유').fill('합의한 의자 동작으로 교체');
+  await expect(page.locator('.alternative-card')).toHaveCount(1);
+  await field('바꾸려는 이유').fill('');
+  await expect(page.locator('.alternative-results')).toHaveCount(0);
+  await field('바꾸려는 이유').fill('의자 동작으로 교체');
+  const option = page.locator('.alternative-card');
+  await expect(option).toHaveCount(1);
+  await expect(option).toContainText('맨몸 스쿼트 → 의자 앉았다 일어나기');
+  await expect(option).toContainText('2026-12-10 · 3세트 × 7회 · 휴식 75초');
+  const toggle=option.getByRole('checkbox',{name:/이번 회차에만/});
+  await expect(toggle).not.toBeChecked();
+  await expect(option.locator('.impact-exercise')).toContainText('미확인');
+  await toggle.check();
+  await toggle.uncheck();
+  await expect(option.locator('.impact-exercise')).toContainText('미확인');
+  await toggle.check();
+  await expect(option.locator('.impact-exercise')).toContainText('2세트 × 5회 → 3세트 × 7회');
+  await expect(option.locator('.impact-exercise')).toContainText('60초 × 1회 → 75초 × 2회');
+  await expect(option.locator('.impact-scope').filter({hasText:'계획 1주차 합계'})).toContainText('1분 30초 → 3분 33초');
+  await expect(field('세트당 반복')).toHaveValue('5');
+  await expect(source).toBeChecked();
+  await noOverflow(page);
+  await option.screenshot({path:info.outputPath('observed.png')});
+  await click('적용하고 검토로 이동');
+  await expect(source).not.toBeChecked();
+  await expect(page.locator('.source-review pre')).toHaveText(original);
+  await expect(field('운동 이름')).toHaveValue('의자 앉았다 일어나기');
+  await expect(field('필요 장비')).toHaveValue('의자');
+  await expect(field('세트')).toHaveValue('3');
+  await expect(field('세트당 반복')).toHaveValue('7');
+  await expect(field('세트 사이 휴식 (초)')).toHaveValue('75');
+  if (compact) await panel(page,'work','검토·확정');
+  const review = page.locator('.review-findings');
+  await expect(review).toContainText('읽힌 계획 확인 대기');
+  await review.getByRole('button',{name:'계획 항목 확인하기',exact:true}).click();
+  await source.check();
+  await expect(page.locator('#work-review')).toBeVisible();
+  await expect(page.locator('.review-status')).toHaveText('현재 버전 검토 완료');
+  await expect(review).not.toContainText('선택한 시작량과 다름');
+  await field('계획 확인자').fill('합성 확인자');
+  await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+  await click('회원용 계획 확정');
+  const output = page.locator('.member-output');
+  for (const value of ['2026-12-30','의자 앉았다 일어나기','3세트 × 7회','75초']) await expect(output).toContainText(value);
+  await expect(output).not.toContainText('내부 합성 확인');
+  await expect(output).not.toContainText('맨몸 스쿼트');
+  await expect(output).not.toContainText('2세트 × 5회');
+  await noOverflow(page);
+  await click('초안 이어서 편집');
+  await click('기록 연결 해제 · 현재 분량 직접 검토');
+  await expect(field('세트당 반복')).toHaveValue('7');
+  await expect(page.getByRole('button',{name:/기록 연결 해제/})).toHaveCount(0);
+});

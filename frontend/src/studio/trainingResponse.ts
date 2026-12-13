@@ -154,9 +154,9 @@ export function responseProposal(member:Member,row:ResistanceRecord,period?:Pick
 
 // Text can trigger reconciliation, never clear symptoms or assign a dose.
 function currentSymptoms(member:Member,row:ResistanceRecord) {
-  const reported=symptomHold(row.response!);
+  const reported=row.response && symptomHold(row.response);
   if (reported) return reported;
-  if (member.health.confirmedAt<row.response!.checkedOn) return;
+  if (row.response && member.health.confirmedAt<row.response.checkedOn) return;
   const card=CARDS.find(c=>c.id===row.cardId);
   for (const sentence of member.health.value.normalize('NFC').split(/[.!?。;,，\n]/)) {
     const text=sentence.replace(/\s/g,'');
@@ -185,7 +185,7 @@ function currentSymptoms(member:Member,row:ResistanceRecord) {
 const compactName=(name:string)=>normalizedExerciseName(name).replace(/ /g,'');
 export function responseHold(member:Member,cardId:string,name:string) {
   for (const row of member.trainingProfile?.resistanceRecords??[]) {
-    if (!hasResponse(row)) continue;
+    if (!hasResponse(row) && row.agreementOnly) continue;
     const card=CARDS.find(c=>c.id===row.cardId);
     if (card && (cardId===row.cardId || sameMovementName(name,card))) {
       const stop=currentSymptoms(member,row);
@@ -209,7 +209,7 @@ export function responseIssues(member:Member,plan:Plan):ResponseIssue[] {
   const problems:ResponseIssue[]=[];
   const rehab=member.rehab || member.goal==='rehab' || plan.goal==='rehab';
   for (const row of member.trainingProfile?.resistanceRecords??[]) {
-    if (!hasResponse(row)) continue;
+    if (!hasResponse(row) && row.agreementOnly) continue;
     const r=row.response!;
     const card=CARDS.find(c=>c.id===row.cardId);
     if (!card) continue;
@@ -220,7 +220,7 @@ export function responseIssues(member:Member,plan:Plan):ResponseIssue[] {
     const sameName=(name:string)=>sameMovementName(name,card);
     const present=plan.sessions.some(s=>s.exercises.some(e=>e.cardId===row.cardId || sameName(e.name)));
     if (stop && present) {issue('conflict',stop.reason);continue;}
-    if (rehab || !present) continue;
+    if (!hasResponse(row) || rehab || !present) continue;
     const proposal=responseProposal(member,row,plan);
     for (const s of plan.sessions) {
       const matches=s.exercises.filter(ex=>matchesRecord(row,s,ex));

@@ -1,3 +1,4 @@
+import {loadWorkspace,saveWorkspace} from '../src/studio/storage';
 import {memoChecks} from '../src/studio/memoDose';
 import {test,expect} from '@playwright/test';
 import {alternativeObstacle,applyAlternative,restorePlan,blankMember,editPlan,generatePlan,totals,reviewPlan,reviewIsCurrent,proposeAlternatives,finalizePlan, type Member} from '../src/studio/model';
@@ -581,4 +582,49 @@ test('운동량 대조 · 붙여 쓴 운동의 금지와 횟수 제한을 문맥
     expect(memoChecks(m).some(c=>c.status!=='linked')).toBe(true);
     expect(()=>generatePlan(m,start,1)).toThrow();
   }
+});
+
+test('교체 후보의 최근 실제 기록은 회차 한정 선택지이며 동작과 설정이 바뀌면 해제한다',()=>{
+  const {m,row}=example();row.start=null;
+  m.trainingProfile!.familiarResistanceIds.push('squat');
+  const p=generatePlan(example('squat').m,start,1);
+  const s=p.sessions[0],ex=s.exercises[1];
+  delete ex.startBinding;
+  const request={scope:'exercise' as const,sessionId:s.id,exerciseId:ex.id,reason:'교체',goal:'하체'};
+  const option=()=>proposeAlternatives(m,p,request)[0];
+  const proposal=option();
+  expect(proposal.plan.sessions[0].exercises[1].sets).toBeNull();
+  const picked=proposal.observation!;
+  expect(picked.plan,picked.unavailable).toBeTruthy();
+  const next=applyAlternative(m,p,{...proposal,plan:picked.plan!});
+  expect(next.sessions[0].exercises[1]).toMatchObject({cardId:'chair-squat',...observed});
+  expect(next.sessions.slice(1)).toEqual(p.sessions.slice(1));
+  expect(row.start).toBeNull();
+  expect(editPlan(next,d=>{d.sessions[0].exercises[1].equipment='맨몸';}).sessions[0].exercises[1].sets).toBeNull();
+  expect(restorePlan(next,p).sessions).toEqual(p.sessions);
+  let data='';
+  const storage={setItem:(_:string,v:string)=>{data=v;},getItem:()=>data || null} as unknown as Storage;
+  saveWorkspace(storage,{version:1,setup:{mode:'new',source:'',startDate:start,weeks:1},member:m,plan:next,body:null,bodyRevision:0,finals:[]});
+  const loaded=loadWorkspace(storage)!.plan!;
+  expect(loaded.sessions[0].exercises[1].startBinding?.observed?.performedOn).toBe(row.performedOn);
+  for (const change of ['통증 증가','중 무릎 통증이 심해짐','통증 없음','통증이 심해지면 중단']) {
+    m.health={...m.information,value:'의자 앉았다 일어나기 '+change};
+    expect(Boolean(option()?.observation?.plan),change).toBe(/없음|중단/.test(change));
+  }
+  m.health=example().m.health;
+  for(const edited of [editPlan(loaded,d=>{d.sessions[1].date='2026-12-15';}),
+    editPlan(loaded,d=>{d.sessions[1].date='2026-12-15';d.sessions[1].exercises=[{...s.exercises[1],id:'other',cardId:'custom',purpose:'하체',name:'의자 앉았다 일어나기'}];})]){
+    expect(reviewPlan(m,edited).findings.some(f=>f.blocking && f.title.includes('교체 운동'))).toBe(true);
+  }
+  expect(reviewPlan({...m,recentWeekEnd:'2026-12-10',recentSessions:3,recentResistanceDays:1},loaded).findings.some(f=>f.blocking && f.title.includes('교체 운동'))).toBe(true);
+  m.trainingProfile!.maxResistanceSets=1;
+  expect(option()?.observation?.plan).toBeUndefined();
+  m.trainingProfile!.maxResistanceSets=null;
+  row.performedOn='2025-10-10';
+  expect(reviewPlan(m,loaded).findings.some(f=>f.blocking && f.title.includes('교체 운동'))).toBe(true);
+  expect(option()?.observation).toBeUndefined();
+  expect(()=>applyAlternative(m,p,{...proposal,plan:picked.plan!})).toThrow();
+  row.performedOn='2026-12-10';
+  p.sessions[1].date='2026-12-15';
+  expect(option()?.observation?.plan).toBeUndefined();
 });

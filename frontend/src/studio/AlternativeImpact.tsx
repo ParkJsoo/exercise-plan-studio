@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { daysBetween, executionSets, sessionTimingReady, totals, validDate, type Alternative, type Exercise, type Member, type Plan, type Session } from './model';
 import { sideInfo } from './sideMovement';
 import { secondsLabel, sides } from './sideDose';
@@ -42,7 +43,8 @@ function ColumnLabels() {
 function Difference({title,before,after,unit=''}: {title:string; before:string; after:string; unit?:string}) {
   const unchanged=before===after;
   const display=(text:string)=>unresolved(text) ? (text && text!=='미확인' ? text+' (미확인)' : '미확인') : text;
-  return <div className="impact-line">
+  const long=!unchanged && Math.max(before.length,after.length)>24;
+  return <div className={long?'impact-line impact-description':'impact-line'}>
     <dt>{title}</dt>
     <dd>{unchanged ? <span className="impact-same">{display(after)}{unit}{!unresolved(after) && !/미확인|확인 필요|계산 대기|수행 방식 확인/.test(after) && ' 유지'}</span>
       : <span className="impact-pair">
@@ -172,13 +174,24 @@ export function AlternativeImpact({plan,member,option}: Comparison) {
   </div>;
 }
 
-export function AlternativeCard({index,member,plan,option,onChoose}:Comparison & {
-  index:number; onChoose:(goToReview:boolean)=>void;
+export function AlternativeCard({index,member,plan,option:base,onChoose}:Comparison & {
+  index:number; onChoose:(goToReview:boolean,option:Alternative)=>void;
 }) {
   const id='choice-'+index;
+  const [checked,setChecked]=useState(false);
+  const record=base.observation;
+  const option=checked && record?.plan ? {...base,plan:record.plan,
+    changed:'교체 운동의 실제 기록 · '+record.description+' · 이번 회차만 반영',
+    tradeoff:'기존 중량은 옮기지 않습니다. 이번 회차의 강도와 부하를 검토하세요.'} : base;
   const reconfirm=plan.origin==='imported' && !option.plan.sourceConfirmed;
   return <article id={id} tabIndex={-1} className="alternative-card" aria-labelledby={id+'-title'}>
     <h3 id={id+'-title'}>{option.title}</h3>
+    {record && <div className="observed-option">
+      <strong>교체 운동의 실제 수행</strong><p>{record.description}</p>
+      {record.plan ? <label className="check-line"><input type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>
+        장비 설정·부하·동작 범위와 현재 반응을 확인했습니다. 이번 회차에만 이 분량 사용</label>
+        : <p>{record.unavailable}</p>}
+    </div>}
     <AlternativeImpact member={member} plan={plan} option={option}/>
     <dl className="impact-goals">
       <div><dt>요청 목표 · 이행 확인 필요</dt><dd>{option.requestedGoal}</dd></div>
@@ -191,8 +204,8 @@ export function AlternativeCard({index,member,plan,option,onChoose}:Comparison &
     <p className="impact-caution"><strong>확인할 점</strong> · {option.tradeoff}</p>
     <p className="impact-action-note">적용 후 전체 계획을 다시 검토합니다.{reconfirm && ' 원문을 다시 대조해야 합니다.'}</p>
     <div className="impact-buttons">
-      <button type="button" className="primary" onClick={()=>onChoose(true)}>적용하고 검토로 이동</button>
-      <button type="button" onClick={()=>onChoose(false)}>적용하고 계속 편집</button>
+      <button type="button" className="primary" onClick={()=>onChoose(true,option)}>적용하고 검토로 이동</button>
+      <button type="button" onClick={()=>onChoose(false,option)}>적용하고 계속 편집</button>
     </div>
   </article>;
 }

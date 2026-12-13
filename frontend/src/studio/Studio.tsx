@@ -496,7 +496,7 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
             {alternatives.length === 0 && <p className="studio-notice">현재 조건에서 후보가 없습니다. {alternativeObstacle(member,plan,alternativeRequest) ||
               ((!member.rehab && member.goal!=='rehab' && member.trainingProfile?.familiarOnly && alternativeRequest.scope==='exercise' ? '저항운동은 확인 목록에서 같은 목적의 다른 동작을 찾습니다. ' : '')+'장비·허용 범위·시간 충돌을 확인하거나 해당 세션을 직접 편집하세요.')}</p>}
             {alternatives.map((option,i) => <AlternativeCard key={option.id} index={i} member={member} plan={plan} option={option}
-              onChoose={goToReview=>attempt(()=>chooseAlternative(option,goToReview))}/>)}
+              onChoose={(goToReview,choice)=>attempt(()=>chooseAlternative(choice,goToReview))}/>)}
             </div>}
           </section>}
         </div><aside id="work-review" tabIndex={-1} data-active={workPanel === 'review'} className="review-sidebar work-task">

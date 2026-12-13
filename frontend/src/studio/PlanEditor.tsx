@@ -198,6 +198,9 @@ export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, 
             {exercise.intensity || '강도 확인 필요'}</small>
           {(allocationLabel(exercise.allocation) || setupLabel(exercise.equipment, exercise.tools)) && <small>{allocationLabel(exercise.allocation) || setupLabel(exercise.equipment, exercise.tools)}</small>}</span><span className="sheet-toggle" aria-hidden="true"/></summary>
         <div className="exercise-fields">
+          {exercise.startBinding?.observed && <div className="notice">실제 수행 {exercise.startBinding.observed.performedOn} · 이 회차만 반영
+            <button type="button" onClick={()=>changeExercise(exercise.id,{startBinding:undefined})}>기록 연결 해제 · 현재 분량 직접 검토</button>
+          </div>}
           {plan.sourceConfirmed && differentStart(member,selected,exercise) &&
             <div className="button-row"><button type="button" onClick={()=>onAlternative('exercise',selected,exercise,true)}>선택한 시작량과 비교</button></div>}
           {protocol && <OrderComparison rehab={protocol} exercise={exercise} onApply={row=>{

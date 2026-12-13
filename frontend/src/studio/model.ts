@@ -23,7 +23,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-13.57";
+export const POLICY_VERSION = "studio-2026-12-13.58";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -32,7 +32,9 @@ export const GOAL_LABELS: Record<Goal, string> = {
 };
 export type Kind = "resistance" | "aerobic" | "mobility";
 export type Exercise = {
-  startBinding?:Pick<ResistanceRecord,'cardId'|'equipmentKey'>;
+  startBinding?:Pick<ResistanceRecord,'cardId'|'equipmentKey'> & {
+    observed?:{performedOn:string;sessionDate:string;sessionId:string;memberRevision:number};
+  };
   orderId?:string; sideDose?:SideDose;
   blockMinutes?: number | null;
   allocation?: Allocation;
@@ -105,7 +107,9 @@ export type AlternativeRequest = {
   aerobicConfirmationKey?: string;
   targetEquipment?: string; targetFirstDate?: string; minAerobicMinutes?: number; maxAddedAerobicMinutes?: number;
 };
+type ObservedOption={description:string; unavailable?:string; plan?:Plan};
 export type Alternative = {
+  observation?:ObservedOption;
   id: string; baseKey: string; scope: AlternativeRequest["scope"]; title: string; reason: string;
   objective: AlternativeObjective; targetMinutes?: number; requestedGoal: string; preserved: string; changed: string; tradeoff: string; plan: Plan;
 };
@@ -1216,6 +1220,15 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
         row.response?.sameLoad && confirmedTraining(member) && matchesRecord(row,session,ex)))
         add('unknown',true,'지난 수행과 부하 대조 필요',ex.name+' · 같은 부하로 확인한 수행 기록과 시작량이 없습니다. 부하 안내를 정정하거나 초안을 다시 구성하세요.',
           {...exLoc,exerciseFields:['load']});
+      const observed=ex.startBinding?.observed;
+      if (observed) {
+        const record=priorRecords(member,plan.startDate).find(r=>!r.start && !hasResponse(r) && matchesRecord(r,session,ex));
+        if (!record || record.performedOn!==observed.performedOn || !sameAmount(ex,record.observed) ||
+            observed.memberRevision!==member.revision || observed.sessionDate!==session.date || observed.sessionId!==session.id ||
+            observationScheduleIssue(member,plan,session,ex) || session.circuit || ex.blockMinutes!=null ||
+            daysBetween(record.performedOn,session.date)>28 || record.performedOn>session.date)
+          add('unknown',true,'교체 운동의 수행 기록 재확인',ex.name+' · 적용 당시와 기록·회원 정보·회차 조건이 달라졌습니다. 운동 상세에서 분량을 직접 검토하고 기록 연결을 해제하세요.',exLoc);
+      }
       if (ex.startBinding && !matchesRecord(ex.startBinding,session,ex))
         add('conflict',true,'시작량을 선택한 운동·장비와 다름','변경된 동작과 장비에 맞게 실행량과 휴식을 다시 확인하세요.',exLoc);
       const tests:ExerciseField[] = [
@@ -1499,15 +1512,16 @@ function replacementLimit(member:Member, plan:Plan, session:Session, ex:Exercise
 }
 
 // A source quote describes the old plan. Live execution instructions must stay consistent.
-function startChange(member:Member,plan:Plan,request:AlternativeRequest,replacement?:Exercise): string | Plan {
+function startChange(member:Member,plan:Plan,request:AlternativeRequest,replacement?:Exercise,observation?:ResistanceRecord): string | Plan {
   if (!plan.sourceConfirmed) return '원문과 일정·실행량을 먼저 대조하세요.';
   const session=plan.sessions.find(s=>s.id===request.sessionId);
   const ex=session?.exercises.find(e=>e.id===request.exerciseId);
   if (!session || !ex || !sessionTimingReady(session) || !finitePositive(member.minutes))
     return '이 회차의 실행량과 휴식, 가능한 시간을 먼저 확인하세요.';
   const selected=replacement??ex;
-  const row=selectedRecords(member).find(r=>matchesRecord(r,session,selected));
-  if (!row?.start || recordProblem(member,row) || !confirmedTraining(member) ||
+  const row=observation ?? selectedRecords(member).find(r=>matchesRecord(r,session,selected));
+  const amount=observation?.observed ?? row?.start;
+  if (!row || !amount || recordProblem(member,row) || !confirmedTraining(member) ||
       (!replacement && !differentStart(member,session,ex)))
     return '동작과 장비 설정이 일치하는 다른 시작량을 확인하세요.';
   if (session.circuit || ex.blockMinutes!=null || sideOf(ex) ||
@@ -1531,7 +1545,8 @@ function startChange(member:Member,plan:Plan,request:AlternativeRequest,replacem
   const next=editPlan(plan,draft=>{
     const exercises=draft.sessions.find(s=>s.id===session.id)!.exercises;
     const index=exercises.findIndex(e=>e.id===ex.id);
-    exercises[index]={...clone(selected),...row.start,startBinding:{cardId:row.cardId,equipmentKey:row.equipmentKey}};
+    exercises[index]={...clone(selected),...amount,startBinding:{cardId:row.cardId,equipmentKey:row.equipmentKey,
+      ...(observation ? {observed:{performedOn:row.performedOn,sessionDate:session.date,sessionId:session.id,memberRevision:member.revision}} : {})}};
     if (replacement) applyResponseGuidance(exercises[index],row);
     if (draft.origin==='imported') draft.sourceConfirmed=false;
   });
@@ -1540,6 +1555,39 @@ function startChange(member:Member,plan:Plan,request:AlternativeRequest,replacem
     !(!replacement && f.title==='수행 반응과 시작량 확인' && f.exerciseId && f.exerciseId!==ex.id));
   if (issue) return [issue.title,issue.detail].filter(Boolean).join(' · ');
   return next;
+}
+
+function observationScheduleIssue(member:Member,plan:Plan,session:Session,replacement:Exercise) {
+  if (!validDate(session.date) || !validDate(plan.startDate)) return true;
+  const week=weekForMove(plan,Math.floor(daysBetween(plan.startDate,session.date)/7)).selected;
+  const days=new Set(week.filter(s=>s.exercises.some(e=>e.kind==='resistance')).map(s=>s.date));
+  const resistance=confirmedResistanceDays(member), recent=confirmedRecentSessions(member);
+  return resistanceHistoryIssue(member,plan.startDate) || (recent!=null && week.length>recent) ||
+      (resistance!=null && days.size>resistance) || plan.sessions.some(s=>s.id!==session.id &&
+        Math.abs(daysBetween(session.date,s.date))<=1 && s.exercises.some(e=>
+          e.purpose===replacement.purpose || exerciseIdentity(e)===replacement.cardId ||
+          sameMovementName(e.name,replacement) || CARDS.some(c=>c.purpose===replacement.purpose &&
+            (e.cardId===c.id || sameMovementName(e.name,c)))));
+}
+
+// A previous performance can be compared for this one slot. It never becomes
+// a member-wide starting agreement or changes the source record.
+function compareObservation(member:Member,plan:Plan,request:AlternativeRequest,session:Session,replacement:Exercise):ObservedOption|undefined {
+  const row=priorRecords(member,plan.startDate).find(r=>!r.start && matchesRecord(r,session,replacement));
+  if (!row || row.performedOn>session.date || daysBetween(row.performedOn,session.date)>28) return;
+  const description=row.performedOn+' · '+doseText(row.observed);
+  const skip=(unavailable:string)=>({description,unavailable});
+  if (hasResponse(row)) return skip('수행 반응을 검토하고 시작량을 따로 정하세요.');
+  if (observationScheduleIssue(member,plan,session,replacement))
+    return skip('운동일 증가나 인접 회차의 같은 목적을 확인하고 직접 분량을 정하세요.');
+  const proposed=startChange(member,plan,request,replacement,row);
+  if (typeof proposed==='string') return skip(proposed);
+  const issue=reviewPlan(member,proposed).findings.find(f=>f.blocking && f.planField!=='source');
+  if (issue) return skip(issue.title+' · '+issue.detail);
+  const target=proposed.sessions.find(s=>s.id===session.id)!;
+  if (member.preferredMinutes!=null && sessionMinutes(target)>member.preferredMinutes)
+    return skip('희망 시간을 초과합니다. 분량을 직접 정하세요.');
+  return {description,plan:proposed};
 }
 
 function limitWords(text:string) {
@@ -1796,7 +1844,7 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
   const notes=aerobicNotes(member);
   const moving = new Set<string>();
   const baseKey = reviewKey(member, plan, bodyRevision);
-  const push = (title: string, changed: string, tradeoff: string, candidate: Plan) => {
+  const push = (title: string, changed: string, tradeoff: string, candidate: Plan, observation?:ObservedOption) => {
     if (candidate.sessions.some(session=>aerobicNoteIssue(notes,session) || session.exercises.some(ex=>restrictionIssue(member,ex)))) return;
     // A single-exercise correction may leave other start mismatches to edit.
     // The conflict check below also requires each remaining mismatch to predate it.
@@ -1818,7 +1866,7 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
       : request.scope === "exercise" ? "선택 운동의 움직임 목적과 대상 밖 세션"
       : request.scope === "session" ? "운동 종류·순서, 세트 사이 휴식 간격, 다른 회차" + (minAerobicMinutes === undefined ? "" : ` · 유산소 최소 ${minAerobicMinutes}분`)
       : "운동 종류·실행량·이동한 주 안의 간격과 다른 주 일정";
-    proposals.push({ id: createEntryId(), baseKey, scope: request.scope, title, reason: request.reason, objective, ...(request.targetMinutes === undefined ? {} : { targetMinutes: request.targetMinutes }), requestedGoal: request.goal, preserved, changed, tradeoff, plan: candidate });
+    proposals.push({ id: createEntryId(), baseKey, scope: request.scope, title, reason: request.reason, objective, ...(request.targetMinutes === undefined ? {} : { targetMinutes: request.targetMinutes }), requestedGoal: request.goal, preserved, changed, tradeoff, ...(observation?{observation}:{}), plan: candidate });
   };
   const session = plan.sessions.find((item) => item.id === request.sessionId);
   const env = session ? sessionEnvironment(member,session) : member;
@@ -1927,7 +1975,9 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
         ...(exercise.blockMinutes!=null ? [`총시간 ${exercise.blockMinutes}분 → 다시 계산 필요`] : []),
         ...(exercise.intensity !== replacement.intensity ? [`강도 ${exercise.intensity || "미확인"} → ${replacement.intensity || "미확인"}`] : []),
       ];
-      push(`${exercise.name} → ${replacement.name}`, changed.join(movement || previousMovement ? "\n" : " · "), tradeoff, next);
+      const observation=!restricted && !movement && !previousMovement && exercise.kind==='resistance'
+        ? compareObservation(member,plan,request,session,replacement) : undefined;
+      push(`${exercise.name} → ${replacement.name}`, changed.join(movement || previousMovement ? "\n" : " · "), tradeoff, next,observation);
     }
   } else if (extending && session) {
     const extension=aerobicExtension(member,plan,session,request);

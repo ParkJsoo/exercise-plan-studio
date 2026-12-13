@@ -47,7 +47,11 @@ export function restrictionClauses(value:string) {
   }
   return fragments.map(raw=>raw.trim()).filter(Boolean).map(source=>{
     const text=compact(source);
-    const nonBan=isolatedRelease(text) || conditionalStop.test(text);
+    const nonBan=isolatedRelease(text) || conditionalStop.test(text) ||
+      (/중단|중지/.test(text) && CARDS.some(card=>{
+        const name=compact(card.name);
+        return text.startsWith(name) && conditionalStop.test(text.slice(name.length).replace(/^(중|시)/,''));
+      }));
     return {source,text,nonBan,past:historical.test(text)};
   });
 }
