@@ -112,7 +112,28 @@ test('동작별 시작량 · 교체 대상에 시작량이 있으면 원래 동�
   delete ex.startBinding;
   m.trainingProfile!.familiarResistanceIds.push('squat');row.start={...observed};
   const [alt]=proposeAlternatives(m,p,{scope:'exercise',sessionId:s.id,exerciseId:ex.id,reason:'교체',goal:'하체'});
-  expect(alt.plan.sessions[0].exercises[1]).toMatchObject({cardId:'chair-squat',sets:null,reps:null,restSeconds:null});
+  expect(alt.plan.sessions[0].exercises[1]).toMatchObject({cardId:'chair-squat',...observed,
+    startBinding:{cardId:row.cardId,equipmentKey:row.equipmentKey}});
+  expect(alt.plan.sessions[1]).toEqual(p.sessions[1]);
+  const request={scope:'exercise' as const,sessionId:s.id,exerciseId:ex.id,reason:'교체',goal:'하체'};
+  expect(proposeAlternatives({...m,minutes:7},p,request)).toEqual([]);
+  expect(alternativeObstacle({...m,minutes:7},p,request)).toContain('시간 제한 초과');
+  expect(proposeAlternatives({...m,restrictions:{...m.information,value:'제한 있음'}},p,request)).toEqual([]);
+  const cap='모든 저항운동은 최대 1세트';
+  expect(proposeAlternatives({...m,information:{...m.information,value:cap}},p,request)).toEqual([]);
+  for(const changed of [
+    editPlan(p,d=>{d.sessions[0].exercises[0].instructions=cap;}),
+    editPlan(p,d=>{d.sessions[0].exercises[1].adjustment='의자 동작 금지';}),
+  ]) expect(proposeAlternatives(m,changed,request)).toEqual([]);
+  const imported={...p,origin:'imported' as const,sourceText:'원래 운동'};
+  expect(proposeAlternatives(m,imported,request)[0].plan.sourceConfirmed).toBe(false);
+  expect(proposeAlternatives(m,{...imported,sourceText:'의자 동작 금지\n맨몸 스쿼트 1세트 5회'},request)).toEqual([]);
+  expect(proposeAlternatives(m,{...imported,sourceText:'특이 제한사항 없음\n맨몸 스쿼트 1세트 5회'},request)).toHaveLength(1);
+  expect(proposeAlternatives(m,{...imported,sourceConfirmed:false},request)).toEqual([]);
+  row.start=null;
+  const empty=proposeAlternatives(m,p,request)[0].plan;
+  expect(empty.sessions[0].exercises[1]).toMatchObject({cardId:'chair-squat',sets:null,reps:null,restSeconds:null});
+  expect(()=>finalizePlan(m,empty,reviewPlan(m,empty),'합성')).toThrow();
 });
 
 test('동작별 시작량 · 다른 장소에서 먼저 같은 동작을 써도 합의한 장비의 첫 회차를 놓치지 않는다',()=>{
@@ -236,4 +257,46 @@ test('시작량 직접 합의 · 과거 측정이 없는 동작도 명시한 분
   m.trainingProfile!.maxResistanceSets=1;
   expect(()=>generatePlan(m,start,1)).toThrow(/상한/);
   expect(snapshot.plan.sessions[0].exercises[1].sets).toBe(2);
+});
+
+test('맨몸 교체 · 직접 합의한 동작만 채우고 같은 장비의 다른 동작 수치는 복사하지 않는다',()=>{
+  const {m,row}=example('dead-bug');
+  Object.assign(row,{agreementOnly:true,performedOn:'',source:'',
+    observed:{sets:null,reps:null,restSeconds:null},start:{sets:2,reps:9,restSeconds:45}});
+  m.trainingProfile!.familiarResistanceIds.push('bird-dog');
+  const p=generatePlan(example('bird-dog').m,start,1);
+  const session=p.sessions[0],previous=session.exercises[1];
+  const request={scope:'exercise' as const,sessionId:session.id,exerciseId:previous.id,reason:'합의 변경',goal:'몸통 조절'};
+  const [matched]=proposeAlternatives(m,p,request);
+  const next=applyAlternative(m,p,matched);
+  expect(next.sessions[0].exercises[1]).toMatchObject({...row.start,cardId:'dead-bug'});
+  expect(reviewPlan(m,next).findings.some(f=>f.blocking)).toBe(false);
+  const different=editPlan(next,d=>{d.sessions[0].exercises[1].name='다른 동작';});
+  expect(different.sessions[0].exercises[1]).toMatchObject({sets:null,reps:null,restSeconds:null});
+  m.trainingProfile!.resistanceRecords=[];
+  delete previous.startBinding;
+  const [blank]=proposeAlternatives(m,p,request);
+  expect(blank.plan.sessions[0].exercises[1]).toMatchObject({sets:null,reps:null,restSeconds:null});
+  expect(()=>applyAlternative(m,p,matched)).toThrow();
+});
+
+test('교체 수량 · 이전 덤벨 수량은 의자 합의에 옮기지 않고 새 덤벨 수량은 직접 확인한다',()=>{
+  const {m,row}=example();
+  m.inventory={weekly:['gym'],places:[{id:'gym',name:'합성',complete:true,items:[
+    stock('의자'),{...stock('덤벨'),kg:4,count:2}]}]};
+  m.trainingProfile!.familiarResistanceIds=['goblet-squat'];
+  m.trainingProfile!.resistanceRecords=[];
+  const p=generatePlan(m,start,1),s=p.sessions[0],ex=s.exercises[1];
+  ex.allocation!.primary!.quantity=2;
+  row.equipmentKey=doseOptions(m,row.cardId)[0].key;
+  m.trainingProfile!.familiarResistanceIds.push(row.cardId);
+  m.trainingProfile!.resistanceRecords=[row];
+  const request={scope:'exercise' as const,sessionId:s.id,exerciseId:ex.id,reason:'교체',goal:'하체'};
+  const [option]=proposeAlternatives(m,p,request);
+  const chair=option.plan;
+  expect(chair.sessions[0].exercises[1]).toMatchObject({cardId:'chair-squat',...row.start});
+  row.cardId='goblet-squat';
+  row.equipmentKey=doseOptions(m,row.cardId)[0].key;
+  expect(proposeAlternatives(m,chair,request)).toEqual([]);
+  expect(alternativeObstacle(m,chair,request)).toContain('사용 수량');
 });

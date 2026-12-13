@@ -1,6 +1,6 @@
 import { caneDose, poolDose, suspensionDose, impactDose, coneWalk, inputMovement, confirmConditions } from './equipmentTask';
 import { checkPrintSource } from './printComparison';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 
 async function panel(page: Page, area: 'setup' | 'work', name: string) {
   await page.getByRole('navigation', { name: area === 'setup' ? '정보 입력 이동' : '작업 패널 이동', exact: true }).getByRole('button', { name, exact: true }).click();
@@ -26,6 +26,13 @@ async function member(page: Page, mode: 'new' | 'import') {
 }
 async function noOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+}
+async function enterReplacementDose(card: Locator, sets: string, reps: string, rest: string) {
+  for (const [label, value] of [['세트', sets], ['세트당 반복', reps], ['세트 사이 휴식 (초)', rest]]) {
+    const field = card.getByLabel(label, { exact: true });
+    await expect(field).toHaveValue('');
+    await field.fill(value);
+  }
 }
 for (const width of [360, 390, 768, 1024]) for (const mode of ['new', 'import'] as const) {
   test(`${width}px ${mode}: 패널·회전·수정·대안·재검토·확정`, async ({ page }) => {
@@ -62,7 +69,16 @@ for (const width of [360, 390, 768, 1024]) for (const mode of ['new', 'import'] 
     await page.locator('.alternative-card').first().getByRole('button', { name: '이 대안 적용·재검토' }).click();
     await panel(page, 'work', '검토·확정');
     await expect(page.getByText('현재 버전 검토 완료', { exact: true })).toBeVisible();
-    await panel(page, 'work', '계획·대안');
+    const findings = page.locator('.review-findings');
+    await expect(findings).toContainText('휴식 시간 확인 필요');
+    if (mode === 'import') await expect(findings).toContainText('읽힌 계획 확인 대기');
+    await findings.getByRole('button', { name: / 세트 수정$/ }).click();
+    await enterReplacementDose(squat, '2', '6', '75');
+    if (mode === 'import') {
+      const source = page.getByRole('checkbox', { name: /원문과 일정/ });
+      await expect(source).not.toBeChecked();
+      await source.check();
+    }
     await page.getByLabel('세션 이름', { exact: true }).fill('합성 최종 수정');
     await panel(page, 'work', '검토·확정');
     await expect(page.getByRole('button', { name: '회원용 계획 확정', exact: true })).toBeDisabled();
@@ -247,8 +263,7 @@ for (const width of [390, 768]) test(`${width}px 소도구 교체 후 누락 위
   await page.getByRole('button', { name: /메디슨볼 스쿼트 세트 수정/ }).click();
   const card = page.locator('.exercise-card').filter({ hasText: '메디슨볼 스쿼트' });
   await expect(card.getByLabel('세트', { exact: true })).toBeFocused();
-  for (const [label,value] of [['세트','1'], ['세트당 반복','4'], ['세트 사이 휴식 (초)','0']])
-    await card.getByLabel(label, { exact: true }).fill(value);
+  await enterReplacementDose(card, '1', '4', '0');
   await card.getByLabel('메디슨볼 무게 (kg)').fill('2');
   await panel(page, 'work', '검토·확정');
   await button('현재 계획 재검토').click();
@@ -992,6 +1007,10 @@ for (const width of [390,768,1440]) test(width+'px 확인 목록 · 확인 전 �
   await expect(page.locator('.alternative-card')).toContainText('수행 확인 목록');
   await click('이 대안 적용·재검토');
   if(compact) await panel(page,'work','검토·확정');
+  await page.getByRole('button',{name:/의자 앉았다 일어나기 세트 수정$/}).click();
+  await enterReplacementDose(page.locator('.exercise-card').filter({hasText:'의자 앉았다 일어나기'}),'2','5','90');
+  if(compact) await panel(page,'work','검토·확정');
+  await click('현재 계획 재검토');
   await f('계획 확인자').fill('합성 검토자');await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
   await click('회원용 계획 확정');
   await expect(page.locator('.member-output')).toContainText('의자 앉았다 일어나기');
@@ -1626,5 +1645,83 @@ for(const width of [390,768,1440])test(width+'px 시작량 직접 합의 · 과�
   if(width===390){
     const file=page.waitForEvent('download');await click('PDF 파일 받기');
     const path=info.outputPath('agreed.pdf');await (await file).saveAs(path);await checkPrintSource(page,path);
+  }
+});
+
+for (const width of [390, 768, 1440]) test(width+'px 기존 계획 교체 · 새 동작과 장비에 직접 합의한 시작량을 대조하고 확정', async ({page},info) => {
+  await page.setViewportSize({width,height:940});
+  await member(page,'import');
+  const field = (name:string) => page.getByLabel(name,{exact:true});
+  const click = (name:string) => page.getByRole('button',{name,exact:true}).click();
+  const compact = await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible();
+  const source = page.getByRole('checkbox',{name:/원문과 일정/});
+  const original = '2026-12-30\n맨몸 스쿼트 2세트 5회; 휴식 60초';
+  await field('계획 기간 (주)').fill('1');
+  if (compact) await panel(page,'setup','회원 정보');
+  await field('우선 목표 / 케이스').selectOption('strength');
+  await page.getByText('확인한 동작과 시작 분량 (선택)',{exact:true}).click();
+  for (const name of ['확인한 저항운동만 사용','맨몸 스쿼트','의자 앉았다 일어나기'])
+    await page.getByRole('checkbox',{name,exact:true}).check();
+  await click('의자 앉았다 일어나기 시작량 직접 입력');
+  await field('시작 세트').fill('3');
+  await field('시작 반복 (회)').fill('7');
+  await field('시작 휴식 (초)').fill('75');
+  await field('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  if (compact) await panel(page,'setup','계획 준비');
+  await field('기존 계획 원문').fill(original);
+  await click('원문 읽고 확인하기');
+  await expect(field('운동 이름')).toHaveValue('맨몸 스쿼트');
+  for (const [name,value] of Object.entries({
+    '운동 목적':'하체 밀기', '강도·척도':'자각적 노력 0~10 중 3',
+    '부하 또는 현장 부하 결정 방법':'체중만 사용',
+    '수행 설명':'편안한 범위에서 무릎과 엉덩관절을 굽혔다 폅니다.',
+    '조절·중단·재확인 조건':'불편하면 중단하고 담당자와 확인합니다.',
+  })) await field(name).fill(value);
+  await source.check();
+  await click('운동 대안 비교');
+  await field('바꿀 장비 (선택)').selectOption('의자');
+  await field('바꾸려는 이유').fill('합의한 의자 동작으로 교체');
+  await click('대안 찾기');
+  const option = page.locator('.alternative-card');
+  await expect(option).toHaveCount(1);
+  await expect(option).toContainText('맨몸 스쿼트 → 의자 앉았다 일어나기');
+  await expect(option).toContainText('교체 운동의 시작량 · 3세트 × 7회 · 휴식 75초 · 의자');
+  await expect(option.locator('.impact-exercise')).toContainText('2세트 × 5회 → 3세트 × 7회');
+  await expect(option.locator('.impact-exercise')).toContainText('60초 × 1회 → 75초 × 2회');
+  await expect(option.locator('.impact-scope').filter({hasText:'계획 1주차 합계'})).toContainText('1분 30초 → 3분 33초');
+  await expect(field('세트당 반복')).toHaveValue('5');
+  await expect(source).toBeChecked();
+  await noOverflow(page);
+  await option.screenshot({path:info.outputPath('swap.png')});
+  await click('이 대안 적용·재검토');
+  await expect(source).not.toBeChecked();
+  await expect(page.locator('.source-review pre')).toHaveText(original);
+  await expect(field('운동 이름')).toHaveValue('의자 앉았다 일어나기');
+  await expect(field('필요 장비')).toHaveValue('의자');
+  await expect(field('세트')).toHaveValue('3');
+  await expect(field('세트당 반복')).toHaveValue('7');
+  await expect(field('세트 사이 휴식 (초)')).toHaveValue('75');
+  if (compact) await panel(page,'work','검토·확정');
+  const review = page.locator('.review-findings');
+  await expect(review).toContainText('읽힌 계획 확인 대기');
+  await review.getByRole('button',{name:'계획 항목 확인하기',exact:true}).click();
+  await source.check();
+  if (compact) await panel(page,'work','검토·확정');
+  await click('현재 계획 재검토');
+  await expect(review).not.toContainText('선택한 시작량과 다름');
+  await field('계획 확인자').fill('합성 확인자');
+  await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+  await click('회원용 계획 확정');
+  const output = page.locator('.member-output');
+  for (const value of ['2026-12-30','의자 앉았다 일어나기','3세트 × 7회','75초']) await expect(output).toContainText(value);
+  await expect(output).not.toContainText('맨몸 스쿼트');
+  await expect(output).not.toContainText('2세트 × 5회');
+  await noOverflow(page);
+  if (width === 390) {
+    const file = page.waitForEvent('download');
+    await click('PDF 파일 받기');
+    const path = info.outputPath('swap.pdf');
+    await (await file).saveAs(path);
+    await checkPrintSource(page,path);
   }
 });

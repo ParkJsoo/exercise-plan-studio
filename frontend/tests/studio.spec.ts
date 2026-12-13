@@ -77,6 +77,16 @@ test('머신을 기종별로 선택해 초안을 만들고, 기존 벽 밀기를
   await option.getByRole('button', { name: '이 대안 적용·재검토', exact: true }).click();
   await expect(page.locator('.exercise-card summary').filter({ hasText: '머신 체스트 프레스' })).toHaveCount(1);
   await expect(page.getByText('현재 버전 검토 완료', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /머신 체스트 프레스 세트 수정$/ }).click();
+  const press = page.locator('.exercise-card').filter({ hasText: '머신 체스트 프레스' });
+  for (const [label,value] of [['세트','2'], ['세트당 반복','5'], ['세트 사이 휴식 (초)','90']]) {
+    const input = press.getByLabel(label,{exact:true});
+    await expect(input).toHaveValue('');
+    await input.fill(value);
+  }
+  await button('현재 계획 재검토').click();
+  await expect(page.locator('.review-findings')).not.toContainText('실행량 확인 필요');
+  await expect(page.locator('.review-findings')).not.toContainText('휴식 시간 확인 필요');
 });
 
 test('회당 상한에 가까운 유산소 대안을 비교·적용·재검토하고 미확인 상태로는 확정할 수 없다', async ({ page }) => {
@@ -181,8 +191,19 @@ test('기존 계획: 읽기 실패 복구와 수기 수정 후 대안·확정', 
   await page.getByLabel('바꾸려는 이유', { exact: true }).fill('의자 지지 사용');
   await page.getByRole('button', { name: '대안 찾기', exact: true }).click();
   await page.locator('.alternative-card').filter({ hasText: '의자 앉았다 일어나기' }).getByRole('button', { name: '이 대안 적용·재검토' }).click();
+  const source = page.getByRole('checkbox', { name: /원문과 일정/ });
+  await expect(source).not.toBeChecked();
+  await expect(page.locator('.review-findings')).toContainText('읽힌 계획 확인 대기');
+  for (const [label,value] of [['세트','2'], ['세트당 반복','6'], ['세트 사이 휴식 (초)','75']]) {
+    const input = page.getByLabel(label,{exact:true});
+    await expect(input).toHaveValue('');
+    await input.fill(value);
+  }
+  await source.check();
   await finish(page);
   await expect(page.locator('.member-output')).toContainText('의자 앉았다 일어나기');
+  await expect(page.locator('.member-output')).toContainText('2세트 × 6회');
+  await expect(page.locator('.member-output')).toContainText('75초');
 });
 
 test('선택 자료: 읽기 장애에서 수기 복구·확인값 변경시 평가 무효화', async ({ page }) => {
@@ -433,7 +454,12 @@ test('생활 운동 · 가져온 물병 컬을 튜빙 컬로 바꾸고 수행 �
   await expect(option).toContainText('발 아래 튜빙 고정');
   await option.screenshot({path:info.outputPath('comparison.png')});
   await click('이 대안 적용·재검토');
+  const source=page.getByRole('checkbox',{name:/원문과 일정/});
+  await expect(source).not.toBeChecked();
+  await expect(page.locator('.review-findings')).toContainText('읽힌 계획 확인 대기');
   await expect(field('세트')).toHaveValue('');
+  await expect(field('세트당 반복')).toHaveValue('');
+  await expect(field('세트 사이 휴식 (초)')).toHaveValue('');
   await expect(field('강도·척도')).toHaveValue('');
   await field('선 자세에서 발 아래 튜빙 고정').selectOption('yes');
   await field('양쪽 손잡이 잡기').selectOption('yes');
@@ -443,7 +469,6 @@ test('생활 운동 · 가져온 물병 컬을 튜빙 컬로 바꾸고 수행 �
   await field('준비·전환·휴식 포함 총시간 (분)').fill('4');
   await click('작업 저장');await page.reload();await click('저장한 작업 불러오기');
   await expect(field('양쪽 손잡이 잡기')).toHaveValue('yes');
-  const source=page.getByRole('checkbox',{name:/원문과 일정/});
   await expect(source).not.toBeChecked();
   await source.check();
   await field('준비·전환·휴식 포함 총시간 (분)').fill('5');
