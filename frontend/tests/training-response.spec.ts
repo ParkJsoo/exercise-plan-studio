@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {blankMember,editPlan,generatePlan,finalizePlan,proposeAlternatives,reviewIsCurrent,reviewPlan,totals,type Member} from '../src/studio/model';
+import {applyAlternative,blankMember,editPlan,generatePlan,finalizePlan,proposeAlternatives,reviewIsCurrent,reviewPlan,totals,type Member} from '../src/studio/model';
 import {doseOptions,type ResistanceRecord} from '../src/studio/resistanceDose';
 import {emptyResponse,responseProposal,totalRepetitions,type TrainingResponse} from '../src/studio/trainingResponse';
 
@@ -237,4 +237,56 @@ test('수행 반응 · 수행 기록을 삭제하면 기존 안내로 재확정�
       if(e.cardId===row.cardId)e.load='추가 중량 없이 의자 높이를 직접 확인';
   });
   expect(()=>finalizePlan(m,edited,reviewPlan(m,edited),'합성')).not.toThrow();
+});
+
+test('수행 반응 · 두 회차의 기존 분량을 한 번에 한 회차씩 맞추고 남은 충돌은 확정 차단',()=>{
+  for(const order of [[0,1],[1,0]]){
+    const {m,row,response}=setup();
+    row.start={...row.observed};
+    let p=generatePlan(m,day,1);
+    response.fatigue='high';
+    row.start=responseProposal(m,row).dose!;
+    for(const index of order){
+      const session=p.sessions[index];
+      const exercise=session.exercises.find(e=>e.cardId===row.cardId)!;
+      const request={scope:'exercise',objective:'use_start',sessionId:session.id,exerciseId:exercise.id,
+        goal:'합의량 반영',reason:'수행 후 반응'} as const;
+      const findings=reviewPlan(m,p).findings;
+      expect(findings.some(f=>f.blocking && f.sessionId===session.id && f.exerciseId===exercise.id)).toBe(true);
+      expect(()=>finalizePlan(m,p,reviewPlan(m,p),'합성')).toThrow();
+      response.recovery='partial';
+      expect(proposeAlternatives(m,p,request)).toEqual([]);
+      response.recovery='ready';
+      const [option]=proposeAlternatives(m,p,request);
+      expect(option).toBeDefined();
+      const next=applyAlternative(m,p,option);
+      expect(next.sessions[1-index]).toEqual(p.sessions[1-index]);
+      p=next;
+    }
+    expect(()=>finalizePlan(m,p,reviewPlan(m,p),'합성')).not.toThrow();
+  }
+});
+
+test('수행 반응 · 같은 회차의 다른 운동이 어긋나도 하나씩 수정하고 보류는 유지한다',()=>{
+  const {m,row}=setup();
+  row.start={...row.observed};
+  const bird={...structuredClone(row),cardId:'bird-dog',equipmentKey:doseOptions(m,'bird-dog')[0].key};
+  m.trainingProfile!.resistanceRecords!.push(bird);
+  let plan=generatePlan(m,day,1);
+  for(const item of [row,bird]){
+    item.response!.fatigue='high';
+    item.start=responseProposal(m,item).dose!;
+  }
+  for(const session of plan.sessions)for(const item of [row,bird]){
+    const request={scope:'exercise',objective:'use_start',sessionId:session.id,
+      exerciseId:session.exercises.find(e=>e.cardId===item.cardId)!.id,goal:'합의량',reason:'피로'} as const;
+    bird.response!.pain='new';
+    expect(proposeAlternatives(m,plan,request)).toEqual([]);
+    bird.response!.pain='none';
+    expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성')).toThrow();
+    const [option]=proposeAlternatives(m,plan,request);
+    expect(option).toBeDefined();
+    plan=applyAlternative(m,plan,option);
+  }
+  expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성')).not.toThrow();
 });

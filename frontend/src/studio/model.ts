@@ -21,7 +21,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-13.48";
+export const POLICY_VERSION = "studio-2026-12-13.49";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -1024,7 +1024,7 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
   const days = validWeekdays(member.availableWeekdays) ? member.availableWeekdays : null;
   const agreements=memoChecks(member).flatMap(c=>c.status==='linked' && c.agreement ? [c.agreement] : []);
   for (const issue of responseIssues(member,plan))
-    add(issue.status,true,'수행 반응과 시작량 확인',issue.detail,{memberField:'resistanceRecords'});
+    add(issue.status,true,'수행 반응과 시작량 확인',issue.detail,issue.mismatch ?? {memberField:'resistanceRecords'});
   const requests = draftRequestIssues(member);
   for (const request of requests) add(request.status, true, "희망 일정·시작 분량 확인", request.detail, {memberField:request.memberField});
   const compareRequest = !rehab && member.goal !== "rehab" && !requests.length;
@@ -1450,7 +1450,8 @@ function startChange(member:Member,plan:Plan,request:AlternativeRequest,replacem
     if (draft.origin==='imported') draft.sourceConfirmed=false;
   });
   const issue=reviewPlan(member,next).findings.find(f=>f.blocking &&
-    (f.sessionId===session.id || (!f.sessionId && (f.status==='conflict' || f.status==='unsupported'))));
+    (f.sessionId===session.id || (!f.sessionId && (f.status==='conflict' || f.status==='unsupported'))) &&
+    !(!replacement && f.title==='수행 반응과 시작량 확인' && f.exerciseId && f.exerciseId!==ex.id));
   if (issue) return [issue.title,issue.detail].filter(Boolean).join(' · ');
   return next;
 }
@@ -1707,7 +1708,10 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
   const baseKey = reviewKey(member, plan, bodyRevision);
   const push = (title: string, changed: string, tradeoff: string, candidate: Plan) => {
     if (candidate.sessions.some(session=>aerobicNoteIssue(notes,session))) return;
-    if (responseIssues(member,candidate).length) return;
+    // A single-exercise correction may leave other start mismatches to edit.
+    // The conflict check below also requires each remaining mismatch to predate it.
+    if (responseIssues(member,candidate).some(issue=>
+      !useStart || !issue.mismatch || (issue.mismatch.sessionId===request.sessionId && issue.mismatch.exerciseId===request.exerciseId))) return;
     // Preserve unrelated unresolved findings so users can fix multiple sessions one at a time.
     const signature = (finding: Finding) => JSON.stringify([finding.title, finding.detail, finding.memberField, finding.sessionId, finding.exerciseId]);
     const before = new Set(reviewPlan(member, plan, bodyRevision).findings.filter((finding) => finding.status === "conflict").map(signature));

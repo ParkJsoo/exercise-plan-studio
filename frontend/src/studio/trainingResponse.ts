@@ -157,7 +157,7 @@ export function responseHold(member:Member,cardId:string,name:string) {
   }
 }
 
-type ResponseIssue={status:'unknown'|'conflict';detail:string;cardId:string};
+type ResponseIssue={status:'unknown'|'conflict';detail:string;cardId:string; mismatch?:{sessionId:string;exerciseId:string}};
 export function responseIssues(member:Member,plan:Plan):ResponseIssue[] {
   const problems:ResponseIssue[]=[];
   const rehab=member.rehab || member.goal==='rehab' || plan.goal==='rehab';
@@ -194,8 +194,14 @@ export function responseIssues(member:Member,plan:Plan):ResponseIssue[] {
         if ((moreDays || adjacent) && (start.sets!>1 || start.reps!>row.observed.reps!))
           issue('conflict',s.date+' · 최근보다 많아진 회차나 인접일의 같은 운동 목적을 확인하세요. 간격을 조정하거나 한 세트 이내로 반복을 늘리지 않는 시작량을 정하세요.');
         else if (!fits(start,proposal.dose)) issue('conflict','선택한 시작량이 반응에 따른 제안보다 많거나 휴식이 짧습니다. 시작량과 합의를 다시 대조하세요.');
-        else if (matches.length>1 || !sameAmount(matches[0],start)) issue('conflict',s.date+' · 해당 동작의 세트·반복·휴식 또는 중복을 선택한 시작량과 대조하세요.');
-        else continue;
+        else if (matches.length>1) issue('conflict',s.date+' · 같은 동작이 중복됩니다. 선택한 시작량과 대조하세요.');
+        else {
+          if (!sameAmount(matches[0],start)) problems.push({
+            cardId:row.cardId,status:'conflict',mismatch:{sessionId:s.id,exerciseId:matches[0].id},
+            detail:card.name+' · '+s.date+' · 세트·반복·휴식을 선택한 시작량과 대조하세요.',
+          });
+          continue;
+        }
       }
       break;
     }
