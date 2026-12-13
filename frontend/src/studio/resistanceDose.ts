@@ -78,10 +78,16 @@ export function priorRecords(member:Member,startDate:string) {
 }
 
 type Binding=Pick<ResistanceRecord,'cardId'|'equipmentKey'>;
-const normalized=(name:string)=>name.normalize('NFC').trim().replace(/\s+/g,' ');
+const compact=(text:string)=>text.normalize('NFKC').replace(/\s/g,'');
+export function sameMovementName(name:string,card:{name:string;equipment:string}) {
+  const label=compact(name);
+  const movement=compact(card.name);
+  return label===movement || label===movement+'('+compact(card.equipment)+')' ||
+    (movement==='벽밀기' && label==='벽밀기(벽)');
+}
 export function matchesRecord(row:Binding,session:Session,ex:Exercise) {
   const card=CARDS.find(c=>c.id===row.cardId);
-  if (!card || (ex.cardId!==card.id && ex.cardId!=='custom') || normalized(ex.name)!==card.name ||
+  if (!card || (ex.cardId!==card.id && ex.cardId!=='custom') || !sameMovementName(ex.name,card) ||
       ex.equipment!==card.equipment || ex.kind!=='resistance' || ex.sideDose) return false;
   const name=card.id==='wall-push'?'벽':ex.equipment;
   if (ex.allocation?.other || (card.id==='wall-push'?ex.allocation?.primary:ex.allocation?.support)) return false;

@@ -2,7 +2,7 @@ import { hasResponse, responseIssues } from './trainingResponse';
 import { aerobicNotes, aerobicNoteIssue } from './aerobicNotes';
 import { memoChecks } from './memoDose';
 import { mentionsDose, writtenLimit } from './doseLimits';
-import { doseText, sameAmount, matchesRecord, priorRecords, recordProblem, selectedRecords, type ResistanceRecord } from './resistanceDose';
+import { sameMovementName, doseText, sameAmount, matchesRecord, priorRecords, recordProblem, selectedRecords, type ResistanceRecord } from './resistanceDose';
 import { isoWeekday, validWeekdays, weekdayNames, weekPatterns } from "./weekdays";
 import { tugDoseFields, tugMention, tugNotice, tugSourceMention, type TugRecord } from './assessment';
 import { circuitFindings, type Circuit } from './circuit';
@@ -21,7 +21,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-13.47";
+export const POLICY_VERSION = "studio-2026-12-13.48";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -381,7 +381,7 @@ function usableResistance(env: Member, card: Pick<Card,'id'|'equipment'>) {
 
 function resistanceMismatch(ex: Exercise, ids: string[]) {
   const name = normalizedExerciseName(ex.name);
-  const named = CARDS.find(card=>normalizedExerciseName(card.name)===name);
+  const named = CARDS.find(card=>normalizedExerciseName(card.name)===name || (card.kind==="resistance" && sameMovementName(name,card)));
   if (ex.kind!=='resistance' && named?.kind!=='resistance' && !CARDS.some(c=>c.id===ex.cardId && c.kind==='resistance')) return;
   if (!named) return 'unknown';
   if (named.kind!=='resistance' || ex.kind!==named.kind || named.equipment!==ex.equipment ||
@@ -912,7 +912,7 @@ function exerciseIdentity(exercise: Exercise): string {
   const movement = everyday(exercise.cardId,exercise.name);
   if (movement) return movement.id;
   const name = normalizedExerciseName(exercise.name);
-  const recognized = CARDS.find(card => card.kind === exercise.kind && normalizedExerciseName(card.name) === name);
+  const recognized = CARDS.find(card => card.kind === exercise.kind && (card.kind==="resistance" ? sameMovementName(name,card) : normalizedExerciseName(card.name) === name));
   return recognized?.id ?? `custom:${exercise.kind}:${name}`;
 }
 const executionTextFields = ["name", "purpose", "instructions", "intensity", "load", "adjustment"] as const;
@@ -1208,6 +1208,13 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
       if (ex.equipment.trim()) for (const problem of equipmentIssues(member,session,ex))
         add(problem.status, true, "회차 장비 확인", problem.message, {...exLoc, exerciseFields:[member.inventory ? problem.target ?? "allocation" : "equipment"]});
       const card = CARDS.find(c => c.id === ex.cardId) ?? CARDS.find(c => c.name === ex.name.trim());
+      const label=ex.name.normalize('NFKC').replace(/\s/g,'').match(/^([^()]+)\(([^()]+)\)$/);
+      const named=label && CARDS.find(c=>c.kind==='resistance' && sameMovementName(label[1],c));
+      const equipmentLabel=label && (label[2]==='벽'?'벽':CARDS.find(c=>c.equipment.replace(/\s/g,'')===label[2])?.equipment);
+      const expected=named?.id==='wall-push' && equipmentLabel==='벽'?'맨몸':equipmentLabel;
+      if (named && expected && ex.equipment && expected!==ex.equipment)
+        add('conflict',true,'운동명과 장비 표기 대조',ex.name+' · 선택한 장비는 '+ex.equipment+'입니다. 운동명과 장비를 대조하세요.',
+          {...exLoc,exerciseFields:['name','equipment']});
       if (profile?.familiarOnly && !problem) {
         const mismatch = resistanceMismatch(ex,profile.familiarResistanceIds);
         if (mismatch==='unknown')

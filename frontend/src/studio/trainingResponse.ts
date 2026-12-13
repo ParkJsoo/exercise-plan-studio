@@ -1,5 +1,5 @@
 import { CARDS, daysBetween, confirmedRecentSessions, confirmedTraining, factReady, seoulDate, type Member, type Plan } from './model';
-import { matchesRecord, recordProblem, sameAmount, type Dose, type ResistanceRecord } from './resistanceDose';
+import { sameMovementName, matchesRecord, recordProblem, sameAmount, type Dose, type ResistanceRecord } from './resistanceDose';
 import { validWeekdays, weekPatterns } from './weekdays';
 import { validDate } from './dates';
 import { normalizedExerciseName } from './sessionEquipment';
@@ -146,11 +146,6 @@ function currentSymptoms(member:Member,row:ResistanceRecord) {
 }
 
 const compactName=(name:string)=>normalizedExerciseName(name).replace(/ /g,'');
-function sameMovementName(name:string,card:{name:string;equipment:string}) {
-  const label=compactName(name).normalize('NFKC');
-  const movement=compactName(card.name);
-  return label===movement || label===movement+'('+compactName(card.equipment)+')';
-}
 export function responseHold(member:Member,cardId:string,name:string) {
   for (const row of member.trainingProfile?.resistanceRecords??[]) {
     if (!hasResponse(row)) continue;
@@ -181,7 +176,7 @@ export function responseIssues(member:Member,plan:Plan):ResponseIssue[] {
     if (rehab || !present) continue;
     const proposal=responseProposal(member,row,plan);
     for (const s of plan.sessions) {
-      const matches=s.exercises.filter(ex=>matchesRecord(row,s,sameName(ex.name)?{...ex,name:card.name}:ex));
+      const matches=s.exercises.filter(ex=>matchesRecord(row,s,ex));
       if (!matches.length) continue;
       if (!confirmedTraining(member) || r.checkedOn>member.information.confirmedAt || r.checkedOn>plan.startDate || r.checkedOn>s.date) {
         issue('unknown','회복 확인일과 기본 정보 확인일, 계획 시작일 순서를 대조하고 기본 정보를 다시 확인하세요.');

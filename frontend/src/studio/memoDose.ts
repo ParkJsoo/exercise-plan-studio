@@ -36,7 +36,10 @@ const past=/(?:과거|실제\s*(?:기록|수행)|지난\s*(?:달|주|번|회차|
 const current=/(?:오늘|내일|이번|다음|앞으로|이제|지금|새로|현재|달리|이후|바꾸|정정|금주|금일|차주|변경|수정|조정|대신|적용|시작량|확정|금지|제외|취소|보류|줄이|늘리|감량|증량|하기로|부터|기준으로|와\s*같|대로)/;
 const quantity=/(?:\d+|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*(?:회(?!\s*[차째])|번(?!\s*째)|개(?!\s*월)|초|세트)|\d+\s*[×x*]\s*\d/i;
 const suspension=/중단|중지|생략|제외|금지|보류|취소|(?:^|\s)하지\s*(?:마|말|않)|쉬기|쉰다|빼기/;
-const namedMovement=(text:string)=>CARDS.some(c=>c.kind==='resistance' && text.includes(c.name));
+function namedMovement(text:string) {
+  const compact=text.replace(/\s/g,'');
+  return CARDS.some(c=>c.kind==='resistance' && compact.includes(c.name.replace(/\s/g,'')));
+}
 // An omitted subject can refer to a linked start or the preceding record.
 // Keep the fragment for review; never attach it to a guessed exercise.
 function ellipticalChange(amount:string) {
@@ -67,7 +70,7 @@ export function memoText(member:Member,field:MemoField) {
 function possibleContext(text:string) {
   return !signal.test(text) && !doseHint.test(text) &&
     !/[0-9]|[회번개초]씩|(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*(?:회|번(?!\s*째)|개|분|초)|(?:회차|첫날|날|주차|요일)만(?:\s*적용|$)|하지\s*마|늘리면\s*안|금지|제한|보류|중단|고정|예외|제외|상한|불가|불허|통증|않|미확인|적당|만큼|생략|한쪽|각각|좌우/.test(text) &&
-    !CARDS.some(c=>c.kind==='resistance' && text.includes(c.name));
+    !namedMovement(text);
 }
 
 function readMemo(member:Member,field:MemoField,items:Agreement[],checks:Check[],negatives:Line[]) {

@@ -1,4 +1,4 @@
-import { recordedStock } from './resistanceDose';
+import { recordedStock, sameMovementName } from './resistanceDose';
 import { directed, orderFor } from './rehabOrders';
 import { sides } from './sideDose';
 import { everyday, inventoryHint } from './everyday';
@@ -60,7 +60,7 @@ export const normalizedExerciseName = (value: string) => value.normalize('NFC').
 
 export function equipmentIssues(member: Member, slot: Slot, ex: Exercise): StockIssue[] {
   const name = normalizedExerciseName(ex.name);
-  const cardId = everyday(ex.cardId,ex.name)?.id ?? (ex.cardId === 'band-row' || name === '밴드 로우' ? 'band-row' : name==='벽 밀기'?'wall-push':ex.cardId);
+  const cardId = everyday(ex.cardId,ex.name)?.id ?? (ex.cardId === 'band-row' || sameMovementName(name,{name:'밴드 로우',equipment:'밴드'}) ? 'band-row' : sameMovementName(name,{name:'벽 밀기',equipment:'맨몸'})?'wall-push':ex.cardId);
   if (!member.inventory) {
     if (directed(cardId) || everyday(cardId)) return [{status:'unknown',message:inventoryHint}];
     if (ex.allocation || slot.placeId) return [{status:'unknown', message:'장소별 장비 정보를 다시 확인하세요.'}];

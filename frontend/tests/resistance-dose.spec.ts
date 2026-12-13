@@ -527,3 +527,58 @@ test('메모 생략된 주어 · 연결한 시작량이나 직전 기록이 있�
     }
   }
 });
+
+test('운동량 대조 · 수기와 가져오기에서 공백과 장비 표기로 합의량을 우회하지 못한다',()=>{
+  for(const origin of ['manual','imported','generated'] as const){
+    const {m,row}=example();
+    m.information={...m.information,value:'이번 합의 · '+chair+'.'};
+    row.start={sets:2,reps:8,restSeconds:96};
+    const p=generatePlan(m,start,1);
+    m.trainingProfile!.familiarOnly=false;
+    p.origin=origin;
+    const session=p.sessions[0];
+    const e=session.exercises[1];
+    e.cardId='custom';
+    for(const name of ['의자앉았다일어나기','의자 앉았다 일어나기 (의자)','의자앉았다 일어나기（의자）']){
+      e.name=name;e.reps=18;
+      expect(reviewPlan(m,p).findings.some(f=>f.blocking && f.title.includes('메모의 합의'))).toBe(true);
+      expect(()=>finalizePlan(m,p,reviewPlan(m,p),'합성')).toThrow();
+      e.reps=8;
+      expect(()=>finalizePlan(m,p,reviewPlan(m,p),'합성')).not.toThrow();
+    }
+    delete e.startBinding;
+    e.equipment='맨몸';
+    expect(reviewPlan(m,p).findings.some(f=>f.blocking && f.title==='운동명과 장비 표기 대조')).toBe(true);
+    e.equipment='의자';e.name='의자 앉았다 일어나기 (바벨)';
+    expect(reviewPlan(m,p).findings.some(f=>f.blocking && f.title==='운동명과 장비 표기 대조')).toBe(true);
+    e.name='의자앉았다일어나기 (의자)';
+    const second={...e,name:'의자 앉았다 일어나기',id:'extra'};
+    session.exercises.push(second);
+    expect(reviewPlan(m,p).findings.some(f=>f.blocking && f.title==='합의한 운동의 중복')).toBe(true);
+    second.name='의자 앉았다 일어나기 변형';
+    delete second.startBinding;
+    expect(reviewPlan(m,p).findings.some(f=>f.title==='합의한 운동의 중복')).toBe(false);
+  }
+});
+
+test('운동량 대조 · 공백 없는 수기 운동도 실제 수행량과 장비를 다시 비교한다',()=>{
+  const {m,row}=example();
+  row.start=null;
+  const p=generatePlan(m,start,1);
+  const e=p.sessions[0].exercises[1];
+  e.cardId='custom';e.name='의자앉았다일어나기(의자)';e.reps=20;
+  expect(reviewPlan(m,p).findings.some(f=>f.blocking && f.title.includes('수행 기록보다'))).toBe(true);
+  e.reps=6;
+  expect(()=>finalizePlan(m,p,reviewPlan(m,p),'합성')).not.toThrow();
+  e.name='의자앉았다일어나기(바벨)';
+  expect(()=>finalizePlan(m,p,reviewPlan(m,p),'합성')).toThrow();
+});
+
+test('운동량 대조 · 붙여 쓴 운동의 금지와 횟수 제한을 문맥으로 넘기지 않는다',()=>{
+  const {m}=example();
+  for(const value of ['현재 의자앉았다일어나기 금지','의자앉았다일어나기 3회만']){
+    m.information={...m.information,value};
+    expect(memoChecks(m).some(c=>c.status!=='linked')).toBe(true);
+    expect(()=>generatePlan(m,start,1)).toThrow();
+  }
+});
