@@ -8,7 +8,7 @@ import { impact, pauseLabel, ranges, timeLabel } from './sideDose';
 import { sessionEnvironment } from './sessionEquipment';
 import { TOOL_LABELS, toolKeys } from './tools';
 import { useEffect, useRef, useState } from 'react';
-import { differentStart, EXERCISE_FIELD_LABELS, blankMember, emptyPlan, generatePlan, editPlan, reviewPlan, reviewIsCurrent, alternativeObstacle, proposeAlternatives, applyAlternative, restorePlan, finalizePlan, seoulDate, daysBetween, totals, sessionMinutes, sessionTimingReady, type Finding, type Member, type Plan, type Review, type Alternative, type AlternativeRequest, type FinalizedPlan, type Session, type Exercise, type ExerciseField } from './model';
+import { aerobicConfirmation, differentStart, EXERCISE_FIELD_LABELS, blankMember, emptyPlan, generatePlan, editPlan, reviewPlan, reviewIsCurrent, alternativeObstacle, proposeAlternatives, applyAlternative, restorePlan, finalizePlan, seoulDate, daysBetween, totals, sessionMinutes, sessionTimingReady, type Finding, type Member, type Plan, type Review, type Alternative, type AlternativeRequest, type FinalizedPlan, type Session, type Exercise, type ExerciseField } from './model';
 import { MemberEditor, Field, goals } from './MemberEditor';
 import { RehabChanges } from './RehabChanges';
 import { PlanEditor, type PlanFocusTarget } from './PlanEditor';
@@ -94,6 +94,8 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
     (!alternativeSession || !sessionTimingReady(alternativeSession,member.rehab));
   const ready=!!alternativeRequest && !needsSessionTiming && !!alternativeRequest.reason.trim() && !!alternativeRequest.goal.trim() &&
     (alternativeRequest.objective!=='extend_aerobic' || !!alternativeRequest.maxAddedAerobicMinutes);
+  const confirmation=ready && plan && alternativeRequest?.objective==='extend_aerobic'
+    ? aerobicConfirmation(member,plan,alternativeRequest) : undefined;
   useEffect(()=>{
     if (!ready || !alternativeRequest || !plan || alternatives!==null) return;
     const timer=window.setTimeout(()=>{
@@ -190,7 +192,7 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
   }
   function updateAlternative(patch: Partial<AlternativeRequest>) {
     if (!alternativeRequest) return;
-    setAlternativeRequest({ ...alternativeRequest, ...patch });
+    setAlternativeRequest({ ...alternativeRequest, aerobicConfirmationKey:undefined, ...patch });
     setAlternatives(null);
   }
   function selectAlternativeObjective(objective: AlternativeRequest['objective']) {
@@ -320,7 +322,7 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
               {plan.origin==='imported' && <p className="muted">원문 대조 후 단축할 수 있습니다. 적용 후 변경된 분량을 다시 확인하세요.</p>}
             </>}
             {alternativeRequest.objective === 'extend_aerobic' && <>
-              <p className="muted">기본 걷기 또는 고정식 자전거가 유산소 운동으로 하나만 있는 회차에 적용합니다. 목표 시간과 회당 가능 시간 중 더 짧은 값을 상한으로 사용합니다. 추가 시간은 0.5분(30초) 단위입니다. 원문이나 별도 수행·진행 조건이 있으면 직접 편집하세요.</p>
+              <p className="muted">걷기나 고정식 자전거 한 가지를 30초 단위로 늘립니다. 기본 회차는 상한 이내로 비교합니다. 별도 수행·진행 조건이 있으면 초기 분량을 조정해 목표에 정확히 도달할 수 있는지 대조하세요.</p>
               <div className="field-pair">
                 <Field label="대안 목표 시간 (분 이하)" type="number" min={1} max={member.minutes ?? 240} step="any" value={alternativeRequest.targetMinutes ?? null}
                   onChange={value => updateAlternative({ targetMinutes: value === '' ? undefined : Number(value) })} />
@@ -335,7 +337,26 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
             </>}
             <p className="muted">자동 비교는 선택한 기준에 적용됩니다. 자유롭게 적은 추가 조건과 목표 달성은 전문가가 확인하세요.</p>
             <Field label="바꾸려는 이유" value={alternativeRequest.reason} onChange={reason => updateAlternative({ reason })} />
-            <Field label="유지할 목표" value={alternativeRequest.goal} onChange={goal => updateAlternative({ goal })} />
+            <label className="studio-field"><span>유지할 목표</span>
+              <textarea aria-label="유지할 목표" rows={2} value={alternativeRequest.goal} onChange={e=>updateAlternative({goal:e.target.value})}/>
+            </label>
+            {confirmation && <section className="initial-comparison" aria-label="초기 분량 변경 확인">
+              <strong>{alternativeSession?.date} · {confirmation.exercise.name} {briefMinutes(confirmation.exercise.minutes!)} → {briefMinutes(confirmation.minutes)}</strong>
+              <p>회차 목표 {briefMinutes(alternativeRequest.targetMinutes!)} · 유산소 상한 {briefMinutes(member.trainingProfile!.maxAerobicMinutes!)}</p>
+              <h4>진행 조건 · {plan.checkpoint} 재확인</h4>
+              <p>{plan.progression}</p>
+              <dl>
+                <dt>방법</dt><dd>{confirmation.exercise.instructions}</dd>
+                <dt>강도</dt><dd>{confirmation.exercise.intensity}</dd>
+                {confirmation.exercise.load!==confirmation.exercise.intensity && <>
+                  <dt>부하</dt><dd>{confirmation.exercise.load}</dd>
+                </>}
+                <dt>조절</dt><dd>{confirmation.exercise.adjustment}</dd>
+              </dl>
+              <p>기존 분량을 유지해야 하거나 변경 허용 여부가 불분명하면 선택하지 마세요.</p>
+              <label className="check-line"><input type="checkbox" checked={alternativeRequest.aerobicConfirmationKey===confirmation.key}
+                onChange={e=>updateAlternative({aerobicConfirmationKey:e.target.checked ? confirmation.key : undefined})}/>진행 조건을 대조했고 이 회차의 초기 분량 변경이 허용됨을 확인했습니다</label>
+            </section>}
             {needsSessionTiming && <p className="studio-notice">이 세션의 운동량과 휴식을 먼저 확인해야 시간을 비교할 수 있습니다.</p>}
             <p className="muted">이유와 목표를 입력하면 아래에서 비교할 수 있습니다. 적용 전까지 원안은 유지됩니다.</p>
             <button onClick={() => attempt(() => {

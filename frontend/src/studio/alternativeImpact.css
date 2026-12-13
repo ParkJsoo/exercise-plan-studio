@@ -37,3 +37,32 @@
   .impact-exercise > strong { grid-row: span 2; }
   .impact-exercise details { grid-column: 1 / -1; }
 }
+
+.initial-comparison {
+  border: 1px solid #789994;
+  background: white;
+  padding: 16px;
+  border-radius: 10px;
+  margin: 12px 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.initial-comparison h4, .initial-comparison p { margin: 10px 0; }
+.initial-comparison .check-line { background: #eef6f2; padding: 12px; align-items: start; line-height: 1.6; }
+.initial-comparison dl {
+  display:grid;
+  grid-template-columns:auto 1fr;
+  gap:8px 14px;
+  margin:12px 0;
+  padding:12px 0;
+  border-block:1px solid #cfdfd9;
+}
+.initial-comparison dt { font-weight:650; }
+.initial-comparison dd { margin:0; }
+
+.studio .alternative-panel textarea {
+  min-height: 5.5em;
+  line-height: 1.45;
+  field-sizing: content;
+  overflow-wrap: anywhere;
+}
