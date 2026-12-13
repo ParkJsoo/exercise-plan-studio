@@ -747,7 +747,7 @@ for(const width of [390,768,1440]) for (const condition of ['선호','질문','�
   await expect(input('행동에 드는 시간 (분)')).toHaveValue('');
   const second=(label:string)=>page.getByRole('article',{name:'행동 3 편집'}).getByLabel(label,{exact:true});
   if (pair) {
-    await second('언제 시작할지').fill('월·목 점심 뒤');
+    await second('언제 시작할지').fill('목요일 점심 식사 후');
     await second('행동에 드는 시간 (분)').fill('7');
     await second('확인한 실행량').fill('한 세트 4회');
     await second('현장 수행 확인').fill('시범으로 수행과 자세 확인');
@@ -763,7 +763,11 @@ for(const width of [390,768,1440]) for (const condition of ['선호','질문','�
   await by(page,'현재 상담 내용 검토').click();
   await page.getByRole('checkbox',{name:/상담자로서 요점/}).check();
   await expect(by(page,'방문자 안내문 확정')).toBeDisabled();
-  if(pair) await expect(page.getByText(/14분.*10분|10분.*14분/).first()).toBeVisible();
+  if(pair) {
+    const warning=page.getByRole('listitem').filter({hasText:/목요일 중복.*14분.*10분/});
+    await expect(warning).toBeVisible();
+    await warning.screenshot({path:info.outputPath('overlap.png')});
+  }
   await by(page,'상담 내용 수정').click();
   await pane(page,'행동 선택');
   if (pair) {

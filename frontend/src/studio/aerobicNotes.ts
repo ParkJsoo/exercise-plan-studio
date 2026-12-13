@@ -52,7 +52,7 @@ export function aerobicNotes(member:Member):Note[] {
 type Activity=Pick<Exercise,'name'|'cardId'|'equipment'|'kind'>;
 type TimedActivity=Activity & Pick<Exercise,'id'|'minutes'|'sideDose'>;
 
-function matches(scope:Scope,ex:Activity) {
+export function matchesAerobicScope(scope:Scope,ex:Activity) {
   const name=ex.name.replace(/(\d)\s+(?=\d)/g,'$1?').replace(/\s/g,'');
   const walk=ex.cardId==='walk' || /걷기|보행/.test(name);
   const cycle=ex.cardId==='cycle' || /자전거|사이클/.test(name) || ex.equipment==='자전거';
@@ -60,7 +60,7 @@ function matches(scope:Scope,ex:Activity) {
 }
 
 export function visitNoteIssue(member:Member,date:string,activity:TimedActivity) {
-  const notes=aerobicNotes(member).filter(note=>matches(note.scope,activity));
+  const notes=aerobicNotes(member).filter(note=>matchesAerobicScope(note.scope,activity));
   // A positive ceiling can be discussed before the visitor chooses a duration.
   const blocking=notes.filter(note=>activity.minutes!=null || note.boundary.kind!=='cap' || note.boundary.minutes<=0);
   const issue=aerobicNoteIssue(blocking,{date,exercises:[activity]});
@@ -69,7 +69,7 @@ export function visitNoteIssue(member:Member,date:string,activity:TimedActivity)
 
 export function aerobicNoteIssue(notes:Note[],session:{date:string;exercises:TimedActivity[]}) {
   for (const {source,boundary,scope,field} of notes) {
-    const exercises=session.exercises.filter(ex=>matches(scope,ex));
+    const exercises=session.exercises.filter(ex=>matchesAerobicScope(scope,ex));
     if (!exercises.length) continue;
     const prefix=session.date+' · '+field+' “'+source+'” · ';
     const title=labels[scope];

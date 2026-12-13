@@ -94,7 +94,7 @@ For matching bodyweight or chair exercises in an imported plan, enter the purpos
 
 When review shows ‘확정 전 해결’, check the next exercise and missing values, then use ‘남은 입력으로 이동’. Review again after editing. The comparison shows independently known exercise amounts even when total time is pending.
 
-In a single visit, compare an explicit preference such as ‘실내 걷기 8분 이내’ (indoor walking for up to eight minutes) with the walking candidate. Enter the start time, total duration including rests and on-site observations yourself. Correct durations over the limit or put the action on hold.
+In a single visit, compare an explicit preference such as ‘실내 걷기 8분 이내’ (indoor walking for up to eight minutes) with the walking candidate. Enter the start time, total duration including rests and on-site observations yourself. Correct durations over the limit or put the action on hold. For actions at the same place, “월·목 점심 뒤” (Mon/Thu after lunch) and “목요일 점심 식사 후” (Thu after lunch) count together on Thursday. Walking and aerobic caps apply to their respective activities. Check for overlaps manually if a weekday is missing or the wording differs.
 
 Check the question again if the walking time exceeds the stated limit. Exercises selected for the same time and place are also compared against the available time as a group. Hold an action or correct its timing to reflect the actual agreement.
 
