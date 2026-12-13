@@ -1,5 +1,6 @@
 import { WorkspacePicker, savedChoices, newKey, workNumber, type WorkChoice } from './WorkspacePicker';
 import { ReviewQuickEdit, focusMissing, useReviewEdits, type QuickReviewProps } from './ReviewQuickEdit';
+import { choiceProblem } from './exerciseChoicesModel';
 import { memoChecks } from './memoDose';
 import { AlternativeCard, AlternativeUndo, briefMinutes } from './AlternativeImpact';
 import { facility } from './facility';
@@ -73,7 +74,14 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
   const workspace = { version: 1 as const, setup: { mode, source, startDate, weeks }, member, plan, body, bodyRevision, finals };
   const workspaceText = canonical(workspace);
   const [savedText, setSavedText] = useState(workspaceText);
-  const dirty = workspaceText !== savedText || bodyDraftDirty;
+  const [choicePending,setChoicePending]=useState(false);
+  function pendingChoice() {
+    if(!choicePending)return false;
+    movePanel(step==='work'?'work':'setup','member','#'+(step==='work'?'work':'setup')+'-member .exercise-choices');
+    setError('입력한 운동 조건을 적용하거나 취소하세요.');
+    return true;
+  }
+  const dirty = choicePending || workspaceText !== savedText || bodyDraftDirty;
   const returning = useRef(false);
   useEffect(() => {
     const leaving = (event: BeforeUnloadEvent) => { if (dirty) event.preventDefault(); };
@@ -101,7 +109,7 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
       element?.focus({ preventScroll: true });
     });
   }
-  const current = plan ? reviewIsCurrent(review, member, plan, bodyRevision) : false;
+  const current = !choicePending && plan ? reviewIsCurrent(review, member, plan, bodyRevision) : false;
   const blockers = review?.findings.filter(f => f.blocking) ?? [];
   const alternativeSession = plan?.sessions.find(session => session.id === alternativeRequest?.sessionId);
   const canCompareStart=plan?.sourceConfirmed && alternativeSession?.exercises.some(ex=>
@@ -162,6 +170,13 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
     return card ? '[data-response="'+card.id+'"]' : '.resistance-settings';
   }
   function compose(kind: 'generate' | 'manual' | 'read') {
+    if(pendingChoice())return;
+    const problem=choiceProblem(member);
+    if(kind==='generate' && problem){
+      movePanel('setup','member','#setup-member .exercise-choices');
+      setError(problem);
+      return;
+    }
     if (kind==='generate' && memoChecks(member).some(c=>c.status!=='linked')) {
       movePanel('setup','member','.memo-dose');
       setError('회원 정보에서 메모의 합의량과 시작량을 대조하세요.');
@@ -190,7 +205,7 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
       setFocusTarget({ date:finding.planField==='schedule', circuit:finding.planField==='circuit', sessionId: finding.sessionId, exerciseId: finding.exerciseId, field });
     } else if (finding.memberField) {
       const controls:Record<string,string>={
-        age:'.intake-basics input',daysPerWeek:!member.daysPerWeek || !Number.isInteger(member.daysPerWeek) || member.daysPerWeek<1 || member.daysPerWeek>7
+        exerciseChoices:'.exercise-choices',age:'.intake-basics input',daysPerWeek:!member.daysPerWeek || !Number.isInteger(member.daysPerWeek) || member.daysPerWeek<1 || member.daysPerWeek>7
           ? '.intake-availability input' : '.intake-availability .quick-number:last-child input',
         experience:'#member-experience',activity:'#member-activity',equipment:'.equipment-editor',rehab:'.rehab-editor',
         restrictions:'select[aria-label="확인 상태 · 운동 제한"]',health:'select[aria-label="확인 상태 · 현재 증상·건강 확인"]',
@@ -199,7 +214,7 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
       const control=finding.title==='수행 반응과 시작량 확인'?responseTarget(finding.detail):controls[finding.memberField];
       movePanel('work','member',control?'#work-member '+control:undefined);
     }
-    else if (finding.planField === 'setup') { setStep('setup'); movePanel('setup', 'prepare'); }
+    else if (finding.planField === 'setup') { if(pendingChoice())return;setStep('setup'); movePanel('setup', 'prepare'); }
     else movePanel('work', 'plan', finding.planField === 'source' ? '.source-review' : finding.planField === 'period' ? '.period-notes' : '.plan-editor');
   }
   function comparisonGoal(objective:AlternativeRequest['objective'],keep?:AlternativeRequest['keepVolume']) {
@@ -253,8 +268,9 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
       ...(objective==='use_start'?{reason:'선택한 시작량 반영'}:
         alternativeRequest?.objective==='use_start'?{reason:''}:{}), keepVolume:undefined, minAerobicMinutes: undefined, maxAddedAerobicMinutes: undefined });
   }
-  function runReview(next = plan) { if (next) { setReview(reviewPlan(member, next, bodyRevision)); setProfessionalChecked(false); setMessage('현재 회원 정보·선택 자료·계획으로 검토를 갱신했습니다.'); } }
+  function runReview(next = plan) { if(pendingChoice())return; if (next) { setReview(reviewPlan(member, next, bodyRevision)); setProfessionalChecked(false); setMessage('현재 회원 정보·선택 자료·계획으로 검토를 갱신했습니다.'); } }
   function chooseAlternative(option:Alternative,goToReview:boolean) {
+    if(pendingChoice())return;
     if (!plan) return;
     const next=applyAlternative(member,plan,option,bodyRevision);
     setPrevious(plan); setPlan(next); closeComparison(); runReview(next);
@@ -280,6 +296,7 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
   const invalidMeasurement=body && (body.measuredOn>seoulDate() || body.measuredOn>seoulDate(new Date(body.confirmedAt)));
   const measurementWarning='체성분 측정일이 오늘 또는 자료 확인일보다 늦습니다. 선택 자료에서 정정하거나 제외하세요.';
   function finish() {
+    if(pendingChoice())return;
     attempt(() => {
       if (!plan || !professionalChecked) throw new Error('실행량·부하 결정·제한과 다음 확인 시점을 검토하세요.');
       if(invalidMeasurement) throw new Error(measurementWarning);
@@ -288,6 +305,7 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
     });
   }
   function saveLocal() {
+    if(pendingChoice())return;
     attempt(() => {
       if(localStorage.getItem(workKey)!==baseline.current)
         throw new Error('다른 창에서 저장 자료가 바뀌었습니다. 덮어쓰지 않았습니다. 현재 작업을 유지하고 저장본을 확인하세요.');
@@ -341,8 +359,8 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
   }
   return <main className="studio" data-step={step} data-initial={step==="setup" && !plan && !finals.length}>
     <header className="studio-header"><div className="studio-brand"><span className="brand-symbol" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round"><path d="M5 19v-4m8 4V9m8 10V4"/></svg></span><div><div className="brand-name">Exercise Plan Studio</div></div></div><div className="header-tools">
-        <button className="return-start" aria-label="1 시작" onClick={()=>{setStep('start');setError('');}}>시작으로</button>
-        <span className="local-pill">로컬 작업 · 원본 미보관</span><a href="/?legacy=1" target="_blank" rel="noreferrer">기존 유산소 검사기</a>{finals.length > 0 && <button onClick={() => { setShownFinal(finals.at(-1)!.snapshot.id); setStep('output'); }}>확정본 {finals.length}</button>}</div></header>
+        <button className="return-start" aria-label="1 시작" onClick={()=>{if(pendingChoice())return;setStep('start');setError('');}}>시작으로</button>
+        <span className="local-pill">로컬 작업 · 원본 미보관</span><a href="/?legacy=1" target="_blank" rel="noreferrer">기존 유산소 검사기</a>{finals.length > 0 && <button onClick={() => { if(pendingChoice())return;setShownFinal(finals.at(-1)!.snapshot.id); setStep('output'); }}>확정본 {finals.length}</button>}</div></header>
     <div className="studio-content">
       {picker && <WorkspacePicker choices={picker} current={workKey} dirty={dirty} close={()=>setPicker(null)}
         choose={item=>{setPicker(null);if(item)openWork(item);else {window.scrollTo(0,0);onNew();}}}/>}
@@ -352,11 +370,11 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
         <button onClick={()=>setPicker([])}>새 회원 시작</button>
       </div>}
       {(step !== 'start' || dirty || plan || finals.length>0) &&
-      <nav className="flow-steps" aria-label="계획 작성 단계">{([['start', '시작'], ['setup', '케이스·정보 확인'], ['work', '계획·대안·검토'], ['output', '회원용 확정본']] as const).map(([key, label], index) => <button key={key} aria-label={`${index+1} ${label}`} aria-current={step === key ? 'step' : undefined} disabled={(key === 'work' && !plan) || (key === 'output' && !finals.length)} onClick={() => { setStep(key); setError(''); }}><span className="step-number">{index + 1}</span><span className="step-long">{label}</span><span className="step-short">{['시작','정보','계획','확정본'][index]}</span></button>)}</nav>}
+      <nav className="flow-steps" aria-label="계획 작성 단계">{([['start', '시작'], ['setup', '케이스·정보 확인'], ['work', '계획·대안·검토'], ['output', '회원용 확정본']] as const).map(([key, label], index) => <button key={key} aria-label={`${index+1} ${label}`} aria-current={step === key ? 'step' : undefined} disabled={(key === 'work' && !plan) || (key === 'output' && !finals.length)} onClick={() => { if(pendingChoice())return;setStep(key); setError(''); }}><span className="step-number">{index + 1}</span><span className="step-long">{label}</span><span className="step-short">{['시작','정보','계획','확정본'][index]}</span></button>)}</nav>}
       {error && <p role="alert" className="studio-notice error">{error}</p>}{message && <p role="status" className="studio-notice">{message}</p>}
       {step === 'start' && <><StartChoices begin={begin} chooseVisit={chooseVisit}/>{switching && <section className="studio-panel" aria-label="상담 전환 확인"><h2>현재 방문자의 상담으로 전환</h2><p>현재 회원 정보·건강 제한과 확인된 측정값을 상담에 가져옵니다. 현재 계획 화면을 닫으므로 보관하려는 계획과 확정본은 먼저 저장하세요. 작성 중인 TUG와 정정 이력도 가져옵니다. 체성분 원본과 확인 전 체성분 입력은 제외합니다. 저장한 기간 계획은 유지됩니다.</p><div className="button-row"><button onClick={() => setSwitching(false)}>계획 화면 유지</button><button onClick={saveLocal}>현재 계획 먼저 저장</button><button onClick={enterVisit}>같은 방문자의 상담 시작</button></div></section>}</>}
       {step === 'setup' && <PanelNavigation kind="setup" active={setupPanel} onChange={next => movePanel('setup', next)} items={[["member", "회원 정보"], ["prepare", "계획 준비"], ["body", "선택 자료"]]} />}
-      <div hidden={step !== 'setup'} className="setup-grid"><section id="setup-member" tabIndex={-1} data-active={setupPanel === 'member'} className="studio-panel setup-task"><h1 className={mode}>{mode==='new'?'회원 정보':'기존 계획 검토 · 회원 정보'}</h1>{step === 'setup' && <MemberEditor key={workspaceEpoch} period={{startDate,weeks}} member={member} onChange={modifyMember} />}<button className="compact-only primary" onClick={() => movePanel('setup', 'prepare')}>계획 준비로 이동</button></section><div className="setup-secondary"><section id="setup-prepare" tabIndex={-1} data-active={setupPanel === 'prepare'} className="studio-panel setup-task"><h2>계획 준비</h2>
+      <div hidden={step !== 'setup'} className="setup-grid"><section id="setup-member" tabIndex={-1} data-active={setupPanel === 'member'} className="studio-panel setup-task"><h1 className={mode}>{mode==='new'?'회원 정보':'기존 계획 검토 · 회원 정보'}</h1>{step === 'setup' && <MemberEditor key={workspaceEpoch} onPendingChange={setChoicePending} period={{startDate,weeks}} member={member} onChange={modifyMember} />}<button className="compact-only primary" onClick={() => movePanel('setup', 'prepare')}>계획 준비로 이동</button></section><div className="setup-secondary"><section id="setup-prepare" tabIndex={-1} data-active={setupPanel === 'prepare'} className="studio-panel setup-task"><h2>계획 준비</h2>
         <SetupSummary member={member} goal={goals[member.goal]} move={target=>movePanel('setup','member','#setup-member '+target)}/>
         {mode==='new' ? <StrengthHistory member={member} startDate={startDate}
           change={patch=>{
@@ -380,7 +398,7 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
             onClick={()=>movePanel('setup',setupPanel==='body'?'prepare':'body')}>{setupPanel==='body'?'접기':'열기'}</button>
         </div><BodyInput key={workspaceEpoch} value={body} onChange={modifyBody} onDraftChange={setBodyDraftDirty} onInvalidate={() => { setBodyRevision(v => v + 1); setProfessionalChecked(false); }} /></section></div></div>
       {step === 'work' && <PanelNavigation kind="work" active={workPanel} onChange={next => movePanel('work', next)} items={[["member", "회원 정보"], ["plan", "계획·대안"], ["review", "검토·확정"]]} />}
-      {plan && <div hidden={step !== 'work'} className="studio-workspace"><aside id="work-member" tabIndex={-1} data-active={workPanel === 'member'} className="member-sidebar work-task"><h3>{goals[member.goal]}</h3><dl className="member-summary"><div><dt>가능 횟수</dt><dd>주 {member.daysPerWeek ?? '?'}회</dd></div><div><dt>회당 시간</dt><dd>{member.minutes ?? '?'}분</dd></div></dl><p className="muted">{member.inventory ? member.inventory.places.map(p=>p.name+' '+p.items.length+'종').join(' · ') : member.equipment.join(' · ') || '장비 확인 필요'}</p><details><summary>회원 정보 확인·수정</summary>{step === 'work' && <MemberEditor key={workspaceEpoch} period={plan} member={member} onChange={modifyMember} />}</details><details><summary>체성분 확인값 {body ? '있음' : '없음'}</summary>{body ? <p className="muted">{body.measuredOn} · {body.values.map(v => `${v.metric} ${v.value}${v.unit}`).join(', ')}. 기기: {body.device || '미확인'} · 측정 조건·다음 비교 참고: {body.conditions || '미확인 — 비교 전 확인 필요'}. 근력·통증·재활 단계 판단에는 사용하지 않습니다.</p> : <p className="muted">선택 입력 없이 계속 진행할 수 있습니다.</p>}<button onClick={() => { setStep('setup'); setSetupPanel('body'); }}>자료 확인·수정</button></details></aside>
+      {plan && <div hidden={step !== 'work'} className="studio-workspace"><aside id="work-member" tabIndex={-1} data-active={workPanel === 'member'} className="member-sidebar work-task"><h3>{goals[member.goal]}</h3><dl className="member-summary"><div><dt>가능 횟수</dt><dd>주 {member.daysPerWeek ?? '?'}회</dd></div><div><dt>회당 시간</dt><dd>{member.minutes ?? '?'}분</dd></div></dl><p className="muted">{member.inventory ? member.inventory.places.map(p=>p.name+' '+p.items.length+'종').join(' · ') : member.equipment.join(' · ') || '장비 확인 필요'}</p><details><summary>회원 정보 확인·수정</summary>{step === 'work' && <MemberEditor key={workspaceEpoch} onPendingChange={setChoicePending} period={plan} member={member} onChange={modifyMember} />}</details><details><summary>체성분 확인값 {body ? '있음' : '없음'}</summary>{body ? <p className="muted">{body.measuredOn} · {body.values.map(v => `${v.metric} ${v.value}${v.unit}`).join(', ')}. 기기: {body.device || '미확인'} · 측정 조건·다음 비교 참고: {body.conditions || '미확인 — 비교 전 확인 필요'}. 근력·통증·재활 단계 판단에는 사용하지 않습니다.</p> : <p className="muted">선택 입력 없이 계속 진행할 수 있습니다.</p>}<button onClick={() => { if(pendingChoice())return;setStep('setup'); setSetupPanel('body'); }}>자료 확인·수정</button></details></aside>
         <div id="work-plan" tabIndex={-1} data-active={workPanel === 'plan'} className="work-task">
           {workPanel!=='review' && undo}
           {plan.origin === 'imported' && <section className="source-review" tabIndex={-1}><h3>이렇게 읽었어요</h3><pre>{plan.sourceText}</pre>{!plan.sourceConfirmed && plan.revision>1 && <p className="notice">편집한 운동 목록과 실행량·강도·부하·장비를 원문과 다시 대조하세요.</p>}{notices.map((text, i) => <p key={i} className="muted">{text}</p>)}<label className="check-line"><input type="checkbox" checked={plan.sourceConfirmed} onChange={e=>compareSource(e.target.checked)} />원문과 일정·항목·수치·단위{member.rehab?' 및 현재 재활 지시':''}를 대조하고 누락을 수정했습니다{pendingSource===plan && ' · 확인하면 재검토 후 검토 화면으로 이동합니다'}</label></section>}
@@ -534,7 +552,13 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
                   movePanel('work','review');
                 }
               })}/></>}
-          <div className="confirmation-form"><h3>전문가 확정</h3>{invalidMeasurement && <p role="alert">{measurementWarning}</p>}<Field label="계획 확인자" value={confirmedBy} onChange={setConfirmedBy} /><label className="check-line"><input type="checkbox" checked={professionalChecked} onChange={e => setProfessionalChecked(e.target.checked)} />실행량·제한·부하 결정 방법과 다음 확인 시점을 검토했습니다</label><button className="primary" style={{ marginTop: 15 }} disabled={!!invalidMeasurement || !current || blockers.length > 0 || !professionalChecked || !confirmedBy.trim()} onClick={finish}>회원용 계획 확정</button><p className="muted">{!current ? '현재 버전의 검토가 필요합니다.' : blockers.length ? `해결할 필수 항목 ${blockers.length}개가 남았습니다.` : '전문가 확인 후 당시 계획을 별도 확정본으로 보존합니다.'}</p></div>
+          <div className="confirmation-form"><h3>전문가 확정</h3>
+            {current && !blockers.length && <details className="review-meta">
+              <summary>회원 요청과 제외 기간 대조</summary>
+              <p>자유 메모는 일부 표현만 감지합니다. 빠진 요청은 회원 정보의 운동 선호와 제외에서 지정하세요.</p>
+              {[member.information.value,member.experience,member.activity].map((v,i)=><p key={i}>{v}</p>)}
+              {member.exerciseChoices?.map((c,i)=><p key={i}>{CARDS.find(card=>card.id===c.cardId)?.name} · {{prefer:'선호',avoid:'덜 선호',exclude:'제외',unable:'수행 불가'}[c.kind]} · {c.from?c.from+' ~ '+c.to:'기간 전체'}</p>)}
+            </details>}{invalidMeasurement && <p role="alert">{measurementWarning}</p>}<Field label="계획 확인자" value={confirmedBy} onChange={setConfirmedBy} /><label className="check-line"><input type="checkbox" checked={professionalChecked} onChange={e => setProfessionalChecked(e.target.checked)} />실행량·제한·부하 결정 방법과 다음 확인 시점을 검토했습니다</label><button className="primary" style={{ marginTop: 15 }} disabled={!!invalidMeasurement || !current || blockers.length > 0 || !professionalChecked || !confirmedBy.trim()} onClick={finish}>회원용 계획 확정</button><p className="muted">{!current ? '현재 버전의 검토가 필요합니다.' : blockers.length ? `해결할 필수 항목 ${blockers.length}개가 남았습니다.` : '전문가 확인 후 당시 계획을 별도 확정본으로 보존합니다.'}</p></div>
         </aside></div>}
       {step === 'output' && output && <><div className="saved-versions no-print">{finals.map((item, i) => <button key={item.snapshot.id} aria-pressed={item.snapshot.id === shownFinal} onClick={() => setShownFinal(item.snapshot.id)}>확정본 {i + 1} · v{item.snapshot.plan.revision}</button>)}<button onClick={() => { setStep(plan ? 'work' : 'setup'); setWorkPanel('plan'); setSetupPanel('prepare'); setMessage('기존 확정본은 유지됩니다. 현재 초안을 수정하거나 새로 구성한 뒤 다시 검토·확정하세요.'); }}>{plan ? '초안 이어서 편집' : '새 초안 준비하기'}</button><HandoutActions key={output.snapshot.id} prepare={async signal=>(await import('./handoutPdf')).preparePlanPdf(output.snapshot,output.body,finals.indexOf(output)+1,signal)}/></div><article className="member-output"><HandoutContent document={projectPlan(output.snapshot,output.body,finals.indexOf(output)+1)} caption="회원용 운동계획서"/></article></>}
       {step !== 'start' && <div className="save-state no-print"><span>{bodyDraftDirty ? '체성분 자료에 확인 전 입력이 있습니다. 체성분 원본·확인 전 입력은 작업 저장에 포함되지 않습니다.' : dirty ? '저장하지 않은 변경이 있습니다' : '현재 초안·확인값은 저장 이후 변경 없음'}</span><button onClick={saveLocal}>작업 저장</button></div>}

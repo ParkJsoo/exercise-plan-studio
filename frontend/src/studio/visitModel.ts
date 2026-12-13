@@ -1,3 +1,4 @@
+import {choiceProblem,choiceIssue,writtenChoiceIssue} from './exerciseChoicesModel';
 import { excludedDirections } from './visitDirections';
 import { visitSlotFindings, type SlotEntry } from './visitSlots';
 import { restrictionIssue, walkingCue } from './restrictionNotes';
@@ -19,7 +20,7 @@ import { createEntryId } from './entryId';
 import { ambiguousIntensity, blankMember, CARDS, GOAL_LABELS, seoulDate, validDate, factReady, type Member } from './model';
 import type { BodyMeasurement } from './BodyInput';
 
-export const VISIT_POLICY = 'single-visit-2026-12-13.27';
+export const VISIT_POLICY = 'single-visit-2026-12-14.28';
 export type VisitCheckType = 'question' | 'measurement' | 'environment';
 export type VisitAction = {
   sideDose?:SideDose;
@@ -135,6 +136,17 @@ function cardSuggestion(draft: VisitDraft, cardId: string, prior?:VisitAction): 
 }
 export function actionRestriction(draft:VisitDraft,action:VisitAction) {
   const card=CARDS.find(c=>c.id===action.cardId) ?? CARDS.find(c=>movementName(c.name)===movementName(action.title));
+  const request=choiceProblem(draft.member);
+  if(request)return {status:'unknown' as const,memberField:'information',detail:request};
+  const date=action.useFrom || draft.date;
+  // A repeating action with no end must also respect future exclusions.
+  const until=action.useUntil || (action.recurrence==='once'?date:'9999-12-31');
+  const dates=[date,...(draft.member.exerciseChoices??[]).map(c=>c.from).filter(d=>d>date && d<=until)];
+  for(const day of dates){
+    const conflict=choiceIssue(draft.member,day,{...action,name:action.title,instructions:action.method,load:action.amount}) ||
+      writtenChoiceIssue(draft.member,day,action.alternative,action.when,action.where,action.rest);
+    if(conflict)return {status:'conflict' as const,memberField:'information',detail:conflict};
+  }
   return restrictionIssue(draft.member,{cardId:action.cardId || card?.id,name:action.title,kind:card?.kind,equipment:action.equipment,instructions:[action.method,action.amount].join('\n'),alternative:action.alternative},draft.preference,draft.question,draft.reason);
 }
 function visitNote(draft:VisitDraft,action:VisitAction) {

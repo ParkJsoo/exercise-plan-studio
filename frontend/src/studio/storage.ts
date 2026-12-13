@@ -149,6 +149,8 @@ const inventory: Rule = (value, budget) => {
 };
 const memoContext=optional(object({raw:text,lines:array(text,100)}));
 const member = object({
+  exerciseChoices:optional(array(object({cardId:short,kind:enumeration('prefer','avoid','exclude','unable'),
+    from:short,to:short,memo:optional(object({field:enumeration('information','experience','activity'),raw:text,quote:text}))}),100)),
   experienceFromMovements:optional(boolean),
   memoContext:optional(object({information:memoContext,experience:memoContext,activity:memoContext})),
   assessments:optional(structuredField(isAssessmentList)),

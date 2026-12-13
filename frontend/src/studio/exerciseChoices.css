@@ -1,0 +1,41 @@
+@media screen {
+  .studio .exercise-choices {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:10px;
+    min-width:0;
+    padding:14px 0 8px;
+    border-block:1px solid var(--line);
+    margin-block:16px;
+    scroll-margin-block:130px;
+    font-size:14px;
+    line-height:1.55;
+  }
+  .studio .exercise-choices small { margin-left:5px; font-size:13px; font-weight:400; color:var(--muted); }
+  .studio .exercise-choices :is(.choice-saved,.choice-entry,.choice-request,.choice-period) {
+    display:grid;
+    gap:9px;
+    grid-template-columns:minmax(0,1fr);
+  }
+  .studio .exercise-choices :is(.choice-saved,.choice-request) { padding:12px; border-radius:10px; background:var(--subtle); }
+  .studio .exercise-choices .choice-request { background:var(--accent-soft); }
+  .studio .exercise-choices .choice-entry {
+    padding:10px;
+    border-radius:8px;
+    border:1px dashed var(--control);
+    background:var(--paper);
+  }
+  .studio .exercise-choices .choice-entry > strong { color:var(--warning); }
+  .studio .exercise-choices p,
+  .studio .exercise-choices .studio-field { margin:0; }
+  .studio .exercise-choices :is(p,span) { font-size:13px; color:var(--label); }
+  .studio .exercise-choices .choice-warning { color:var(--alert); font-weight:600; }
+  .studio .exercise-choices q { overflow-wrap:anywhere; font-size:15px; font-weight:600; }
+  .studio .exercise-choices summary { cursor:pointer; color:var(--accent); padding-block:10px; font-weight:650; }
+  .studio .exercise-choices .choice-line { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .studio .exercise-choices .choice-dates { display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(min(134px,100%),1fr)); }
+  .studio .exercise-choices :is(input,select) { width:100%; min-width:0; padding-inline:7px; }
+  .studio .exercise-choices button { min-height:44px; padding:9px 10px; font-size:14px; }
+  .studio .exercise-choices .choice-line button { flex:1 1 auto; }
+  .studio .exercise-choices button[aria-pressed=true] { background:var(--accent-soft); border-color:var(--accent); color:var(--accent); }
+}

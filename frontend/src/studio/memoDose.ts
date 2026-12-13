@@ -1,3 +1,4 @@
+import {linkedChoiceLine} from './exerciseChoicesModel';
 import {CARDS, type Member} from './model';
 import {doseOptions, doseText, recordProblem, sameAmount, type Dose, type ResistanceRecord} from './resistanceDose';
 
@@ -90,7 +91,7 @@ function readMemo(member:Member,field:MemoField,items:Agreement[],checks:Check[]
   };
   for (const fragment of raw.split(/\.(?!\d)|[。!！\r\n;；/／]/)) {
     const original=fragment.trim();
-    if (!original) continue;
+    if (!original || linkedChoiceLine(member,field,original)) continue;
     const prefix=original.match(heading)?.[0];
     const normalized=original.normalize('NFKC');
     const previousDose=followsRecord;

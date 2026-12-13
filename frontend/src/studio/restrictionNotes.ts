@@ -1,3 +1,4 @@
+import {onlyHistoryOrRelease} from './exerciseChoicesModel';
 import { CARDS, type Member } from './model';
 
 type Activity={cardId?:string;name:string;kind?:string;equipment?:string;instructions?:string;alternative?:string};
@@ -91,7 +92,7 @@ export function restrictionIssue(member:Member,activity:Activity,preference='',q
   ] as const;
   for (const [label,value,source] of fields) {
     for(const {text,source:quote,nonBan,past} of restrictionClauses(value)) {
-      if(nonBan || !prohibition.test(text)) continue;
+      if(nonBan || !prohibition.test(text) || onlyHistoryOrRelease(text)) continue;
       // Numeric ceilings, not bans on the whole exercise, are checked against session totals.
       if(/걷기|유산소|사이클|자전거|보행/.test(text) &&
         /(?:분|초)(?:은|는)?(?:초과|이상)|(?:연장|증량|추가|단축|변경|늘리기)금지/.test(text) &&

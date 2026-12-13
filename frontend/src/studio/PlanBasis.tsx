@@ -1,5 +1,5 @@
 import { hasResponse, totalRepetitions } from './trainingResponse';
-import { CARDS, confirmedResistanceDays, confirmedRecentSessions, confirmedTraining, daysBetween, sessionMinutes, sessionTimingReady, totals, type Member, type Plan, type Session } from './model';
+import { movementReasons, CARDS, confirmedResistanceDays, confirmedRecentSessions, confirmedTraining, daysBetween, sessionMinutes, sessionTimingReady, totals, type Member, type Plan, type Session } from './model';
 import { selectedRecords, matchesRecord, doseText, sameAmount, priorRecords, recordProblem } from './resistanceDose';
 import { goals } from './MemberEditor';
 
@@ -32,6 +32,7 @@ export function PlanBasis({member,plan,session}:{member:Member;plan:Plan;session
   }[plan.goal];
   return <details className="order-note plan-basis" aria-label="회차 구성과 입력 대조">
     <summary>{goals[plan.goal]} · 회차 구성과 입력 대조</summary>
+    {verified && movementReasons(member,session).map(reason=><p key={reason}>{reason}</p>)}
     {plan.sessions.some(s=>Math.abs(daysBetween(s.date,session.date))===1) &&
       <p>연속 운동일에는 같은 목적의 저항운동이 겹치지 않게 나누는 것을 우선합니다. 실제 회복 상태와 운동 시각은 따로 확인하세요.</p>}
     <p><strong>현재 순서</strong> · {order.join(' → ')||'운동 없음'}</p>

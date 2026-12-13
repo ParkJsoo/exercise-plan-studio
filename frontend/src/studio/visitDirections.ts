@@ -1,3 +1,5 @@
+import {CARDS} from './model';
+import {activeChoices,positiveMention} from './exerciseChoicesModel';
 import { walkingCue } from './restrictionNotes';
 import type { VisitAction, VisitDraft } from './visitModel';
 
@@ -29,6 +31,14 @@ export function excludedDirections(draft:VisitDraft) {
       const text=compact(quote).replace(/[,，·]?(?:통증|불편|증상|어지럼)(?:이|을)?(?:시|발생시|있으면|생기면|심해지면|하면)(?:즉시)?(?:운동)?(?:중단|중지)(?:하세요|합니다)?$/,'');
       if (/하기로했(?:으나|지만)|걷기로했(?:으나|지만)/.test(text) &&
           /(?:보류|금지|중단|제외)(?:합니다|했습니다|입니다|함)?$/.test(text)) continue;
+      // Even without a selected action an instruction can reach the handout.
+      // Keep isolated historical facts, questions and hold instructions.
+      const conflicts=activeChoices(draft.member,draft.date).filter(c=>c.kind==='exclude'||c.kind==='unable');
+      for(const c of conflicts){
+        const card=CARDS.find(item=>item.id===c.cardId);
+        if(card && quote.split(/[,，]/).some(part=>positiveMention(card,part,true)))
+          messages.push(label+' · '+card.name+' 제외 기간의 안내를 대조하세요.');
+      }
       const directive=/(?:걸으|걸어보|걸어주|걸어가|타|타보|걷기하|운동하|해보|반복하|시행하|실시하|진행하|시작하|실천하)세요|합시다|(?:분|초|회|세트|걷기)하기로했|실시하기로했|시작하기로했|반복하기로했|걷기로했|걸어보기로했|실천하기로|하시오|권장합니다/.test(text);
       const dose=/\d+(?:\.\d+)?(?:분|초|회|세트)/.test(text);
       if (!directive && (!dose || /지난|기존|과거|어제|했습|했습니다|했음|기록|설명|확인|가능한지|여부|문의|금지|중단|보류|미실시|제외|하지않|하지마|하지말|걷지마|걷지말|[?]/.test(text))) continue;

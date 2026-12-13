@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { ExerciseChoices } from './ExerciseChoices';
 import { TrainingResponseEditor, type ResponsePeriod } from './TrainingResponseEditor';
 import { hasResponse } from './trainingResponse';
 import { memoChecks, memoFields, memoText } from './memoDose';
@@ -53,7 +54,7 @@ export function FactEditor({ label, fact, onChange, freshSource }: { freshSource
       <Field shortLabel="확인일" label={`확인일 · ${label}`} type="date" value={fact.confirmedAt} onChange={confirmedAt => onChange({ ...fact, confirmedAt })} /></div>
   </fieldset>;
 }
-export function MemberEditor({ member, period, onChange }: { member: Member; period?:ResponsePeriod; onChange: (v: Member) => void }) {
+export function MemberEditor({ member, period, onChange, onPendingChange }: { onPendingChange?:(pending:boolean)=>void; member: Member; period?:ResponsePeriod; onChange: (v: Member) => void }) {
   // Only offer local reconfirmation for edits to one previously checked response.
   const [freshRestriction,setFreshRestriction]=useState<Fact>();
   const [pending,setPending]=useState<{member:Member;cardId:string}>();
@@ -241,6 +242,7 @@ export function MemberEditor({ member, period, onChange }: { member: Member; per
       if(patch.restrictions) setFreshRestriction(patch.restrictions);
       change(patch);
     }}/>
+    <ExerciseChoices member={member} startDate={period?.startDate} onPendingChange={onPendingChange} onChange={exerciseChoices=>factual({exerciseChoices})}/>
     <FactEditor label="기본 정보·환경" fact={member.information} onChange={information => change({ information })} />
     {records.filter(hasResponse).map(row=><button key={row.cardId} type="button" onClick={()=>{
       const field=Array.from(document.querySelectorAll<HTMLElement>('[data-response]')).find(el=>el.dataset.response===row.cardId);
