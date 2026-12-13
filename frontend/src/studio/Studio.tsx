@@ -1,7 +1,6 @@
 import { WorkspacePicker, savedChoices, newKey, workNumber, type WorkChoice } from './WorkspacePicker';
 import { ReviewQuickEdit, focusMissing, useReviewEdits, type QuickReviewProps } from './ReviewQuickEdit';
 import { memoChecks } from './memoDose';
-import { sameAmount } from './resistanceDose';
 import { AlternativeCard, AlternativeUndo, briefMinutes } from './AlternativeImpact';
 import { facility } from './facility';
 import { sideOf } from './sideMovement';
@@ -140,13 +139,11 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
   function changePlan(update: (draft: Plan) => void) { if (plan) { setPlan(editPlan(plan, draft=>{
     update(draft);
     if (draft.origin==='imported' && (
-      plan.sessions.length!==draft.sessions.length || draft.sessions.some((s,i)=>s.date!==plan.sessions[i]?.date || s.exercises.length!==plan.sessions[i]?.exercises.length) ||
-      draft.sessions.some((s,i)=>s.exercises.some((ex,j)=>{
-        const before=plan.sessions[i]?.exercises[j];
-        return !before || before.id!==ex.id || before.name!==ex.name || before.cardId!==ex.cardId || before.kind!==ex.kind ||
-          (!sameAmount(ex,before) || ex.minutes!==before.minutes ||
-          ex.blockMinutes!==before.blockMinutes || canonical(ex.sideDose)!==canonical(before.sideDose));
-      })) ||
+      plan.sessions.length!==draft.sessions.length || draft.sessions.some((s,i)=>{
+        const before=plan.sessions[i];
+        return !before || s.id!==before.id || s.date!==before.date || s.placeId!==before.placeId ||
+          canonical(s.exercises)!==canonical(before.exercises) || canonical(s.circuit)!==canonical(before.circuit);
+      }) ||
       (member.rehab && (canonical(plan.sessions)!==canonical(draft.sessions) || draft.progression!==plan.progression))
     )) { draft.sourceConfirmed=false; draft.sourceComparedWithOrders=false; }
   })); closeComparison(); setPrevious(null); setProfessionalChecked(false); } }
@@ -375,7 +372,7 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
       {plan && <div hidden={step !== 'work'} className="studio-workspace"><aside id="work-member" tabIndex={-1} data-active={workPanel === 'member'} className="member-sidebar work-task"><h3>{goals[member.goal]}</h3><dl className="member-summary"><div><dt>가능 횟수</dt><dd>주 {member.daysPerWeek ?? '?'}회</dd></div><div><dt>회당 시간</dt><dd>{member.minutes ?? '?'}분</dd></div></dl><p className="muted">{member.inventory ? member.inventory.places.map(p=>p.name+' '+p.items.length+'종').join(' · ') : member.equipment.join(' · ') || '장비 확인 필요'}</p><details><summary>회원 정보 확인·수정</summary>{step === 'work' && <MemberEditor key={workspaceEpoch} period={plan} member={member} onChange={modifyMember} />}</details><details><summary>체성분 확인값 {body ? '있음' : '없음'}</summary>{body ? <p className="muted">{body.measuredOn} · {body.values.map(v => `${v.metric} ${v.value}${v.unit}`).join(', ')}. 기기: {body.device || '미확인'} · 측정 조건·다음 비교 참고: {body.conditions || '미확인 — 비교 전 확인 필요'}. 근력·통증·재활 단계 판단에는 사용하지 않습니다.</p> : <p className="muted">선택 입력 없이 계속 진행할 수 있습니다.</p>}<button onClick={() => { setStep('setup'); setSetupPanel('body'); }}>자료 확인·수정</button></details></aside>
         <div id="work-plan" tabIndex={-1} data-active={workPanel === 'plan'} className="work-task">
           {workPanel!=='review' && undo}
-          {plan.origin === 'imported' && <section className="source-review" tabIndex={-1}><h3>이렇게 읽었어요</h3><pre>{plan.sourceText}</pre>{!plan.sourceConfirmed && plan.revision>1 && <p className="notice">편집한 운동 목록과 실행량을 원문과 다시 대조하세요.</p>}{notices.map((text, i) => <p key={i} className="muted">{text}</p>)}<label className="check-line"><input type="checkbox" checked={plan.sourceConfirmed} onChange={e=>compareSource(e.target.checked)} />원문과 일정·항목·수치·단위{member.rehab?' 및 현재 재활 지시':''}를 대조하고 누락을 수정했습니다{pendingSource===plan && ' · 확인하면 재검토 후 검토 화면으로 이동합니다'}</label></section>}
+          {plan.origin === 'imported' && <section className="source-review" tabIndex={-1}><h3>이렇게 읽었어요</h3><pre>{plan.sourceText}</pre>{!plan.sourceConfirmed && plan.revision>1 && <p className="notice">편집한 운동 목록과 실행량·강도·부하·장비를 원문과 다시 대조하세요.</p>}{notices.map((text, i) => <p key={i} className="muted">{text}</p>)}<label className="check-line"><input type="checkbox" checked={plan.sourceConfirmed} onChange={e=>compareSource(e.target.checked)} />원문과 일정·항목·수치·단위{member.rehab?' 및 현재 재활 지시':''}를 대조하고 누락을 수정했습니다{pendingSource===plan && ' · 확인하면 재검토 후 검토 화면으로 이동합니다'}</label></section>}
           <PlanEditor key={`${plan.id}-${workspaceEpoch}`} plan={plan} member={member} rehab={member.rehab !== null || member.goal === 'rehab' || plan.goal === 'rehab'} selectedId={selectedId} focusTarget={focusTarget} onFocusHandled={() => setFocusTarget(null)} onSelect={id=>{ if(!id || id!==alternativeRequest?.sessionId) closeComparison(); setSelectedId(id); }} onEdit={changePlan} onAlternative={startAlternative} />
           {alternativeRequest && <section className="alternative-panel" tabIndex={-1} aria-label="대안 비교">
             <div className="section-top">

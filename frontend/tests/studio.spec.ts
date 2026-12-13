@@ -430,6 +430,9 @@ test('기존 계획의 복수 덤벨 규격을 직접 골라 수량 오류 수�
   await click('저장한 작업 불러오기');
   await expect(field('장소별 장비 선택').locator('option:checked')).toContainText('개당 8 kg');
   await expect(field('사용 수량 (개)')).toHaveValue('1');
+  const sourceCheck=page.getByRole('checkbox',{name:/원문과 일정/});
+  await expect(sourceCheck).not.toBeChecked();
+  await sourceCheck.check();
   await finish(page);
   await expect(page.locator('.member-output')).toContainText('개당 8 kg · 1개');
   await expect(page.locator('.member-output')).not.toContainText('개당 4 kg');

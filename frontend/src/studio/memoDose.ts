@@ -38,7 +38,10 @@ const quantity=/(?:\d+|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s
 const suspension=/중단|중지|생략|제외|금지|보류|취소|(?:^|\s)하지\s*(?:마|말|않)|쉬기|쉰다|빼기/;
 function namedMovement(text:string) {
   const compact=text.replace(/\s/g,'');
-  return CARDS.some(c=>c.kind==='resistance' && compact.includes(c.name.replace(/\s/g,'')));
+  // Short machine names can signal a restriction, never a verified start.
+  return /레그프레스|체스트프레스/.test(compact) || CARDS.some(c=>c.kind==='resistance' &&
+    (compact.includes(c.name.replace(/\s/g,'')) ||
+      c.id.startsWith('machine-') && compact.includes(c.equipment.replace(/\s/g,''))));
 }
 // An omitted subject can refer to a linked start or the preceding record.
 // Keep the fragment for review; never attach it to a guessed exercise.

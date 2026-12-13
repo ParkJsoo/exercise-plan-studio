@@ -2414,3 +2414,25 @@ for (const width of [390, 768, 1440]) test(width+'px 기존 계획 · 교체 운
   await expect(field('세트당 반복')).toHaveValue('7');
   await expect(page.getByRole('button',{name:/기록 연결 해제/})).toHaveCount(0);
 });
+
+for(const width of [390,768,1440])test(width+'px 기존 계획을 복원하고 부하만 바꿔도 원문 재대조가 필요하다',async({page})=>{
+  await page.setViewportSize({width,height:930});
+  await member(page,'import');
+  const f=(name:string)=>page.getByLabel(name,{exact:true});
+  const button=(name:string)=>page.getByRole('button',{name,exact:true});
+  await f('기존 계획 원문').fill('2026-12-30\n맨몸 스쿼트 2세트 8회; 휴식 75초; 부하: 체중만; 강도: 자각적 노력 0~10 중 4');
+  await button('원문 읽고 확인하기').click();
+  const compared=page.getByRole('checkbox',{name:/원문과 일정/});
+  await compared.check();
+  await button('작업 저장').click();
+  await page.reload();
+  await button('저장한 작업 불러오기').click();
+  for(const [key,value] of [['부하 또는 현장 부하 결정 방법','추가 중량 없음'],['강도·척도','자각적 노력 0~10 중 5'],['필요 장비','의자']]){
+    await expect(compared).toBeChecked();
+    const input=f(key);
+    if (await input.evaluate(e=>e.tagName)==='SELECT') await input.selectOption(value);
+    else await input.fill(value);
+    await expect(compared).not.toBeChecked();
+    await compared.check();
+  }
+});

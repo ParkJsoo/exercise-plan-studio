@@ -429,3 +429,14 @@ for (const width of [390,768,1440]) test(width+'px 머신 8회차 · 직접 작�
   await expect(exercises.filter({hasText:commonText.instructions})).toHaveCount(8);
   await expect(exercises.filter({hasText:'등을 지지하고 손잡이 밀기'})).toHaveCount(8);
 });
+
+test('축약한 머신 이름의 상한도 원문을 대조하기 전에는 반복 적용과 확정을 막는다',async()=>{
+  const {m,plan,source,options}=await machineExample(['레그프레스','체스트프레스']);
+  Object.assign(source,commonText);
+  const {reviewPlan}=await import('../src/studio/model');
+  for(const memo of ['레그프레스 최대 1세트','체스트프레스 5회 이내','레그 프레스 머신 1세트만']){
+    m.information.value=memo;
+    expect(options(),memo).toEqual([]);
+    expect(reviewPlan(m,plan).findings.some(f=>f.blocking && f.memberField==='memoDose'),memo).toBe(true);
+  }
+});

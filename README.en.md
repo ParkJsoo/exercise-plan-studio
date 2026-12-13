@@ -100,7 +100,7 @@ Check the question again if the walking time exceeds the stated limit. Exercises
 
 For general plans with health and activity confirmed, no restrictions and no increase from recent frequency, compare editable starting points of 6 reps with 120 seconds between sets for strength and 10 reps with 90 seconds for hypertrophy. Repeated movements on consecutive days and trunk control exercises have separate rules. Set the load in person. Selected starting amounts and rehabilitation orders take priority.
 
-Compare the source again after adding, removing, or changing the dose of an imported exercise. Check restrictions against rehab orders and walking limits in the visit reason and question. If flagged, remove instructions for held activities from the handout. Text checks cover a limited set of phrases. Verify measurement and visit dates.
+Compare the source again after adding or removing an imported exercise or changing its dose, intensity, load, or equipment. Check restrictions against rehab orders and walking limits in the visit reason and question. If flagged, remove instructions for held activities from the handout. Text checks cover a limited set of phrases. Verify measurement and visit dates.
 
 When comparing replacements, check the recent performance of the replacement movement with matching equipment. After verifying the setup, load, range and current response, select the checkbox to use sets, reps and rest for this session only. A separately agreed start takes priority. Review intensity and load again after applying.
 

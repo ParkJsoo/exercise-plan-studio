@@ -115,3 +115,31 @@ test('선택한 행동의 실천 방법과 대안에도 보류한 동작을 처�
   }
   expect(finalizeVisit(d,reviewVisit(d)).selected).toHaveLength(1);
 });
+
+test('운동을 선택하지 않은 설명 안내에서 향후 실행과 이전 관찰을 구분한다',()=>{
+  const d=visit();
+  d.actions=[];
+  d.member.health.value='오늘부터 걷기 금지';
+  for(const text of ['내일부터 점심 후 11분 걷기','매일 복도 걷기 11분 권장','오늘부터 11분 걷도록 합니다.','매일 11분 걷습니다.','오늘부터 매일 11분 걷기, 통증 시 중단']){
+    d.summary=text;
+    expect(()=>finalizeVisit(d,reviewVisit(d)),text).toThrow();
+  }
+  for(const text of ['지난주 11분 걸었습니다.','오늘 점심 후 11분 걸었습니다.','내일부터 11분 걷기가 가능한지 확인하세요.']){
+    d.summary=text;
+    expect(finalizeVisit(d,reviewVisit(d)).kind,text).toBe('explanation');
+  }
+});
+
+test('요점의 걷기 실행 시간이 선택한 행동과 다르면 재확인을 요청한다',()=>{
+  const d=visit();
+  d.reason='걷기 최대 6분';
+  Object.assign(d.actions[0],{minutes:5,amount:'휴식 포함 총 5분'});
+  for (const text of ['수요일 퇴근 후 11분 걸으세요.','매일 11분 걷습니다.','오늘부터 매일 11분 걷기, 통증 시 중단']){
+    d.summary=text;
+    expect(()=>finalizeVisit(d,reviewVisit(d)),text).toThrow();
+  }
+  for(const text of ['수요일 퇴근 후 5분 걸으세요.','지난주 11분 걸었습니다.']){
+    d.summary=text;
+    expect(finalizeVisit(d,reviewVisit(d)).kind).toBe('practice');
+  }
+});

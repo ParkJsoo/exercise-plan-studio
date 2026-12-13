@@ -25,7 +25,8 @@ export function excludedDirections(draft:VisitDraft) {
   }
   for(const [label,field,inAction] of fields) {
     for(const quote of field.split(/[\r\n;。!]|\.(?!\d)/).map(s=>s.trim()).filter(Boolean)) {
-      const text=compact(quote);
+      // A conditional stop appended to an instruction does not cancel it.
+      const text=compact(quote).replace(/[,，·]?(?:통증|불편|증상|어지럼)(?:이|을)?(?:시|발생시|있으면|생기면|심해지면|하면)(?:즉시)?(?:운동)?(?:중단|중지)(?:하세요|합니다)?$/,'');
       if (/하기로했(?:으나|지만)|걷기로했(?:으나|지만)/.test(text) &&
           /(?:보류|금지|중단|제외)(?:합니다|했습니다|입니다|함)?$/.test(text)) continue;
       const directive=/(?:걸으|걸어보|걸어주|걸어가|타|타보|걷기하|운동하|해보|반복하|시행하|실시하|진행하|시작하|실천하)세요|합시다|(?:분|초|회|세트|걷기)하기로했|실시하기로했|시작하기로했|반복하기로했|걷기로했|걸어보기로했|실천하기로|하시오|권장합니다/.test(text);
@@ -34,7 +35,17 @@ export function excludedDirections(draft:VisitDraft) {
       const conflict=excluded.find(a=>named(text,a));
       if (!conflict) {
         const exercise=walkingCue(text) || /자전거|사이클|스쿼트|근력운동|유산소|저항운동/.test(text);
-        if (!directive || !(exercise || (!inAction && dose)) || selected.some(a=>named(text,a))) continue;
+        const scheduled=dose && exercise && /오늘부터|내일|부터|매일|매주|요일|점심|아침|저녁|식후|퇴근|권장|권유|추천|걷도록|실시|진행|시작/.test(text)
+          && !/했습니다|했습니다만|걸었|했었|하셨|완료|하던|했어요|해왔|하였|였음|하심|쉴때|하지못|하지마/.test(text);
+        if (!(directive || scheduled) || !(exercise || (!inAction && dose))) continue;
+        const matches=selected.filter(a=>named(text,a));
+        if (matches.length) {
+          if (inAction || !walkingCue(text) || !dose) continue;
+          const times=[...text.matchAll(/(\d+(?:\.\d+)?)분/g)];
+          if (times.length===1 && !/\d+초/.test(text) && matches.every(a=>a.minutes===Number(times[0][1]))) continue;
+          messages.push(label+' “'+quote+'”의 시간과 합의한 걷기 분량을 대조하세요. 시점별 실행량은 선택한 행동에 적어 주세요.');
+          break;
+        }
         messages.push(label+' “'+quote+'”의 실행 지시를 확인하세요. 합의한 운동을 선택하거나 안내에서 실행 지시를 지우세요.');
         break;
       }

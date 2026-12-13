@@ -56,7 +56,7 @@ export function restrictionClauses(value:string) {
   });
 }
 
-export const walkingCue=(text:string)=>/걷기|걷지|걷고|걷다|걷는|걷도록|걷겠습니다|걸으|걸어|걸을|걸음|보행|산책/.test(text);
+export const walkingCue=(text:string)=>/걷기|걷지|걷고|걷다|걷는|걷도록|걷습니다|걷는다|걷겠습니다|걷기로|걸으|걸어|걸을|걸음|보행|산책/.test(text);
 
 function applies(subject:string,activity:Activity) {
   const card=CARDS.find(c=>c.id===activity.cardId);
