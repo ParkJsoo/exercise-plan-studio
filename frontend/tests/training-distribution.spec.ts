@@ -373,3 +373,47 @@ test('미응답 초안도 합의량과 관찰 상한, 다른 목표의 구성을
   const other=generatePlan({...m,goal:'body_composition',trainingProfile:undefined},start,1);
   expect(other.sessions.flatMap(lifts).every(e=>e.sets===2)).toBe(true);
 });
+
+for(const only of [false,true])test('같은 목적에서 최근 수행 기록 우선과 근비대 순환 · 한정 '+only,()=>{
+  const m=setup([1,3,5],['wall-push','push-up','machine-chest-press']);
+  m.trainingProfile!.familiarOnly=only;
+  m.equipment.push('체스트 프레스 머신');
+  const press='machine-chest-press';
+  const record={cardId:press,equipmentKey:doseOptions(m,press)[0].key,performedOn:'2026-12-09',source:'합성 관찰',
+    observed:{sets:1,reps:4,restSeconds:119},start:null};
+  const plan=()=>generatePlan(m,start,1);
+  const names=()=>plan().sessions.flatMap(lifts).filter(e=>e.purpose==='상체 밀기').map(e=>e.cardId);
+  const others=()=>plan().sessions.map(s=>lifts(s).filter(e=>e.purpose!=='상체 밀기').map(e=>e.cardId));
+  const rest=others();
+  expect(names()).toEqual(Array(3).fill('wall-push'));
+  m.trainingProfile!.resistanceRecords=[record];
+  expect(names()).toEqual(Array(3).fill(press));
+  expect(others()).toEqual(rest);
+  for(const s of plan().sessions){
+    const ex=lifts(s).find(e=>e.cardId===press)!;
+    expect(ex).toMatchObject(record.observed);
+    expect(ex.startBinding).toBeUndefined();
+  }
+  const p=plan();
+  finalizePlan(m,p,reviewPlan(m,p),'합성 확인');
+  m.goal='hypertrophy';
+  expect(names()).toEqual([press,'wall-push','push-up']);
+  m.goal='strength';
+  const clear=m.restrictions;
+  m.restrictions={...m.information,value:'머신 체스트 프레스 금지'};
+  expect(names()).toEqual(Array(3).fill('wall-push'));
+  const held=plan();
+  expect(()=>finalizePlan(m,held,reviewPlan(m,held),'합성 확인')).toThrow();
+  m.restrictions=clear;
+  const healthy=m.health;
+  m.health={...healthy,value:"머신 체스트 프레스 사용 금지"};
+  expect(names()).toEqual(Array(3).fill("wall-push"));
+  m.health=healthy;
+  m.trainingProfile!.resistanceRecords=[{...record,performedOn:'2026-09-04'}];
+  expect(names()).toEqual(Array(3).fill('wall-push'));
+  m.trainingProfile!.resistanceRecords=[{...record,equipmentKey:'다른 기구'}];
+  expect(names()).toEqual(Array(3).fill('wall-push'));
+  m.trainingProfile!.resistanceRecords=[record,{cardId:'push-up',equipmentKey:doseOptions(m,'push-up')[0].key,
+    agreementOnly:true,performedOn:'',source:'',observed:{sets:null,reps:null,restSeconds:null},start:{sets:1,reps:5,restSeconds:81}}];
+  expect(names()).toEqual(Array(3).fill('push-up'));
+});

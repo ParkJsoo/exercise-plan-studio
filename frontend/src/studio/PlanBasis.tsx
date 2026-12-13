@@ -25,8 +25,8 @@ export function PlanBasis({member,plan,session}:{member:Member;plan:Plan;session
   const amount=totals([session]);
   const agreed=verified && profile?.startAerobicMinutes!=null;
   const strategy={
-    strength:'같은 목적에서 확인한 기준 동작이 있으면 우선 반복합니다.',
-    hypertrophy:'같은 목적의 확인 동작이 여러 가지면 번갈아 구성합니다.',
+    strength:'같은 목적에서 확인한 기준 동작이 있으면 우선 반복합니다. 조건이 같으면 최근 수행 기록과 장비가 일치하는 동작을 먼저 고릅니다.',
+    hypertrophy:'같은 목적의 확인 동작을 번갈아 구성하고, 조건이 같으면 최근 수행 기록과 장비가 일치하는 동작을 먼저 배치합니다.',
     body_composition:profile?.aerobicCardId && verified ? '준비 후 확인한 유산소를 먼저 배치합니다. 시간이 짧으면 유산소 시간을 우선합니다.' : '확인된 유산소 동작이 없어 체력 증진과 같은 순서와 배분을 사용합니다.',
     fitness:'준비 후 저항운동을 먼저 배치합니다.'+(agreed?'':' 시간이 짧으면 저항운동 세트를 우선합니다.'),
   }[plan.goal];

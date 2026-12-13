@@ -132,6 +132,8 @@ Enter a reason, goal and relevant constraints to preview alternatives automatica
 
 After checking an imported plan against the original, open a movement flagged **선택한 시작량과 다름** in the review. Use **선택한 시작량과 비교** to compare session and weekly changes. Apply to this occurrence only or retain an intentional difference. Recheck the source after applying. Verify missing amounts and separate written instructions manually.
 
+For strength and hypertrophy drafts, a recent performance record matching the equipment and setup breaks ties between verified exercises serving the same purpose. Agreed starts and hypertrophy rotation take precedence. Observed amounts are not automatically selected as agreed starts.
+
 For a general draft, optionally record **Observed movements and starting dose**. Once the source and date under member information are confirmed, the draft prioritizes familiar resistance movements for the same purpose when equipment is available and uses documented aerobic choices and dose limits. Rehabilitation plans follow the confirmed rehabilitation instructions.
 
 Enable **확인한 저항운동만 사용** (observed resistance movements only) to rotate up to three distinct movement purposes per session in a general plan, using one observed exercise per purpose with available equipment at that location. Generation stops and identifies the session if none are available. The list also limits replacements and applies to manual and imported plan reviews. Reconfirm member information after changing the list.

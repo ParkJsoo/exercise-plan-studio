@@ -23,7 +23,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-13.61";
+export const POLICY_VERSION = "studio-2026-12-14.62";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -525,7 +525,7 @@ export function resistanceSelection(member: Member, session: Session) {
 // Keep a single movement per purpose. Counters belong to a schedule trial,
 // so rejected dates or unavailable stock cannot consume a rotation.
 function chooseResistance(cards:Card[], counts:Map<string,number>, goal:Goal,
-                          priority:(card:Card)=>number, familiar:string[], index:number,
+                          priority:(card:Card)=>number, recorded:(card:Card)=>boolean, familiar:string[], index:number,
                           split:boolean, smallerHalf:boolean, capacity:number, alternatingPurpose?:string) {
   const count=(key:string)=>counts.get(key)??0;
   const scores=new Map(cards.map(c=>[c.id,priority(c)]));
@@ -541,7 +541,9 @@ function chooseResistance(cards:Card[], counts:Map<string,number>, goal:Goal,
     const other=byPurpose.get(card.purpose);
     if (!other || (due(card)-due(other) || pending(card)-pending(other) ||
         (goal==='strength'?0:count(other.id)-count(card.id)) ||
-        score(card)-score(other))>0) byPurpose.set(card.purpose,card);
+        score(card)-score(other) ||
+        // Only break ties within a purpose. Preserve agreements and rotation.
+        Number(recorded(card))-Number(recorded(other)))>0) byPurpose.set(card.purpose,card);
   }
   const options=[...byPurpose.values()];
   const fresh=options.filter(c=>!previous(c));
@@ -804,7 +806,14 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
         // when only one of the two is visible on the first day.
         const alternate=day%2 ? machineCards.legPress.purpose : machineCards.hipThrust.purpose;
         const extraPurpose=!selection && frequency%2===0 && !options.some(c=>c.purpose===alternate);
-        const picked=chooseResistance(options,occurrences,member.goal,priority,familiar,index,adjacent,
+        const recorded=(card:Card)=>{
+          if (!strength) return false;
+          const row=observations.find(r=>r.cardId===card.id && !r.start && !hasResponse(r));
+          if (!row) return false;
+          const candidate=assignStock(owner,session,makeExercise(card.id,member.tools));
+          return matchesRecord(row,session,candidate) && !restrictionIssue(member,candidate);
+        };
+        const picked=chooseResistance(options,occurrences,member.goal,priority,recorded,familiar,index,adjacent,
           smallerHalf && !extraPurpose,capacities?.[day]??3,
           !selection && frequency>1 ? defaults[0].purpose : undefined);
         const resistance = picked.map(({id}) => {

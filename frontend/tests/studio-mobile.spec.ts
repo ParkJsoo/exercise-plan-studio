@@ -2602,3 +2602,34 @@ test('전체 운동을 0회로 정정하면 남은 근력 일수를 확인한 �
   await page.getByRole('button',{name:'초안 구성하기',exact:true}).click();
   await expect(f('세션 날짜')).toHaveValue('2026-12-30');
 });
+
+for(const width of [390,768,1440])test(width+'px 체스트 프레스 관찰과 벽 밀기 시연 · 기록에 맞는 종목 선택 후 확정',async({page},info)=>{
+  await page.setViewportSize({width,height:920});
+  await member(page,'new');
+  const f=(name:string)=>page.getByLabel(name,{exact:true});
+  const b=(name:string)=>page.getByRole('button',{name,exact:true});
+  if(width<1200)await panel(page,'setup','회원 정보');
+  await f('우선 목표 / 케이스').selectOption('strength');
+  await page.getByRole('checkbox',{name:'체스트 프레스 머신',exact:true}).check();
+  await page.locator('.resistance-settings summary').click();
+  for(const name of ['벽 밀기','머신 체스트 프레스'])
+    await page.getByRole('checkbox',{name,exact:true}).check();
+  await b('머신 체스트 프레스 기록 추가').click();
+  for(const [label,value] of Object.entries({'수행일':'2026-12-11','기록 출처':'합성 관찰','실제 세트':'1','실제 반복 (회)':'4','실제 휴식 (초)':'119'}))await f(label).fill(value);
+  await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  if(width<1200)await panel(page,'setup','계획 준비');
+  await b('초안 구성하기').click();
+  const basis=page.locator('.plan-basis');
+  await basis.locator('summary').click();
+  await expect(basis).toContainText('머신 체스트 프레스 · 시작량 미선택');
+  await expect(basis).toContainText('1세트 × 4회 · 휴식 119초');
+  await basis.screenshot({path:info.outputPath('observed.png')});
+  if(width<1200)await panel(page,'work','검토·확정');
+  await b('현재 계획 재검토').click();
+  await f('계획 확인자').fill('합성 검토자');
+  await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+  await b('회원용 계획 확정').click();
+  await expect(page.locator('.member-output')).toContainText('머신 체스트 프레스');
+  await expect(page.locator('.member-output')).not.toContainText('벽 밀기');
+  await noOverflow(page);
+});
