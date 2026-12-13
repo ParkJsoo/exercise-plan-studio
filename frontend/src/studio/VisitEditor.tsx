@@ -111,6 +111,7 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
     <p className="visit-hint">제안 당시 기록입니다. 바뀐 여건과 현재 상한을 다시 대조하세요.</p>
     <Note label="이 행동을 논의하는 이유" value={action.rationale} onChange={rationale => onChange({ rationale })} placeholder="오늘의 질문·방문자가 확인한 여건과 연결" />
     {exercise ? <label className="studio-field"><span>실행 방식</span><select aria-label="실행 방식" value={action.recurrence} onChange={e => onChange({ recurrence: e.target.value as VisitAction['recurrence'] })}><option value="once">한 번 확인·실행</option><option value="repeat">반복 실천</option></select></label> : <p className="visit-hint">실행 방식: 한 번 확인</p>}
+    {exercise && draft.preference.trim() && <p className="visit-hint"><strong>현재 선호·여건</strong> “{draft.preference}”</p>}
     <div className="visit-pair"><Field label="언제 시작할지" value={action.when} onChange={when => onChange({ when })} /><Field label={book?'장소 안의 세부 위치 (선택)':'어디서 할지'} value={action.where} onChange={where => onChange({ where })} /></div>
     <Note label="구체적인 시작 방법" value={action.method} onChange={method => onChange({ method })} />
     {blocked && <p className="studio-notice error" role="alert">{blocked.detail}</p>}

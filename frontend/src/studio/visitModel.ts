@@ -1,4 +1,4 @@
-import { restrictionIssue } from './restrictionNotes';
+import { restrictionIssue, walkingCue } from './restrictionNotes';
 import { responseHold } from './trainingResponse';
 import { visitNoteIssue } from './aerobicNotes';
 import { tugDoseFields, tugMention, tugNotice } from './assessment';
@@ -17,7 +17,7 @@ import { createEntryId } from './entryId';
 import { ambiguousIntensity, blankMember, CARDS, GOAL_LABELS, seoulDate, validDate, factReady, type Member } from './model';
 import type { BodyMeasurement } from './BodyInput';
 
-export const VISIT_POLICY = 'single-visit-2026-12-13.21';
+export const VISIT_POLICY = 'single-visit-2026-12-13.22';
 export type VisitCheckType = 'question' | 'measurement' | 'environment';
 export type VisitAction = {
   sideDose?:SideDose;
@@ -133,7 +133,7 @@ function cardSuggestion(draft: VisitDraft, cardId: string, prior?:VisitAction): 
 }
 export function actionRestriction(draft:VisitDraft,action:VisitAction) {
   const card=CARDS.find(c=>c.id===action.cardId) ?? CARDS.find(c=>movementName(c.name)===movementName(action.title));
-  return restrictionIssue(draft.member,{cardId:action.cardId || card?.id,name:action.title,kind:card?.kind,equipment:action.equipment,instructions:action.method,alternative:action.alternative});
+  return restrictionIssue(draft.member,{cardId:action.cardId || card?.id,name:action.title,kind:card?.kind,equipment:action.equipment,instructions:[action.method,action.amount].join('\n'),alternative:action.alternative},draft.preference);
 }
 function visitNote(draft:VisitDraft,action:VisitAction) {
   const card=CARDS.find(c=>c.id===action.cardId);
@@ -177,6 +177,16 @@ function discussionCandidate(draft: VisitDraft, id: string): VisitAction {
   return action;
 }
 
+// A complete, single preference can narrow the discussion. It never fills an agreement.
+function walkingPreference(source:string) {
+  const text=source.normalize('NFKC').trim().replace(/[.。!]$/,'').replace(/\s+/g,' ')
+    .replace(/(이내|이하|까지)(?:입니다| *\(휴식 *포함\))$/,'$1');
+  const match=/^(?:(?:아침|점심|저녁|식사|출근|퇴근) *(?:식사 *)?(?:후|뒤|전) *)?(?:(?:실내|평지|사무실|집) *)?(?:(?:복도|통로) *)?(?:에서 *)?걷기 *(?:만 *)?(?:(?:휴식 *포함 *)?(?:총 *)?(?:(?:최대 *)?(\d{1,3}(?:\.\d+)?) *분 *(?:이내|이하|까지)|최대 *(\d{1,3}(?:\.\d+)?) *분) *)?(?:선호|가능|원함|선호합니다|가능합니다)?$/.exec(text);
+  if (!match) return null;
+  const cap=match[1] ?? match[2];
+  return cap && Number(cap)<=0 ? null : {cap:cap ? Number(cap) : null};
+}
+
 export function suggestVisitActions(draft: VisitDraft): VisitAction[] {
   if (draft.handoff.active || unresolved(draft.reason) || unresolved(draft.question)) return [];
   const subject = draft.reason+' '+draft.question;
@@ -199,14 +209,15 @@ export function suggestVisitActions(draft: VisitDraft): VisitAction[] {
   const text = draft.preference.replace(/\s/g,'').replace(/[.。!]$/,'');
   // Only unambiguous single preferences. Further qualifications require the original wording.
   const explicit = /^(?:집에서(?:는)?)?(?:(?:걷기|(?:고정식)?자전거)대신)?(걷기|(?:고정식)?자전거)(만)?(?:선호|가능|원함|선호합니다|가능합니다)?$/.exec(text);
+  const walking=walkingPreference(draft.preference);
   const single = subject.replace(/\s/g,'').match(/(자전거|사이클|걷기)만/);
-  if (single && (!explicit || (single[1]==='걷기')!==(explicit[1]==='걷기'))) {
+  if (single && ((!explicit && !walking) || (single[1]==='걷기')!==(!!walking || explicit?.[1]==='걷기'))) {
     check.rationale='원하는 운동과 실천 여건을 확인하세요. '+subject;
     return [check];
   }
   const askedWalk = !explicit && !/자전거/.test(subject) && /걸을까요|걸으면\s*될까요/.test(draft.question);
-  const choice = explicit ? (explicit[1]==='걷기' ? 'walk' : 'cycle') : askedWalk ? 'walk' : null;
-  const only = !!single || askedWalk || (explicit && (explicit[2] || text.includes('대신')));
+  const choice = walking ? 'walk' : explicit ? (explicit[1]==='걷기' ? 'walk' : 'cycle') : askedWalk ? 'walk' : null;
+  const only = !!walking || !!single || askedWalk || (explicit && (explicit[2] || text.includes('대신')));
   const aerobic = choice || profile?.aerobicCardId || 'walk';
   const resistance = [...(profile?.familiarResistanceIds ?? []), ...(
     profile?.familiarOnly ? [] : ['squat','chair-squat','wall-push'])];
@@ -218,7 +229,7 @@ export function suggestVisitActions(draft: VisitDraft): VisitAction[] {
       (id!=='wall-push' || env.equipment.includes('벽')) &&
       (card.equipment==='맨몸' || env.equipment.includes(card.equipment)) && !missingSettings(card.equipment,env.tools).length;
   });
-  const unclear = !explicit && /걷기|걸을|보행|자전거|스쿼트|금지|불가|제한|피하기|못해|힘들|어려|불편|통증/.test(text);
+  const unclear = !walking && !explicit && /미확인|미정|모름|걷|걸을|보행|자전거|스쿼트|금지|불가|제한|피하기|못해|힘들|어려|불편|통증/.test(text);
   if (unclear || /금지|불가|제외|못하|통증|불편/.test(subject) || (choice && !ids.includes(choice)) || !ids.length) {
     check.rationale = '선호·장비와 가능한 동작을 먼저 대조하세요. '+[draft.question,draft.preference].filter(Boolean).join(' · ');
     return [check];
@@ -289,7 +300,21 @@ export function visitAerobicLimit(draft: VisitDraft, action: VisitAction): { hin
   if (action.kind !== 'exercise') return null;
   const card = CARDS.find(c => c.id === action.cardId) ?? CARDS.find(c => movementName(c.name) === movementName(action.title));
   if (card && card.kind !== 'aerobic') return null;
-  if (!card && !/걷기|보행|자전거|사이클|유산소|조깅|달리기/.test(action.title + action.purpose)) {
+  const walk = card ? card.id==='walk' : [action.title,action.purpose,action.method,action.amount].some(walkingCue);
+  const preferred=walkingPreference(draft.preference);
+  if (walk && !preferred && walkingCue(draft.preference) && /분|초|시간|상한|이내|미만|최대/.test(draft.preference)) {
+    const hint='걷기 시간 조건을 확인한 뒤 선호·여건을 한 가지 기준으로 정정하세요. “'+draft.preference+'”';
+    return {hint,problem:issue('unknown',hint)};
+  }
+  const cap = walk ? preferred?.cap : null;
+  const preference = cap==null ? '' : `선호·여건 “${draft.preference.trim()}” · 휴식 포함 총시간은 ${cap}분 이내로 확인하세요.`;
+  if (cap!=null) {
+    if (action.minutes==null || !Number.isFinite(action.minutes) || action.minutes<=0)
+      return {hint:preference,problem:issue('unknown',preference)};
+    if (action.minutes>cap)
+      return {hint:preference,problem:issue('conflict',`${action.minutes}분은 선호 시간을 넘습니다. ${preference}`)};
+  }
+  if (!card && !walk && !/걷기|보행|자전거|사이클|유산소|조깅|달리기/.test(action.title + action.purpose)) {
     if (limit == null) return null;
     const hint = '회당 유산소 상한이 있습니다. 운동 카드를 연결해 해당 여부를 확인하거나 행동을 보류하세요.';
     return { hint, problem: issue('unknown', hint) };
@@ -299,13 +324,16 @@ export function visitAerobicLimit(draft: VisitDraft, action: VisitAction): { hin
     const hint = '정보·측정에서 회당 유산소 상한과 활동·실천 여건을 다시 확인하세요.';
     return { hint, problem: issue(draft.member.information.status === 'conflict' ? 'conflict' : 'unknown', hint) };
   }
-  const hint = limit == null ? '휴식 포함 총시간과 안내 문구를 대조하세요.' :
-    `확인한 회당 유산소 상한 ${limit}분. 상담에서는 휴식 포함 총시간을 상한 이내로 적어 주세요.`;
+  const hint = [preference,limit == null ? '휴식 포함 총시간과 안내 문구를 대조하세요.' :
+    `확인한 회당 유산소 상한 ${limit}분. 상담에서는 휴식 포함 총시간을 상한 이내로 적어 주세요.`].filter(Boolean).join(' ');
   const note=visitNote(draft,action);
   if (note.issue) return {hint:note.hint,problem:issue(note.issue.status,note.issue.detail)};
   const problem = describedTimeIssue(action,limit);
   if (problem) return {hint,problem};
-  if (limit == null) return note.hint ? {hint:note.hint} : null;
+  if (limit == null) {
+    const combined=[preference,note.hint].filter(Boolean).join(' ');
+    return combined ? {hint:combined} : null;
+  }
   if (action.minutes == null || !Number.isFinite(action.minutes) || action.minutes <= 0)
     return { hint, problem: issue('unknown', hint) };
   if (action.minutes > limit) {
@@ -318,7 +346,11 @@ export function visitAerobicLimit(draft: VisitDraft, action: VisitAction): { hin
 function otherMovementIssue(draft:VisitDraft,action:VisitAction) {
   const fields=[['시작 방법',action.method],['여건이 어려울 때의 대안',action.alternative]];
   for (const [label,value] of fields) {
-    if (!/자전거|사이클|걷기|보행|유산소|걸으|걷다/.test(value)) continue;
+    const walk=walkingCue(value);
+    if (!walk && !/자전거|사이클|유산소/.test(value)) continue;
+    const primaryWalk=action.cardId ? action.cardId==='walk' : [action.title,action.purpose,action.method,action.amount].some(walkingCue);
+    if (walk && !primaryWalk && walkingCue(draft.preference) && /분|초|시간|상한|이내|미만|최대/.test(draft.preference))
+      return issue('unknown',label+'의 걷기는 별도 행동으로 분리해 시간을 확인하세요. 선호·여건 “'+draft.preference+'”');
     const name=value.replace(/걸으|걷다/g,'걷기');
     const note=visitNoteIssue(draft.member,draft.date,{id:action.id,name,cardId:'',equipment:'',kind:'aerobic',minutes:action.minutes});
     if (note.issue) return issue(note.issue.status,label+' · '+note.issue.detail);

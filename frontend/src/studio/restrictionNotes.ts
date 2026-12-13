@@ -26,6 +26,8 @@ export function restrictionClauses(value:string) {
   });
 }
 
+export const walkingCue=(text:string)=>/걷기|걷지|걷고|걷다|걸으|걸어|걸을|걸음|보행|산책/.test(text);
+
 function applies(subject:string,activity:Activity) {
   const card=CARDS.find(c=>c.id===activity.cardId);
   const names=[activity.name,card?.name].filter((name):name is string=>!!name).map(compact);
@@ -33,7 +35,7 @@ function applies(subject:string,activity:Activity) {
   const aliases=CARDS.map(c=>({id:c.id,kind:c.kind,name:compact(c.name).replace(/^(머신|맨몸|고정식)/,'')}));
   const mentioned=aliases.filter(c=>c.name && names.some(n=>n.includes(c.name)));
   const resistance=kind==='resistance'||mentioned.some(c=>c.kind==='resistance');
-  const isWalk=activity.cardId==='walk'||names.some(n=>/걷기|보행/.test(n));
+  const isWalk=activity.cardId==='walk'||names.some(n=>walkingCue(n));
   if(/모든운동|일체의운동|운동(?:은|을|이)?(?:일체|전면|자체|모두)|전체운동|전종목/.test(subject)) return true;
   if(/걷기|보행|걷지/.test(subject) && isWalk) return true;
   if(/유산소/.test(subject) && (kind==='aerobic'||isWalk)) return true;
@@ -49,8 +51,9 @@ function applies(subject:string,activity:Activity) {
   return undefined;
 }
 
-export function restrictionIssue(member:Member,activity:Activity):{status:'unknown'|'conflict';detail:string;memberField:string}|null {
+export function restrictionIssue(member:Member,activity:Activity,preference=''):{status:'unknown'|'conflict';detail:string;memberField:string}|null {
   const fields=[
+    ['선호·여건',preference,'상담 입력'],
     ['건강 확인',member.health.value,member.health.source],['운동 제한',member.restrictions.value,member.restrictions.source],
     ['기본 정보·환경',member.information.value,member.information.source],
     ['현재 활동',member.activity,member.information.source],['운동 경험',member.experience,member.information.source],
@@ -82,7 +85,7 @@ export function restrictionIssue(member:Member,activity:Activity):{status:'unkno
       const unclear=past || /해제|아님|여부|예정|[?]/.test(text) || (match===undefined && !blanket);
       const limit=member.restrictions.status==='not_applicable'
         ? ' · 운동 제한 없음 확인 ('+(member.restrictions.source||'출처 미확인')+')':'';
-      return {memberField:({'건강 확인':'health','운동 제한':'restrictions','기본 정보·환경':'information','현재 활동':'activity','운동 경험':'experience'})[label],
+      return {memberField:({'선호·여건':'preference','건강 확인':'health','운동 제한':'restrictions','기본 정보·환경':'information','현재 활동':'activity','운동 경험':'experience'})[label],
         status:unclear?'unknown':'conflict',detail:label+' “'+quote+'” ('+(source||'출처 미확인')+')'+limit+
         ' · '+location+(unclear?'에 적용되는 시점과 범위를 확인하고 원문을 정정하거나 운동을 보류하세요.':'의 금지 기록과 충돌합니다. 해당 운동을 제외하거나 출처와 대조해 정정하세요.')};
     }

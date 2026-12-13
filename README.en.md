@@ -94,6 +94,8 @@ For matching bodyweight or chair exercises in an imported plan, enter the purpos
 
 When review shows ‘확정 전 해결’, check the next exercise and missing values, then use ‘남은 입력으로 이동’. Review again after editing. The comparison shows independently known exercise amounts even when total time is pending.
 
+In a single visit, compare an explicit preference such as ‘실내 걷기 8분 이내’ (indoor walking for up to eight minutes) with the walking candidate. Enter the start time, total duration including rests and on-site observations yourself. Correct durations over the limit or put the action on hold.
+
 Choose a weekly frequency and session duration or type your own values. Find equipment by name or category under **장비**. Open **선택 자료** for optional body composition data. Choose an outstanding item in **계획 준비** to jump to its field.
 
 For items checked in the same interview, **오늘 회원 면담** fills the source and date only for unconfirmed entries where both fields are empty. Select each status separately. If you only edited one exercise’s response after confirming the member’s basic information, you can check the source and notes again and reconfirm from the comparison.

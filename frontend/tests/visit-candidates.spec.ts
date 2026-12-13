@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { newVisit, reviewVisit, suggestVisitActions } from '../src/studio/visitModel';
+import { editVisit, finalizeVisit, newVisit, reviewVisit, suggestVisitActions } from '../src/studio/visitModel';
 
 function atLibrary(cap=6) {
   const d = newVisit('2026-06-01');
@@ -81,4 +81,69 @@ test('상담 후보와 수기 운동도 정보에 적힌 걷기 금지와 시간
   expect(a.rationale).toContain('걷기 최대 3분');
   d.actions=[{...a,status:'selected',minutes:4,amount:'총 4분',when:'점심 뒤',fieldCheck:'동작 확인'}];
   expect(reviewVisit(d).findings.some(f=>f.blocking && f.detail.includes('걷기 최대 3분'))).toBe(true);
+});
+
+test('단일 걷기 선호는 확인과 걷기만 제시하고 부정·복합·불분명한 문장은 대조할 원문을 남긴다',()=>{
+  const d=atLibrary(15);
+  d.question='점심 후 실내에서 8분 이내로 걸을까요?';
+  for (const preference of ['실내 걷기 8분 이내','실내 복도 걷기만','점심 뒤 실내 걷기 6분 이내','퇴근 후 실내 걷기 최대 ５분']) {
+    d.preference=preference;
+    const actions=suggestVisitActions(d);
+    expect(actions.map(a=>a.cardId || a.kind)).toEqual(['check','walk']);
+    expect(actions[1].rationale).toContain(preference);
+    expect(actions[1]).toMatchObject({status:'candidate',when:'',amount:'',minutes:null,fieldCheck:''});
+  }
+  for (const preference of ['걷기 금지','걷기 8분인지 10분인지 모름','실내 걷기 8분 이내. 통증 있음',
+    '실내 걷기 8분 이내 또는 자전거','실내 걷기 0분 이내','걷기 8분 이상','걷기 미확인']) {
+    d.preference=preference;
+    const actions=suggestVisitActions(d);
+    expect(actions.map(a=>a.kind)).toEqual(['check']);
+    expect(actions[0].rationale).toContain(preference);
+  }
+});
+
+test('걷기 선호의 상한을 카드와 수기에 적용하고 변경한 뒤에는 지난 판을 보존하며 재검토한다',()=>{
+  for (const manual of [true,false]) {
+    const d=atLibrary(15);
+    if (manual) d.member.trainingProfile=undefined;
+    Object.assign(d,{summary:'통로의 혼잡 여부를 살펴보세요.',professional:'합성 상담자',teachBack:'언제 시작할지 설명함',
+      preference:'점심 뒤 실내 걷기 6분 이내',nextCheck:'실내 통로를 확인하세요.'});
+    const a=suggestVisitActions(d)[1];
+    d.actions=[{...a,...(manual?{title:'실내 복도 걷기',cardId:''}:{}),status:'selected',minutes:6,amount:'휴식 포함 총 6분',when:'점심 뒤',fieldCheck:'직접 확인'}];
+    const reviewed=reviewVisit(d);
+    const first=finalizeVisit(d,reviewed);
+    const next=editVisit(d,n=>{n.preference='점심 뒤 실내 걷기 5분 이내';});
+    expect(next.actions[0]).toMatchObject({status:'candidate',fieldCheck:''});
+    expect(()=>finalizeVisit(next,reviewed)).toThrow();
+    Object.assign(next.actions[0],{status:'selected',fieldCheck:'다시 확인'});
+    const blocked=reviewVisit(next);
+    expect(blocked.findings.some(f=>f.blocking && f.status==='conflict' && f.detail.includes(next.preference))).toBe(true);
+    expect(()=>finalizeVisit(next,blocked)).toThrow();
+    Object.assign(next.actions[0],{minutes:5,amount:'휴식 포함 총 5분'});
+    expect(finalizeVisit(next,reviewVisit(next)).selected[0].minutes).toBe(5);
+    expect(first.selected[0].minutes).toBe(6);
+  }
+});
+
+test('수기 운동의 동사·실행량과 대안에서도 걷기 상한과 금지 기록을 대조한다',()=>{
+  const d=atLibrary(15);
+  d.member.trainingProfile=undefined;
+  Object.assign(d,{summary:'복도 이동',professional:'합성 확인',teachBack:'본인 설명',nextCheck:'통로 확인',preference:'실내 걷기 8분 이내'});
+  const original=suggestVisitActions(d)[1];
+  for (const part of [{method:'실내 복도를 천천히 걸으세요.'},{method:'천천히 걸어 보세요.'},{amount:'걷기 총 9분'},{alternative:'대신 복도 걷기 9분'}]) {
+    d.actions=[{...original,title:'복도 한 바퀴',purpose:'점심시간 실내 이동',cardId:'',method:'천천히 이동',alternative:'여건이 안 되면 휴식',
+      status:'selected',minutes:9,amount:'휴식 포함 총 9분',when:'점심 뒤',fieldCheck:'직접 확인',...part}];
+    expect(reviewVisit(d).findings.some(f=>f.blocking && f.detail.includes(d.preference))).toBe(true);
+    expect(()=>finalizeVisit(d,reviewVisit(d))).toThrow();
+  }
+  d.member.equipment.push('자전거');
+  Object.assign(d.actions[0],{cardId:'cycle',title:'고정식 자전거',equipment:'자전거',alternative:'대신 복도에서 10분 걷기'});
+  expect(reviewVisit(d).findings.some(f=>f.blocking && f.detail.includes(d.preference))).toBe(true);
+  Object.assign(d.actions[0],{...original,minutes:9,amount:'휴식 포함 총 9분',status:'selected',when:'점심 뒤',fieldCheck:'대조 완료'});
+  for(const suffix of [' (휴식 포함)','입니다','인지 10분인지 모름']){
+    d.preference='실내 걷기 8분 이내'+suffix;
+    expect(reviewVisit(d).findings.some(f=>f.blocking && f.detail.includes(d.preference))).toBe(true);
+  }
+  d.preference='걷기 금지';
+  expect(reviewVisit(d).findings.some(f=>f.blocking && f.detail.includes(d.preference))).toBe(true);
 });
