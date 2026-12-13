@@ -30,7 +30,18 @@ const heading=/^(?:이번\s*(?:계획\s*)?합의(?:량|사항)?|시작량\s*합�
 const noDose=/^(?:별도\s*)?(?:저항운동\s*)?(?:시작량\s*)?(?:합의\s*)?(?:없음|없습니다|없다|해당\s*없음)$/;
 const doseHint=/세트|휴식|반복|회씩|\d\s*[x×*]\s*\d|\d\s*(?:회|분|초)|\d\s*sets?\b/i;
 const signal=/합의|약속한\s*분량|하기로\s*(?:함|했|정)/;
-const historical=/과거|실제\s*(?:기록|수행)|지난(?:달|주)|이전\s*기록/;
+// Time belongs to the clause that says it. An observation is never a header
+// granting permission to skip the next line, or a new starting prescription.
+const past=/(?:과거|실제\s*(?:기록|수행)|지난\s*(?:달|주|번|회차|주말)|이전\s*(?:기록|회차|수행)|어제|그제|수행했|수행함|했던\s*기록)/;
+const current=/(?:오늘|내일|이번|다음|앞으로|이제|지금|새로|현재|달리|이후|바꾸|정정|금주|금일|차주|변경|수정|조정|대신|적용|시작량|확정|금지|제외|취소|보류|줄이|늘리|감량|증량|하기로|부터|기준으로|와\s*같|대로)/;
+const quantity=/(?:\d+|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*(?:회|번(?!\s*째)|개|초|세트)|\d+\s*[×x*]\s*\d/i;
+function isObservation(text:string) {
+  const completed=/수행했|수행함|(?:수행|실시)\s*완료|완료했|실시했/.test(text);
+  const observed=past.test(text) || completed || /마쳤|기록함/.test(text);
+  if (/(세트(?!\s*사이)|휴식).*\1(?!\s*사이)/.test(text)) return false;
+  if (!observed || signal.test(text) || /(?:보다|에서).*(?:으로|로)\s*(?:$|바)/.test(text)) return false;
+  return !current.test(completed ? text.replace(/^(?:오늘|이번\s*주)\s*/,'') : text);
+}
 
 type Line={field:MemoField;source:string};
 export function memoText(member:Member,field:MemoField) {
@@ -47,21 +58,28 @@ function possibleContext(text:string) {
 
 function readMemo(member:Member,field:MemoField,items:Agreement[],checks:Check[],negatives:Line[]) {
   const raw=memoText(member,field);
-  let active=false, pending='', history=false, seenAmount=false;
+  let active=false, pending='', seenAmount=false;
   const unknown=(source:string,context=false)=>{
     const mark=member.memoContext?.[field];
     const reviewed=context && mark?.raw===raw && mark.lines.includes(source);
     const detail=reviewed?'실행량 합의가 아닌 참고 내용으로 확인했습니다.':context?
       '추가 합의나 제한이 있는지 원문을 확인하세요.':
-      '합의 내용을 읽지 못했습니다. 동작별 세트·반복·휴식 초를 정수로 대조하세요. 소수는 반올림하지 마세요.';
+      '기존 시작량을 그대로 적용할 수 없습니다. 과거 수행과 이번 지시를 구분하고, 확인한 정수 분량만 ‘이번 합의’ 형식으로 적어 주세요. 소수는 반올림하지 마세요.';
     checks.push({field,source,status:reviewed?'linked':'unknown',detail,context});
   };
-  for (const fragment of raw.split(/\.(?!\d)|[。\r\n;；/／]/)) {
+  for (const fragment of raw.split(/\.(?!\d)|[。!！\r\n;；/／]/)) {
     const original=fragment.trim();
     if (!original) continue;
     const prefix=original.match(heading)?.[0];
-    if (prefix || signal.test(original)) history=false;
-    else if (historical.test(original)) history=true;
+    const normalized=original.normalize('NFKC');
+    if (!prefix && isObservation(normalized)) {
+      if (pending) unknown(pending);
+      // End automatic list parsing, but keep checking later qualifications
+      // against any current agreement already seen in this field.
+      active=false;
+      pending='';
+      continue;
+    }
     let source=original;
     if (prefix) {
       if (pending) unknown(pending);
@@ -79,12 +97,20 @@ function readMemo(member:Member,field:MemoField,items:Agreement[],checks:Check[]
     }
     if (!active) {
       const named=CARDS.some(c=>c.kind==='resistance' && text.includes(c.name));
-      if ((signal.test(text) && (named || doseHint.test(text) || /(?:번|개)만|횟수/.test(text))) ||
-          (!history && /(?:세트|\d\s*[×x*]\s*\d)/.test(text) && (named || /휴식|세트\s*사이/.test(text)))) unknown(original);
+      const dosage=/세트|\d\s*[×x*]\s*\d/i.test(text);
+      // Frequencies are not repetitions. A movement with an unlabelled dose
+      // or a change of reps and rest still needs review without a list heading.
+      const amount=text.replace(/(?:매주|주당|일주일에?|주|하루|매일)\s*(?:\d+|한|두|세|네|다섯|여섯|일곱)\s*(?:회|번)/g,'');
+      const shorthand=quantity.test(amount) && (named || /(?:회|번|개).*\d+\s*초|휴식\s*(?:은|을|:)?\s*\d+\s*초/.test(amount));
+      const change=current.test(text) && (named || dosage || /휴식|횟수|반복|확정|시작량|조정|변경/.test(text));
+      const qualifier=seenAmount && !possibleContext(amount);
+      if (qualifier || shorthand || (signal.test(text) && (named || doseHint.test(text) || /(?:번|개)만|횟수/.test(text))) ||
+          (dosage && (named || /휴식|세트\s*사이/.test(text))) ||
+          (change && (quantity.test(amount) || /금지|취소|제외|보류|시작량|확정/.test(text)))) unknown(original);
       continue;
     }
     pending='';
-    const item=history ? undefined : readPart(field,source);
+    const item=readPart(field,source);
     if (item) { items.push(item); seenAmount=true; }
     else unknown(source,seenAmount && possibleContext(text));
   }

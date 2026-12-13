@@ -1845,3 +1845,52 @@ for (const width of [390,768,1440]) test(width+'px 유산소 메모 · 상한 �
   await click('현재 계획 재검토');
   await expect(page.getByLabel('계획 확인자')).toBeVisible();
 });
+
+for(const width of [390,768,1440])test(width+'px 과거 기록 뒤 변경 · 새 지시 원문 대조와 두 판 확정',async({page},info)=>{
+  await page.setViewportSize({width,height:930});page.setDefaultTimeout(6000);
+  await member(page,'new');
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  const field=(name:string)=>page.getByLabel(name,{exact:true});
+  const compact=await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible();
+  const move=async(name:string)=>{if(compact) await panel(page,'setup',name);};
+  const approve=async()=>{
+    await move('계획 준비');await click('초안 구성하기');
+    if(compact)await panel(page,'work','검토·확정');
+    await click('현재 계획 재검토');await field('계획 확인자').fill('합성 확인자');
+    await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+    await click('회원용 계획 확정');
+  };
+  await field('계획 기간 (주)').fill('1');
+  await move('회원 정보');
+  await field('우선 목표 / 케이스').selectOption('strength');
+  await page.locator('.resistance-settings summary').click();
+  for(const name of ['확인한 저항운동만 사용','버드독'])await page.getByRole('checkbox',{name,exact:true}).check();
+  const memo=field('내용 · 기본 정보·환경');
+  const confirm=()=>field('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  const previous='버드독 1세트 × 4회, 휴식 77초', changed='버드독 1세트 × 3회, 휴식 85초';
+  await memo.fill('이번 합의 · '+previous);await confirm();
+  await click('원문 확인 후 버드독 시작량 연결');await approve();
+  const out=page.locator('.member-output');
+  await expect(out).toContainText('1세트 × 4회');
+  await page.getByRole('button',{name:/케이스·정보 확인/}).click();await move('회원 정보');
+  const history='지난주 '+previous+'.\n';
+  const current='오늘부터 '+changed+'로 확정';
+  await memo.fill(history+current+'.');await confirm();await move('계획 준비');
+  await click('초안 구성하기');
+  const check=page.locator('.memo-dose');
+  await expect(check).toBeFocused();await expect(check).toContainText(current);
+  await check.screenshot({path:info.outputPath('held.png')});
+  await click('기본 정보·환경 원문 수정');
+  expect(await memo.evaluate((e:HTMLTextAreaElement)=>e.value.slice(e.selectionStart,e.selectionEnd))).toBe(current);
+  await memo.fill(history+'이번 합의 · '+changed+'.');await confirm();
+  await expect(check).toContainText('상충');await click('원문 확인 후 버드독 시작량 연결');
+  await approve();
+  await expect(out).toContainText('1세트 × 3회');await expect(out).not.toContainText('77초');
+  if(width===390){
+    const pending=page.waitForEvent('download');await click('PDF 파일 받기');
+    const pdf=info.outputPath('updated.pdf');await (await pending).saveAs(pdf);await checkPrintSource(page,pdf);
+  }
+  await page.getByRole('button',{name:/확정본 1 ·/}).click();
+  await expect(out).toContainText('1세트 × 4회');
+  await noOverflow(page);
+});

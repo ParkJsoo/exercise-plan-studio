@@ -459,3 +459,52 @@ test('메모 전체 · 합의 없음·한글 단위·위첨자·문맥 확인을
   m.information.value+=' ';
   expect(()=>generatePlan(m,start,1)).toThrow();
 });
+
+test('메모 시간 범위 · 직전 수행과 관계없이 새 지시가 남으면 이전 시작량으로 확정하지 않는다',()=>{
+  const m=memoMember('이번 합의 · '+bird);
+  m.trainingProfile!.resistanceRecords=[memoChecks(m)[0].candidate!];
+  const p=generatePlan(m,start,1);
+  const prior=finalizePlan(m,p,reviewPlan(m,p),'합성');
+  const updated='버드독 1세트 × 3회, 휴식 85초';
+  for (const delimiter of ['.\n','. ','。',';',' / ','! ', '\n',', ']) {
+    for(const next of ['오늘부터 '+updated+'로 확정','다음부터 3회로 변경','버드독은 세 번으로 조정','버드독 휴식 85초로 변경',updated]){
+      const text='지난주 '+bird+delimiter+next;
+      m.information.value=text;
+      const unresolved=memoChecks(m).find(c=>c.status!=='linked');
+      expect(unresolved?.source??'',text).toContain(next);
+      expect(unresolved?.candidate).toBeUndefined();
+      expect(()=>generatePlan(m,start,1)).toThrow();
+      expect(()=>finalizePlan(m,p,reviewPlan(m,p),'합성')).toThrow();
+      expect(proposeAlternatives(m,p,{scope:'week',week:0,reason:'조정',goal:'유지'})).toEqual([]);
+    }
+  }
+  m.information.value='지난주 '+bird+'. 이번 합의 · '+updated+'.';
+  const [change]=memoChecks(m);
+  expect(change.status).toBe('conflict');
+  m.trainingProfile!.resistanceRecords=[change.candidate!];
+  const next=generatePlan(m,start,1);
+  for(const [snapshot,reps,restSeconds] of [[prior,4,77],[finalizePlan(m,next,reviewPlan(m,next),'합성'),3,85]] as const)
+    for (const s of snapshot.plan.sessions) expect(s.exercises.find(e=>e.cardId==='bird-dog')).toMatchObject({sets:1,reps,restSeconds});
+});
+
+test('메모 시간 범위 · 관찰 기록만으로 지시를 만들지 않고 다음 문장과 다른 칸에 과거 범위를 넘기지 않는다',()=>{
+  for(const history of ['지난주 '+bird,'어제 '+bird,'실제 수행 기록 · '+bird,'오늘 '+bird+' 수행함',bird+' 수행 완료','이전 기록 '+bird]){
+    const m=memoMember(history);
+    expect(memoChecks(m),history).toEqual([]);
+    m.information.value='이번 합의 · '+chair+'. '+history;
+    expect(memoChecks(m).map(c=>c.source)).toEqual([chair]);
+    m.information.value=history;
+    m.experience='오늘부터 버드독 휴식 85초로 변경';
+    expect(memoChecks(m).map(c=>c.field)).toEqual(['experience']);
+  }
+});
+
+test('메모 시간 범위 · 축약한 분량을 무시하거나 활동 빈도를 반복 수로 보지 않는다',()=>{
+  for (const text of ['첫 회차 제외','현재 지시 · 첫날만 적용','어제부터 버드독 1세트 × 3회, 휴식 85초','지난주부터 버드독 휴식 85초','전주에서 버드독 1세트 × 3회, 휴식 85초','버드독 3회, 휴식 85초','오늘부터 3회, 85초','버드독 휴식은 85초','버드독 3회만']) {
+    const m=memoMember('이번 합의 · '+bird+'. 어제 실내에서 운동함. '+text);
+    expect(memoChecks(m).some(c=>c.status==='unknown' && c.source===text),text).toBe(true);
+  }
+  for (const text of ['버드독 주 3회','주당 두 번 버드독 연습','오늘부터 버드독 주 2회']) {
+    expect(memoChecks(memoMember(text)),text).toEqual([]);
+  }
+});

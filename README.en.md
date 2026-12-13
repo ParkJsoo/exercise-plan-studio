@@ -86,6 +86,8 @@ If the movement is confirmed but past amounts are unavailable, choose **시작�
 
 For a general plan, mark a note in member information, activity or experience using the Korean format **이번 합의 · 맨몸 스쿼트 2세트 × 8회, 휴식 60초**. Use exact exercise names and whole numbers for sets, repetitions and rest in seconds. Separate movements with a period, line break, semicolon or /. Keep background notes before the agreement list. If a line cannot be read, review the quoted source and correct only verified values. Unlinked movements, unread entries and conflicts in this list block generation, alternatives and finalization. Check the source, confirmed movement and equipment before linking the amount. All matching sessions are checked. Free-form prose and session-specific exceptions are outside this format.
 
+Separate past performance and current instructions into different sentences, e.g. **지난주 버드독 1세트 × 4회, 휴식 77초. 이번 합의 · 버드독 1세트 × 3회, 휴식 85초.** If a change or its scope is unclear, check the source and link only the agreed values. Earlier finalized versions are preserved.
+
 Record one limit per sentence for walking, stationary cycling or total aerobic time, e.g. **고정식 자전거 회차당 최대 4분** (at most four minutes per session) or **자전거 금지** (no cycling). Check conflicts against the note and session. A limit does not set the starting duration. Check conditional permissions and exceptions manually.
 
 New bird dog, dead bug and dumbbell row instructions count alternating sides together. Check this against the agreed method. When shortening a session or moving a week, check the suggested goal to preserve and edit it as needed.
