@@ -276,3 +276,16 @@ test('손 운동 · 기존 장비 목록과 새 손별 설정을 구분해 복�
   expect(loaded.member.inventory).toEqual(value.member.inventory);
   expect(loaded.plan).toEqual(value.plan);
 });
+
+test('수행 반응 · 마지막 세트 0회 여유와 미확인 목표를 구분해 복원하고 잘못된 열거값을 거절한다',()=>{
+  const w=blank(),storage=new MemoryStorage();
+  const response={rpe:9,targetRpe:null,rir:0,targetRir:2,pain:'new',recovery:'unknown',fatigue:'high',
+    completed:false,sameLoad:false,checkedOn:'',priorOn:''} as const;
+  w.member.trainingProfile={familiarResistanceIds:['squat'],aerobicCardId:null,maxAerobicMinutes:null,maxResistanceSets:null,
+    resistanceRecords:[{cardId:'squat',equipmentKey:'',performedOn:'2026-12-05',source:'합성',
+      observed:{sets:1,reps:6,restSeconds:0},start:null,response}]};
+  saveWorkspace(storage,w);
+  expect(loadWorkspace(storage)?.member.trainingProfile?.resistanceRecords?.[0].response).toEqual(response);
+  storage.setItem(WORKSPACE_STORAGE_KEY,JSON.stringify(w).replace('"pain":"new"','"pain":"other"'));
+  expect(()=>loadWorkspace(storage)).toThrow();
+});

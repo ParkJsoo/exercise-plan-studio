@@ -1,0 +1,167 @@
+import {expect,test} from '@playwright/test';
+import {blankMember,editPlan,generatePlan,finalizePlan,proposeAlternatives,reviewIsCurrent,reviewPlan,totals,type Member} from '../src/studio/model';
+import {doseOptions,type ResistanceRecord} from '../src/studio/resistanceDose';
+import {emptyResponse,responseProposal,type TrainingResponse} from '../src/studio/trainingResponse';
+
+const day='2027-01-04';
+function setup(patch:Partial<TrainingResponse>={}) {
+  const fact={source:'합성 문진',status:'confirmed' as const,value:'합성 조건 대조',confirmedAt:'2026-12-11'};
+  const m:Member={...blankMember(),age:38,goal:'strength',daysPerWeek:2,minutes:30,
+    activity:'합성 현장 관찰',experience:'동작 시연',equipment:['맨몸','의자'],information:fact,health:fact,
+    restrictions:{...fact,status:'not_applicable',value:''},recentSessions:2,recentWeekEnd:'2026-12-10',
+    trainingProfile:{familiarOnly:true,familiarResistanceIds:['chair-squat','bird-dog'],
+      aerobicCardId:null,maxResistanceSets:null,maxAerobicMinutes:null}};
+  const response:TrainingResponse={rpe:6,targetRpe:6,rir:3,targetRir:3,fatigue:'usual',pain:'none',recovery:'ready',
+    sameLoad:true,completed:true,checkedOn:'2026-12-09',priorOn:'',...patch};
+  const row:ResistanceRecord={cardId:'chair-squat',equipmentKey:doseOptions(m,'chair-squat')[0].key,
+    source:'합성 관찰',performedOn:'2026-12-07',observed:{sets:2,reps:8,restSeconds:93},start:null,response};
+  m.trainingProfile!.resistanceRecords=[row];
+  return {m,row,response};
+}
+const easy={rpe:4,rir:5,priorOn:'2026-12-02'};
+for(const [name,patch,kind,sets,reps] of [
+  ['목표와 일치',{},'maintain',2,8],
+  ['노력 초과',{rpe:8},'reduce',2,7],
+  ['같은 노력·다른 개인 목표',{rpe:8,targetRpe:8},'maintain',2,8],
+  ['여유 부족',{rir:1},'reduce',2,7],
+  ['여유 0도 실제 보고',{rpe:null,targetRpe:null,rir:0},'reduce',2,7],
+  ['피로만 증가',{fatigue:'high'},'reduce',1,8],
+  ['여유 있지만 한 날짜',{rpe:4,rir:5},'maintain',2,8],
+  ['여유 있는 두 날짜',easy,'increase',2,9],
+  ['기존 통증 개선만으로 증량하지 않음',{...easy,pain:'better'},'maintain',2,8],
+  ['피로와 노력 중복 감량 방지',{rpe:9,rir:0,fatigue:'high'},'reduce',2,7],
+] as const)test('수행 반응 · '+name,()=>{
+  const {m,row}=setup(patch);
+  const before=structuredClone(m);
+  const suggestion=responseProposal(m,row);
+  expect(suggestion).toMatchObject({kind,dose:{sets,reps,restSeconds:93}});
+  expect(m).toEqual(before);
+  expect(()=>generatePlan(m,day,2)).toThrow(/수행 반응/);
+  row.start=suggestion.dose!;
+  const plan=generatePlan(m,day,2);
+  const final=finalizePlan(m,plan,reviewPlan(m,plan),'합성 확인');
+  for(const session of final.plan.sessions){
+    expect(session.exercises.find(e=>e.cardId===row.cardId)).toMatchObject({sets,reps,restSeconds:93});
+    expect(session.exercises.find(e=>e.cardId==='bird-dog')).toMatchObject({sets:2,reps:6,restSeconds:60});
+  }
+  expect(row.observed.reps).toBe(8);
+});
+
+test('수행 반응 · 불명확한 척도·목표·날짜·회복·통증을 증량 근거로 사용하지 않는다',()=>{
+  for (const patch of [{rir:0},{targetRpe:11},{rir:1.5},{rpe:-1},{targetRir:null},{rpe:null},
+    {targetRpe:null,rpe:null,rir:null,targetRir:null},{checkedOn:'2026-12-07'},{checkedOn:'2999-03-01'},
+    {priorOn:'2026-12-07'},{priorOn:'2026-12-10'},{sameLoad:false},{completed:false},
+    {pain:'unknown'},{recovery:'unknown'},{recovery:'partial'},{fatigue:'unknown'}] as const) {
+    const {m,row}=setup({...easy,...patch});
+    expect(responseProposal(m,row).dose,JSON.stringify(patch)).toBeUndefined();
+    row.start={...row.observed};
+    expect(()=>generatePlan(m,day,2)).toThrow();
+  }
+});
+
+test('수행 반응 · 새 통증·악화·미회복이 이전 합의와 기존 초안, 수기 전환, 가져오기보다 우선한다',()=>{
+  const {m,row,response}=setup();
+  row.start={...row.observed};
+  const p=generatePlan(m,day,1);
+  const review=reviewPlan(m,p);
+  const old=finalizePlan(m,p,review,'합성');
+  for(const patch of [{pain:'new'},{pain:'worse'},{recovery:'not_ready'}] as const) {
+    Object.assign(response,{pain:'none',recovery:'ready'},patch);
+    expect(reviewIsCurrent(review,m,p)).toBe(false);
+    expect(()=>generatePlan(m,day,1)).toThrow(/수행 반응/);
+    for(const origin of ['manual','generated','imported'] as const){
+      const next=editPlan(p,d=>{
+        d.origin=origin;
+        for(const s of d.sessions){
+          const ex=s.exercises.find(e=>e.cardId===row.cardId)!;
+          Object.assign(ex,{cardId:'custom',name:'의자  앉았다 일어나기 (의자)',reps:1});
+        }
+      });
+      expect(reviewPlan(m,next).findings.some(f=>f.blocking && f.title.includes('수행 반응'))).toBe(true);
+      expect(()=>finalizePlan(m,next,reviewPlan(m,next),'합성')).toThrow();
+    }
+    expect(proposeAlternatives(m,p,{scope:'week',week:0,goal:'유지',reason:'이동'})).toEqual([]);
+    expect(old.plan.sessions[0].exercises.find(e=>e.cardId===row.cardId)).toMatchObject({reps:8});
+    const other=editPlan(p,d=>{for(const s of d.sessions)s.exercises=s.exercises.filter(e=>e.cardId!==row.cardId);});
+    expect(reviewPlan(m,other).findings.some(f=>f.title.includes('수행 반응'))).toBe(false);
+  }
+});
+
+test('수행 반응 · 임의 증량·짧은 휴식·쪼개기·정보 수정 후 과거 계획 재확정을 막는다',()=>{
+  const {m,row,response}=setup({rpe:8});
+  row.start={...row.observed};
+  expect(()=>generatePlan(m,day,2)).toThrow(/선택한 시작량/);
+  row.start=responseProposal(m,row).dose!;
+  const p=generatePlan(m,day,2);
+  for(const change of [{sets:3},{reps:8},{restSeconds:50},{duplicate:true}]){
+    const next=editPlan(p,d=>{
+      const ex=d.sessions[1].exercises.find(e=>e.cardId===row.cardId)!;
+      if(change.duplicate)d.sessions[1].exercises.push({...ex,id:'second'});
+      else Object.assign(ex,change);
+    });
+    expect(()=>finalizePlan(m,next,reviewPlan(m,next),'합성')).toThrow();
+  }
+  response.checkedOn='2026-12-12';
+  expect(()=>finalizePlan(m,p,reviewPlan(m,p),'합성')).toThrow();
+});
+
+test('수행 반응 · 연속일 및 최근보다 많은 빈도, 최소 분량과 무응답을 구분한다',()=>{
+  const {m,row}=setup(easy);
+  m.trainingProfile!.familiarResistanceIds=[row.cardId];
+  m.availableWeekdays=[7,1];
+  const s=responseProposal(m,row);
+  expect(s.dose).toEqual({sets:1,reps:8,restSeconds:93});
+  row.start=s.dose!;
+  expect(totals(generatePlan(m,day,2).sessions).sets).toBe(4);
+  m.availableWeekdays=[1,4];m.recentSessions=1;m.preferredDaysPerWeek=2;
+  expect(responseProposal(m,row).kind).toBe('reduce');
+  row.start=null;row.response=emptyResponse();
+  const blank=generatePlan(m,day,1);
+  delete row.response;
+  expect(totals(generatePlan(m,day,1).sessions)).toEqual(totals(blank.sessions));
+  row.observed={sets:1,reps:1,restSeconds:0};
+  row.response={...setup({rir:0}).response};
+  expect(responseProposal(m,row).kind).toBe('hold');
+  m.goal='rehab';
+  expect(responseProposal(m,row).dose).toBeUndefined();
+});
+
+test('수행 반응 · 실제 일정, 건강 정정과 공백을 없앤 수기 이름도 다시 대조한다',()=>{
+  const {m,row,response}=setup(easy);row.start=responseProposal(m,row).dose!;
+  const p=generatePlan(m,day,2);
+  function blocked(plan:typeof p){
+    expect(reviewPlan(m,plan).findings.some(f=>f.title.includes('수행 반응') && f.blocking)).toBe(true);
+  }
+  blocked(editPlan(p,d=>{d.sessions[1].date='2027-01-10';}));
+  m.recentSessions=1;blocked(p);m.recentSessions=2;
+  m.health={...m.health,value:'오늘 의자 앉았다 일어나기 시 통증 악화'};
+  blocked(p);
+  m.health={...m.health,value:'통증 악화 없음'};
+  expect(responseProposal(m,row).kind).toBe('increase');
+  response.recovery='partial';
+  row.start=null;
+  m.trainingProfile!.familiarOnly=false;
+  blocked(editPlan(p,d=>{
+    for(const s of d.sessions)for(const ex of s.exercises)if(ex.cardId===row.cardId)
+      Object.assign(ex,{cardId:'custom',name:'의자앉았다일어나기',equipment:'맨몸'});
+  }));
+});
+
+test('수행 반응 · 한 주의 실제 간격과 두 주 경계, 최저 반복, 통증 부재와 악화를 구분한다',()=>{
+  const {m,row,response}=setup(easy);
+  m.availableWeekdays=[1,7];m.trainingProfile!.familiarResistanceIds=[row.cardId];
+  const one={startDate:day,weeks:1};
+  for (const value of ['통증 악화는 없음','새로운 통증 없음','통증이 새로 발생하지 않음','통증 악화되지 않음','통증 악화 시 중지','통증이 심해지지 않음','통증이 심해지면 즉시 중단','통증이 악화되지 않았음','의자 앉았다 일어나기 중 통증이 새로 생기지 않음']){
+    m.health={...m.health,value};
+    expect(responseProposal(m,row,one).kind,value).toBe('increase');
+  }
+  expect(responseProposal(m,row,{...one,weeks:2}).dose?.sets).toBe(1);
+  row.observed.reps=1;
+  expect(responseProposal(m,row,one).kind).toBe('maintain');
+  response.rpe=0;
+  expect(responseProposal(m,row,one).kind).toBe('check');
+  for(const value of ['오전 통증 악화 없음. 오후부터 통증이 더 심해짐','의자 앉았다 일어나기 통증 악화 시작','통증이 더 심해짐, 걷기도 어려움']){
+    m.health={...m.health,value};
+    expect(responseProposal(m,row,one).kind).toBe('hold');
+  }
+});

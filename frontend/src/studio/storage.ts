@@ -118,6 +118,12 @@ const rehab = object({
 const resistanceDose = object({sets:amount,reps:amount,restSeconds:amount});
 const trainingProfile = object({
   resistanceRecords:optional(array(object({
+    response:optional(object({
+      rpe:amount,targetRpe:amount,rir:amount,targetRir:amount,
+      fatigue:enumeration('unknown','usual','high'),pain:enumeration('unknown','none','stable','better','new','worse'),
+      recovery:enumeration('unknown','ready','partial','not_ready'),sameLoad:boolean,completed:boolean,
+      checkedOn:short,priorOn:short,
+    })),
     agreementOnly:optional(boolean),cardId:short,equipmentKey:text,performedOn:short,source:text,observed:resistanceDose,start:nullable(resistanceDose),
   }),30)),
   startAerobicMinutes: optional(amount),

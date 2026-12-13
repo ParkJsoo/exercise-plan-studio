@@ -429,3 +429,20 @@ test('상담 확인 · 미래이거나 확인되지 않은 근거는 운동 합�
     }
   }
 });
+
+test('기간 계획의 새 통증과 미회복 보류를 상담 전환으로 해제하지 않는다',()=>{
+  const d=adult();
+  d.member.goal='strength';d.preference='';
+  d.member.trainingProfile={familiarResistanceIds:['chair-squat'],familiarOnly:true,maxResistanceSets:null,
+    aerobicCardId:null,maxAerobicMinutes:null};
+  const prior=suggestVisitActions(d).find(a=>a.cardId==='chair-squat')!;
+  expect(prior).toBeTruthy();
+  d.member.trainingProfile.resistanceRecords=[{cardId:'chair-squat',equipmentKey:'',performedOn:'2026-12-08',source:'합성 기록',
+    observed:{sets:2,reps:6,restSeconds:90},start:null,response:{rpe:5,targetRpe:6,rir:3,targetRir:2,
+      fatigue:'usual',pain:'worse',recovery:'ready',completed:true,sameLoad:true,checkedOn:'2026-12-09',priorOn:''}}];
+  expect(suggestVisitActions(d).some(a=>a.cardId==='chair-squat')).toBe(false);
+  d.actions=[{...prior,status:'selected',when:'저녁',amount:'2세트',rest:'90초'}];
+  expect(blocking(d).some(f=>f.detail.includes('통증이 새로'))).toBe(true);
+  d.actions[0].status='held';d.actions[0].holdReason='확인 전 보류';
+  expect(blocking(d)).toEqual([]);
+});

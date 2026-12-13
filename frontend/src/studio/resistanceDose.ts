@@ -1,3 +1,4 @@
+import type { TrainingResponse } from './trainingResponse';
 import { CARDS, confirmedTraining, seoulDate, type Exercise, type Member, type Session } from './model';
 import { validDate } from './dates';
 import { everyday } from './everyday';
@@ -7,7 +8,7 @@ import { missingSettings, setupLabel, toolKeys, unresolved, type ToolSettings } 
 export type Dose={sets:number|null;reps:number|null;restSeconds:number|null};
 export type ResistanceRecord={
   cardId:string; equipmentKey:string; performedOn:string; source:string;
-  observed:Dose; start:Dose|null; agreementOnly?:boolean;
+  observed:Dose; start:Dose|null; agreementOnly?:boolean; response?:TrainingResponse;
 };
 
 export function doseText(d:Dose) {

@@ -1,3 +1,4 @@
+import { responseIssues } from './trainingResponse';
 import { aerobicNotes, aerobicNoteIssue } from './aerobicNotes';
 import { memoChecks } from './memoDose';
 import { mentionsDose, writtenLimit } from './doseLimits';
@@ -20,7 +21,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-13.45";
+export const POLICY_VERSION = "studio-2026-12-13.46";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -602,6 +603,8 @@ export function generatePlan(member: Member, startDate: string, weeks = 4): Plan
 }
 
 function checkStarts(member:Member, plan:Plan) {
+  const response=responseIssues(member,plan)[0];
+  if (response) throw new Error('수행 반응 확인 · '+response.detail);
   for (const row of selectedRecords(member)) {
     if (!plan.sessions.some(s=>s.exercises.some(e=>matchesRecord(row,s,e)))) {
       throw new Error((CARDS.find(c=>c.id===row.cardId)?.name??'운동')+
@@ -1011,6 +1014,8 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
   if (weekdayIssue) add("conflict", true, "운동 가능 요일 확인", weekdayIssue, {memberField:"availableWeekdays"});
   const days = validWeekdays(member.availableWeekdays) ? member.availableWeekdays : null;
   const agreements=memoChecks(member).flatMap(c=>c.status==='linked' && c.agreement ? [c.agreement] : []);
+  for (const issue of responseIssues(member,plan))
+    add(issue.status,true,'수행 반응과 시작량 확인',issue.detail,{memberField:'resistanceRecords'});
   const requests = draftRequestIssues(member);
   for (const request of requests) add(request.status, true, "희망 일정·시작 분량 확인", request.detail, {memberField:request.memberField});
   const compareRequest = !rehab && member.goal !== "rehab" && !requests.length;
@@ -1681,6 +1686,7 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
   const baseKey = reviewKey(member, plan, bodyRevision);
   const push = (title: string, changed: string, tradeoff: string, candidate: Plan) => {
     if (candidate.sessions.some(session=>aerobicNoteIssue(notes,session))) return;
+    if (responseIssues(member,candidate).length) return;
     // Preserve unrelated unresolved findings so users can fix multiple sessions one at a time.
     const signature = (finding: Finding) => JSON.stringify([finding.title, finding.detail, finding.memberField, finding.sessionId, finding.exerciseId]);
     const before = new Set(reviewPlan(member, plan, bodyRevision).findings.filter((finding) => finding.status === "conflict").map(signature));

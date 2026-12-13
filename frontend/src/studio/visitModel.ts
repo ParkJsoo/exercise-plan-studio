@@ -1,3 +1,4 @@
+import { responseHold } from './trainingResponse';
 import { visitNoteIssue } from './aerobicNotes';
 import { tugDoseFields, tugMention, tugNotice } from './assessment';
 import { assistanceConflict, assistanceMessage, caneConflict, facilityAlternative, outsideDepth, facilityConflict, facilityLimit } from './facility';
@@ -15,7 +16,7 @@ import { createEntryId } from './entryId';
 import { ambiguousIntensity, blankMember, CARDS, GOAL_LABELS, seoulDate, validDate, factReady, type Member } from './model';
 import type { BodyMeasurement } from './BodyInput';
 
-export const VISIT_POLICY = 'single-visit-2026-12-13.19';
+export const VISIT_POLICY = 'single-visit-2026-12-13.20';
 export type VisitCheckType = 'question' | 'measurement' | 'environment';
 export type VisitAction = {
   sideDose?:SideDose;
@@ -201,7 +202,7 @@ export function suggestVisitActions(draft: VisitDraft): VisitAction[] {
     : [aerobic, aerobic==='cycle'?'walk':'cycle', ...resistance];
   const ids = [...new Set(pool)].filter(id=>{
     const card = CARDS.find(c=>c.id===id);
-    return card && !everyday(id) && (card.kind==='resistance' || id==='walk' || id==='cycle') &&
+    return card && !responseHold(draft.member,id,card.name) && !everyday(id) && (card.kind==='resistance' || id==='walk' || id==='cycle') &&
       (id!=='wall-push' || env.equipment.includes('벽')) &&
       (card.equipment==='맨몸' || env.equipment.includes(card.equipment)) && !missingSettings(card.equipment,env.tools).length;
   });
@@ -317,6 +318,8 @@ function otherMovementIssue(draft:VisitDraft,action:VisitAction) {
 
 function exerciseIssues(draft: VisitDraft, action: VisitAction, today: string): Issue[] {
   const issues: Issue[] = [], gate = exerciseGate(draft,today); if (gate) issues.push(gate);
+  const stop=responseHold(draft.member,action.cardId,action.title);
+  if (stop) issues.push(issue('conflict',stop));
   const type=everyday(action.cardId,action.title)?.sideType;
   if([action.title,action.purpose,action.when,action.where,action.method,action.amount,action.alternative,
     action.equipment,action.intensity,action.rest,action.adjustment,action.fieldCheck,
@@ -468,6 +471,7 @@ export function proposeVisitAlternatives(draft: VisitDraft, actionId: string, re
     add(next, `휴식 포함 ${old.minutes}분 → ${time}분 이내로 변경합니다. 기존 강도·휴식은 재확인합니다.`, `같은 운동·목적·장비·장소: ${old.title}, ${old.purpose}`);
   } else if (request.objective === 'equipment' || request.objective === 'preference') {
     for (const card of CARDS) {
+      if (responseHold(draft.member,card.id,card.name)) continue;
       if (!comparable(everyday(old.cardId,old.title)?.id ?? old.cardId,card.id) || missingSettings(card.equipment, env.tools).length || card.id === old.cardId || card.purpose !== old.purpose || card.equipment !== '맨몸' && !env.equipment.includes(card.equipment)) continue;
       if (request.objective === 'equipment' && (!request.equipment || card.equipment !== request.equipment)) continue;
       if (request.objective === 'preference' && (!request.cardId || card.id !== request.cardId)) continue;
