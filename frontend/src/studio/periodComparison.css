@@ -27,3 +27,35 @@
 .period-week-links { gap: 6px; padding-top: 9px; }
 .studio .period-week-links button { padding: 8px 10px; }
 .period-comparison-review div { white-space: pre-line; }
+.period-comparison-note > div { margin-top: 6px; }
+.period-frequency {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-bottom: 6px;
+}
+.period-frequency strong { color: #245b4b; }
+.period-comparison .period-over { color: #914319; font-weight: 700; }
+.period-goal { margin-top: 6px; }
+.period-goal + .period-week-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,235px),1fr));
+  align-items: stretch;
+}
+.period-goal + .period-week-links button { text-align: left; }
+.period-budget {
+  display: block;
+  color: #465e55;
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.period-movements { margin: 10px 0 2px; }
+.period-movement {
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.period-movement:first-of-type { margin-top: 4px; }
+.period-movement .period-week-gap { display: block; font-size: 13px; }
+.period-movements button { margin-top: 6px; }

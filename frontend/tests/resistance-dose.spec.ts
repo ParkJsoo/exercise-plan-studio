@@ -123,3 +123,14 @@ test('동작별 시작량 · 다른 장소에서 먼저 같은 동작을 써도 
   expect(p.sessions[0].exercises[1].sets).toBe(2);
   expect(p.sessions[1].exercises[1]).toMatchObject({cardId:row.cardId,...row.start});
 });
+
+test('최근 주간 구성 · 0회와 단발 수행일의 집계 범위는 대조만 요청한다',()=>{
+  const {m,row}=example();
+  const member={...m,recentSessions:0,recentWeekEnd:'2026-12-10',preferredDaysPerWeek:1};
+  const plan=generatePlan(member,start,1);
+  const check=()=>reviewPlan(member,plan).findings.filter(f=>f.title.includes('0회와 수행일'));
+  row.performedOn='2026-12-04';
+  expect(check()).toMatchObject([{blocking:false}]);
+  row.performedOn='2026-12-03';
+  expect(check()).toEqual([]);
+});

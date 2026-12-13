@@ -105,9 +105,17 @@ export function MemberEditor({ member, onChange }: { member: Member; onChange: (
     <div className="field-pair"><Field label="실제 나이" type="number" min={0} max={120} value={member.age} onChange={v => factual({ age: v === '' ? null : Number(v) })} />
       <Field label="주당 가능 횟수" type="number" min={1} max={7} value={member.daysPerWeek} onChange={v => factual({ daysPerWeek: v === '' ? null : Number(v) })} /></div>
     <Field label="회당 가능 시간 (분)" type="number" min={1} max={240} value={member.minutes} onChange={v => factual({ minutes: v === '' ? null : Number(v) })} />
-    {!rehab && member.goal !== 'rehab' && <details className="fact-field">
-      <summary>희망 횟수와 회당 시간 (선택)</summary>
-      <p className="muted">앞에서 적은 가능 횟수와 시간은 상한입니다. 비우면 가능한 횟수로 구성합니다. 남는 시간을 채우려고 자동으로 운동량을 늘리지는 않습니다.</p>
+    {!rehab && member.goal !== 'rehab' && <details className="fact-field recent-sessions" tabIndex={-1}>
+      <summary><span>희망 횟수와 회당 시간 (선택)</span>{member.recentSessions!=null && <span> · 최근 7일 {member.recentSessions}회</span>}</summary>
+      <p className="muted">희망 횟수가 없으면 확인한 최근 횟수까지, 둘 다 비우면 가능한 횟수까지 배치합니다. 시간은 상한으로 사용합니다.</p>
+      <div className="field-pair">
+        <Field label="최근 7일 운동 횟수" type="number" min={0} value={member.recentSessions??null}
+          onChange={v=>factual({recentSessions:v===''?null:Number(v)})}/>
+        <Field label="최근 7일의 마지막 날" type="date" value={member.recentWeekEnd??''}
+          onChange={recentWeekEnd=>factual({recentWeekEnd})}/>
+      </div>
+      <p className="muted">확인한 7일간의 실제 운동 회차를 적고 기본 정보·환경에서 출처와 확인일을 대조하세요. 모르면 두 칸 모두 비워 두세요.</p>
+      {member.recentSessions===0 && member.preferredDaysPerWeek==null && <p className="studio-notice">최근 0회입니다. 새 초안의 시작 횟수를 아래 희망 횟수에 정하세요.</p>}
       <div className="field-pair">
         <Field label="희망 횟수 (주당)" type="number" min={1} max={member.daysPerWeek ?? 7} value={member.preferredDaysPerWeek ?? null}
           onChange={v=>change({preferredDaysPerWeek:v===''?null:Number(v)})}/>

@@ -1374,3 +1374,42 @@ for(const width of [390,768,1440])test(width+'px 동작별 시작량 · 선택�
   const file=page.waitForEvent('download');await click('PDF 파일 받기');
   const path=info.outputPath('start.pdf');await (await file).saveAs(path);await checkPrintSource(page,path);
 });
+
+for(const width of [390,768,1440])test(width+'px 최근 주간 구성 · 0회와 희망 횟수, 동작별 주 경계와 준비 시간 대조',async({page},info)=>{
+  await page.setViewportSize({width,height:940});page.setDefaultTimeout(7000);
+  await member(page,'new');
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  const f=(name:string)=>page.getByLabel(name,{exact:true});
+  const compact=await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible();
+  if(compact)await panel(page,'setup','회원 정보');
+  await f('주당 가능 횟수').fill('3');
+  await recordChair(page);
+  await page.getByText('희망 횟수와 회당 시간 (선택)',{exact:true}).click();
+  await f('최근 7일 운동 횟수').fill('0');await f('최근 7일의 마지막 날').fill('2026-12-11');
+  await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  if(compact)await panel(page,'setup','계획 준비');
+  await click('초안 구성하기');await expect(page.getByRole('alert')).toContainText('0회');
+  if(compact)await panel(page,'setup','회원 정보');
+  await f('최근 7일 운동 횟수').fill('1');await f('희망 횟수 (주당)').fill('2');
+  await f('희망 시간 이내 (회당 분)').fill('25');await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  if(compact)await panel(page,'setup','계획 준비');
+  await click('초안 구성하기');await click('작업 저장');await page.reload();await click('저장한 작업 불러오기');
+  if(compact)await panel(page,'work','계획·대안');
+  await click('기간');const period=page.locator('.period-comparison');
+  await period.locator('summary').click();const last=period.locator('.period-week').last();
+  await expect(last).toContainText('최근 7일 1회');await expect(last).toContainText('희망 2회');
+  await expect(last).toContainText('6세트');await expect(last).toContainText('날짜 간격 4일');
+  await expect(last).toContainText('여유');
+  await noOverflow(page);await last.screenshot({path:info.outputPath('week.png')});
+  await last.getByRole('button').first().click();await expect(f('세션 날짜')).toHaveValue('2027-01-06');
+  if(!await f('세트').isVisible())await page.locator('.exercise-card').nth(1).locator('summary').first().click();
+  await f('세트').fill('2');await expect(last).toContainText('5세트');
+  if(compact)await panel(page,'work','검토·확정');
+  await click('현재 계획 재검토');await expect(page.locator('.review-findings')).toContainText('최근 운동 횟수보다 많음');
+  await f('계획 확인자').fill('합성 확인자');await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+  await click('회원용 계획 확정');await expect(page.locator('.member-output')).toContainText('2세트 × 8회');await noOverflow(page);
+  if(width===390){
+    const file=page.waitForEvent('download');await click('PDF 파일 받기');
+    const path=info.outputPath('weekly.pdf');await (await file).saveAs(path);await checkPrintSource(page,path);
+  }
+});

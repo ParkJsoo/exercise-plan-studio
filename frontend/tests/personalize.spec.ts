@@ -142,3 +142,21 @@ test('개인화 · 확인한 유산소를 우선 배치해도 분량·휴식·�
   for (const m of [{...base,trainingProfile:undefined},{...base,information:{...base.information,status:'unknown' as const}}])
     expect(generatePlan(m,day,1).sessions[0].exercises[1].kind).toBe('resistance');
 });
+
+test('최근 주간 구성 · 관찰 0회, 미확인, 희망과 가능 횟수를 구분한다',()=>{
+  const m={...example(),recentSessions:1,recentWeekEnd:'2026-12-10'};
+  expect(generatePlan(m,day,2).sessions).toHaveLength(2);
+  expect(generatePlan({...m,recentSessions:8},day,2).sessions).toHaveLength(6);
+  expect(generatePlan({...m,recentSessions:4,availableWeekdays:[1,4]},day,2).sessions).toHaveLength(4);
+  const zero={...m,recentSessions:0};
+  expect(()=>generatePlan(zero,day,1)).toThrow(/0회/);
+  expect(generatePlan({...zero,preferredDaysPerWeek:1},day,1).sessions).toHaveLength(1);
+  for (const patch of [{recentSessions:-1},{recentSessions:1.2},{recentWeekEnd:''},{recentWeekEnd:'2026-12-12'},{recentSessions:null}])
+    expect(()=>generatePlan({...m,...patch},day,1)).toThrow(/최근/);
+  const p=generatePlan(example(),day,1);
+  expect(p.sessions).toHaveLength(3);
+  const review=reviewPlan(m,p);
+  expect(review.findings.some(f=>!f.blocking && f.title.includes('최근 운동 횟수보다 많음'))).toBe(true);
+  expect(reviewPlan(m,generatePlan(m,day,1)).findings.some(f=>f.detail.includes('가능한 횟수보다 적게'))).toBe(false);
+  expect(reviewIsCurrent(review,{...m,recentSessions:3},p)).toBe(false);
+});
