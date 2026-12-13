@@ -18,7 +18,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-13.32";
+export const POLICY_VERSION = "studio-2026-12-13.33";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -1226,8 +1226,59 @@ function startChange(member:Member,plan:Plan,request:AlternativeRequest): string
   return next;
 }
 
+// Both the preview and its empty state must use the same limiting conditions.
+function aerobicExtension(member:Member,plan:Plan,session:Session,request:AlternativeRequest) {
+  if (member.rehab || member.goal==='rehab') return '재활 회차는 허용 지시의 시간과 진행 조건을 직접 대조하세요.';
+  if (!plan.sourceConfirmed) return '원문의 일정과 운동량을 먼저 확인하세요.';
+  if (plan.origin==='imported' || plan.sourceText.trim()) return '가져온 계획은 원문에 적힌 제한을 대조한 뒤 유산소 시간을 직접 수정하세요.';
+  if (plan.progression!==defaultProgression) return '별도로 작성한 진행 조건이 있습니다. 허용 시간을 확인한 뒤 직접 편집하세요.';
+  if (!sessionTimingReady(session) || !finitePositive(member.minutes)) return '회당 가능 시간과 각 운동의 실행량·휴식을 먼저 확인하세요.';
+  const maxAdded=request.maxAddedAerobicMinutes;
+  if (!finitePositive(maxAdded) || !Number.isSafeInteger(maxAdded*2))
+    return '최대 추가 유산소 시간을 0.5분(30초) 단위로 입력하세요.';
+  if (request.targetMinutes!=null && !finitePositive(request.targetMinutes)) return '목표 시간을 양수로 입력하세요.';
+  if ([member.information,member.health,member.restrictions].some(f=>f.status==='conflict'))
+    return '회원 정보와 건강·제한 기록에서 상충하는 내용을 먼저 확인하세요.';
+  if (member.restrictions.status==='confirmed' || member.restrictions.value.trim())
+    return '운동 제한에 적힌 조건을 직접 대조하세요. 시간을 자동으로 늘리지 않습니다.';
+  if ([member.health.value,member.information.value,session.title,
+      ...session.exercises.flatMap(ex=>executionTextFields.map(k=>ex[k]))].some(writtenLimit))
+    return '회원 정보나 회차에 적힌 분량 제한을 직접 대조하세요. 시간을 자동으로 늘리지 않습니다.';
+  const cap=member.trainingProfile?.maxAerobicMinutes;
+  if (cap!=null && !confirmedTraining(member)) return '기본 정보·환경에서 유산소 시간 상한의 출처와 확인일을 다시 확인하세요.';
+  const choices=session.exercises.filter(e=>e.kind==='aerobic');
+  const [aerobic]=choices;
+  if (choices.length!==1) return '이 회차의 유산소 운동은 '+choices.length+'개입니다. 기존 걷기나 실내 자전거 한 가지가 있을 때만 자동으로 늘릴 수 있습니다.';
+  if (!canExtendAerobicExercise(aerobic) || !finitePositive(aerobic.minutes))
+    return '기본 걷기·실내 자전거만 연장할 수 있습니다. 별도 수행 조건과 시간을 직접 대조하세요.';
+  if (!equipmentAvailable(sessionEnvironment(member,session),aerobic.equipment))
+    return aerobic.name+'에 필요한 장비를 이 회차에서 사용할 수 있는지 확인하세요.';
+  const before=sessionMinutes(session);
+  const limit=Math.min(request.targetMinutes??member.minutes,member.minutes);
+  const room=(cap??Infinity)-aerobic.minutes;
+  // Try the upper half-minute boundary first, then check the actual recomputed session.
+  const upper=Math.ceil(Math.min(limit-before,room,maxAdded)*2)/2;
+  const duration=(added:number)=>Number((aerobic.minutes!+added).toPrecision(15));
+  for (const added of [upper,upper-0.5]) {
+    if (added<0.5 || added>maxAdded) continue;
+    const minutes=duration(added);
+    if (cap!=null && minutes>cap) continue;
+    const exercises=session.exercises.map(e=>e===aerobic?{...e,minutes}:e);
+    if (sessionMinutes({...session,exercises})<=limit) return {aerobic,minutes,limit,before};
+  }
+  if (cap!=null && duration(0.5)>cap)
+    return '현재 유산소 '+aerobic.minutes+'분 · 확인한 상한 '+cap+'분. 30초 이상 늘릴 수 없습니다. 기존 상한을 대조하세요.';
+  return '현재 회차 '+secondsLabel(Math.round(before*60))+' · 적용 상한 '+limit+'분. 30초 이상 늘릴 여유가 없습니다. 목표 시간과 회당 가능 시간을 확인하세요.';
+}
+
 // Explain only a demonstrable constraint. No assumption about an exercise's suitability.
 export function alternativeObstacle(member: Member, plan: Plan, request: AlternativeRequest): string {
+  if (request.objective==='extend_aerobic') {
+    const session=plan.sessions.find(s=>s.id===request.sessionId);
+    if (!session) return '늘릴 회차를 다시 선택하세요.';
+    const result=aerobicExtension(member,plan,session,request);
+    return typeof result==='string'?result:'회차의 장비·운동 목록과 검토 의견의 충돌을 먼저 확인하세요.';
+  }
   if (request.objective==='use_start') {
     const result=startChange(member,plan,request);
     return typeof result==='string' ? result : '확인한 수행 정보와 계획의 제한을 다시 대조하세요.';
@@ -1406,21 +1457,9 @@ export function proposeAlternatives(member: Member, plan: Plan, request: Alterna
       push(`${exercise.name} → ${replacement.name}`, changed.join(movement || previousMovement ? "\n" : " · "), tradeoff, next);
     }
   } else if (extending && session) {
-    if (restricted || !plan.sourceConfirmed || plan.sourceText.trim() || plan.progression !== defaultProgression ||
-        !sessionTimingReady(session) || !finitePositive(member.minutes) ||
-        !wholePositive(maxAddedAerobicMinutes) || [member.information, member.health, member.restrictions].some(fact => fact.status === "conflict") ||
-        member.restrictions.status === "confirmed" || member.restrictions.value.trim() ||
-        (member.trainingProfile?.maxAerobicMinutes!=null && !confirmedTraining(member))) return [];
-    const aerobicExercises = session.exercises.filter(exercise => exercise.kind === "aerobic");
-    const [aerobic] = aerobicExercises;
-    if (aerobicExercises.length !== 1 || !canExtendAerobicExercise(aerobic) ||
-        !equipmentAvailable(env, aerobic.equipment) || !finitePositive(aerobic.minutes)) return [];
-    const limit = Math.min(requestedMinutes ?? member.minutes, member.minutes);
-    const before = sessionMinutes(session);
-    const aerobicLimit = factReady(member.information) ? member.trainingProfile?.maxAerobicMinutes ?? Infinity : Infinity;
-    const added = Math.floor(Math.min(limit - before, aerobicLimit - aerobic.minutes, maxAddedAerobicMinutes) + 1e-9);
-    if (!(added >= 1)) return [];
-    const minutes = aerobic.minutes + added;
+    const extension=aerobicExtension(member,plan,session,request);
+    if (typeof extension==='string') return [];
+    const {aerobic,minutes,limit,before}=extension;
     const next = editPlan(plan, draft => {
       const target = draft.sessions.find(item => item.id === session.id)!;
       target.exercises.find(item => item.id === aerobic.id)!.minutes = minutes;
@@ -1429,7 +1468,7 @@ export function proposeAlternatives(member: Member, plan: Plan, request: Alterna
     if (after <= limit) {
       const precise=session.exercises.some(sideOf);
       const elapsed=(value:number)=>secondsLabel(Math.round(value*60));
-      const change=precise ? elapsed(before)+" → "+elapsed(after) : before.toFixed(1)+" → "+after.toFixed(1)+"분";
+      const change=precise ? elapsed(before)+" → "+elapsed(after) : before+" → "+after+"분";
       push("기존 유산소 시간 늘리기", `${aerobic.name} ${aerobic.minutes} → ${minutes}분 · 회차 예상 ${change} · 상한 ${limit}분까지 약 ${precise ? elapsed(limit-after) : (limit-after).toFixed(1)+"분"} 여유`,
         "추가 시간은 비교용입니다. 현재 활동·건강 조건과 늘린 분량을 실제로 수행할 수 있는지 확인하세요.", next);
     }

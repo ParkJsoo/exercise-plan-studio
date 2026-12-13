@@ -1,6 +1,7 @@
+import { projectPlan } from '../src/studio/handoutDocument';
 import { expect, test } from "@playwright/test";
 import {
-  addDays, applyAlternative, blankMember, editPlan, emptyPlan, filterSessions, finalizePlan, generatePlan,
+  addDays, alternativeObstacle, applyAlternative, blankMember, editPlan, emptyPlan, filterSessions, finalizePlan, generatePlan,
   makeExercise, proposeAlternatives, restorePlan, reviewIsCurrent, reviewPlan, sessionMinutes, totals,
   type AlternativeRequest, type Fact, type Member, type Plan, type Rehab, type Session,
 } from "../src/studio/model";
@@ -218,6 +219,15 @@ test("유산소 연장 대안은 상한에 근접하도록 해당 회차의 시�
     reason: "가용 시간 활용", goal: "근력운동과 휴식 유지", targetMinutes: 50, maxAddedAerobicMinutes: 20 };
   const [option] = proposeAlternatives(user, plan, request);
   expect(option.changed).toContain("32.9 → 44.9분");
+  expect(alternativeObstacle(user,plan,{...request,targetMinutes:33})).toContain('32분 54초 · 적용 상한 33분');
+  expect(alternativeObstacle(user,{...plan,sourceText:'원문'},request)).toContain('직접 수정');
+  expect(alternativeObstacle(user,{...plan,sourceConfirmed:false},request)).toContain('원문');
+  expect(alternativeObstacle(user,plan,{...request,maxAddedAerobicMinutes:1.2})).toContain('30초');
+  for (const [room,expected] of [[35.4,22.5],[35.39,22],[33.4,20.5],[34.8999999999,21.5]]) {
+    const [result]=proposeAlternatives(user,plan,{...request,targetMinutes:room,maxAddedAerobicMinutes:2.5});
+    expect(result.plan.sessions[0].exercises.find(ex=>ex.kind==='aerobic')?.minutes).toBe(expected);
+    expect(sessionMinutes(result.plan.sessions[0])).toBeLessThanOrEqual(room);
+  }
   const changed = applyAlternative(user, plan, option);
   expect(changed.sessions[0].exercises).toEqual(session.exercises.map(exercise =>
     exercise.cardId === "walk" ? { ...exercise, minutes: 32 } : exercise));
@@ -238,6 +248,25 @@ test("유산소 연장 대안은 확인된 활동 상한과 재활·제한·원�
     reason: "가용 시간 활용", goal: "동작 유지", targetMinutes: 45, maxAddedAerobicMinutes: 12 };
   const [limited] = proposeAlternatives(user, plan, request);
   expect(limited.changed).toContain("걷기 20 → 22분");
+  const note='준비운동 후 걷기 20분 초과 금지';
+  const half={...request,maxAddedAerobicMinutes:0.5};
+  const adjust=(minutes:number)=>editPlan(plan,d=>{d.sessions[0].exercises.find(e=>e.kind==='aerobic')!.minutes=minutes;});
+  const fractional=proposeAlternatives(user,adjust(3.6),half)[0].plan;
+  expect(JSON.stringify(projectPlan(finalizePlan(user,fractional,reviewPlan(user,fractional),'합성'),null,1))).toContain('4분 6초');
+  expect(proposeAlternatives(user,adjust(1.18),half)[0].changed).toContain('14.58분');
+  const capped=(maxAerobicMinutes:number)=>({...user,trainingProfile:{...profile,maxAerobicMinutes}});
+  expect(proposeAlternatives(capped(20.4999999999),plan,half)).toEqual([]);
+  const decimal=editPlan(plan,d=>{d.sessions[0].exercises.find(e=>e.kind==='aerobic')!.minutes=1.53;});
+  expect(proposeAlternatives(capped(2.03),decimal,half)[0].plan.sessions[0].exercises.find(e=>e.kind==='aerobic')?.minutes).toBe(2.03);
+  for(const changed of [
+    {...plan,origin:'imported' as const},
+    editPlan(plan,d=>{d.sessions[0].title=note;}),
+    editPlan(plan,d=>{d.sessions[0].exercises[0].instructions=note;}),
+  ]) expect(proposeAlternatives(user,changed,half)).toEqual([]);
+  expect(proposeAlternatives({...user,health:confirmed(note)},plan,half)).toEqual([]);
+  expect(alternativeObstacle({...user,trainingProfile:{...profile,maxAerobicMinutes:20}},plan,request))
+    .toContain('현재 유산소 20분 · 확인한 상한 20분');
+  expect(alternativeObstacle({...user,restrictions:confirmed("제한")},plan,request)).toContain('운동 제한');
   expect(proposeAlternatives({ ...user, trainingProfile: { ...profile, maxAerobicMinutes: 20 } }, plan, request)).toEqual([]);
   expect(proposeAlternatives({ ...user, restrictions: confirmed("담당자 유산소 제한") }, plan, request)).toEqual([]);
   for(const status of ['not_applicable','unknown'] as const){

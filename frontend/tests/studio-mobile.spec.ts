@@ -1542,3 +1542,43 @@ test(width+'px 기존 계획 · 선택한 시작량 '+route+' 후 원문 재대�
     await checkPrintSource(page,path);
   }
 });
+
+for(const width of [390,768,1440])test(width+'px 유산소 연장 보류 · 남는 시간 대조 후 목표 정정과 재검토',async({page},info)=>{
+  await page.setViewportSize({width,height:940});
+  await member(page,'new');
+  await page.getByLabel('계획 기간 (주)',{exact:true}).fill('1');
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  const field=(name:string)=>page.getByLabel(name,{exact:true});
+  const compact=await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible();
+  if(compact)await panel(page,'setup','회원 정보');
+  await field('우선 목표 / 케이스').selectOption('body_composition');
+  await field('회당 가능 시간 (분)').fill('45');
+  await field('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  if(compact)await panel(page,'setup','계획 준비');
+  await click('초안 구성하기');
+  await click('세션 대안');
+  await field('자동 대안 기준').selectOption('extend_aerobic');
+  await field('바꾸려는 이유').fill('걷기 연장 가능한 시간 비교');
+  await field('최대 추가 유산소 시간 (분)').fill('2.5');
+  await field('대안 목표 시간 (분 이하)').fill('20');
+  await click('대안 찾기');
+  const result=page.locator('.alternative-results');
+  await expect(result).toContainText('적용 상한 20분');
+  await expect(result).toContainText('30초 이상 늘릴 여유가 없습니다');
+  await noOverflow(page);
+  await result.screenshot({path:info.outputPath('room.png')});
+  await field('대안 목표 시간 (분 이하)').fill('45');
+  await expect(result).toHaveCount(0);
+  await click('대안 찾기');await click('이 대안 적용·재검토');
+  if(compact)await panel(page,'work','검토·확정');
+  await expect(page.getByText('현재 버전 검토 완료',{exact:true})).toBeVisible();
+  await field('계획 확인자').fill('합성 확인자');
+  await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+  await click('회원용 계획 확정');
+  await expect(page.locator('.member-output')).toContainText('22분 30초');
+  await noOverflow(page);
+  if(width===390){
+    const file=page.waitForEvent('download');await click('PDF 파일 받기');
+    const path=info.outputPath('aerobic.pdf');await (await file).saveAs(path);await checkPrintSource(page,path);
+  }
+});

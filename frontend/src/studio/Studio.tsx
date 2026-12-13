@@ -276,11 +276,11 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
               {plan.origin==='imported' && <p className="muted">원문 대조 후 단축할 수 있습니다. 적용 후 변경된 분량을 다시 확인하세요.</p>}
             </>}
             {alternativeRequest.objective === 'extend_aerobic' && <>
-              <p className="muted">기본 걷기 또는 고정식 자전거가 유산소 운동으로 하나만 있는 회차에 적용합니다. 목표 시간과 회당 가능 시간 중 더 짧은 값을 상한으로 사용합니다. 원문이나 별도 수행·진행 조건이 있으면 직접 편집하세요.</p>
+              <p className="muted">기본 걷기 또는 고정식 자전거가 유산소 운동으로 하나만 있는 회차에 적용합니다. 목표 시간과 회당 가능 시간 중 더 짧은 값을 상한으로 사용합니다. 추가 시간은 0.5분(30초) 단위입니다. 원문이나 별도 수행·진행 조건이 있으면 직접 편집하세요.</p>
               <div className="field-pair">
                 <Field label="대안 목표 시간 (분 이하)" type="number" min={1} max={member.minutes ?? 240} step="any" value={alternativeRequest.targetMinutes ?? null}
                   onChange={value => updateAlternative({ targetMinutes: value === '' ? undefined : Number(value) })} />
-                <Field label="최대 추가 유산소 시간 (분)" type="number" min={1} max={240} value={alternativeRequest.maxAddedAerobicMinutes ?? null}
+                <Field label="최대 추가 유산소 시간 (분)" type="number" min={0.5} step={0.5} max={240} value={alternativeRequest.maxAddedAerobicMinutes ?? null}
                   onChange={value => updateAlternative({ maxAddedAerobicMinutes: value === '' ? undefined : Number(value) })} />
               </div>
             </>}

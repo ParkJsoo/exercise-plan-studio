@@ -290,7 +290,7 @@ test('확인한 동작과 활동량을 반영해 일반 초안을 만들고 저�
   const bike = page.locator('.exercise-card').filter({ hasText: '고정식 자전거' });
   await expect(bike.locator('summary')).toContainText('6.5분');
   await finish(page);
-  await expect(page.locator('.member-output')).toContainText('6.5분');
+  await expect(page.locator('.member-output')).toContainText('6분 30초');
   await page.getByRole('button', { name: '이 기기에 작업 저장', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('저장했습니다');
   await page.reload();

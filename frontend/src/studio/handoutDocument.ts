@@ -121,7 +121,11 @@ export function projectPlan(snapshot: FinalizedPlan, body: BodyMeasurement | nul
     for (const [order,e] of s.exercises.entries()) {
       const measured=e.sideDose && sideInfo(e);
       const instructions=measured?.setup ? measured.setup+' · '+e.instructions : e.instructions;
-      const dose = measured ? measured.summary : e.kind === 'resistance' ? `${e.sets ?? '미확인'}세트 × ${e.reps ?? '미확인'}회` : `${e.minutes ?? '미확인'}분`;
+      const seconds=(e.minutes??0)*60;
+      const exactSeconds=Math.round(seconds);
+      const dose = measured ? measured.summary : e.kind === 'resistance' ? `${e.sets ?? '미확인'}세트 × ${e.reps ?? '미확인'}회` :
+        e.minutes!=null && !Number.isInteger(e.minutes) && exactSeconds>0 && Math.abs(seconds-exactSeconds)<1e-9
+          ? secondsLabel(exactSeconds) : `${e.minutes ?? '미확인'}분`;
       const purpose=e.purpose.trim();
       const phase=['준비','본운동','정리'].includes(purpose) ? purpose :
         e.cardId==='warm-up' ? '준비' : e.cardId==='cool-down' ? '정리' : '본운동';
