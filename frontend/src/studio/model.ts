@@ -20,7 +20,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-13.39";
+export const POLICY_VERSION = "studio-2026-12-13.40";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -122,17 +122,17 @@ const machineCards = {
 } satisfies Record<string, Card>;
 export const MACHINE_EQUIPMENT = Object.values(machineCards).map(card => card.equipment);
 export const CARDS: Card[] = [
-  { id: "squat", name: "맨몸 스쿼트", purpose: "하체 밀기", kind: "resistance", equipment: "맨몸", instructions: "발을 안정적으로 지지하고 전문가가 확인한 편안한 범위에서 앉았다 일어납니다." },
-  { id: "chair-squat", name: "의자 앉았다 일어나기", purpose: "하체 밀기", kind: "resistance", equipment: "의자", instructions: "움직이지 않는 의자를 사용해 앉았다 일어납니다. 지지와 가동 범위를 현장에서 확인합니다." },
+  { id: "squat", name: "맨몸 스쿼트", purpose: "하체 밀기", kind: "resistance", equipment: "맨몸", instructions: "발을 안정적으로 딛고 앉았다 일어납니다. 처음에는 발이 들리지 않고 반복할 수 있는 깊이를 담당자와 정합니다." },
+  { id: "chair-squat", name: "의자 앉았다 일어나기", purpose: "하체 밀기", kind: "resistance", equipment: "의자", instructions: "움직이지 않는 의자를 사용해 앉았다 일어납니다. 처음에 담당자와 의자 높이와 손으로 짚을 곳을 정한 후 같은 조건으로 반복합니다." },
   { id: "goblet-squat", name: "덤벨 고블릿 스쿼트", purpose: "하체 밀기", kind: "resistance", equipment: "덤벨", instructions: "덤벨을 몸 가까이 유지하고 확인한 가동 범위에서 앉았다 일어납니다." },
-  { id: "bridge", name: "힙 브리지", purpose: "엉덩관절 펴기", kind: "resistance", equipment: "맨몸", instructions: "발로 바닥을 지지하고 허리를 과도하게 젖히지 않으며 엉덩이를 들어 올립니다." },
+  { id: "bridge", name: "힙 브리지", purpose: "엉덩관절 펴기", kind: "resistance", equipment: "맨몸", instructions: "발로 밀어 엉덩이 들기. 허리를 젖히지 않을 높이를 함께 정하세요." },
   { id: "dumbbell-hinge", name: "덤벨 힙 힌지", purpose: "엉덩관절 펴기", kind: "resistance", equipment: "덤벨", instructions: "중립을 유지할 수 있는 범위에서 엉덩이를 뒤로 보내고 일어납니다. 동작을 먼저 지도받습니다." },
-  { id: "wall-push", name: "벽 밀기", purpose: "상체 밀기", kind: "resistance", equipment: "맨몸", instructions: "안정적인 벽을 짚고 몸통을 유지하며 팔을 굽혔다 폅니다. 발 위치로 난이도를 조절합니다." },
+  { id: "wall-push", name: "벽 밀기", purpose: "상체 밀기", kind: "resistance", equipment: "맨몸", instructions: "튼튼한 벽 짚고 팔 굽혀 펴기. 몸통은 곧게, 발 위치로 강도 조절." },
   { id: "push-up", name: "지지 높이 조절 푸시업", purpose: "상체 밀기", kind: "resistance", equipment: "맨몸", instructions: "안정적인 지지면과 높이를 전문가가 선택하고 몸통을 유지하며 팔을 굽혔다 폅니다." },
   { id: "band-row", name: "밴드 로우", purpose: "상체 당기기", kind: "resistance", equipment: "밴드", instructions: "밴드와 고정점의 안전을 확인한 뒤 팔꿈치를 몸 뒤쪽으로 당깁니다." },
-  { id: "dumbbell-row", name: "덤벨 로우", purpose: "상체 당기기", kind: "resistance", equipment: "덤벨", instructions: "안정적으로 몸을 지지하고 몸통을 돌리지 않으며 덤벨을 당깁니다." },
-  { id: "bird-dog", name: "버드독", purpose: "몸통 조절", kind: "resistance", equipment: "맨몸", instructions: "네발 기기에서 몸통을 유지하며 가능한 범위로 팔 또는 다리를 뻗습니다." },
-  { id: "dead-bug", name: "데드버그", purpose: "몸통 조절", kind: "resistance", equipment: "맨몸", instructions: "누운 상태에서 몸통을 유지할 수 있는 범위로 팔 또는 다리를 천천히 움직입니다." },
+  { id: "dumbbell-row", name: "덤벨 로우", purpose: "상체 당기기", kind: "resistance", equipment: "덤벨", instructions: "몸을 안정적으로 지지하고 몸통을 돌리지 않습니다. 한 팔로 덤벨을 당겼다 내리면 하나로 셉니다. 좌우를 번갈아 합산합니다." },
+  { id: "bird-dog", name: "버드독", purpose: "몸통 조절", kind: "resistance", equipment: "맨몸", instructions: "네발 기기에서 몸통을 안정적으로 유지합니다. 한쪽 팔 또는 다리를 뻗었다 돌아오면 하나로 셉니다. 좌우를 번갈아 합산합니다." },
+  { id: "dead-bug", name: "데드버그", purpose: "몸통 조절", kind: "resistance", equipment: "맨몸", instructions: "누워서 몸통을 안정적으로 유지합니다. 한쪽 팔 또는 다리를 천천히 뻗었다 돌아오면 하나로 셉니다. 좌우를 번갈아 합산합니다." },
   { id: "walk", name: "걷기", purpose: "유산소 활동", kind: "aerobic", equipment: "맨몸", instructions: "평탄하고 안전한 공간에서 대화 가능한 속도로 시작하고 반응을 확인합니다." },
   { id: "cycle", name: "고정식 자전거", purpose: "유산소 활동", kind: "aerobic", equipment: "자전거", instructions: "안장 위치를 맞추고 가벼운 저항으로 시작하여 호흡과 불편 여부를 확인합니다." },
   { id: "warm-up", name: "준비 움직임", purpose: "준비", kind: "mobility", equipment: "맨몸", instructions: "본운동 동작을 편안한 범위와 낮은 노력으로 연습합니다." },
@@ -1456,6 +1456,15 @@ export function alternativeObstacle(member: Member, plan: Plan, request: Alterna
     const keep=request.keepVolume==='aerobic'?before.aerobicMinutes:floor;
     if (keep>0 && keep>=limit) return '유산소만 '+keep+'분을 유지하면 목표 상한 '+limit+'분 안에 나머지 시간을 담을 수 없습니다. 목표 시간이나 유지할 분량을 조정하세요.';
     if (limit>=before.minutes) return '단축 목표를 현재 회차 시간보다 짧게 정하세요.';
+    if (plan.sourceConfirmed && finitePositive(limit) && Number.isFinite(floor) && floor>=0) {
+      const trial=clone(session);
+      shortenSession(trial,member,limit,floor,request.keepVolume);
+      const remaining=sessionMinutes(trial);
+      if (remaining>limit+1e-9) {
+        const show=(n:number)=>n<1/60?'1초 미만':secondsLabel(Math.round(n*60));
+        return '현재 조건으로 줄여도 '+show(remaining)+'입니다. 목표 '+show(limit)+'보다 '+show(remaining-limit)+' 깁니다. 목표 시간을 늘리거나 유지할 분량을 다시 확인하세요.';
+      }
+    }
     return '목표 시간을 늘리거나 유지할 분량과 최소 유산소 시간을 다시 확인하세요.';
   }
   if (request.objective==='reschedule_week') {
@@ -1716,7 +1725,7 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
       const offset = Math.abs(shift) === 1 ? "하루" : `${Math.abs(shift)}일`;
       const dates = selected.map((session, i) => `${session.date} → ${shifted[i]}`).join(" · ");
       const edges=changedIntervals(plan,new Map(selected.map((s,i)=>[s.id,shifted[i]])));
-      push(`${week + 1}주 일정 ${offset} ${shift > 0 ? "뒤" : "앞"}로`,
+      push(`${week + 1}주 일정 ${offset} ${shift > 0 ? "뒤로" : "앞으로"}`,
         [dates,...edges].join('\n'), "앞뒤 회차의 실제 시각과 회복 상태를 확인하세요." + (next.origin === "imported" ? " 적용 후 원문과 바뀐 일정을 다시 대조하세요." : ""), next);
     }
   }

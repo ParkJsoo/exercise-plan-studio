@@ -1,6 +1,7 @@
+import { mentionsDose, writtenLimit } from '../src/studio/doseLimits';
 import { expect, test } from '@playwright/test';
 import {
-  MACHINE_EQUIPMENT, applyAlternative, blankMember, generatePlan, makeExercise, proposeAlternatives,
+  MACHINE_EQUIPMENT, alternativeObstacle, applyAlternative, blankMember, generatePlan, makeExercise, proposeAlternatives,
   restorePlan, sessionMinutes, totals, type AlternativeRequest, type Member,
 } from '../src/studio/model';
 
@@ -109,4 +110,25 @@ test('단축 비교 · 직접 쓴 운동량이 남는 동작을 자동 감량하
   session.exercises[1].instructions='반드시 2세트 수행';
   expect(options()).toEqual([]);
   expect(options({targetMinutes:32})[0].plan.sessions[0].exercises[1].sets).toBe(2);
+});
+
+test('단축 한계는 직접 계산한 시간과 비교하고 원안을 바꾸지 않는다',()=>{
+  const {member,plan,session}=example();
+  session.exercises=[{...makeExercise('walk'),minutes:7},{...makeExercise('bridge'),sets:3,reps:10,restSeconds:60},
+    {...makeExercise('warm-up'),minutes:3},{...makeExercise('cool-down'),minutes:4.5}];
+  const request:AlternativeRequest={scope:'session',sessionId:session.id,objective:'shorten_session',reason:'시설 마감',
+    targetMinutes:16,keepVolume:'aerobic',goal:'걷기 유지'};
+  const before=structuredClone(plan);
+  expect(proposeAlternatives(member,plan,request)).toHaveLength(0);
+  expect(alternativeObstacle(member,plan,request)).toMatch(/16분 30초.*목표 16분.*30초/);
+  expect(plan).toEqual(before);
+});
+
+test('기본 수행 방법은 좌우 합계와 조절 기준을 안내하되 분량 지시로 오인하지 않는다',()=>{
+  for(const id of ['bird-dog','dead-bug','dumbbell-row']){
+    const text=makeExercise(id).instructions;
+    expect(text).toContain('좌우를 번갈아 합산');
+    expect(mentionsDose(text) || writtenLimit(text)).toBe(false);
+  }
+  for(const id of ['chair-squat','bridge','squat']) expect(makeExercise(id).instructions).toMatch(/높이|깊이/);
 });

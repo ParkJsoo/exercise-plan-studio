@@ -49,6 +49,7 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
   const [notices, setNotices] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const editedGoal=useRef(false);
   const [alternativeRequest, setAlternativeRequest] = useState<AlternativeRequest | null>(null);
   const [alternatives, setAlternatives] = useState<Alternative[] | null>(null);
   const [pendingSource,setPendingSource]=useState<Plan|null>(null);
@@ -167,9 +168,17 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
     else if (finding.planField === 'setup') { setStep('setup'); movePanel('setup', 'prepare'); }
     else movePanel('work', 'plan', finding.planField === 'source' ? '.source-review' : finding.planField === 'period' ? '.period-notes' : '.plan-editor');
   }
+  function comparisonGoal(objective:AlternativeRequest['objective'],keep?:AlternativeRequest['keepVolume']) {
+    const goal=goals[member.goal];
+    if(objective==='reschedule_week') return goal+' · 주 안에서 회차 간격과 운동 분량 유지';
+    if(objective!=='shorten_session') return goal;
+    const amount=keep==='sets'?'저항운동 세트·반복·휴식':keep==='aerobic'?'유산소 시간':'운동 순서와 휴식 간격';
+    return goal+' · '+amount+' 및 준비·정리 유지';
+  }
   function startAlternative(scope: AlternativeRequest['scope'], session: Session, exercise?: Exercise, useStart=false, extend=false) {
     setPendingSource(null);
     if (!plan) return;
+    editedGoal.current=false;
     if (useStart) {
       const request:AlternativeRequest={scope,sessionId:session.id,exerciseId:exercise?.id,
         reason:'선택한 시작량 반영',goal:goals[member.goal],objective:'use_start'};
@@ -179,10 +188,14 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
       return;
     }
     const equipment=new Set(['맨몸',...sessionEnvironment(member,session).equipment]);
+    const objective=scope==='exercise'?'replace_exercise':scope==='week'?'reschedule_week':extend?'extend_aerobic':'shorten_session';
+    const strength=session.exercises.filter(ex=>ex.kind==='resistance');
+    const fixed=objective==='shorten_session' && strength.length>0 && strength.every(ex=>ex.startBinding)
+      && session.exercises.some(ex=>ex.kind==='aerobic');
+    const keepVolume=fixed?'sets':undefined;
     setAlternativeRequest({
       scope, sessionId:session.id, exerciseId:exercise?.id, week:Math.floor(daysBetween(plan.startDate,session.date)/7),
-      reason:'',goal:goals[member.goal],
-      objective:scope==='exercise'?'replace_exercise':scope==='week'?'reschedule_week':extend?'extend_aerobic':'shorten_session',
+      reason:'',goal:comparisonGoal(objective,keepVolume),objective,keepVolume,
       ...(scope==='exercise' && equipment.size===1 && !member.rehab && member.goal!=='rehab' ? {targetEquipment:'맨몸'} : {}),
       ...(scope==='session' && sessionTimingReady(session,member.rehab)
         ? {targetMinutes:extend ? member.minutes??undefined : Math.max(1, Math.floor(sessionMinutes(session)*0.75))} : {}),
@@ -192,7 +205,10 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
   }
   function updateAlternative(patch: Partial<AlternativeRequest>) {
     if (!alternativeRequest) return;
-    setAlternativeRequest({ ...alternativeRequest, aerobicConfirmationKey:undefined, ...patch });
+    if (patch.goal!==undefined) editedGoal.current=true;
+    const next={ ...alternativeRequest, aerobicConfirmationKey:undefined, ...patch };
+    if (!editedGoal.current) next.goal=comparisonGoal(next.objective,next.keepVolume);
+    setAlternativeRequest(next);
     setAlternatives(null);
   }
   function selectAlternativeObjective(objective: AlternativeRequest['objective']) {

@@ -88,6 +88,8 @@ For a general plan, mark a note in member information, activity or experience us
 
 Record one limit per sentence for walking, stationary cycling or total aerobic time, e.g. **고정식 자전거 회차당 최대 4분** (at most four minutes per session) or **자전거 금지** (no cycling). Check conflicts against the note and session. A limit does not set the starting duration. Check conditional permissions and exceptions manually.
 
+New bird dog, dead bug and dumbbell row instructions count alternating sides together. Check this against the agreed method. When shortening a session or moving a week, check the suggested goal to preserve and edit it as needed.
+
 When replacing a general resistance exercise, only a starting amount agreed for the new exercise and equipment can carry into the proposal. If none matches, enter sets, repetitions and rest manually and review the intensity. Check imported plans against their source again after replacement.
 
 Enter a reason, goal and relevant constraints to preview alternatives automatically. Select **적용하고 검토로 이동** to apply and open the review. If the imported source needs checking, compare it with the changes first. Use **적용하고 계속 편집** to apply and continue editing in place.

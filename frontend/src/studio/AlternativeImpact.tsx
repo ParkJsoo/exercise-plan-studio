@@ -94,15 +94,17 @@ export function AlternativeImpact({plan,member,option}: {plan:Plan; member:Membe
   const week = index(changes[0].before);
   const knownWeek = validDate(plan.startDate) && plan.sessions.every(s => validDate(s.date)) && week >= 0 && week < plan.weeks;
   const inWeek = (s:Session) => index(s) === week;
+  const single=knownWeek && option.scope!=='week' && changes.length===1 &&
+    plan.sessions.filter(inWeek).length===1 && option.plan.sessions.filter(inWeek).length===1;
   const sessions = changes.map(({before,after}) =>
-    <ImpactScope key={before.id} title={before.date + ' 회차'} before={[before]} after={[after]} member={member}/>);
+    <ImpactScope key={before.id} title={before.date + ' 회차' + (single?' · 계획 '+(week+1)+'주차 합계':'')} before={[before]} after={[after]} member={member}/>);
   return <div className="alternative-impact">
     {option.objective==='use_start' && changes[0].exercises[0]?.before.sourceQuote &&
       <details><summary>원문 대조</summary><blockquote>{changes[0].exercises[0].before.sourceQuote}</blockquote></details>}
     <div className="impact-heading">현재 → 적용 후</div>
     <div className="impact-scopes">
       {option.scope !== 'week' && sessions}
-      {knownWeek ? <ImpactScope title={'계획 ' + (week + 1) + '주차 합계'}
+      {single ? null : knownWeek ? <ImpactScope title={'계획 ' + (week + 1) + '주차 합계'}
         before={plan.sessions.filter(inWeek)} after={option.plan.sessions.filter(inWeek)} member={member}/>
         : <div>운동일을 확인한 뒤 주간 합계를 비교하세요.</div>}
     </div>

@@ -103,7 +103,13 @@ test('회당 상한에 가까운 유산소 대안을 비교·적용·재검토�
   const rows = page.locator('.schedule-list li button');
   await expect(rows.nth(0)).toContainText('약 33분');
   await button('세션 대안').click();
+  await field('단축할 때 유지할 분량').selectOption('sets');
+  await expect(field('유지할 목표')).toHaveValue(/세트·반복·휴식/);
+  await field('단축할 때 유지할 분량').selectOption('aerobic');
+  await expect(field('유지할 목표')).toHaveValue(/유산소 시간/);
+  await field('유지할 목표').fill('첫 회차 운동 순서 보존');
   await field('자동 대안 기준').selectOption('extend_aerobic');
+  await expect(field('유지할 목표')).toHaveValue('첫 회차 운동 순서 보존');
   await expect(field('대안 목표 시간 (분 이하)')).toHaveValue('45');
   await field('바꾸려는 이유').fill('회당 가능 시간 안에서 걷기 시간 비교');
   await expect(button('대안 찾기')).toBeDisabled();
