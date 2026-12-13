@@ -14,7 +14,7 @@ const accessLabels: Record<Stock['access'], string> = {
   available:'직접 사용 가능', unknown:'사용 여부 미확인', pending:'대여 · 수령 미확인', received:'대여 · 수령 완료', absent:'대여 · 미수령',
 };
 const amount = (s: string) => s === '' ? null : Number(s);
-const extras = ['케틀벨','물병','평밴드','벤치','의자 등받이','난간','벽','미니 루프','튜빙 밴드','짐볼','수건','탁자','운동봉','치료용 퍼티','그립 보조장갑',...Object.keys(communityTools)];
+export const extras = ['케틀벨','물병','평밴드','벤치','의자 등받이','난간','벽','미니 루프','튜빙 밴드','짐볼','수건','탁자','운동봉','치료용 퍼티','그립 보조장갑',...Object.keys(communityTools)];
 function ToolNote({name}:{name:string}) {
   const tool=communityTool(name);
   if (!tool) return null;
@@ -38,14 +38,14 @@ export function PlaceSelect({ book, value, label, onChange }: {
     </select></label>;
 }
 
-export function InventoryEditor({book, names, frequency, onChange}:{
-  book: Inventory; names: string[]; frequency: number | null; onChange:(book: Inventory)=>void;
+export function InventoryEditor({book, names, frequency, onChange, initialQuery = ''}:{
+  book: Inventory; names: string[]; initialQuery?: string; frequency: number | null; onChange:(book: Inventory)=>void;
 }) {
   const [editing,setEditing] = useState('');
   const [kind,setKind] = useState('');
   const [custom,setCustom] = useState('');
   const [expanded,setExpanded] = useState('');
-  const [query,setQuery] = useState('');
+  const [query,setQuery] = useState(initialQuery);
   const matches=(name:string)=> !query.trim() || matchesTool(name,query);
   const basic=names.filter(matches), extra=extras.filter(matches);
   const clearPicker=()=>{setKind(''); setCustom(''); setQuery('');};

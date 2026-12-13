@@ -14,7 +14,8 @@ const effort = [
   ['rir','실제 반복 여유'],['targetRir','목표 반복 여유'],
 ] as const;
 
-export function TrainingResponseEditor({member,row,period,onChange}:{
+export function TrainingResponseEditor({member,row,period,onChange,onConfirm}:{
+  onConfirm?:()=>void;
   member:Member; row:ResistanceRecord; period?:ResponsePeriod;
   onChange:(next:ResistanceRecord,selection?:boolean)=>void;
 }) {
@@ -90,6 +91,11 @@ export function TrainingResponseEditor({member,row,period,onChange}:{
           choose({sets:null,reps:null,restSeconds:row.observed.restSeconds});
         }}>합의한 감량 직접 입력</button>}
         {tooLate && <p>회복 확인일이 계획 시작일보다 늦습니다.</p>}
+        {!ready && onConfirm && <div className="response-verify">
+          <p>기본 정보·환경 · {member.information.value}</p>
+          <p>{member.information.source} · {member.information.confirmedAt}</p>
+          <button type="button" onClick={onConfirm}>변경한 반응과 기본 정보 재확인</button>
+        </div>}
         {!ready && <button type="button" onClick={()=>{
           const field=document.querySelector<HTMLElement>('select[aria-label="확인 상태 · 기본 정보·환경"]');
           field?.focus(); field?.scrollIntoView({block:'center'});

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { TrainingResponseEditor, type ResponsePeriod } from './TrainingResponseEditor';
 import { hasResponse } from './trainingResponse';
 import { memoChecks, memoFields, memoText } from './memoDose';
@@ -8,9 +9,9 @@ import { directed, directedCards, roles, type OrderRole } from './rehabOrders';
 import { createEntryId } from './entryId';
 import { SideFields } from './SideFields';
 import { everyday } from './everyday';
-import { toolKeys, setupLabel } from './tools';
+import { toolKeys } from './tools';
 import type { AllowedExercise, Fact, Member, Rehab, TrainingProfile } from './model';
-import { CARDS, MACHINE_EQUIPMENT, confirmedTraining } from './model';
+import { CARDS, confirmedTraining } from './model';
 
 export const goals: Record<Member['goal'], string> = {
   fitness: '체력 증진', body_composition: '체성분 관리', strength: '근력', hypertrophy: '근비대', rehab: '확인된 재활 범위',
@@ -18,76 +19,47 @@ export const goals: Record<Member['goal'], string> = {
 const statuses: Record<Fact['status'], string> = { confirmed: '확인됨', unknown: '미확인', not_applicable: '해당 없음', conflict: '자료 간 상충' };
 import { Field, ToolFields } from './EquipmentFields';
 export { Field, ToolFields };
-import { InventoryEditor } from './InventoryEditor';
-import { startInventory } from './inventory';
-
-const groups = [
-  ['기본 환경·유산소', '맨몸', '의자', '매트', '자전거'],
-  ['소도구', '밴드', '스텝박스', '메디슨볼'],
-  ['프리웨이트', '덤벨', '바벨'],
-  ['사용 가능한 저항운동 머신', ...MACHINE_EQUIPMENT, '머신'],
-];
-export function EquipmentEditor({ member, onChange, visit }: { visit?: boolean; member: Member; onChange: (patch: Partial<Member>) => void }) {
-  if (member.inventory) return <InventoryEditor book={member.inventory} frequency={visit ? null : member.daysPerWeek}
-    names={groups.flatMap(([, ...items]) => items).filter(n => n !== '맨몸')} onChange={inventory => onChange({inventory})} />;
-  function toggle(item: string, checked: boolean) {
-    const tools = { ...member.tools };
-    if (!checked) for (const key of toolKeys(item)) delete tools[key];
-    onChange({ tools, equipment: checked ? [...member.equipment, item] : member.equipment.filter(v => v !== item) });
-  }
-  return <div className="equipment-editor">
-    <div className="inventory-intro"><strong>여러 장소나 규격을 사용하시나요?</strong>
-      <p>기존 입력을 기본 장소로 옮겨 수량과 대여 기한을 관리합니다. 작성 중인 운동은 사용할 장비를 다시 선택하세요.</p>
-      <button type="button" onClick={() => onChange({inventory:startInventory(member), equipment:[], tools:undefined})}>장소별 장비 관리 시작</button>
-    </div>
-    {groups.map(([title, ...items]) =>
-    <fieldset key={title}><legend>{title}</legend>
-      <div className="equipment-options">{items.map(item => <label key={item}>
-        <input type="checkbox" checked={member.equipment.includes(item)} onChange={e => toggle(item, e.target.checked)} />
-        {item === '머신' ? '머신 (종류 미확인)' : item}
-      </label>)}</div>
-      {items.filter(item => member.equipment.includes(item) && toolKeys(item).length).map(item =>
-        <div className="tool-setup" key={item}>
-          <strong>{item} · 이번에 사용할 설정</strong>
-          <ToolFields equipment={item} tools={member.tools} prefix="사용 가능 · " onChange={tools => onChange({ tools })} />
-          {!setupLabel(item, member.tools) && <small>설정을 확인하면 대안에 반영됩니다. 높이·중량은 0보다 크게 입력하세요.</small>}
-        </div>)}
-    </fieldset>)}</div>;
-}
+import { EquipmentEditor } from './EquipmentEditor';
+import { IntakeLinks, QuickNumber, SourceShortcut } from './Intake';
+export { EquipmentEditor };
 function MemoField({field,value,onChange}:{
   field:keyof typeof memoFields;value:string;onChange:(value:string)=>void;
 }) {
   const label=(field==='information'?'내용 · ':'')+memoFields[field];
-  return <label className="studio-field"><span>{label}</span>
+  return <label className="studio-field"><span>{field==='information'?'내용':label}</span>
     <textarea className="member-memo" id={'member-'+field} aria-label={label} rows={2}
+      placeholder={field==='experience'?'경험한 운동과 가능한 동작':field==='activity'?'예) 출퇴근 걷기 주 3회, 20분씩':'확인한 환경이나 이번에 합의한 내용'}
       value={value} onChange={e=>onChange(e.target.value)}/>
   </label>;
 }
 
-export function FactEditor({ label, fact, onChange }: { label: string; fact: Fact; onChange: (f: Fact) => void }) {
+export function FactEditor({ label, fact, onChange, freshSource }: { freshSource?:boolean; label: string; fact: Fact; onChange: (f: Fact) => void }) {
   const restriction=label==='운동 제한' || label==='담당자 운동 제한';
   const options=restriction?{unknown:'미확인',not_applicable:'운동 제한 없음 확인',confirmed:'운동 제한 있음 · 내용 기록',conflict:'자료 간 상충'}:statuses;
   const choose=(status:Fact['status'])=>{
     if (restriction && status==='not_applicable' && fact.status!=='not_applicable' &&
-        (fact.value.trim() || fact.source.trim() || fact.confirmedAt || fact.status==='confirmed' || fact.status==='conflict')) {
+        (fact.value.trim() || (!freshSource && (fact.source.trim() || fact.confirmedAt)) || fact.status==='confirmed' || fact.status==='conflict')) {
       if(!window.confirm('이전 제한 기록을 다시 확인했습니까? 기존 내용은 남습니다. 제한이 없음을 확인한 경우에만 내용을 직접 정정하고 출처와 날짜를 다시 기록하세요.')) return;
       onChange({...fact,status,source:'',confirmedAt:''});
     } else onChange({...fact,status});
   };
-  return <fieldset className="fact-field"><legend>{label}</legend>
-    <label className="studio-field"><span>확인 상태 · {label}</span><select aria-label={`확인 상태 · ${label}`} value={fact.status} onChange={e => choose(e.target.value as Fact['status'])}>{Object.entries(options).map(([v, title]) => <option value={v} key={v}>{title}</option>)}</select></label>
+  return <fieldset className="fact-field source-fact"><legend>{label}</legend>
+    <label className="studio-field"><span>확인 상태</span><select aria-label={`확인 상태 · ${label}`} value={fact.status} onChange={e => choose(e.target.value as Fact['status'])}>{Object.entries(options).map(([v, title]) => <option value={v} key={v}>{title}</option>)}</select></label>
     {restriction && <p className="muted">{fact.status==='not_applicable'
       ? fact.value.trim()?'제한 내용이 남아 있습니다. 기록과 상태를 대조하세요. 제한이 있다면 ‘운동 제한 있음’을 선택하고, 없음이 확인되면 내용 칸을 비운 후 출처와 날짜를 확인하세요.':'제한이 없음을 확인한 출처와 날짜를 기록하세요.'
       :'제한이 없다면 확인 후 ‘운동 제한 없음 확인’을 선택하세요. 문장만으로 제한을 해제하지 않습니다.'}</p>}
     {label==='기본 정보·환경' ?
       <MemoField field="information" value={fact.value} onChange={value=>onChange({...fact,value})}/> :
-      (!restriction || fact.status!=='not_applicable' || fact.value.trim()) && <Field label={`내용 · ${label}`} value={fact.value} onChange={value => onChange({ ...fact, value })} />}
-    <div className="field-pair"><Field label={`출처 · ${label}`} value={fact.source} onChange={source => onChange({ ...fact, source })} />
-      <Field label={`확인일 · ${label}`} type="date" value={fact.confirmedAt} onChange={confirmedAt => onChange({ ...fact, confirmedAt })} /></div>
+      (!restriction || fact.status!=='not_applicable' || fact.value.trim()) && <Field shortLabel="내용" label={`내용 · ${label}`} value={fact.value} onChange={value => onChange({ ...fact, value })} />}
+    <div className="field-pair"><Field shortLabel="출처" label={`출처 · ${label}`} value={fact.source} onChange={source => onChange({ ...fact, source })} />
+      <Field shortLabel="확인일" label={`확인일 · ${label}`} type="date" value={fact.confirmedAt} onChange={confirmedAt => onChange({ ...fact, confirmedAt })} /></div>
   </fieldset>;
 }
 export function MemberEditor({ member, period, onChange }: { member: Member; period?:ResponsePeriod; onChange: (v: Member) => void }) {
-  const change = (patch: Partial<Member>) => {
+  // Only offer local reconfirmation for edits to one previously checked response.
+  const [freshRestriction,setFreshRestriction]=useState<Fact>();
+  const [pending,setPending]=useState<{member:Member;cardId:string}>();
+  const change = (patch: Partial<Member>, responseId?:string) => {
     const next={ ...member, ...patch, revision: member.revision + 1 };
     if (member.memoContext && !patch.memoContext) {
       next.memoContext={...member.memoContext};
@@ -95,6 +67,7 @@ export function MemberEditor({ member, period, onChange }: { member: Member; per
         if (memoText(next,key)!==memoText(member,key)) delete next.memoContext[key];
       }
     }
+    setPending(responseId ? {member:next,cardId:responseId} : undefined);
     onChange(next);
   };
   function selectMemo(field:keyof typeof memoFields,quote:string) {
@@ -134,13 +107,19 @@ export function MemberEditor({ member, period, onChange }: { member: Member; per
       </div>
   );
   return <div className="member-editor">
-    <p className="muted">케이스는 질문의 출발점입니다. 회원의 실제 값을 입력하고 출처를 확인하세요. 이름·전화번호는 필요하지 않습니다.</p>
+    <IntakeLinks member={member}/>
+    <div id="intake-basics" tabIndex={-1}>
+      <div className="field-pair intake-basics">
     <label className="studio-field"><span>우선 목표 / 케이스</span><select aria-label="우선 목표 / 케이스" value={member.goal} onChange={e => factual({ goal: e.target.value as Member['goal'] })}>{Object.entries(goals).map(([v, title]) => <option key={v} value={v}>{title}</option>)}</select></label>
-    <div className="field-pair"><Field label="실제 나이" type="number" min={0} max={120} value={member.age} onChange={v => factual({ age: v === '' ? null : Number(v) })} />
-      <Field label="주당 가능 횟수" type="number" min={1} max={7} value={member.daysPerWeek} onChange={v => factual({ daysPerWeek: v === '' ? null : Number(v) })} /></div>
-    <Field label="회당 가능 시간 (분)" type="number" min={1} max={240} value={member.minutes} onChange={v => factual({ minutes: v === '' ? null : Number(v) })} />
+        <Field label="실제 나이" type="number" min={0} max={120} value={member.age} onChange={v=>factual({age:v===''?null:Number(v)})}/>
+      </div>
+      <div className="field-pair intake-availability">
+        <QuickNumber label="주당 가능 횟수" unit="회" max={7} values={[2,3,4,5]} value={member.daysPerWeek} onChange={daysPerWeek=>factual({daysPerWeek})}/>
+        <QuickNumber label="회당 가능 시간 (분)" unit="분" max={240} values={[20,30,45,60]} value={member.minutes} onChange={minutes=>factual({minutes})}/>
+      </div>
+    </div>
     {!rehab && member.goal !== 'rehab' && <details className="fact-field recent-sessions" tabIndex={-1}>
-      <summary><span>희망 횟수와 회당 시간 (선택)</span>{member.recentSessions!=null && <span> · 최근 7일 {member.recentSessions}회</span>}</summary>
+      <summary><span>최근 7일 운동·희망 일정 (선택)</span>{member.recentSessions!=null && <span> · 최근 7일 {member.recentSessions}회</span>}</summary>
       <p className="muted">희망 횟수가 없으면 확인한 최근 횟수까지, 둘 다 비우면 가능한 횟수까지 배치합니다. 시간은 상한으로 사용합니다.</p>
       <div className="field-pair">
         <Field label="최근 7일 운동 횟수" type="number" min={0} value={member.recentSessions??null}
@@ -171,12 +150,13 @@ export function MemberEditor({ member, period, onChange }: { member: Member; per
         <button onClick={()=>change({availableWeekdays:null})} type="button">요일 미지정으로 변경</button>
       </>}
     </details>
-    <MemoField field="experience" value={member.experience} onChange={experience => factual({ experience })} />
-    <p className="muted">최근 어떤 운동을 얼마나 자주, 한 번에 얼마나 했나요? 최근에 운동하지 않았다면 그 사실을 기록하세요.</p>
-    <MemoField field="activity" value={member.activity} onChange={activity => factual({ activity })} />
+    <div className="field-pair intake-notes">
+      <MemoField field="experience" value={member.experience} onChange={experience => factual({ experience })} />
+      <MemoField field="activity" value={member.activity} onChange={activity => factual({ activity })} />
+    </div>
     <AssessmentEditor value={member.assessments} onChange={assessments=>change({assessments})}/>
-    <EquipmentEditor member={member} onChange={factual} />
-    <p className="muted">회차에서 사용할 장비 설정을 확인하세요. 설정은 회원용 출력에 표시됩니다. {rehab || member.goal === 'rehab' ? '재활 운동은 아래 허용표에 담당자가 확인한 설정을 따로 기록하세요.' : '스텝박스·메디슨볼·바벨은 아래에서 수행을 확인한 동작을 선택하고 기본 정보·환경을 확인하면 해당 동작을 구성할 때 우선합니다.'}</p>
+    <div id="intake-gear" tabIndex={-1}><EquipmentEditor member={member} onChange={factual}/></div>
+    {(rehab || member.goal==='rehab') && <p className="muted">재활 장비 설정은 아래 허용표에 별도로 기록하세요.</p>}
     {!rehab && member.goal !== 'rehab' && <details className="fact-field resistance-settings" tabIndex={-1}>
       <summary><span>확인한 동작과 시작 분량 (선택)</span>
         {records.length > directCount && <span className="muted"> · 수행 기록 {records.length-directCount}건 · 시작량 선택 {records.filter(row => !row.agreementOnly && row.start).length}건</span>}
@@ -197,8 +177,17 @@ export function MemberEditor({ member, period, onChange }: { member: Member; per
           {card.name}
         </label>)}
       </fieldset>
-      <ResistanceEditor member={member} period={period} onChange={(resistanceRecords,selection) =>
-        selection ? change({ trainingProfile:{...profile,resistanceRecords} }) : changeProfile({ resistanceRecords })} />
+      <ResistanceEditor member={member} period={period}
+        reconfirm={pending?.member===member ? {cardId:pending.cardId, confirm:()=>{
+          change({information:{...member.information,status:'confirmed'}});
+        }} : undefined}
+        onChange={(resistanceRecords,selection,responseId) => {
+          const trainingProfile={...profile,resistanceRecords};
+          if(selection) change({trainingProfile});
+          else if(responseId && (confirmedTraining(member) || (pending?.member===member && pending.cardId===responseId)))
+            change({trainingProfile,information:{...member.information,status:'unknown'}},responseId);
+          else changeProfile({resistanceRecords});
+        }}/>
       <label className="studio-field">
         <span>현재 수행을 확인한 유산소 운동 (선택)</span>
         <select aria-label="현재 수행을 확인한 유산소 운동 (선택)" value={profile.aerobicCardId ?? ''} onChange={e => changeProfile({ startAerobicMinutes:null, aerobicCardId: e.target.value === 'walk' ? 'walk' : e.target.value === 'cycle' ? 'cycle' : null })}>
@@ -228,6 +217,10 @@ export function MemberEditor({ member, period, onChange }: { member: Member; per
       <p>담당자 지시와 함께 적용합니다. 서로 맞지 않으면 두 기록의 출처와 적용 범위를 확인하세요. 값을 바꾸면 기본 정보·환경을 다시 확인해야 합니다.</p>
       {limits}
     </section>}
+    <SourceShortcut member={member} onChange={patch=>{
+      if(patch.restrictions) setFreshRestriction(patch.restrictions);
+      change(patch);
+    }}/>
     <FactEditor label="기본 정보·환경" fact={member.information} onChange={information => change({ information })} />
     {records.filter(hasResponse).map(row=><button key={row.cardId} type="button" onClick={()=>{
       const field=Array.from(document.querySelectorAll<HTMLElement>('[data-response]')).find(el=>el.dataset.response===row.cardId);
@@ -269,7 +262,7 @@ export function MemberEditor({ member, period, onChange }: { member: Member; per
       }}>수행 동작·시작량 확인하기</button>
     </section>}
     <FactEditor label="현재 증상·건강 확인" fact={member.health} onChange={health => change({ health })} />
-    <FactEditor label="운동 제한" fact={member.restrictions} onChange={restrictions => change({ restrictions })} />
+    <FactEditor label="운동 제한" freshSource={member.restrictions===freshRestriction} fact={member.restrictions} onChange={restrictions => change({ restrictions })} />
     {<section className="rehab-editor" tabIndex={-1}><h3>담당자가 확인한 재활 허용 범위</h3>
       <p>재활 제한이 있는 경우에만 입력하세요. 목표를 바꿔도 입력한 허용 범위는 계속 적용합니다. 프로토콜 자동 추천·단계 판정은 지원하지 않습니다. 담당자의 실제 허용 운동과 용량을 옮겨 세션을 구성합니다.</p>
       {emptyRehab && <button onClick={() => factual({ rehab: null })}>작성 전 허용 범위 입력 취소</button>}

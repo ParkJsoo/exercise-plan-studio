@@ -23,8 +23,8 @@ function DoseFields({ prefix, value, onChange, disabled }: {
   </div>;
 }
 
-function RecordEditor({ member, row, period, onChange, onRemove }: {
-  member: Member; row: ResistanceRecord; period?: ResponsePeriod; onChange: (next: ResistanceRecord, selection?:boolean) => void; onRemove: () => void;
+function RecordEditor({ member, row, period, onChange, onRemove, onConfirm }: {
+  member: Member; row: ResistanceRecord; period?: ResponsePeriod; onChange: (next: ResistanceRecord, selection?:boolean, responseId?:string) => void; onRemove: () => void; onConfirm?:()=>void;
 }) {
   const [reselect, setReselect] = useState(false);
   const direct = row.agreementOnly;
@@ -73,7 +73,7 @@ function RecordEditor({ member, row, period, onChange, onRemove }: {
     </div>}
     <p className="muted">반복은 한 세트당 횟수, 휴식은 세트 사이 시간입니다.</p>
     {!direct && <DoseFields prefix="실제" value={row.observed} onChange={observed => correct({ observed })} />}
-    {!direct && <TrainingResponseEditor member={member} row={row} period={period} onChange={onChange} />}
+    {!direct && <TrainingResponseEditor member={member} row={row} period={period} onConfirm={onConfirm} onChange={(next,selection)=>onChange(next,selection,row.cardId)} />}
     <div className="resistance-start">
       <strong>이번 계획 시작량</strong>
       {direct || row.start ? <>
@@ -101,8 +101,9 @@ function RecordEditor({ member, row, period, onChange, onRemove }: {
   </fieldset>;
 }
 
-export function ResistanceEditor({ member, period, onChange }: {
-  member: Member; period?: ResponsePeriod; onChange: (records: ResistanceRecord[], selection?:boolean) => void;
+export function ResistanceEditor({ member, period, onChange, reconfirm }: {
+  member: Member; period?: ResponsePeriod; onChange: (records: ResistanceRecord[], selection?:boolean, responseId?:string) => void;
+  reconfirm?:{cardId:string;confirm:()=>void};
 }) {
   const editor = useRef<HTMLElement>(null);
   const rows = member.trainingProfile?.resistanceRecords ?? [];
@@ -128,7 +129,8 @@ export function ResistanceEditor({ member, period, onChange }: {
       : <p className="muted">과거 측정값이 없어도 합의한 시작량을 직접 입력할 수 있습니다. 수행 기록·출처·메모만으로 시작량을 정하지 않습니다.
         새 일반 계획에서는 같은 동작과 장비를 쓰는 모든 회차에 합의한 시작량을 적용합니다.</p>}
     {rows.map((row, index) => <RecordEditor key={row.cardId + ':' + index} member={member} row={row} period={period}
-      onChange={(next,selection) => onChange(rows.map((item, i) => i === index ? next : item),selection)}
+      onConfirm={reconfirm?.cardId===row.cardId ? reconfirm.confirm : undefined}
+      onChange={(next,selection,responseId) => onChange(rows.map((item, i) => i === index ? next : item),selection,responseId)}
       onRemove={() => onChange(rows.filter((_, i) => i !== index))} />)}
     {rows.some(row => row.start) && !confirmedTraining(member) &&
       <p className="resistance-warning">아래 ‘기본 정보·환경’에서 내용과 출처, 확인일을 대조하고 확인 상태를 바꾸세요.</p>}

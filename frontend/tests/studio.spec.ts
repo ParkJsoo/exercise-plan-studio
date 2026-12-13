@@ -215,6 +215,7 @@ test('기존 계획: 읽기 실패 복구와 수기 수정 후 대안·확정', 
 test('선택 자료: 읽기 장애에서 수기 복구·확인값 변경시 평가 무효화', async ({ page }) => {
   await page.addInitScript(() => { Object.defineProperty(navigator, 'platform', { value: 'MacIntel' }); Object.defineProperty(navigator, 'maxTouchPoints', { value: 0 }); });
   await fillMember(page);
+  await page.getByRole('button',{name:'선택 자료',exact:true}).click();
   // Transport failure is a simulated recovery check, not an OCR-accuracy result.
   await page.route('**/api/v1/body-input/read', route => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ detail: '합성 읽기 장애' }) }));
   await page.getByLabel('결과지 선택', { exact: true }).setInputFiles({ name: 'synthetic.png', mimeType: 'image/png', buffer: Buffer.from('synthetic test only') });

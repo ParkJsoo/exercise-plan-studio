@@ -1046,7 +1046,7 @@ for (const width of [390,768,1440]) test(width+'px 개인화 초안 · 가능 �
   if(compact)await panel(page,'setup','회원 정보');
   await f('우선 목표 / 케이스').selectOption('strength');
   await f('주당 가능 횟수').fill('4');await f('회당 가능 시간 (분)').fill('45');
-  await page.getByText('희망 횟수와 회당 시간 (선택)',{exact:true}).click();
+  await page.getByText('최근 7일 운동·희망 일정 (선택)',{exact:true}).click();
   await f('희망 횟수 (주당)').fill('2');await f('희망 시간 이내 (회당 분)').fill('30');
   await page.getByText('확인한 동작과 시작 분량 (선택)',{exact:true}).click();
   await f('현재 수행을 확인한 유산소 운동 (선택)').selectOption('walk');
@@ -1403,7 +1403,7 @@ for(const width of [390,768,1440])test(width+'px 최근 주간 구성 · 0회와
   if(compact)await panel(page,'setup','회원 정보');
   await f('주당 가능 횟수').fill('3');
   await recordChair(page);
-  await page.getByText('희망 횟수와 회당 시간 (선택)',{exact:true}).click();
+  await page.getByText('최근 7일 운동·희망 일정 (선택)',{exact:true}).click();
   await f('최근 7일 운동 횟수').fill('0');await f('최근 7일의 마지막 날').fill('2026-12-11');
   await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
   if(compact)await panel(page,'setup','계획 준비');
@@ -2008,7 +2008,7 @@ for(const width of [390,768,1440])test(width+'px 수행 반응 비교 · 통증 
   await recordChair(page);
   await click('시작량 선택 해제');
   await f('실제 세트').fill('2');
-  await page.getByText('희망 횟수와 회당 시간 (선택)',{exact:true}).click();
+  await page.getByText('최근 7일 운동·희망 일정 (선택)',{exact:true}).click();
   await f('최근 7일 운동 횟수').fill('2');await f('최근 7일의 마지막 날').fill('2026-12-11');
   await click('수행 반응으로 시작량 비교');
   for(const [label,value] of Object.entries({'실제 노력도 (0~10)':'5','목표 노력도 (0~10)':'7','실제 반복 여유 (회)':'4','목표 반복 여유 (회)':'2','회복 확인일':'2026-12-11'}))
@@ -2064,7 +2064,10 @@ for(const width of [390,768,1440])test(width+'px 수행 반응 비교 · 통증 
   const path=info.outputPath('response.pdf');await (await file).saveAs(path);await checkPrintSource(page,path);
   await page.getByRole('button',{name:/케이스·정보 확인/}).click();await move('회원 정보');
   await click('의자 앉았다 일어나기 반응 비교로 이동');
-  await f('수행 후 피로').selectOption('high');await confirmFacts();
+  await f('수행 후 피로').selectOption('high');
+  await expect(f('확인 상태 · 기본 정보·환경')).toHaveValue('unknown');
+  await click('변경한 반응과 기본 정보 재확인');
+  await expect(f('확인 상태 · 기본 정보·환경')).toHaveValue('confirmed');
   await expect(result).toContainText('16회 → 14회');
   await expect(result).toContainText('12.5% 감소');
   await expect(result).toContainText('50%');
