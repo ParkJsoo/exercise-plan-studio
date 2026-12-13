@@ -21,7 +21,7 @@ import { HandoutActions, HandoutContent } from './Handout';
 import { projectPlan } from './handoutDocument';
 import './studio.css';
 import { StartChoices } from './StartChoices';
-import { SetupSummary } from './Intake';
+import { SetupSummary, StrengthHistory } from './Intake';
 import './intake.css';
 import './system.css';
 
@@ -358,7 +358,13 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
       {step === 'setup' && <PanelNavigation kind="setup" active={setupPanel} onChange={next => movePanel('setup', next)} items={[["member", "회원 정보"], ["prepare", "계획 준비"], ["body", "선택 자료"]]} />}
       <div hidden={step !== 'setup'} className="setup-grid"><section id="setup-member" tabIndex={-1} data-active={setupPanel === 'member'} className="studio-panel setup-task"><h1 className={mode}>{mode==='new'?'회원 정보':'기존 계획 검토 · 회원 정보'}</h1>{step === 'setup' && <MemberEditor key={workspaceEpoch} period={{startDate,weeks}} member={member} onChange={modifyMember} />}<button className="compact-only primary" onClick={() => movePanel('setup', 'prepare')}>계획 준비로 이동</button></section><div className="setup-secondary"><section id="setup-prepare" tabIndex={-1} data-active={setupPanel === 'prepare'} className="studio-panel setup-task"><h2>계획 준비</h2>
         <SetupSummary member={member} goal={goals[member.goal]} move={target=>movePanel('setup','member','#setup-member '+target)}/>
-        {needsResistanceDays(member) && <div className="studio-notice strength-question">
+        {mode==='new' ? <StrengthHistory member={member} startDate={startDate}
+          change={patch=>{
+            setError('');setMessage('');
+            modifyMember({...member,...patch,revision:member.revision+1});
+          }}
+          openHistory={()=>movePanel('setup','member','#setup-member .recent-sessions .quick-number input')}/>
+        : needsResistanceDays(member) && <div className="studio-notice strength-question">
           <strong>{resistanceDayQuestion(member)}</strong>
           <p>걷기만 했다면 0일입니다. 모르면 미확인으로 두고 초안을 검토하세요.</p>
           <button type="button" onClick={()=>movePanel('setup','member','#setup-member .recent-sessions .quick-number input')}>근력운동 일수 입력</button>

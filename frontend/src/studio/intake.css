@@ -126,3 +126,28 @@
   .studio[data-step] #setup-member h1.new { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
   .studio[data-step] .intake-todo button { min-height:44px; }
 }
+
+@media screen {
+  .studio[data-step] section.strength-question {
+    border-block:1px solid var(--line);
+    margin:14px 0; padding:10px 0 14px; font-size:14px;
+  }
+  .strength-question .history-line {
+    display:flex; align-items:center; justify-content:space-between;
+    gap:6px; color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums;
+  }
+  .studio[data-step] .strength-question .history-line button {
+    color:var(--accent); background:none; border:0; padding:4px; min-height:44px;
+  }
+  .studio[data-step] .strength-question p {
+    font-size:13px; line-height:1.55; margin:4px 0 0; color:var(--muted);
+  }
+  .strength-question [role=group] { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+  .studio[data-step] .strength-question [role=group] button {
+    padding:4px 10px; min-width:44px; min-height:44px; font-variant-numeric:tabular-nums;
+  }
+  .studio[data-step] .strength-question [role=group] button[aria-pressed=true] {
+    background:var(--accent); color:white; border-color:var(--accent);
+  }
+  .strength-question .start-frequency { margin-top:14px; }
+}

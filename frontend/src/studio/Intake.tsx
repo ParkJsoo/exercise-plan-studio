@@ -1,4 +1,4 @@
-import { factReady, seoulDate, type Fact, type Member } from './model';
+import { addDays, confirmedRecentSessions, confirmedResistanceDays, resistanceHistoryIssue, resistanceDayQuestion, factReady, seoulDate, type Fact, type Member } from './model';
 import { unresolved } from './tools';
 import { Field } from './EquipmentFields';
 
@@ -10,6 +10,70 @@ export function QuickNumber({label,values,value,onChange,max,unit,min=1}:{
     <div role="group" aria-label={label+' 빠른 선택'}>{values.map(n=><button type="button" key={n}
       aria-pressed={n===value} onClick={()=>{if(value!==n)onChange(n);}}>{n}{unit}</button>)}</div>
   </div>;
+}
+
+export function StrengthHistory({member,startDate,change,openHistory}:{
+  startDate:string;
+  member:Member;
+  change:(patch:Pick<Member,'recentResistanceDays'|'preferredDaysPerWeek'>)=>void;
+  openHistory:()=>void;
+}){
+  const total=confirmedRecentSessions(member);
+  if(total==null || (member.goal!=='strength' && member.goal!=='hypertrophy'))return null;
+  const days=confirmedResistanceDays(member);
+  const wish=member.preferredDaysPerWeek;
+  const max=Math.min(7,member.daysPerWeek??0,member.availableWeekdays?.length??7);
+  const restart=days===0 || total===0;
+  const invalid=member.recentResistanceDays!=null && days==null;
+  const end=member.recentWeekEnd!;
+  const source=member.information;
+  const start=addDays(end,-6);
+  const conflict=resistanceHistoryIssue(member,startDate);
+  const wishValid=wish!=null && wish>=1 && wish<=max && Number.isInteger(wish);
+  const next=wishValid?'이번 계획은 주 '+wish+'회로 시작합니다.':
+    wish==null?'이번에 시작할 횟수를 정하세요.':'희망 횟수와 가능한 일정을 대조하세요.';
+  function guidance() {
+    if(invalid)return '최근 운동 '+total+'회와 근력운동 '+member.recentResistanceDays+'일이 맞지 않습니다. 기록을 다시 확인하세요.';
+    if(conflict)return conflict;
+    if(total===0)return next;
+    if(days==null)return '미확인으로 진행하면 수행 확인이나 합의가 없는 동작은 1세트로 제안합니다.';
+    if(days===0)return '최근 근력운동 0일 · '+next;
+    if(wish!=null)return '근력운동 '+days+'일 확인 · '+next;
+    if(!Number.isInteger(max) || max<1)return '주당 가능 횟수와 요일을 확인하세요.';
+    return '근력운동 '+days+'일 확인 · 이번 초안은 주 '+Math.min(days,max)+'회로 구성합니다.';
+  }
+  return <section className="strength-question" aria-label="근력운동 일정 확인">
+    <div className="history-line">
+      <span>{start} ~ {start.slice(0,4)===end.slice(0,4)?end.slice(5):end}</span>
+      <button type="button" onClick={openHistory}>기록 수정</button>
+    </div>
+    <strong>{total===0?'최근 운동 0회':resistanceDayQuestion(member)}</strong>
+    <p>{source.source} · {source.confirmedAt} 확인</p>
+    {total>0 && <>
+      <p>걷기만 했다면 0일입니다. 같은 날 여러 번 해도 1일로 확인하세요.</p>
+      <div role="group" aria-label="기록과 대조한 근력운동 일수">
+        {Array.from({length:Math.min(7,total)+1},(_,n)=>
+          <button key={n} type="button" aria-pressed={days===n}
+            onClick={()=>{if(days!==n)change({recentResistanceDays:n});}}>{n}일</button>)}
+        <button type="button" aria-pressed={member.recentResistanceDays==null}
+          onClick={()=>{if(member.recentResistanceDays!=null)change({recentResistanceDays:null});}}>미확인</button>
+      </div>
+    </>}
+    <p role="status">{guidance()}</p>
+    {invalid && total===0 && <div role="group" aria-label="이전 일수 정정">
+      <button type="button" onClick={()=>change({recentResistanceDays:null})}>이전 근력운동 일수 지우기</button>
+    </div>}
+    {(restart || wish!=null) && <div className="start-frequency">
+      <strong>희망 횟수 · 주당</strong>
+      {Number.isInteger(max) && max>0 ? <div role="group" aria-label="이번 계획의 주당 희망 횟수">
+        {Array.from({length:max},(_,i)=>i+1).map(n=>
+          <button key={n} type="button" aria-pressed={wish===n}
+            onClick={()=>{if(wish!==n)change({preferredDaysPerWeek:n});}}>{n}회</button>)}
+        {wish!=null && <button type="button" onClick={()=>change({preferredDaysPerWeek:null})}>희망 해제</button>}
+      </div> : <p>회원 정보에서 가능한 횟수와 요일을 먼저 확인하세요.</p>}
+      {wish!=null && !wishValid && days==null && total>0 && <p>희망 횟수가 가능 범위를 벗어납니다.</p>}
+    </div>}
+  </section>;
 }
 
 export function IntakeLinks({member}:{member:Member}){
