@@ -2,7 +2,7 @@ import { daysBetween, sessionTimingReady, totals, validDate, type Alternative, t
 import { sideInfo } from './sideMovement';
 import { secondsLabel, sides } from './sideDose';
 import { allocationLabel } from './inventory';
-import { setupLabel } from './tools';
+import { setupLabel, unresolved } from './tools';
 import './alternativeImpact.css';
 
 export function briefMinutes(value: number) {
@@ -14,37 +14,11 @@ export function briefMinutes(value: number) {
   return '약 ' + secondsLabel(Math.ceil(exact));
 }
 
-function measure(before: number | undefined, after: number | undefined, unit: string) {
-  const asClock = unit === '분' && [before,after].some(v => v !== undefined && !Number.isInteger(v));
-  const label = (value?:number) => value === undefined ? '계산 대기'
-    : asClock ? briefMinutes(value) : Number(value.toFixed(2)) + unit;
-  if (before === undefined || after === undefined)
-    return before === after ? '계산 대기' : label(before) + ' → ' + label(after);
-  if (before === after) return label(after) + ' 유지';
-  if (label(before) === label(after)) return label(after) + (after > before ? ' (1초 미만 증가)' : ' (1초 미만 감소)');
-  return <>{asClock ? label(before) : Number(before.toFixed(2))} → <strong>{label(after)}</strong></>;
-}
-
-function ImpactScope({title, before, after, member}: {
-  title:string; before:Session[]; after:Session[]; member:Member;
-}) {
-  const sum = (rows: Session[]) => rows.length && rows.every(s => sessionTimingReady(s,member.rehab))
-    ? totals(rows) : undefined;
-  const original = sum(before), alternative = sum(after);
-  return <div className="impact-scope">
-    <strong>{title}</strong>
-    <dl>
-      <dt>예상 시간</dt><dd>{measure(original?.minutes, alternative?.minutes, '분')}</dd>
-      <dt>저항운동</dt><dd>{measure(original?.sets, alternative?.sets, '세트')}</dd>
-      <dt>유산소</dt><dd>{measure(original?.aerobicMinutes, alternative?.aerobicMinutes, '분')}</dd>
-    </dl>
-  </div>;
-}
-
 function execution(ex: Exercise) {
   const side = sideInfo(ex);
   const dose = side ? side.summary || '수행 방식 확인' : ex.kind === 'resistance'
-    ? (ex.sets ?? '?') + '세트 × ' + (ex.reps ?? '?') + '회'
+    ? ex.sets === null && ex.reps === null ? '세트·반복 미확인'
+      : (ex.sets === null ? '세트 미확인' : ex.sets + '세트') + ' × ' + (ex.reps === null ? '반복 미확인' : ex.reps + '회')
     : ex.minutes === null ? '시간 미확인' : briefMinutes(ex.minutes);
   let rest = ex.restSeconds === null ? '미확인' : ex.restSeconds + '초';
   if (side) {
@@ -61,59 +35,157 @@ function execution(ex: Exercise) {
   };
 }
 
-function ExerciseChange({before,after}: {before:Exercise; after:Exercise}) {
-  const a = execution(before), b = execution(after);
-  function line(key: keyof typeof a) {
-    if (key === '수행 시간' && !a[key] && !b[key]) return null;
-    return <div key={key}><span>{key}</span> {a[key] || '미확인'}{a[key] !== b[key] && <> → <strong>{b[key] || '미확인'}</strong></>}</div>;
-  }
-  return <div className="impact-exercise">
-    <strong>{before.name}{before.name !== after.name && ' → ' + after.name}</strong>
-    {line('실행량')}{line('휴식')}
-    <details>
-      <summary>수행 조건 비교</summary>
-      {line('강도')}{line('목적')}{line('장비')}{line('부하')}{line('수행')}{line('조절·중단')}{line('수행 시간')}
-    </details>
+function ColumnLabels() {
+  return <div className="impact-heading"><span>항목</span><span>현재</span><span>적용 후</span></div>;
+}
+
+function Difference({title,before,after,unit=''}: {title:string; before:string; after:string; unit?:string}) {
+  const unchanged=before===after;
+  const display=(text:string)=>unresolved(text) ? (text && text!=='미확인' ? text+' (미확인)' : '미확인') : text;
+  return <div className="impact-line">
+    <dt>{title}</dt>
+    <dd>{unchanged ? <span className="impact-same">{display(after)}{unit}{!unresolved(after) && !/미확인|확인 필요|계산 대기|수행 방식 확인/.test(after) && ' 유지'}</span>
+      : <span className="impact-pair">
+        <span>{display(before)}</span>{' '}<span>→</span>{' '}<strong>{display(after)}{unit}</strong>
+      </span>}</dd>
   </div>;
 }
 
-export function AlternativeImpact({plan,member,option}: {plan:Plan; member:Member; option:Alternative}) {
-  // Comparison operations keep session IDs, exercise IDs and plan week boundaries.
-  const originals = new Map(plan.sessions.map(s => [s.id,s]));
-  const changes = option.plan.sessions.flatMap(after => {
-    const before = originals.get(after.id);
-    if (!before) return [];
-    const exercises = before.exercises.flatMap((ex,i) => {
-      const next = after.exercises[i];
-      return next && JSON.stringify(ex) !== JSON.stringify(next) ? [{before:ex,after:next}] : [];
-    });
-    return exercises.length || before.date !== after.date ? [{before,after,exercises}] : [];
-  });
-  if (!changes.length) return null;
-  const index = (s:Session) => Math.floor(daysBetween(plan.startDate,s.date) / 7);
-  const week = index(changes[0].before);
-  const knownWeek = validDate(plan.startDate) && plan.sessions.every(s => validDate(s.date)) && week >= 0 && week < plan.weeks;
-  const inWeek = (s:Session) => index(s) === week;
-  const single=knownWeek && option.scope!=='week' && changes.length===1 &&
-    plan.sessions.filter(inWeek).length===1 && option.plan.sessions.filter(inWeek).length===1;
-  const sessions = changes.map(({before,after}) =>
-    <ImpactScope key={before.id} title={before.date + ' 회차' + (single?' · 계획 '+(week+1)+'주차 합계':'')} before={[before]} after={[after]} member={member}/>);
-  return <div className="alternative-impact">
-    {option.objective==='use_start' && changes[0].exercises[0]?.before.sourceQuote &&
-      <details><summary>원문 대조</summary><blockquote>{changes[0].exercises[0].before.sourceQuote}</blockquote></details>}
-    <div className="impact-heading">현재 → 적용 후</div>
-    <div className="impact-scopes">
-      {option.scope !== 'week' && sessions}
-      {single ? null : knownWeek ? <ImpactScope title={'계획 ' + (week + 1) + '주차 합계'}
-        before={plan.sessions.filter(inWeek)} after={option.plan.sessions.filter(inWeek)} member={member}/>
-        : <div>운동일을 확인한 뒤 주간 합계를 비교하세요.</div>}
-    </div>
-    {option.scope === 'week' && <details>
-      <summary>이동할 {changes.length}회차 실행량</summary>
-      <div className="impact-scopes">{sessions}</div>
+function Metric({title,before,after,unit}: {title:string; before?:number; after?:number; unit:'분'|'세트'}) {
+  const asClock=unit==='분' && [before,after].some(n=>n!==undefined && !Number.isInteger(n));
+  const fallback=before===undefined || after===undefined;
+  const format=(v?:number)=>v===undefined?'계산 대기':asClock?briefMinutes(v):String(v)+(fallback?unit:'');
+  const a=format(before), b=format(after);
+  if (a===b && before!==after && before!=null && after!=null)
+    return <div className="impact-line"><dt>{title}</dt><dd>{b} (1초 미만 {after>before?'증가':'감소'})</dd></div>;
+  return <Difference title={title} before={a} after={b} unit={asClock || fallback?'':unit}/>;
+}
+
+function ImpactScope({title,before,after,member}: {
+  title:string; before:Session[]; after:Session[]; member:Member;
+}) {
+  const sum=(rows:Session[])=>rows.length && rows.every(s=>sessionTimingReady(s,member.rehab)) ? totals(rows) : undefined;
+  const a=sum(before), b=sum(after);
+  return <section className="impact-scope" aria-label={title}>
+    <strong>{title}</strong>
+    <ColumnLabels/>
+    <dl>
+      <Metric title="예상 시간" before={a?.minutes} after={b?.minutes} unit="분"/>
+      <Metric title="저항운동" before={a?.sets} after={b?.sets} unit="세트"/>
+      <Metric title="유산소" before={a?.aerobicMinutes} after={b?.aerobicMinutes} unit="분"/>
+    </dl>
+  </section>;
+}
+
+function ExerciseChange({before,after,heading}: {before:Exercise; after:Exercise; heading:boolean}) {
+  const a=execution(before), b=execution(after);
+  const keys=(Object.keys(a) as (keyof typeof a)[]).filter(k=>k!=='수행 시간' || a[k] || b[k]);
+  const immediate=keys.filter(k=> k==='실행량' || k==='휴식' || (k!=='수행' && a[k]!==b[k]));
+  const remaining=keys.filter(k=>!immediate.includes(k));
+  const row=(key:keyof typeof a)=><Difference key={key} title={key} before={a[key]} after={b[key]}/>;
+  return <div className="impact-exercise">
+    {heading && <strong>{before.name}</strong>}
+    <ColumnLabels/>
+    <dl>
+      {before.name!==after.name && <Difference title="운동" before={before.name} after={after.name}/>}
+      {immediate.map(row)}
+    </dl>
+    {!!remaining.length && <details>
+      <summary>수행 조건 비교{a.수행!==b.수행 && ' · 수행 방법 변경'}</summary>
+      <dl>{remaining.map(row)}</dl>
     </details>}
-    {option.scope !== 'week' && <div className="impact-exercises">
-      {changes.flatMap(s => s.exercises.map(pair => <ExerciseChange key={pair.before.id} {...pair}/>))}
-    </div>}
+  </div>;
+}
+
+type Comparison = {plan:Plan; member:Member; option:Alternative};
+export function AlternativeImpact({plan,member,option}: Comparison) {
+  // Every current alternative retains exercise IDs, session IDs and week boundaries.
+  const originals=new Map(plan.sessions.map(s=>[s.id,s]));
+  const changes=option.plan.sessions.flatMap(after=>{
+    const before=originals.get(after.id);
+    if (!before) return [];
+    const nextById=new Map(after.exercises.map(ex=>[ex.id,ex]));
+    const exercises=before.exercises.flatMap(ex=>{
+      const next=nextById.get(ex.id);
+      return next && JSON.stringify(ex)!==JSON.stringify(next)?[{before:ex,after:next}]:[];
+    });
+    return exercises.length || before.date!==after.date?[{before,after,exercises}]:[];
+  }).sort((a,b)=>a.before.date.localeCompare(b.before.date));
+  if (!changes.length) return null;
+  const index=(s:Session)=>Math.floor(daysBetween(plan.startDate,s.date)/7);
+  const week=index(changes[0].before);
+  const knownWeek=validDate(plan.startDate) && plan.sessions.every(s=>validDate(s.date)) && week>=0 && week<plan.weeks;
+  const inWeek=(s:Session)=>index(s)===week;
+  const weekly=option.scope==='week';
+  const single=knownWeek && !weekly && changes.length===1 &&
+    plan.sessions.filter(inWeek).length===1 && option.plan.sessions.filter(inWeek).length===1;
+  const sessions=changes.map(({before,after})=>
+    <ImpactScope key={before.id} title={before.date+' 회차'+(single?' · 계획 '+(week+1)+'주차 합계':'')} before={[before]} after={[after]} member={member}/>);
+  const subtotal=knownWeek ? <ImpactScope title={'계획 '+(week+1)+'주차 합계'}
+    before={plan.sessions.filter(inWeek)} after={option.plan.sessions.filter(inWeek)} member={member}/>
+    : <p>운동일을 확인한 뒤 주간 합계를 비교하세요.</p>;
+  const edited=changes.flatMap(c=>c.exercises);
+  const exercises=edited.map(pair=><ExerciseChange key={pair.before.id} {...pair} heading={option.scope!=='exercise'}/>);
+  const quote=option.objective==='use_start' && edited[0]?.before.sourceQuote;
+  // Discard only a byte-identical date list already shown as aligned pairs.
+  const dates=changes.map(({before,after})=>before.date+' → '+after.date).join(' · ');
+  const edges=weekly && option.changed.split('\n')[0]===dates ? option.changed.slice(dates.length).trim() : option.changed;
+  return <div className="alternative-impact">
+    {weekly && <>
+      <ColumnLabels/>
+      <dl className="impact-dates">{changes.map(({before,after},i)=>
+        <Difference key={before.id} title={i+1+'회차'} before={before.date} after={after.date}/>)}</dl>
+      {edges && <p className="impact-gap"><strong>앞뒤 회차의 날짜 간격</strong><br/>{edges}</p>}
+      {subtotal}
+      <details>
+        <summary>이동할 {changes.length}회차 실행량</summary>
+        {sessions}
+      </details>
+    </>}
+    {!weekly && <>
+      {option.scope==='exercise' && exercises}
+      {sessions}
+      {option.scope==='session' && (edited.length===1 ? exercises : <details>
+        <summary>변경 운동 {edited.length}개 · {edited.slice(0,2).map(pair=>pair.after.name).join(', ')}{edited.length>2 && ' 외 '+(edited.length-2)+'개'}</summary>
+        {exercises}
+      </details>)}
+      {!single && <details>
+        <summary>주간 합계 비교</summary>
+        {subtotal}
+      </details>}
+      {quote && <details><summary>원문 대조</summary><blockquote>{quote}</blockquote></details>}
+    </>}
+  </div>;
+}
+
+export function AlternativeCard({index,member,plan,option,onChoose}:Comparison & {
+  index:number; onChoose:(goToReview:boolean)=>void;
+}) {
+  const id='choice-'+index;
+  const reconfirm=plan.origin==='imported' && !option.plan.sourceConfirmed;
+  return <article id={id} tabIndex={-1} className="alternative-card" aria-labelledby={id+'-title'}>
+    <h3 id={id+'-title'}>{option.title}</h3>
+    <AlternativeImpact member={member} plan={plan} option={option}/>
+    <dl className="impact-goals">
+      <div><dt>요청 목표 · 이행 확인 필요</dt><dd>{option.requestedGoal}</dd></div>
+      <div><dt>실제로 유지한 항목</dt><dd>{option.preserved}</dd></div>
+    </dl>
+    {option.scope!=='week' && <details className="impact-note" open={!!member.rehab && option.scope==='exercise'}>
+      <summary>바뀌는 점 상세</summary>
+      <p>{option.changed}</p>
+    </details>}
+    <p className="impact-caution"><strong>확인할 점</strong> · {option.tradeoff}</p>
+    <p className="impact-action-note">적용 후 전체 계획을 다시 검토합니다.{reconfirm && ' 원문을 다시 대조해야 합니다.'}</p>
+    <div className="impact-buttons">
+      <button type="button" className="primary" onClick={()=>onChoose(true)}>적용하고 검토로 이동</button>
+      <button type="button" onClick={()=>onChoose(false)}>적용하고 계속 편집</button>
+    </div>
+  </article>;
+}
+
+export function AlternativeUndo({onUndo}: {onUndo:()=>void}) {
+  return <div className="alternative-undo" tabIndex={-1}>
+    <strong>대안 적용됨</strong>
+    <button type="button" onClick={onUndo}>대안 적용 전으로 되돌리고 재검토</button>
   </div>;
 }
