@@ -1323,8 +1323,14 @@ export function filterSessions(plan: Plan, view: "day" | "week" | "month" | "per
 }
 // Narrative instructions cannot be rewritten safely when the numeric dose changes.
 function writtenDose(ex: Exercise) {
-  const text = [ex.name,ex.purpose,ex.instructions,ex.load,ex.intensity,ex.adjustment].join(' ');
-  return ex.kind === 'aerobic' ? /\d\s*(?:시간|분|초|hours?|mins?|seconds?)/i.test(text)
+  const text = [ex.name,ex.purpose,ex.instructions,ex.load,ex.intensity,ex.adjustment].join(' ').normalize('NFKC');
+  // A number in prose is a reason to leave the row for manual editing, not a
+  // replacement prescription. Keep ordinary cues like “충분히” out of this check.
+  const written=/(?:^|[^가-힣]|걷기|자전거|총|최대|최소|매일|하루|반드시|스쿼트|운동|휴식)(?:[일이삼사오육칠팔구십백]+|(?:열|스물|서른|마흔|쉰|예순)?(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉)|열|스무|서른|마흔|쉰|예순)\s*(시간|분|초|세트)/g;
+  for (const [,unit] of text.matchAll(written)) {
+    if (ex.kind==='aerobic' ? unit!=='세트' : unit==='세트') return true;
+  }
+  return ex.kind === 'aerobic' ? /\d\s*(?:시간|분|초|hours?|min(?:ute)?s?|sec(?:ond)?s?)/i.test(text)
     : /\d\s*(?:세트|sets?|[x×*]\s*\d)|(?:세트|sets?)\s*[:：]?\s*\d/i.test(text);
 }
 
@@ -1891,7 +1897,15 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
       if (after.minutes > limit || after.aerobicMinutes + 1e-9 < floor) return;
       const setsLost = before.sets - after.sets;
       const aerobicLost = before.aerobicMinutes - after.aerobicMinutes;
-      if (!keep && (!setsLost || !aerobicLost)) return;
+      if (!keep) {
+        if (setsLost<=0 || aerobicLost<=1e-9) return;
+        // Compare only feasible alternatives for this session. A mixed cut
+        // must preserve more of at least one amount than each existing option.
+        if (proposals.some(option=>{
+          const other=totals(option.plan.sessions.filter(s=>s.id===session.id));
+          return other.sets>=after.sets && other.aerobicMinutes+1e-9>=after.aerobicMinutes;
+        })) return;
+      }
       const title = keep === "sets" ? (before.sets ? "저항운동 세트 유지" : "유산소 시간 줄이기")
         : keep === "aerobic" ? (before.aerobicMinutes ? "유산소 시간 유지" : "저항운동 세트 줄이기")
         : "세트와 유산소 함께 조절";
@@ -1906,7 +1920,7 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
     else {
       compare("sets");
       compare("aerobic");
-      if (!proposals.length) compare(undefined);
+      compare(undefined);
     }
   } else if (request.scope === "week" && Number.isInteger(request.week) && validDate(plan.startDate)) {
     const week = request.week!;

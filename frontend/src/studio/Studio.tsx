@@ -391,7 +391,7 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
               <Field label="유지할 유산소 시간 (분 이상, 선택)" type="number" min={1} max={240} value={alternativeRequest.minAerobicMinutes ?? null}
                 onChange={value => updateAlternative({ minAerobicMinutes: value === '' ? undefined : Number(value) })} />
               </div>
-              <p className="muted">두 방식이 모두 어려우면 함께 줄인 안을 찾습니다. 한쪽 유지를 선택하면 그 분량을 줄이지 않습니다. 설명에 분·세트 수가 적힌 운동은 직접 편집하세요.</p>
+              <p className="muted">최소 유산소 시간을 입력하면 그 범위에서 세트를 더 남기는 절충안도 찾습니다. 한쪽 유지를 선택하면 그 분량을 줄이지 않습니다. 설명에 분·세트 수가 적힌 운동은 직접 편집하세요.</p>
               {plan.origin==='imported' && <p className="muted">원문 대조 후 단축할 수 있습니다. 적용 후 변경된 분량을 다시 확인하세요.</p>}
             </>}
             {alternativeRequest.objective === 'extend_aerobic' && <>

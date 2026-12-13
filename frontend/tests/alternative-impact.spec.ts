@@ -44,3 +44,42 @@ for (const width of [390,768,1440]) test(width+'px 단축 비교 · 주간 손�
   await expect(cards.first()).toBeVisible();
   await click('일');await field('보기 기준일').fill('2026-12-16');await expect(cards).toHaveCount(0);
 });
+
+for (const width of [390,768,1440]) test(width+'px 30분 안에 유산소 18분 이상 · 절충안을 적용하고 복구한다',async({page},info)=>{
+  await page.setViewportSize({width,height:900});page.setDefaultTimeout(5000);
+  const field=(name:string)=>page.getByLabel(name,{exact:true});
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  await page.goto('/');await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();
+  await field('실제 나이').fill('36');await field('우선 목표 / 케이스').selectOption('body_composition');
+  await field('주당 가능 횟수').fill('3');await field('회당 가능 시간 (분)').fill('45');
+  for(const name of ['레그 프레스 머신','힙 쓰러스트 머신','체스트 프레스 머신','시티드 로우 머신'])
+    await page.getByRole('checkbox',{name,exact:true}).check();
+  if(await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible())await click('계획 준비');
+  await field('계획 시작일').fill('2026-12-14');await click('초안 구성하기');await click('기간');
+  const row=page.locator('.schedule-list li button').first();
+  await click('세션 대안');await field('바꾸려는 이유').fill('30분 수업');await field('단축 후 목표 시간 (분 이하)').fill('30');
+  const floor=field('유지할 유산소 시간 (분 이상, 선택)');
+  await floor.fill('18');
+  await click('대안 찾기');
+  const jump=page.getByRole('navigation',{name:'단축 방식별 결과로 이동'});
+  const mixed=jump.getByRole('button',{name:/세트와 유산소 함께 조절/});
+  await expect(mixed).toContainText('예상 30분 · 저항 5세트 · 유산소 18분 30초');
+  await expect(jump.getByRole('button',{name:/유산소 시간 유지/})).toContainText('저항 3세트 · 유산소 20분');
+  await jump.screenshot({path:info.outputPath('options.png')});
+  await mixed.click();
+  const card=page.locator('.alternative-card').filter({hasText:'세트와 유산소 함께 조절'});
+  await expect(card).toBeFocused();
+  await expect(card).toContainText(/18\s*→\s*17/);
+  await card.screenshot({path:info.outputPath('mixed.png')});
+  await card.getByRole('button',{name:'적용하고 계속 편집'}).click();
+  await expect(row).toContainText('약 30분');
+  await click('대안 적용 전으로 되돌리고 재검토');
+  await expect(row).toContainText('약 33분');
+  await click('세션 대안');
+  await field('바꾸려는 이유').fill('20분 유지');
+  await field('단축 후 목표 시간 (분 이하)').fill('30');
+  await floor.fill('20');
+  await click('대안 찾기');
+  await expect(page.locator('.alternative-card')).toHaveCount(1);
+  await expect(page.locator('.alternative-card')).toContainText('유산소 시간 유지');
+});

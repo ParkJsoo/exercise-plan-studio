@@ -44,7 +44,7 @@ test('단축 비교 · 선택을 어기지 않고 최소 유산소와 회원 시
   expect(options({keepVolume:'sets'}).map(c=>c.title)).toEqual(['저항운동 세트 유지']);
   expect(options({keepVolume:'aerobic'}).map(c=>c.title)).toEqual(['유산소 시간 유지']);
   expect(options({keepVolume:'sets',minAerobicMinutes:18})).toEqual([]);
-  expect(options({minAerobicMinutes:18}).map(c=>c.title)).toEqual(['유산소 시간 유지']);
+  expect(options({minAerobicMinutes:18,keepVolume:'aerobic'}).map(c=>c.title)).toEqual(['유산소 시간 유지']);
   expect(options({keepVolume:'sets',objective:'extend_aerobic',maxAddedAerobicMinutes:10,targetMinutes:45})).toEqual([]);
   member.minutes = 25;
   expect(options({keepVolume:'aerobic'})).toEqual([]);
@@ -52,7 +52,35 @@ test('단축 비교 · 선택을 어기지 않고 최소 유산소와 회원 시
   expect(sessionMinutes(options()[0].plan.sessions[0])).toBe(25);
 });
 
-test('단축 비교 · 한 종류만 줄여 해결되지 않을 때만 양쪽을 조절하고 남은 시간은 보존한다', () => {
+test('단축 비교 · 최소 걷기 시간을 지키며 세트를 더 남기는 절충안을 원래 후보와 비교한다',()=>{
+  const {member,plan,session,options}=example();
+  const original=structuredClone(plan);
+  const choices=options({targetMinutes:30,minAerobicMinutes:18});
+  expect(choices.map(c=>c.title)).toEqual(['유산소 시간 유지','세트와 유산소 함께 조절']);
+  const [cardio,mixed]=choices;
+  expect(totals([cardio.plan.sessions[0]])).toMatchObject({minutes:28.7,sets:3,aerobicMinutes:20});
+  const applied=applyAlternative(member,plan,mixed);
+  expect(totals([applied.sessions[0]])).toMatchObject({minutes:30,sets:5,aerobicMinutes:18.5});
+  expect(applied.sessions[0].exercises.map(e=>e.restSeconds)).toEqual(session.exercises.map(e=>e.restSeconds));
+  expect(applied.sessions.slice(1)).toEqual(plan.sessions.slice(1));
+  expect(plan).toEqual(original);
+  expect(options({targetMinutes:30,minAerobicMinutes:20}).map(c=>c.title)).toEqual(['유산소 시간 유지']);
+  expect(options({targetMinutes:28,minAerobicMinutes:20})).toEqual([]);
+});
+
+test('단축 비교 · 절충안에서도 잠긴 운동의 세트와 직접 적은 시간을 바꾸지 않는다',()=>{
+  const {session,options}=example();
+  const first=session.exercises.find(e=>e.kind==='resistance')!;
+  first.instructions='반드시 2세트 수행';
+  const patch={targetMinutes:30,minAerobicMinutes:18};
+  const choices=options(patch);
+  expect(choices.map(c=>c.title)).toEqual(['세트와 유산소 함께 조절']);
+  expect(choices[0].plan.sessions[0].exercises.find(e=>e.id===first.id)).toEqual(first);
+  session.exercises.find(e=>e.kind==='aerobic')!.instructions='20분 걷기';
+  expect(options(patch)).toEqual([]);
+});
+
+test('단축 비교 · 한 종류만 줄여 해결되지 않을 때 양쪽을 조절하고 남은 시간은 보존한다', () => {
   const { options } = example();
   const patch = {targetMinutes:27,minAerobicMinutes:17};
   expect(options({...patch,keepVolume:'sets'})).toEqual([]);
@@ -131,4 +159,19 @@ test('기본 수행 방법은 좌우 합계와 조절 기준을 안내하되 분
     expect(mentionsDose(text) || writtenLimit(text)).toBe(false);
   }
   for(const id of ['chair-squat','bridge','squat']) expect(makeExercise(id).instructions).toMatch(/높이|깊이/);
+});
+
+test('단축 비교 · 한글 분량 또는 전각 숫자가 남은 지시를 바꾸지 않는다',()=>{
+  const {session,options}=example();
+  const walk=session.exercises.find(e=>e.kind==='aerobic')!;
+  const first=session.exercises.find(e=>e.kind==='resistance')!;
+  const patch={targetMinutes:30,minAerobicMinutes:18};
+  for(const text of ['걷기 이십 분 유지','걷기이십분','걷기 스무 분','２０분 유지','20 minutes']){
+    walk.instructions=text;
+    expect(options(patch).map(c=>c.title)).toEqual(['유산소 시간 유지']);
+  }
+  first.instructions='두 세트 유지';
+  expect(options(patch)).toEqual([]);
+  walk.instructions='충분한 시간을 두고 시작하세요. 충분히 쉰 뒤 천천히 걸으세요.';
+  expect(options(patch).map(c=>c.title)).toEqual(['세트와 유산소 함께 조절']);
 });
