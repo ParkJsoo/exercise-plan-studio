@@ -7,7 +7,15 @@
   word-break:keep-all;
   overflow-wrap:anywhere;
 }
-.resistance-editor .button-row:not(:empty) { margin-top:10px; }
+.resistance-actions {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));
+  align-items:stretch;
+  gap:6px;
+  margin-top:12px;
+}
+.studio .resistance-actions button { text-align:left; overflow-wrap:anywhere; }
+.studio .resistance-actions button:first-child { color:#245b4b; border-color:#78a08c; }
 .studio .resistance-record {
   background:var(--paper);
   padding:6px 12px;
@@ -33,7 +41,9 @@
   gap:6px;
   border-top:1px solid #bbd1c2;
   padding:12px 0 6px;
+  margin-top:6px;
 }
+.studio .resistance-amount input:disabled { background:#ebefec; cursor:not-allowed; }
 .resistance-start strong { color:#245b4b; }
 .resistance-start button { justify-self:start; }
 .studio .resistance-warning {

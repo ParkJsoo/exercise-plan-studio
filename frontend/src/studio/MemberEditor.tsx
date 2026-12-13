@@ -78,6 +78,7 @@ export function MemberEditor({ member, onChange }: { member: Member; onChange: (
   const emptyRehab = rehab?.status === 'unknown' && rehab.allowed.length === 0 && Object.entries(rehab).every(([key, value]) => key === 'status' || key === 'allowed' || value === '' || value == null);
   const profile = member.trainingProfile ?? { familiarResistanceIds: [], aerobicCardId: null, maxAerobicMinutes: null, maxResistanceSets: null };
   const records = profile.resistanceRecords ?? [];
+  const directCount = records.filter(row => row.agreementOnly).length;
   const changeProfile = (patch: Partial<TrainingProfile>) => factual({ trainingProfile: { ...profile, ...patch } });
   const changeRehab = (patch: Partial<Rehab>) => change({ rehab: { ...rehab!, status:rehab!.status==='conflict'?'conflict':'unknown', ...patch } });
   const editOrder=(index:number, patch:Partial<AllowedExercise>)=>changeRehab({
@@ -145,7 +146,8 @@ export function MemberEditor({ member, onChange }: { member: Member; onChange: (
     <p className="muted">회차에서 사용할 장비 설정을 확인하세요. 설정은 회원용 출력에 표시됩니다. {rehab || member.goal === 'rehab' ? '재활 운동은 아래 허용표에 담당자가 확인한 설정을 따로 기록하세요.' : '스텝박스·메디슨볼·바벨은 아래에서 수행을 확인한 동작을 선택하고 기본 정보·환경을 확인하면 해당 동작을 구성할 때 우선합니다.'}</p>
     {!rehab && member.goal !== 'rehab' && <details className="fact-field resistance-settings" tabIndex={-1}>
       <summary><span>확인한 동작과 시작 분량 (선택)</span>
-        {records.length > 0 && <span className="muted"> · 저항운동 기록 {records.length}건 · 시작량 선택 {records.filter(row => row.start).length}건</span>}
+        {records.length > directCount && <span className="muted"> · 수행 기록 {records.length-directCount}건 · 시작량 선택 {records.filter(row => !row.agreementOnly && row.start).length}건</span>}
+        {directCount > 0 && <span className="muted"> · 시작량 직접 입력 {directCount}건</span>}
       </summary>
       <p className="muted">확인한 항목만 고르세요. 기본 정보·환경에 출처와 확인일을 기록해 확인하면 일반 계획에 반영됩니다. 자유 문장과 연령만으로 수행량을 추정하지 않습니다.</p>
       <label className="check-line"><input type="checkbox" checked={!!profile.familiarOnly}
@@ -182,7 +184,7 @@ export function MemberEditor({ member, onChange }: { member: Member; onChange: (
     </details>}
     {(rehab || member.goal==='rehab') && <section className="order-note" aria-label="재활 지시와 대조할 회원 상한">
       <strong>회원에게 확인한 분량 상한</strong>
-      {records.length > 0 && <p>일반 계획의 저항운동 기록은 유지됩니다. 재활 운동에는 일반 계획 시작량을 적용하지 않습니다.</p>}
+      {records.length > 0 && <p>일반 계획의 저항운동 입력은 유지됩니다. 재활 운동에는 일반 계획 시작량을 적용하지 않습니다.</p>}
       <p>담당자 지시와 함께 적용합니다. 서로 맞지 않으면 두 기록의 출처와 적용 범위를 확인하세요. 값을 바꾸면 기본 정보·환경을 다시 확인해야 합니다.</p>
       {limits}
     </section>}

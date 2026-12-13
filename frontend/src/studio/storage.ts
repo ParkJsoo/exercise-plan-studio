@@ -118,7 +118,7 @@ const rehab = object({
 const resistanceDose = object({sets:amount,reps:amount,restSeconds:amount});
 const trainingProfile = object({
   resistanceRecords:optional(array(object({
-    cardId:short,equipmentKey:text,performedOn:short,source:text,observed:resistanceDose,start:nullable(resistanceDose),
+    agreementOnly:optional(boolean),cardId:short,equipmentKey:text,performedOn:short,source:text,observed:resistanceDose,start:nullable(resistanceDose),
   }),30)),
   startAerobicMinutes: optional(amount),
   familiarOnly: optional(boolean),

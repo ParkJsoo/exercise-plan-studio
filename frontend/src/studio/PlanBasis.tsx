@@ -1,5 +1,5 @@
 import { CARDS, confirmedRecentSessions, confirmedTraining, daysBetween, sessionMinutes, sessionTimingReady, totals, type Member, type Plan, type Session } from './model';
-import { selectedRecords, matchesRecord, doseText, sameAmount } from './resistanceDose';
+import { selectedRecords, matchesRecord, doseText, sameAmount, recordProblem } from './resistanceDose';
 import { goals } from './MemberEditor';
 
 // Recompute from the open plan so comparisons stay meaningful after an edit or restore.
@@ -49,9 +49,14 @@ export function PlanBasis({member,plan,session}:{member:Member;plan:Plan;session
     {verified && selectedRecords(member).map(row=>{
       const match=session.exercises.find(ex=>matchesRecord(row,session,ex));
       if (!match) return null;
-      return <p key={row.cardId}><strong>{match.name} · {sameAmount(row.start!,match)?'시작량 일치':'시작량과 다름'}</strong><br/>
-        실제 수행 {row.performedOn} · {doseText(row.observed)}<br/>선택한 시작량 · {doseText(row.start!)}
-        {!sameAmount(row.start!,match) && <><br/>현재 · {doseText(match)}</>}</p>;
+      const problem=recordProblem(member,row);
+      if (!row.start || problem) return <p key={row.cardId}>{match.name} · 시작량 확인 필요 · {problem}</p>;
+      const matches=sameAmount(row.start,match);
+      return <p key={row.cardId}><strong>{match.name} · {matches?'시작량 일치':'시작량과 다름'}</strong><br/>
+        {row.agreementOnly ? <>직접 합의 · 기본 정보 확인일 {member.information.confirmedAt}</> :
+          <>실제 수행 {row.performedOn} · {doseText(row.observed)}</>}
+        <br/>선택한 시작량 · {doseText(row.start)}
+        {!matches && <><br/>현재 · {doseText(match)}</>}</p>;
     })}
     {verified && profile?.startAerobicMinutes!=null &&
       <p>유산소 시작 합의 · {CARDS.find(c=>c.id===profile.aerobicCardId)?.name??'동작 확인 필요'} {profile.startAerobicMinutes}분</p>}

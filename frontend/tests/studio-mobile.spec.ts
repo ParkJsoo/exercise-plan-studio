@@ -1582,3 +1582,49 @@ for(const width of [390,768,1440])test(width+'px 유산소 연장 보류 · 남�
     const path=info.outputPath('aerobic.pdf');await (await file).saveAs(path);await checkPrintSource(page,path);
   }
 });
+
+for(const width of [390,768,1440])test(width+'px 시작량 직접 합의 · 과거 수치 없이 저장 복구·누락 차단·확정',async({page},info)=>{
+  await page.setViewportSize({width,height:940});page.setDefaultTimeout(6000);
+  await member(page,'new');
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  const f=(name:string)=>page.getByLabel(name,{exact:true});
+  const compact=await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible();
+  await f('계획 기간 (주)').fill('1');
+  if(compact)await panel(page,'setup','회원 정보');
+  await f('주당 가능 횟수').fill('1');
+  await f('우선 목표 / 케이스').selectOption('strength');
+  const settings=page.getByText('확인한 동작과 시작 분량 (선택)',{exact:true});
+  await settings.click();
+  for(const name of ['확인한 저항운동만 사용','의자 앉았다 일어나기'])
+    await page.getByRole('checkbox',{name,exact:true}).check();
+  await click('의자 앉았다 일어나기 시작량 직접 입력');
+  await expect(f('수행일')).toHaveCount(0);await expect(f('실제 세트')).toHaveCount(0);
+  await f('시작 세트').fill('2');await f('시작 반복 (회)').fill('6');
+  await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  if(compact)await panel(page,'setup','계획 준비');
+  await click('초안 구성하기');await expect(page.getByRole('alert')).toContainText('휴식');
+  await click('작업 저장');await page.reload();await click('저장한 작업 불러오기');
+  if(compact)await panel(page,'setup','회원 정보');
+  if(!await f('시작 세트').isVisible())await settings.click();
+  await expect(f('시작 세트')).toHaveValue('2');await expect(f('시작 휴식 (초)')).toHaveValue('');
+  await f('시작 휴식 (초)').fill('75');
+  await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  await noOverflow(page);
+  await page.locator('.resistance-record').screenshot({path:info.outputPath('agreed.png')});
+  if(compact)await panel(page,'setup','계획 준비');
+  await click('초안 구성하기');
+  const basis=page.locator('.plan-basis');await basis.locator('summary').click();
+  await expect(basis).toContainText('직접 합의');
+  await expect(basis).toContainText('2세트 × 6회 · 휴식 75초');
+  if(compact)await panel(page,'work','검토·확정');
+  await click('현재 계획 재검토');await f('계획 확인자').fill('합성 확인자');
+  await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+  await click('회원용 계획 확정');
+  const out=page.locator('.member-output');
+  await expect(out).toContainText('2세트 × 6회');await expect(out).toContainText('75초');
+  await expect(out).not.toContainText('직접 합의');await noOverflow(page);
+  if(width===390){
+    const file=page.waitForEvent('download');await click('PDF 파일 받기');
+    const path=info.outputPath('agreed.pdf');await (await file).saveAs(path);await checkPrintSource(page,path);
+  }
+});

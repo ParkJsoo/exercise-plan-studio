@@ -215,3 +215,25 @@ test('시작량 대안 · 기존 초과도 차단하고 희망 시간 차이는 
   const [proposal]=proposeAlternatives({...m,preferredMinutes:9},plan,request);
   expect(proposal.tradeoff).toContain('희망 시간 9분');
 });
+
+test('시작량 직접 합의 · 과거 측정이 없는 동작도 명시한 분량으로만 구성한다',()=>{
+  const {m,row}=example();
+  m.recentSessions=0;m.recentWeekEnd='2026-12-10';m.preferredDaysPerWeek=2;
+  Object.assign(row,{agreementOnly:true,performedOn:'',source:'',
+    observed:{sets:null,reps:null,restSeconds:null},start:{sets:2,reps:6,restSeconds:75}});
+  const p=generatePlan(m,start,2);
+  expect(p.sessions).toHaveLength(4);
+  for (const session of p.sessions) expect(session.exercises[1]).toMatchObject(row.start!);
+  expect(reviewPlan(m,p).findings.some(f=>f.title.includes('0회와 수행일'))).toBe(false);
+  const snapshot=finalizePlan(m,p,reviewPlan(m,p),'합성');
+  for(const patch of [{start:null},{start:{...row.start!,sets:null}},{source:'이전 수행 출처'},
+    {performedOn:'2026-12-10'},{observed:{...observed}},{agreementOnly:false}]){
+    const bad=structuredClone(m);
+    Object.assign(bad.trainingProfile!.resistanceRecords![0],patch);
+    expect(()=>generatePlan(bad,start,1)).toThrow();
+    expect(()=>finalizePlan(bad,p,reviewPlan(bad,p),'합성')).toThrow();
+  }
+  m.trainingProfile!.maxResistanceSets=1;
+  expect(()=>generatePlan(m,start,1)).toThrow(/상한/);
+  expect(snapshot.plan.sessions[0].exercises[1].sets).toBe(2);
+});

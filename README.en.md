@@ -82,6 +82,8 @@ General drafts can use a preferred frequency and a shorter time budget within av
 
 **Starting volume per movement** applies only to general multi-session plans. Select an observed resistance movement and record its date, source, sets, reps and rest between sets. To use it, choose **실제 수행량을 시작량으로 선택**, adjust the starting values and reconfirm member information and equipment. Only matching movements and equipment settings receive those values. Time and volume conflicts require a new check instead of automatic reduction. Recording performance alone leaves the draft defaults in place.
 
+If the movement is confirmed but past amounts are unavailable, choose **시작량 직접 입력** to enter only the agreed starting amount. Confirm the source and date under member information. Free-text notes alone do not set or verify this amount.
+
 After checking an imported plan against the original, open a movement flagged **선택한 시작량과 다름** in the review. Use **선택한 시작량과 비교** to compare session and weekly changes. Apply to this occurrence only or retain an intentional difference. Recheck the source after applying. Verify missing amounts and separate written instructions manually.
 
 For a general draft, optionally record **Observed movements and starting dose**. Once the source and date under member information are confirmed, the draft prioritizes familiar resistance movements for the same purpose when equipment is available and uses documented aerobic choices and dose limits. Rehabilitation plans follow the confirmed rehabilitation instructions.

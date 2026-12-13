@@ -7,7 +7,7 @@ import { missingSettings, setupLabel, toolKeys, unresolved, type ToolSettings } 
 export type Dose={sets:number|null;reps:number|null;restSeconds:number|null};
 export type ResistanceRecord={
   cardId:string; equipmentKey:string; performedOn:string; source:string;
-  observed:Dose; start:Dose|null;
+  observed:Dose; start:Dose|null; agreementOnly?:boolean;
 };
 
 export function doseText(d:Dose) {
@@ -51,11 +51,17 @@ export function recordedStock(member:Member,place:Place,date:string,equipment:st
 export function recordProblem(member:Member,row:ResistanceRecord) {
   if (!member.trainingProfile?.familiarResistanceIds.includes(row.cardId)) return '수행을 확인한 저항운동 목록을 다시 확인하세요.';
   if (!doseOptions(member,row.cardId).some(o=>o.key===row.equipmentKey)) return '기록과 일치하는 수행 장비·설정을 확인하세요.';
-  if (!validDate(row.performedOn) || row.performedOn>seoulDate()) return '수행일을 오늘까지의 날짜로 입력하세요.';
-  if (unresolved(row.source)) return '실제 수행을 확인한 출처를 입력하세요.';
+  if (row.agreementOnly) {
+    if (row.performedOn || row.source || Object.values(row.observed).some(v=>v!=null))
+      return '직접 합의한 시작량과 과거 수행 자료를 구분해 입력하세요.';
+    if (!row.start) return '직접 합의한 시작 세트·반복·휴식을 모두 입력하세요.';
+  } else {
+    if (!validDate(row.performedOn) || row.performedOn>seoulDate()) return '수행일을 오늘까지의 날짜로 입력하세요.';
+    if (unresolved(row.source)) return '실제 수행을 확인한 출처를 입력하세요.';
+  }
   const valid=(d:Dose)=>Number.isSafeInteger(d.sets) && d.sets!>0 && Number.isSafeInteger(d.reps) && d.reps!>0 &&
     Number.isSafeInteger(d.restSeconds) && d.restSeconds!>=0;
-  if (!valid(row.observed)) return '실제 세트·반복은 양의 정수, 휴식은 0초 이상의 정수로 확인하세요.';
+  if (!row.agreementOnly && !valid(row.observed)) return '실제 세트·반복은 양의 정수, 휴식은 0초 이상의 정수로 확인하세요.';
   if (row.start && !valid(row.start)) return '시작 세트·반복은 양의 정수, 휴식은 0초 이상의 정수로 확인하세요.';
   const cap=member.trainingProfile.maxResistanceSets;
   if (row.start && cap!=null && row.start.sets!>cap) return '시작 '+row.start.sets+'세트가 확인한 운동당 상한 '+cap+'세트를 넘습니다.';

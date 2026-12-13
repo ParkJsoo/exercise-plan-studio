@@ -18,7 +18,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-13.33";
+export const POLICY_VERSION = "studio-2026-12-13.34";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -421,7 +421,8 @@ function draftRequestIssues(member: Member) {
   if (minutes != null && (!finitePositive(minutes) || minutes < 1 || minutes > (member.minutes ?? 240))) {
     issues.push({status:"conflict", detail:"희망 시간은 1분 이상, 회당 가능 시간 이내로 입력하세요.", memberField:"minutes"});
   }
-  for (const row of selectedRecords(member)) {
+  for (const row of profile?.resistanceRecords??[]) {
+    if (!row.start && !row.agreementOnly) continue;
     const name=CARDS.find(c=>c.id===row.cardId)?.name ?? '운동 확인 필요';
     const problem=recordProblem(member,row);
     if (problem) issues.push({status:row.start?.sets && row.start.sets>(profile?.maxResistanceSets??Infinity)?'conflict':'unknown',
@@ -867,6 +868,7 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
   for (const request of requests) add(request.status, true, "희망 일정·시작 분량 확인", request.detail, {memberField:request.memberField});
   const compareRequest = !rehab && member.goal !== "rehab" && !requests.length;
   if (confirmedRecentSessions(member)===0 && member.trainingProfile?.resistanceRecords?.some(row=>{
+    if (row.agreementOnly) return false;
     const gap=daysBetween(row.performedOn,member.recentWeekEnd!);
     return gap>=0 && gap<7;
   })) add('option',false,'최근 7일 0회와 수행일 대조',
