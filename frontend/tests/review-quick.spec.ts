@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-async function prepareImport(page:Page,width:number,source:string,weeks=2) {
+async function prepareImport(page:Page,width:number,source:string,weeks=2, gear:string[]=[]) {
   await page.setViewportSize({width,height:844});
   const field=(name:string)=>page.getByLabel(name,{exact:true});
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
@@ -12,6 +12,10 @@ async function prepareImport(page:Page,width:number,source:string,weeks=2) {
     '운동 경험·수행 가능한 동작':'합성 동작 시연','현재 활동·확인한 기능':'합성 현재 일상 이동'}))
     await field(key).fill(value);
   await page.getByRole('checkbox',{name:'의자',exact:true}).check();
+  if (gear.length) {
+    await page.getByLabel('장비 분류',{exact:true}).selectOption('머신');
+    for (const name of gear) await page.getByRole('checkbox',{name,exact:true}).check();
+  }
   for(const key of ['기본 정보·환경','현재 증상·건강 확인','운동 제한']){
     await field('확인 상태 · '+key).selectOption(key==='기본 정보·환경'?'confirmed':'not_applicable');
     await field('출처 · '+key).fill('합성 직접 확인');
@@ -245,4 +249,183 @@ for(const width of [390,768,1440])test(width+'px 같은 운동이 모두 제외�
   await movement.apply(1).click();
   await movement.verify([3],true);
   await expect(second).toHaveValue('팔걸이 사용');
+});
+
+const machineDates=['2026-12-30','2027-01-02','2027-01-06','2027-01-09','2027-01-13','2027-01-16','2027-01-20','2027-01-23'];
+const machines=['머신 레그 프레스','머신 체스트 프레스'];
+const equipment=['레그 프레스 머신','체스트 프레스 머신'];
+function machineSource(labels=machines) {
+  return machineDates.map(d=>[d,labels[0]+' 2세트 8회; 휴식 75초',labels[1]+' 1세트 7회; 휴식 65초'].join('\n')).join('\n');
+}
+const commonText={
+  purpose:'하체 밀기',intensity:'자각적 노력 0~10 중 4',load:'담당자와 부담 없이 수행할 무게 결정',
+  instructions:'등을 지지하고 발판 밀기',adjustment:'불편하면 중단하고 담당자 확인',
+};
+async function machineExample(labels?:string[]) {
+  const {blankMember,reviewPlan}=await import('../src/studio/model');
+  const {readPlanText}=await import('../src/studio/importer');
+  const {repeatCandidates}=await import('../src/studio/repeatEdits');
+  const m=blankMember();
+  m.information={status:'confirmed',confirmedAt:'2026-12-12',source:'합성',value:'사용 기종 대조'};
+  m.equipment=equipment.slice();
+  const {plan,notices}=readPlanText(machineSource(labels),m,machineDates[0],4);
+  const [first,second]=plan.sessions;
+  const source=first.exercises[0];
+  const target=second.exercises[0];
+  return {m,plan,notices,source,target,first,second,
+    count:()=>reviewPlan(m,plan).findings.reduce((n,f)=>n+(['운동 실행 정보 부족','장비 확인 필요'].includes(f.title)?f.exerciseFields!.length:0),0),
+    options:()=>repeatCandidates(plan,first,source,m).filter(row=>!row.reason),
+  };
+}
+
+test('8회차 머신 · 정확한 별칭만 연결하고 원문과 실행량을 보존한다',async()=>{
+  const {readPlanText}=await import('../src/studio/importer');
+  const {m,plan,source,notices,count,options}=await machineExample(['레그프레스','체스트프레스']);
+  expect(count()).toBe(80);
+  expect(notices.filter(text=>text.includes('기종'))).toHaveLength(2);
+  expect(source).toMatchObject({cardId:'machine-leg-press',equipment:equipment[0],sourceQuote:'레그프레스 2세트 8회; 휴식 75초'});
+  expect(plan.sessions[7].exercises[1]).toMatchObject({cardId:'machine-chest-press',sets:1,reps:7,restSeconds:65});
+  Object.assign(source,commonText);
+  expect(options()).toHaveLength(7);
+  const parse=(name:string)=>readPlanText(name,m,machineDates[0],4).plan.sessions[0].exercises[0];
+  for(const [name,id] of [['레그 프레스','machine-leg-press'],['체스트프레스 머신','machine-chest-press'],
+    ['머신 시티드로우','machine-seated-row'],['힙쓰러스트 머신','machine-hip-thrust']]) {
+    expect(parse(name+' 2세트 × 8회; 휴식 75초')).toMatchObject({cardId:id,sets:2,reps:8,restSeconds:75});
+  }
+  expect(parse('머신 레그 프레스 2세트 8회; 휴식 75초; 부하: 50kg; 강도: 자각적 노력 0~10 중 4')).toMatchObject({
+    cardId:'machine-leg-press',load:'50kg',restSeconds:75,intensity:'자각적 노력 0~10 중 4'});
+  expect(parse('레그프레스')).toMatchObject({sets:null,reps:null,restSeconds:null});
+  for (const text of ['힙 쓰러스트','시티드 로우','덤벨 체스트프레스','인클라인 체스트 프레스','한 발 레그프레스',
+    '레그프레스 또는 체스트프레스','레그프레스 2세트 8회; 장비: 밴드','체스트프레스 1세트 7회; 수행: 원암',
+    '머신 레그 프레스 1발씩 2세트 8회','머신 레그 프레스 2세트 8회 후 머신 체스트 프레스','머신 레그 프레스 2세트 8회; 장비: 밴드',
+    '오른쪽 레그프레스','체스트프레스 5kg','원암 머신 체스트 프레스','머신 레그 프레스 금지','머신','레그프레스 금지'])
+    expect(parse(text).cardId,text).not.toMatch(/^machine-/);
+});
+
+test('머신 반복 · 회원 장비와 개별 부하·설정·운동별 합의를 섞지 않는다',async()=>{
+  const {m,source,target,second,options,count}=await machineExample();
+  expect(count()).toBe(80);
+  Object.assign(source,commonText);
+  expect(options()).toHaveLength(7);
+  source.load='확인한 장비에서 담당자와 부하 결정';
+  expect(options()).toHaveLength(7);
+  for (const patch of [{load:'20kg'}, {instructions:'좌석 3번'}, {intensity:'RPE 7'},
+      {instructions:'직전 부하 유지'}, {load:'이십 킬로그램'}, {instructions:'오늘만 실시'}, {adjustment:'이번 회차 1세트만'}, {load:'원판 두 장'},
+      {load:'좌석은 A로 고정'},{load:'핀을 B에 맞추세요'},{instructions:'이 날만 한쪽씩 실시'},{instructions:'금요일은 강도를 달리'},{load:'시트 A로 고정'},{instructions:'핀 B에 맞추세요'},{load:'중량 십오 킬로'},{instructions:'중량: 이십오 킬로'},{instructions:'60퍼센트로 실시'},{load:'오늘은 가볍게 진행'}]) {
+    Object.assign(source,commonText,patch);
+    expect(options(),JSON.stringify(patch)).toEqual([]);
+  }
+  Object.assign(source,commonText);
+  m.equipment=[equipment[1]];
+  expect(options()).toEqual([]);
+  m.equipment=equipment.slice();
+  m.information.status='unknown';
+  expect(options()).toEqual([]);
+  m.information.status='confirmed';
+  m.trainingProfile={familiarResistanceIds:[],maxAerobicMinutes:null,maxResistanceSets:null,aerobicCardId:null,
+    resistanceRecords:[{cardId:'machine-chest-press',equipmentKey:'합성',agreementOnly:true,performedOn:'',source:'',
+      observed:{sets:null,reps:null,restSeconds:null},start:{sets:2,reps:5,restSeconds:80}}]};
+  expect(options()).toHaveLength(7);
+  m.trainingProfile.resistanceRecords![0].cardId=source.cardId;
+  expect(options()).toEqual([]);
+  delete m.trainingProfile;
+  const before=structuredClone(target);
+  source.load='확인한 장비에서 담당자와 부하 결정';
+  expect(options()).toHaveLength(7);
+  for (const patch of [{load:'내 기록 25 kg'},{sets:3},{restSeconds:60},{sourceQuote:source.sourceQuote+'; 주의: 증량 금지'},
+      {equipment:equipment[1]},{startBinding:{cardId:target.cardId,equipmentKey:'선택'}},{blockMinutes:10}]) {
+    second.exercises[0]={...before,...patch};
+    expect(options().map(r=>r.session.id)).not.toContain(second.id);
+  }
+});
+
+test('머신 반복 · 장소별 같은 배정과 설정에서만 가능하고 장소·단위·규격·가용성 예외를 제외한다',async()=>{
+  const {m,plan,source,target,second,options}=await machineExample();
+  const {startInventory,requirement,stock}=await import('../src/studio/inventory');
+  m.inventory=startInventory(m);
+  const place=m.inventory.places[0];
+  const item=place.items[0];
+  const other=stock(item.equipment);
+  place.items.push(other);
+  Object.assign(source,commonText);
+  expect(options()).toEqual([]);
+  for (const s of plan.sessions) {
+    s.placeId=place.id;
+    s.exercises[0].allocation={primary:requirement(item)};
+  }
+  expect(options()).toHaveLength(7);
+  second.placeId='다른 장소';
+  expect(options()).toHaveLength(6);
+  second.placeId=place.id;
+  for (const row of [requirement(other),requirement(item,2),{...requirement(item),detail:'다른 규격'}]) {
+    target.allocation={primary:row};
+    expect(options()).toHaveLength(6);
+  }
+  target.allocation={primary:requirement(item)};
+  item.access='unknown';
+  expect(options()).toEqual([]);
+});
+
+for (const width of [390,768,1440]) test(width+'px 머신 8회차 · 직접 작성 10칸과 확인 후 재사용 70칸',async({page},info)=>{
+  const source=machineSource(width===1440?machines:['레그프레스','체스트프레스']);
+  const {button,field,sourceCheck,quick}=await prepareImport(page,width,source,4,equipment);
+  const inputs=page.locator('.quick-review-value input');
+  await expect(inputs).toHaveCount(80);
+  const blanks=page.locator('.quick-review-value input[data-missing="true"]');
+  for (const i of [0,1]) {
+    const context=(round:number)=>machineDates[round]+' '+(round+1)+'회차 '+(i+1)+'번 운동 '+machines[i];
+    const row=page.locator('.review-sidebar li').filter({has:quick(context(0),'운동 목적')});
+    const values={
+      '운동 목적':i?'상체 밀기':commonText.purpose,
+      '강도·척도':commonText.intensity,
+      '부하 또는 현장 부하 결정 방법':commonText.load,
+      '수행 설명':i?'등을 지지하고 손잡이 밀기':commonText.instructions,
+      '조절·중단·재확인 조건':commonText.adjustment,
+    };
+    for (const [key,value] of Object.entries(values)) await quick(context(0),key).fill(value);
+    const open=()=>row.getByRole('button',{name:'다른 회차에 적용',exact:true}).click();
+    const all=()=>row.getByRole('button',{name:'가능한 7회차 모두 선택',exact:true}).click();
+    const check=row.getByRole('checkbox',{name:/선택한 회차 모두 같은 기종/});
+    const apply=row.getByRole('button',{name:'선택한 7회차에 적용',exact:true});
+    await open();
+    await expect(check).toBeDisabled();
+    await all();
+    await expect(check).not.toBeChecked();
+    await expect(apply).toBeDisabled();
+    await check.check();
+    if (i===0) {
+      await expect(blanks).toHaveCount(75);
+      const last=row.getByRole('checkbox',{name:/2027-01-23/});
+      await last.uncheck();
+      await last.check();
+      await expect(check).not.toBeChecked();
+      await expect(apply).toBeDisabled();
+      await check.check();
+      await row.locator('.repeat-edit').evaluate(el=>el.scrollIntoView({block:'start'}));
+      await row.locator('.repeat-edit').screenshot({path:info.outputPath('machine-repeat.png')});
+      await apply.click();
+      await expect(blanks).toHaveCount(40);
+      await button('적용 취소').click();
+      await expect(blanks).toHaveCount(75);
+      await open();
+      await all();
+      await expect(check).not.toBeChecked();
+      await check.check();
+    }
+    await apply.click();
+    await expect(blanks).toHaveCount(i===0?40:0);
+    for(const [key,value] of Object.entries(values)) await expect(quick(context(7),key)).toHaveValue(value);
+  }
+  await expect(button('회원용 계획 확정')).toBeDisabled();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await button('원문 대조 후 재검토').click();
+  await expect(sourceCheck).not.toBeChecked();
+  await sourceCheck.check();
+  await expect(page.locator('.review-status')).toHaveText('현재 버전 검토 완료');
+  await field('계획 확인자').fill('합성 확인자');
+  await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+  await button('회원용 계획 확정').click();
+  const exercises=page.locator('.member-output .output-exercise');
+  await expect(exercises.filter({hasText:commonText.instructions})).toHaveCount(8);
+  await expect(exercises.filter({hasText:'등을 지지하고 손잡이 밀기'})).toHaveCount(8);
 });

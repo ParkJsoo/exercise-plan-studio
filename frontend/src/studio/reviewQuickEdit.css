@@ -87,3 +87,12 @@
 .studio .repeat-edit label {display:flex;align-items:center;gap:10px;min-height:44px;padding-inline:10px;border:1px solid #cbd6e5;border-radius:8px}
 .studio .repeat-edit input {height:20px;width:20px;accent-color:#2158c6}
 .studio .repeat-edit label:has(:checked) {border-color:#2158c6;background:#eef4ff}
+.studio .repeat-edit .machine-check { padding-block:10px; line-height:1.55; word-break:keep-all; }
+.studio .repeat-edit .machine-check input { flex:none; }
+.studio .repeat-dates {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:6px}
+.studio .repeat-dates p {grid-column:1/-1}
+.studio .repeat-dates label {line-height:1.4;padding:6px 8px;cursor:pointer;font-variant-numeric:tabular-nums}
+.studio .repeat-edit dl > div {display:grid; grid-template-columns: minmax(5em,30%) 1fr; gap:8px; align-items:baseline}
+.studio .repeat-edit dt {word-break:keep-all}
+.studio .repeat-edit {scroll-margin-top:80px}
+.studio .repeat-edit .machine-origin {margin:0}

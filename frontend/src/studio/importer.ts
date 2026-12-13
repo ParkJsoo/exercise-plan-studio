@@ -86,6 +86,26 @@ function readDose(line: string) {
   return { dose: { sets, reps, minutes, restSeconds }, hasLimit, hasFrequency, ambiguous };
 }
 
+// Match a complete movement label, not a substring in an equipment note.
+// A row or hip thrust without “머신” may use other equipment.
+export function simpleMachineLine(line:string) {
+  const match=line.normalize('NFC').trim().replace(/\s+/g,' ').match(
+    /^(?:[-•]\s*)?([가-힣 ]+?)(?:\s+(\d+)\s*세트\s*(?:[×xX*]\s*)?(\d+)\s*회)?(?:\s*[,;|]?\s*(?:세트\s*(?:사이|간)\s*)?휴식\s*[:：]?\s*(\d+)\s*(초|분))?$/
+  );
+  if (!match) return;
+  const name=match[1].replace(/\s/g,'');
+  const card=CARDS.find(c=>{
+    if (!c.id.startsWith('machine-')) return false;
+    const equipment=c.equipment.replace(/\s/g,'');
+    const bare=equipment.replace(/머신$/,'');
+    return name===c.name.replace(/\s/g,'') || name===equipment ||
+      (name===bare && ['machine-leg-press','machine-chest-press'].includes(c.id));
+  });
+  if (!card) return;
+  // The normal dose reader remains authoritative, including ambiguous numbers.
+  return {card,dose:readDose(line).dose};
+}
+
 export type ImportResult = { plan: Plan; notices: string[] };
 /** Deliberately bounded notation reader. Never fills absent doses from card defaults. */
 export function readPlanText(text: string, member: Member, startDate: string, weeks: number): ImportResult {
@@ -112,8 +132,25 @@ export function readPlanText(text: string, member: Member, startDate: string, we
       !normalized.includes('발목중량커프앉은무릎펴기') &&
       /커프|모래주머니|중량|추가하중|무게|발목추|발목웨이트|앵클웨이트|ankleweights?|\d(?:kg|킬로|g|그램|lbs?|파운드|oz|온스)/i.test(movementName(line.normalize('NFKC')));
     const site=siteQuestion(heading,fields);
-    const card = site || kneeVariant ? undefined : [...CARDS].sort((a, b) => b.name.length - a.name.length).find(c =>
+    // Keep explicit effort/load notes for individual review. Never treat these
+    // annotated rows as interchangeable with a bare prescription.
+    const pieces=line.split(/[;|]/);
+    const annotated=pieces.slice(1).every(value=>/^\s*(?:(?:세트\s*(?:간|사이)\s*)?휴식\s*[:：]?\s*\d+\s*(?:분|초)|(?:강도|척도|부하)\s*[:：]\s*[^;|]+)\s*$/.test(value)) &&
+      !pieces.slice(1).some(value=>/장비|머신|한\s*발|한\s*쪽|원암|레그\s*프레스|체스트\s*프레스/.test(value));
+    const machine=site || kneeVariant ? undefined : simpleMachineLine(line)?.card ??
+      (annotated ? simpleMachineLine(pieces[0])?.card : undefined);
+    const unclearMachine=!machine && /머신|레그프레스|체스트프레스/.test(normalized);
+    const card = site || kneeVariant || unclearMachine ? undefined : machine ?? [...CARDS].sort((a, b) => b.name.length - a.name.length).find(c =>
+      c.id.startsWith('machine-') ? false :
       everyday(c.id)?.sideType ? normalized.includes(movementName(c.name)) : !(oneArm && c.id==='dumbbell-row') && heading.includes(c.name));
+    if (unclearMachine && !site) {
+      const message='“'+line+'” · 운동 종류와 장비를 직접 대조하세요. 운동이 여러 개면 한 줄에 하나씩 나눠 주세요.';
+      if (!notices.includes(message)) notices.push(message);
+    }
+    if (machine && !line.includes(machine.name)) {
+      const message='“'+line.split(/\s+\d|[,;|]/)[0]+'” → '+machine.name+'. 기종과 실제 사용 장비를 원문과 대조하세요.';
+      if (!notices.includes(message)) notices.push(message);
+    }
     const exercise = makeExercise(card?.id);
     exercise.cardId = card?.id ?? 'custom';
     exercise.name = site ? questions[site] : kneeVariant ? kneeVariantQuestion : card?.name ?? line.split(/\s+\d|[,;|]/)[0].replace(/^[-•]\s*/, '');

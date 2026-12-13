@@ -1,3 +1,4 @@
+import { allocationLabel } from './inventory';
 import { repeatCandidates } from './repeatEdits';
 import { unresolved } from './tools';
 import { useState } from 'react';
@@ -102,10 +103,10 @@ export function useReviewEdits(plan:Plan,findings:Finding[],props:QuickReviewPro
       }}>적용 취소</button>
     </div>;
     if (!texts.every(field=>entered({exercise,session,field}))) return null;
-    const options=repeatCandidates(plan,session,exercise).filter(row=>
+    const options=repeatCandidates(plan,session,exercise,member).filter(row=>
       editable.has(row.exercise) || (row.reason && texts.some(field=>unresolved(row.exercise[field]))));
     if (!options.length) return null;
-    return <RepeatEdit key={plan.revision} options={options} source={exercise} apply={ids=>{
+    return <RepeatEdit key={plan.revision+'-'+member.revision} options={options} source={exercise} apply={ids=>{
       const selected=options.filter(row=>!row.reason && ids.includes(row.exercise.id));
       if (!selected.length) return;
       setLast({source:exercise.id,revision:plan.revision+1,rows:selected.map(row=>row.exercise)});
@@ -167,6 +168,13 @@ function RepeatEdit({source,options,apply}:{
   const [open,setOpen]=useState(false);
   const [ids,select]=useState<string[]>([]);
   const available=options.filter(row=>!row.reason);
+  const machine=source.cardId.startsWith('machine-');
+  const [verified,verify]=useState(false);
+  function choose(next:string[]) {
+    verify(false);
+    select(next);
+  }
+  const ready=ids.length>0 && (!machine || verified);
   if(!available.length) {
     if (options.every(row=>texts.every(field=>!unresolved(row.exercise[field])))) return null;
     return <details className="quick-review-quote repeat-reasons">
@@ -176,17 +184,31 @@ function RepeatEdit({source,options,apply}:{
     </details>;
   }
   return <div className="repeat-edit">
-    <button type="button" aria-expanded={open} onClick={()=>setOpen(!open)}>다른 회차에 적용</button>
+    <button type="button" aria-expanded={open} onClick={()=>{setOpen(!open);verify(false);}}>{machine && open ? source.name+' · 회차 선택 접기' : '다른 회차에 적용'}</button>
     {open && <>
-      <strong>{source.name} · 빈칸 5개씩 채우기</strong>
+      {!machine && <strong>{source.name} · 빈칸 5개씩 채우기</strong>}
       <dl>{texts.map(field=><div key={field}><dt>{EXERCISE_FIELD_LABELS[field]}</dt><dd>{source[field]}</dd></div>)}</dl>
-      {options.map(({round,session,exercise,reason})=>reason?
+      {machine && <>
+        <p className="machine-origin">{source.allocation && <>{allocationLabel(source.allocation)}<br/></>}
+          원문 · {source.sourceQuote}<br/>
+          개별 중량은 회차별로 입력하세요.</p>
+        {available.length>1 && <button type="button" onClick={()=>choose(ids.length===available.length?[]:available.map(row=>row.exercise.id))}>
+          {ids.length===available.length?'전체 선택 해제':'가능한 '+available.length+'회차 모두 선택'}
+        </button>}
+      </>}
+      <div className="repeat-dates">{options.map(({round,session,exercise,reason})=>reason?
         <p key={exercise.id}>{session.date} · {round}회차 제외 · {reason}</p>:
         <label key={exercise.id}><input type="checkbox" checked={ids.includes(exercise.id)}
-          onChange={e=>select(e.target.checked?[...ids,exercise.id]:ids.filter(id=>id!==exercise.id))}/>
-          {session.date} · {round}회차 · {session.exercises.indexOf(exercise)+1}번 운동
-        </label>)}
-      <button className="primary" type="button" disabled={!ids.length} onClick={()=>apply(ids)}>선택한 {ids.length}회차에 적용</button>
+          onChange={e=>choose(e.target.checked?[...ids,exercise.id]:ids.filter(id=>id!==exercise.id))}/>
+          <span>{session.date}<br/>{round}회차 · {session.exercises.indexOf(exercise)+1}번 운동</span>
+        </label>)}</div>
+      {machine && <label className="machine-check">
+        <input type="checkbox" disabled={!ids.length} checked={verified} onChange={e=>verify(e.target.checked)}/>
+        선택한 회차 모두 같은 기종·설정이며 부하 결정 방법 등 다섯 항목이 같습니다.
+      </label>}
+      <button className="primary" type="button" disabled={!ready} onClick={()=>{if (ready) apply(ids);}}>
+        선택한 {ids.length}회차에 적용
+      </button>
     </>}
   </div>;
 }
