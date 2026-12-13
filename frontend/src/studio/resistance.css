@@ -116,3 +116,11 @@
 }
 .studio[data-step] .experience-link p { margin:0; }
 .studio[data-step] .experience-link button { min-height:44px; color:var(--accent); }
+
+.studio .record-use { display:flex; gap:6px; flex-wrap:wrap; }
+.studio .record-use button { min-height:44px; flex:1 1 auto; }
+.studio .record-use button[aria-pressed=true] { background:var(--accent-soft); color:var(--accent); border-color:var(--accent); }
+.studio .dose-compare, .studio .repeat-review { grid-column:1/-1; min-width:0; padding:10px 12px; background:var(--accent-soft); border-radius:8px; line-height:1.55; }
+.studio .dose-compare button { color:var(--accent); background:transparent; border:0; text-align:left; padding:6px 0; font-weight:650; min-height:42px; }
+.studio .dose-compare p, .studio .repeat-review p { margin:6px 0; font-size:14px; overflow-wrap:anywhere; }
+.studio .repeat-review { margin:12px 0; }

@@ -2628,6 +2628,8 @@ for(const width of [390,768,1440])test(width+'px 체스트 프레스 관찰과 �
   await b('현재 계획 재검토').click();
   await f('계획 확인자').fill('합성 검토자');
   await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+  await expect(b('회원용 계획 확정')).toBeDisabled();
+  await page.getByRole('checkbox',{name:/여러 주의 분량/}).check();
   await b('회원용 계획 확정').click();
   await expect(page.locator('.member-output')).toContainText('머신 체스트 프레스');
   await expect(page.locator('.member-output')).not.toContainText('벽 밀기');

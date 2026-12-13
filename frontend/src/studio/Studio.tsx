@@ -1,3 +1,4 @@
+import {doseText as observedDoseText} from './resistanceDose';
 import { WorkspacePicker, savedChoices, newKey, workNumber, type WorkChoice } from './WorkspacePicker';
 import { ReviewQuickEdit, focusMissing, useReviewEdits, type QuickReviewProps } from './ReviewQuickEdit';
 import { choiceProblem } from './exerciseChoicesModel';
@@ -10,7 +11,7 @@ import { impact, pauseLabel, ranges, timeLabel } from './sideDose';
 import { sessionEnvironment } from './sessionEquipment';
 import { TOOL_LABELS, toolKeys } from './tools';
 import { useEffect, useRef, useState } from 'react';
-import { CARDS, needsResistanceDays, resistanceDayQuestion, aerobicConfirmation, differentStart, EXERCISE_FIELD_LABELS, blankMember, emptyPlan, generatePlan, editPlan, reviewPlan, reviewIsCurrent, alternativeObstacle, proposeAlternatives, applyAlternative, restorePlan, finalizePlan, seoulDate, daysBetween, totals, sessionMinutes, sessionTimingReady, type Finding, type Member, type Plan, type Review, type Alternative, type AlternativeRequest, type FinalizedPlan, type Session, type Exercise, type ExerciseField } from './model';
+import { repeatedObservations, CARDS, needsResistanceDays, resistanceDayQuestion, aerobicConfirmation, differentStart, EXERCISE_FIELD_LABELS, blankMember, emptyPlan, generatePlan, editPlan, reviewPlan, reviewIsCurrent, alternativeObstacle, proposeAlternatives, applyAlternative, restorePlan, finalizePlan, seoulDate, daysBetween, totals, sessionMinutes, sessionTimingReady, type Finding, type Member, type Plan, type Review, type Alternative, type AlternativeRequest, type FinalizedPlan, type Session, type Exercise, type ExerciseField } from './model';
 import { MemberEditor, Field, goals } from './MemberEditor';
 import { RehabChanges } from './RehabChanges';
 import { PlanEditor, type PlanFocusTarget } from './PlanEditor';
@@ -110,6 +111,9 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
     });
   }
   const current = !choicePending && plan ? reviewIsCurrent(review, member, plan, bodyRevision) : false;
+  const [repeatedReview,acceptRepeated]=useState<Review|null>(null);
+  const repeated=current && plan ? repeatedObservations(member,plan) : [];
+  const needsRepeat=repeated.length>0 && repeatedReview!==review;
   const blockers = review?.findings.filter(f => f.blocking) ?? [];
   const alternativeSession = plan?.sessions.find(session => session.id === alternativeRequest?.sessionId);
   const canCompareStart=plan?.sourceConfirmed && alternativeSession?.exercises.some(ex=>
@@ -300,7 +304,7 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
     attempt(() => {
       if (!plan || !professionalChecked) throw new Error('실행량·부하 결정·제한과 다음 확인 시점을 검토하세요.');
       if(invalidMeasurement) throw new Error(measurementWarning);
-      const snapshot = finalizePlan(member, plan, review, confirmedBy, bodyRevision);
+      const snapshot = finalizePlan(member, plan, review, confirmedBy, bodyRevision,repeatedReview);
       setFinals(old => [...old, { snapshot, body: structuredClone(body) }]); setShownFinal(snapshot.id); setStep('output');
     });
   }
@@ -558,7 +562,19 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
               <p>자유 메모는 일부 표현만 감지합니다. 빠진 요청은 회원 정보의 운동 선호와 제외에서 지정하세요.</p>
               {[member.information.value,member.experience,member.activity].map((v,i)=><p key={i}>{v}</p>)}
               {member.exerciseChoices?.map((c,i)=><p key={i}>{CARDS.find(card=>card.id===c.cardId)?.name} · {{prefer:'선호',avoid:'덜 선호',exclude:'제외',unable:'수행 불가'}[c.kind]} · {c.from?c.from+' ~ '+c.to:'기간 전체'}</p>)}
-            </details>}{invalidMeasurement && <p role="alert">{measurementWarning}</p>}<Field label="계획 확인자" value={confirmedBy} onChange={setConfirmedBy} /><label className="check-line"><input type="checkbox" checked={professionalChecked} onChange={e => setProfessionalChecked(e.target.checked)} />실행량·제한·부하 결정 방법과 다음 확인 시점을 검토했습니다</label><button className="primary" style={{ marginTop: 15 }} disabled={!!invalidMeasurement || !current || blockers.length > 0 || !professionalChecked || !confirmedBy.trim()} onClick={finish}>회원용 계획 확정</button><p className="muted">{!current ? '현재 버전의 검토가 필요합니다.' : blockers.length ? `해결할 필수 항목 ${blockers.length}개가 남았습니다.` : '전문가 확인 후 당시 계획을 별도 확정본으로 보존합니다.'}</p></div>
+            </details>}
+            {!blockers.length && repeated.length>0 && <section className="repeat-review" aria-label="여러 주의 수행량 대조">
+              <strong>{repeated.some(r=>r.selected)?'여러 주의 분량 · 변경한 시작량 대조':'여러 주의 분량 · 시작량 합의 없음'}</strong>
+              {repeated.map(r=><div key={JSON.stringify(r.ref)}>
+                <p><b>{r.name}</b><br/>{r.row?r.row.performedOn+' 수행 · '+observedDoseText(r.row.observed):'처음 참고한 기록이 현재 기준에서 빠졌습니다. 기존 계획의 분량을 유지할지 검토하거나 새로 구성하세요.'}</p>
+                {r.selected && <p className="resistance-warning">선택한 시작량 {observedDoseText(r.selected)}과 다른 회차가 남아 있습니다. 회차별 분량을 대조하세요.</p>}
+                <p>계획 · {r.amounts.join(' / ')}<br/>{r.first}주차 운동 {r.initialCount}번 · 총 {r.initialTotal}회 반복<br/>전체 운동 {r.count}번 · 총 {r.total}회 반복</p>
+              </div>)}
+              <p>1세트는 세트 간 휴식이 없습니다. 첫 수행 후 노력도·반복 여유·통증·피로·회복을 확인하고 다음 분량을 정하세요.</p>
+              <button type="button" onClick={()=>movePanel('work','member','#work-member .resistance-settings')}>기록 사용과 시작량 수정</button>
+              <label className="check-line"><input type="checkbox" checked={!needsRepeat} onChange={e=>acceptRepeated(e.target.checked?review:null)}/>여러 주의 분량과 첫 수행 후 확인 계획을 검토했습니다</label>
+            </section>}
+            {invalidMeasurement && <p role="alert">{measurementWarning}</p>}<Field label="계획 확인자" value={confirmedBy} onChange={setConfirmedBy} /><label className="check-line"><input type="checkbox" checked={professionalChecked} onChange={e => setProfessionalChecked(e.target.checked)} />실행량·제한·부하 결정 방법과 다음 확인 시점을 검토했습니다</label><button className="primary" style={{ marginTop: 15 }} disabled={needsRepeat || !!invalidMeasurement || !current || blockers.length > 0 || !professionalChecked || !confirmedBy.trim()} onClick={finish}>회원용 계획 확정</button><p className="muted">{!current ? '현재 버전의 검토가 필요합니다.' : blockers.length ? `해결할 필수 항목 ${blockers.length}개가 남았습니다.` : '전문가 확인 후 당시 계획을 별도 확정본으로 보존합니다.'}</p></div>
         </aside></div>}
       {step === 'output' && output && <><div className="saved-versions no-print">{finals.map((item, i) => <button key={item.snapshot.id} aria-pressed={item.snapshot.id === shownFinal} onClick={() => setShownFinal(item.snapshot.id)}>확정본 {i + 1} · v{item.snapshot.plan.revision}</button>)}<button onClick={() => { setStep(plan ? 'work' : 'setup'); setWorkPanel('plan'); setSetupPanel('prepare'); setMessage('기존 확정본은 유지됩니다. 현재 초안을 수정하거나 새로 구성한 뒤 다시 검토·확정하세요.'); }}>{plan ? '초안 이어서 편집' : '새 초안 준비하기'}</button><HandoutActions key={output.snapshot.id} prepare={async signal=>(await import('./handoutPdf')).preparePlanPdf(output.snapshot,output.body,finals.indexOf(output)+1,signal)}/></div><article className="member-output"><HandoutContent document={projectPlan(output.snapshot,output.body,finals.indexOf(output)+1)} caption="회원용 운동계획서"/></article></>}
       {step !== 'start' && <div className="save-state no-print"><span>{bodyDraftDirty ? '체성분 자료에 확인 전 입력이 있습니다. 체성분 원본·확인 전 입력은 작업 저장에 포함되지 않습니다.' : dirty ? '저장하지 않은 변경이 있습니다' : '현재 초안·확인값은 저장 이후 변경 없음'}</span><button onClick={saveLocal}>작업 저장</button></div>}

@@ -124,7 +124,7 @@ const trainingProfile = object({
       recovery:enumeration('unknown','ready','partial','not_ready'),sameLoad:boolean,completed:boolean,
       checkedOn:short,priorOn:short,
     })),
-    agreementOnly:optional(boolean),cardId:short,equipmentKey:text,performedOn:short,source:text,observed:resistanceDose,start:nullable(resistanceDose),
+    historyOnly:optional(boolean),agreementOnly:optional(boolean),cardId:short,equipmentKey:text,performedOn:short,source:text,observed:resistanceDose,start:nullable(resistanceDose),
   }),30)),
   startAerobicMinutes: optional(amount),
   familiarOnly: optional(boolean),
@@ -180,6 +180,7 @@ function structuredField(valid:(v:unknown)=>boolean):Rule {
 }
 const session = object({ circuit:optional(structuredField(isCircuit)), placeId: optional(short), id: short, date: short, title: text, exercises: array(exercise, 200) });
 const plan = object({
+  draftReferences:optional(array(object({cardId:short,equipmentKey:text}),100)),
   id: short, revision: counter, startDate: short, weeks: number, timezone: short, goal,
   sessions: array(session, 1000), checkpoint: short, progression: text, sourceText: text,
   sourceComparedWithOrders: optional(boolean), sourceConfirmed: boolean, origin: enumeration("generated", "imported", "manual"),

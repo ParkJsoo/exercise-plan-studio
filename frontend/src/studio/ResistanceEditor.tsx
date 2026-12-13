@@ -73,10 +73,14 @@ function RecordEditor({ member, row, period, onChange, onRemove, onConfirm }: {
     </div>}
     <p className="muted">반복은 한 세트당 횟수, 휴식은 세트 사이 시간입니다.</p>
     {!direct && <DoseFields prefix="실제" value={row.observed} onChange={observed => correct({ observed })} />}
-    {!direct && <TrainingResponseEditor member={member} row={row} period={period} onConfirm={onConfirm} onChange={(next,selection)=>onChange(next,selection,row.cardId)} />}
+    {!direct && !row.start && !row.response && <div className="record-use" role="group" aria-label={name+' 기록 사용'}>
+      <button type="button" aria-pressed={!row.historyOnly} onClick={()=>{if(row.historyOnly)onChange({...row,historyOnly:false});}}>초안에 참고</button>
+      <button type="button" aria-pressed={!!row.historyOnly} onClick={()=>{if(!row.historyOnly)onChange({...row,historyOnly:true});}}>기록만 보관</button>
+    </div>}
+    {!direct && !row.historyOnly && <TrainingResponseEditor member={member} row={row} period={period} onConfirm={onConfirm} onChange={(next,selection)=>onChange(next,selection,row.cardId)} />}
     <div className="resistance-start">
       <strong>이번 계획 시작량</strong>
-      {direct || row.start ? <>
+      {row.historyOnly && !row.start ? <p role="status">기록의 날짜·수치를 새 초안과 교체 대안에 쓰지 않습니다. 수행 확인 목록과 기존 계획은 그대로입니다. 반응이나 합의를 입력하려면 초안에 참고를 선택하세요.</p> : direct || row.start ? <>
         {direct && reselect && <p role="status">장비가 바뀌어 시작량을 비웠습니다. 새 조건에서 합의한 값을 입력하세요.</p>}
         <DoseFields prefix="시작" value={row.start ?? emptyDose()} disabled={direct && (!equipment || stale)}
           onChange={start => { setReselect(false); onChange({ ...row, start }); }} />
@@ -87,7 +91,7 @@ function RecordEditor({ member, row, period, onChange, onRemove, onConfirm }: {
         </>}
       </> : hasResponse(row) ? <p>위에서 수행 반응을 대조하고 시작량을 선택하세요.</p> : <>
         <p role="status">{reselect ? '수행 기록을 정정해 이전 선택을 해제했습니다. 시작량을 다시 선택하세요.' :
-          '기록만 남깁니다. 시작량을 선택한 뒤 조정할 수 있습니다.'}</p>
+          '합의 전입니다. 기본 정보 확인일과 계획 시작일 모두 수행 후 28일 이내면 같은 장비·설정의 기록을 참고합니다. 근력·근비대는 동점일 때 먼저 배치하고 세트·반복은 기록 이하, 휴식은 기록 이상으로 제안합니다.'}</p>
         <button type="button" disabled={!!problem} onClick={() => {
           setReselect(false);
           onChange({ ...row, start: { ...row.observed } });

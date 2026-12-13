@@ -153,7 +153,9 @@ test('수행 이력과 합의 구분 · 기록 초과를 보류하고 수정·�
   expect(reviewPlan(m,plan).findings.filter(f=>f.blocking)).toMatchObject([{status:'unknown',memberField:'resistanceRecords'}]);
   expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성')).toThrow();
   for(const s of plan.sessions)lifts(s)[0].reps=3;
-  finalizePlan(m,plan,reviewPlan(m,plan),'합성');
+  const current=reviewPlan(m,plan);
+  expect(()=>finalizePlan(m,plan,current,'합성')).toThrow(/여러 주/);
+  finalizePlan(m,plan,current,'합성',0,current);
   plan.sessions[0].exercises.push({...lifts(plan.sessions[0])[0],id:'second'});
   expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성')).toThrow();
   Object.assign(row,{start:{sets:1,reps:4,restSeconds:129}});

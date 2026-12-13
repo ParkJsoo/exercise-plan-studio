@@ -1,8 +1,9 @@
 import {newVisit,suggestVisitActions,reviewVisit,actionRestriction,finalizeVisit} from "../src/studio/visitModel";
 import {test,expect} from '@playwright/test';
-import {blankMember,generatePlan,reviewPlan,finalizePlan,proposeAlternatives,applyAlternative,movementReasons,type Member} from '../src/studio/model';
+import {blankMember,generatePlan,reviewPlan,finalizePlan,proposeAlternatives,applyAlternative,movementReasons,repeatedObservations,type Member} from '../src/studio/model';
 import {choicePrompts,choiceProblem,type ExerciseChoice} from '../src/studio/exerciseChoicesModel';
-import {doseOptions} from '../src/studio/resistanceDose';
+import {emptyResponse} from '../src/studio/trainingResponse';
+import {doseOptions,priorRecords} from '../src/studio/resistanceDose';
 
 const start='2026-12-14', chest='machine-chest-press',wall='wall-push';
 function setup(memo='합성 면담'):Member {
@@ -31,7 +32,9 @@ for(const suffix of [' 제외','는 빼주세요','는 이번 주 안 함','는 
   }
   expect(presses(m)).toEqual(Array.from({length:12},(_,i)=>p.timed && i>=3?chest:wall));
   const plan=generatePlan(m,start);
-  finalizePlan(m,plan,reviewPlan(m,plan),'합성');
+  const reviewed=reviewPlan(m,plan);
+  if(p.timed)expect(()=>finalizePlan(m,plan,reviewed,'합성')).toThrow(/여러 주/);
+  finalizePlan(m,plan,reviewed,'합성',0,p.timed?reviewed:null);
   m.information.value+='.';
   expect(choiceProblem(m)).toBeTruthy();
   expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성')).toThrow();
@@ -136,4 +139,52 @@ test('동일 회원의 상담 전환에서도 수행 불가와 행동 대안을 
   }
   d.publicFacts='지난주 머신 체스트 프레스 4회 수행. 체스트 프레스는 하지 마세요. 머신 체스트 프레스는 보류합니다. 머신 체스트 프레스 수행 불가. 머신 체스트 프레스 수행 가능 여부를 확인하세요.';
   expect(finalizeVisit(d,reviewVisit(d)).selected).toHaveLength(0);
+});
+test('단발 기록은 확정 근거와 구분하고 보관만 선택하면 무기록 대조와 같아진다',()=>{
+  const m=setup(),p=generatePlan(m,start),row=m.trainingProfile!.resistanceRecords![0];
+  const [note]=repeatedObservations(m,p);
+  expect(note).toMatchObject({initialCount:3,initialTotal:12,count:12,total:48,amounts:['1세트 × 4회 · 휴식 119초']});
+  const review=reviewPlan(m,p);
+  expect(()=>finalizePlan(m,p,review,'합성')).toThrow(/여러 주/);
+  expect(()=>finalizePlan(m,p,review,'합성',0,reviewPlan(m,p))).toThrow(/여러 주/);
+  const snapshot=finalizePlan(m,p,review,'합성',0,review);
+  row.start={sets:1,reps:2,restSeconds:145};
+  expect(repeatedObservations(m,p)[0].selected).toEqual(row.start);
+  expect(()=>finalizePlan(m,p,reviewPlan(m,p),'합성')).toThrow(/여러 주/);
+  const legacy=structuredClone(p);
+  delete legacy.draftReferences;
+  expect(()=>finalizePlan(m,legacy,reviewPlan(m,legacy),'합성')).toThrow(/여러 주/);
+  const adjusted=generatePlan(m,start);
+  expect(repeatedObservations(m,adjusted)).toEqual([]);
+  delete adjusted.draftReferences;
+  expect(repeatedObservations(m,adjusted)).toEqual([]);
+  expect(adjusted.sessions[0].exercises.find(e=>e.cardId===chest)).toMatchObject(row.start);
+  row.start=null;
+  row.historyOnly=true;
+  expect(()=>finalizePlan(m,p,review,'합성',0,review)).toThrow();
+  expect(()=>finalizePlan(m,p,reviewPlan(m,p),'합성')).toThrow(/여러 주/);
+  expect(repeatedObservations(m,generatePlan(m,start))).toEqual([]);
+  const output=(m:Member)=>generatePlan(m,start).sessions.map(s=>s.exercises.map(e=>[e.cardId,e.sets,e.reps,e.restSeconds]));
+  const control=setup();control.trainingProfile!.resistanceRecords=[];
+  expect(output(m)).toEqual(output(control));
+  expect(presses(m)).toEqual(Array(12).fill(wall));
+  expect(snapshot.plan.sessions[0].exercises.find(e=>e.cardId===chest)).toMatchObject({sets:1,reps:4,restSeconds:119});
+  row.start=row.observed;
+  expect(()=>generatePlan(m,start)).toThrow(/보관/);
+  row.start=null;row.response={...emptyResponse(),fatigue:'high'};
+  expect(()=>generatePlan(m,start)).toThrow();
+});
+test('참고 기간 경계와 장비가 다른 새 동작의 첫 세트, 최근 근력 일수의 휴식 기준을 구분한다',()=>{
+  const m=setup(),row=m.trainingProfile!.resistanceRecords![0];
+  row.performedOn='2026-11-15';expect(priorRecords(m,start)).toEqual([]);
+  row.performedOn='2026-11-16';expect(priorRecords(m,start)).toHaveLength(1);
+  m.recentSessions=3;m.recentResistanceDays=3;m.recentWeekEnd=start;
+  const p=generatePlan(m,start);
+  expect(repeatedObservations(m,p)[0].amounts).toEqual(['1세트 × 4회 · 휴식 120초']);
+  m.equipment.pop();m.trainingProfile!.familiarResistanceIds=[chest];
+  const alt=generatePlan(m,start);
+  const push=alt.sessions[0].exercises.find(e=>e.cardId===wall);
+  expect(push).toMatchObject({sets:1,reps:6});
+  expect(repeatedObservations(m,alt)).toEqual([]);
+  expect(push?.restSeconds).not.toBe(119);
 });

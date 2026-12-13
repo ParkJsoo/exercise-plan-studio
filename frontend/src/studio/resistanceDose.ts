@@ -8,7 +8,7 @@ import { missingSettings, setupLabel, toolKeys, unresolved, type ToolSettings } 
 export type Dose={sets:number|null;reps:number|null;restSeconds:number|null};
 export type ResistanceRecord={
   cardId:string; equipmentKey:string; performedOn:string; source:string;
-  observed:Dose; start:Dose|null; agreementOnly?:boolean; response?:TrainingResponse;
+  historyOnly?:boolean; observed:Dose; start:Dose|null; agreementOnly?:boolean; response?:TrainingResponse;
 };
 
 export function doseText(d:Dose) {
@@ -50,6 +50,7 @@ export function recordedStock(member:Member,place:Place,date:string,equipment:st
 }
 
 export function recordProblem(member:Member,row:ResistanceRecord) {
+  if(row.historyOnly && (row.start || row.agreementOnly || row.response))return '보관 기록과 합의 또는 수행 반응이 겹칩니다. 사용 범위를 확인하세요.';
   if (!member.trainingProfile?.familiarResistanceIds.includes(row.cardId)) return '수행을 확인한 저항운동 목록을 다시 확인하세요.';
   if (!doseOptions(member,row.cardId).some(o=>o.key===row.equipmentKey)) return '기록과 일치하는 수행 장비·설정을 확인하세요.';
   if (row.agreementOnly) {
@@ -72,7 +73,7 @@ export function recordProblem(member:Member,row:ResistanceRecord) {
 export function priorRecords(member:Member,startDate:string) {
   if (member.rehab || member.goal==='rehab' || !confirmedTraining(member)) return [];
   const rows=member.trainingProfile?.resistanceRecords??[];
-  return rows.filter(r=>!r.agreementOnly && !recordProblem(member,r) &&
+  return rows.filter(r=>!r.historyOnly && !r.agreementOnly && !recordProblem(member,r) &&
     r.performedOn<=startDate && r.performedOn<=member.information.confirmedAt &&
     (r.start!=null || (daysBetween(r.performedOn,member.information.confirmedAt)<=28 && daysBetween(r.performedOn,startDate)<=28)) &&
     rows.filter(other=>other.cardId===r.cardId).length===1);

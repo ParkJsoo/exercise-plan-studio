@@ -24,7 +24,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-14.63";
+export const POLICY_VERSION = "studio-2026-12-14.64";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -84,6 +84,7 @@ export type Member = {
 };
 export type Session = { circuit?: Circuit; placeId?: string; id: string; date: string; title: string; exercises: Exercise[] };
 export type Plan = {
+  draftReferences?:Pick<ResistanceRecord,'cardId'|'equipmentKey'>[];
   id: string; revision: number; startDate: string; weeks: number; timezone: string; goal: Goal;
   sessions: Session[]; checkpoint: string; progression: string; sourceText: string;
   sourceComparedWithOrders?:boolean; sourceConfirmed: boolean; origin: "generated" | "imported" | "manual";
@@ -448,7 +449,7 @@ export function resistanceHistoryIssue(member:Member,startDate?:string) {
     return '최근 7일의 마지막 날은 계획 시작일까지 28일 이내여야 합니다. 최근 운동을 다시 확인하거나 비워 두세요.';
   const count=n ?? confirmedRecentSessions(member)!;
   if (n==null && count===0) return; // A stand-alone demonstration is reviewed separately.
-  const dates=new Set((member.trainingProfile?.resistanceRecords??[]).filter(row=>!row.agreementOnly)
+  const dates=new Set((member.trainingProfile?.resistanceRecords??[]).filter(row=>!row.agreementOnly && !row.historyOnly)
     .flatMap(row=>[row.performedOn,row.response?.priorOn]).filter(date=>date && validDate(date) &&
       date<=end && daysBetween(date,end)<7));
   if (dates.size>count) return (n==null?'전체 운동 '+count+'회':'근력운동 '+n+'일')+' · 같은 기간의 수행일 '+dates.size+'일이 맞지 않습니다. 실제 운동일과 기록을 대조하세요.';
@@ -482,7 +483,7 @@ function draftRequestIssues(member: Member,startDate?:string) {
     issues.push({status:"conflict", detail:"희망 시간은 1분 이상, 회당 가능 시간 이내로 입력하세요.", memberField:"minutes"});
   }
   for (const row of profile?.resistanceRecords??[]) {
-    if (!row.start && !row.agreementOnly) continue;
+    if (!row.start && !row.agreementOnly && !(row.historyOnly && row.response)) continue;
     const name=CARDS.find(c=>c.id===row.cardId)?.name ?? '운동 확인 필요';
     const problem=recordProblem(member,row);
     if (problem) issues.push({status:row.start?.sets && row.start.sets>(profile?.maxResistanceSets??Infinity)?'conflict':'unknown',
@@ -693,6 +694,11 @@ export function generatePlan(member: Member, startDate: string, weeks = 4): Plan
 }
 
 function checkStarts(member:Member, plan:Plan) {
+  // Keep only movement and setup identity. Archiving the observation later
+  // must not turn an unchanged multi-week draft into an agreed start.
+  plan.draftReferences=priorRecords(member,plan.startDate).filter(r=>!r.start &&
+    plan.sessions.some(s=>s.exercises.some(e=>matchesRecord(r,s,e))))
+    .map(({cardId,equipmentKey})=>({cardId,equipmentKey}));
   const response=responseIssues(member,plan)[0];
   if (response) throw new Error('수행 반응 확인 · '+response.detail);
   for (const row of selectedRecords(member)) {
@@ -701,6 +707,73 @@ function checkStarts(member:Member, plan:Plan) {
         (plan.sessions.some(s=>forbidden(member,s.date,row.cardId))?' · 제외 기간 대조':'')+' · 시작량을 적용할 동작과 장비가 일치하는 회차가 없습니다. 동작 선택과 장소를 확인하거나 시작량 선택을 해제하세요.');
     }
   }
+}
+
+function weekConditions(owner:Member,frequency:number) {
+  const recent=confirmedRecentSessions(owner);
+  const resistanceDays=confirmedResistanceDays(owner);
+  const moreResistance=(recent!=null && recent<frequency) || (resistanceDays!=null && resistanceDays<frequency);
+  const stableSchedule=recent!=null && !moreResistance && factReady(owner.health,true) &&
+    owner.restrictions.status==='not_applicable' && !owner.restrictions.value.trim() &&
+    factReady(owner.restrictions,true) && !unresolved(owner.activity) && !unresolved(owner.experience);
+  return {moreResistance,stableSchedule,regularWeek:resistanceDays!=null && stableSchedule};
+}
+
+// The editor and the generator compare the same pre-budget values. The
+// comparison is not a claim that a manual edit was produced by this rule.
+export function draftResistanceDose(owner:Member,session:Session,ex:Exercise,startDate:string,
+    frequency:number,repeated:boolean) {
+  const {goal}=owner;
+  const {moreResistance,stableSchedule,regularWeek}=weekConditions(owner,frequency);
+  const profile=confirmedTraining(owner)?owner.trainingProfile:undefined;
+  const familiar=profile?.familiarResistanceIds??[];
+  const record=priorRecords(owner,startDate).find(r=>!r.start && matchesRecord(r,session,ex));
+  const start=selectedRecords(owner).find(r=>matchesRecord(r,session,ex))?.start;
+  const practiced=!!record || familiar.includes(ex.cardId);
+  const env=sessionEnvironment(owner,session);
+  const displaced=!practiced && CARDS.some(c=>familiar.includes(c.id) && c.purpose===ex.purpose &&
+    (!usableResistance(env,c) || forbidden(owner,session.date,c.id) || preference(owner,session.date,c.id)<0));
+  const trial=displaced || (needsResistanceDays(owner) && !practiced);
+  const reduced=moreResistance || repeated;
+  const guidance=!start && stableSchedule && (regularWeek || practiced) && !reduced && (!record || !hasResponse(record))
+    ? goalDose(ex,goal,regularWeek && practiced) : undefined;
+  const base={sets:reduced || trial?1:Math.min(2,profile?.maxResistanceSets??Infinity),
+    reps:goal==='strength'?6:goal==='hypertrophy'?10:8,restSeconds:guidance?.restSeconds??60};
+  const dose={...base};
+  if (record && (goal==='strength'||goal==='hypertrophy')) {
+    dose.sets=Math.min(base.sets,record.observed.sets!);
+    dose.reps=Math.min(base.reps,record.observed.reps!);
+    dose.restSeconds=Math.max(base.restSeconds,record.observed.restSeconds!);
+  } else if (record && (2>record.observed.sets! || 2*base.reps>record.observed.sets!*record.observed.reps!)) dose.sets=1;
+  const reason=moreResistance?'최근보다 운동일 증가':repeated?'전날 같은 목적 수행 예정':
+    displaced?'장비·회원 요청으로 바뀐 미확인 동작':trial?'근력운동 일수와 동작 미확인':
+    base.sets===1?'운동당 세트 상한':'기본 세트';
+  return {dose:start??dose,base,reason,guidance,record,start,practiced};
+}
+
+export function repeatedObservations(member:Member,plan:Plan) {
+  if(plan.origin!=='generated'||plan.weeks<2)return [];
+  const current=priorRecords(member,plan.startDate);
+  const same=(a:Pick<ResistanceRecord,'cardId'|'equipmentKey'>,b:Pick<ResistanceRecord,'cardId'|'equipmentKey'>)=>
+    a.cardId===b.cardId && a.equipmentKey===b.equipmentKey;
+  // Older workspaces have no reference metadata. Reconcile matching
+  // observations there too, including those since adopted as a start.
+  const original=plan.draftReferences ?? (member.trainingProfile?.resistanceRecords??[]).filter(r=>!r.agreementOnly);
+  const sources=[...current,...original.filter(o=>!current.some(r=>same(o,r)))];
+  return sources.flatMap(ref=>{
+    const row=current.find(r=>same(r,ref));
+    const selected=selectedRecords(member).find(r=>same(r,ref))?.start;
+    if((selected || (row && hasResponse(row))) && !original.some(r=>same(r,ref)))return [];
+    const uses=plan.sessions.flatMap(s=>s.exercises.filter(e=>matchesRecord(ref,s,e))
+      .map(e=>({ex:e,week:Math.floor(daysBetween(plan.startDate,s.date)/7)+1})));
+    if(new Set(uses.map(u=>u.week)).size<2)return [];
+    if(selected && uses.every(u=>sameAmount(u.ex,selected)))return [];
+    const first=Math.min(...uses.map(u=>u.week));
+    const initial=uses.filter(u=>u.week===first);
+    const total=(values:typeof uses)=>values.reduce((sum,u)=>sum+u.ex.sets!*u.ex.reps!,0);
+    return [{row,ref,selected,name:uses[0].ex.name,first,initialCount:initial.length,initialTotal:total(initial),
+      count:uses.length,total:total(uses),amounts:[...new Set(uses.map(u=>doseText(u.ex)))]}];
+  });
 }
 
 function composePattern(member: Member, plan: Plan, offsets: number[], profile?: TrainingProfile,
@@ -716,16 +789,10 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
   // threshold. Explicit starts and protocol orders take precedence.
   const recent=confirmedRecentSessions(owner);
   const addingDays=recent!=null && recent<frequency;
-  const resistanceDays=confirmedResistanceDays(owner);
-  const moreResistance=addingDays || (resistanceDays!=null && resistanceDays<frequency);
   const aerobicDefault=!addingDays ? 20 :
     recent===0 ? Math.min(10,Math.floor(20/frequency)) : Math.floor(20*recent/frequency);
   const observations=priorRecords(owner,startDate);
-  const stableSchedule=recent!=null && !moreResistance && factReady(owner.health,true) &&
-    owner.restrictions.status==='not_applicable' && !owner.restrictions.value.trim() &&
-    factReady(owner.restrictions,true) && !unresolved(owner.activity) && !unresolved(owner.experience);
-  const regularWeek=resistanceDays!=null && stableSchedule;
-  const unknownFrequency=needsResistanceDays(owner);
+  const {stableSchedule}=weekConditions(owner,frequency);
   const includeAerobic = !strength || startAerobic != null;
   const notes=aerobicNotes(member);
   for (let week = onlyWeek ?? 0; week < (onlyWeek==null ? weeks : onlyWeek+1); week++) {
@@ -869,29 +936,9 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
           smallerHalf && !extraPurpose,capacities?.[day]??3,
           !selection && frequency>1 ? defaults[0].purpose : undefined);
         const resistance = picked.map(({id}) => {
-          const exercise = makeExercise(id, member.tools);
-          exercise.reps = member.goal === "strength" ? 6 : member.goal === "hypertrophy" ? 10 : 8;
-          const baseSets=exercise.sets!;
-          const ex=assignStock(owner, session, exercise);
-          const record=observations.find(r=>!r.start && matchesRecord(r,session,ex));
-          const reduced=moreResistance || yesterday.has(ex.purpose);
-          const agreed=starts.some(row=>matchesRecord(row,session,ex));
-          const practiced=!!record || familiar.includes(id);
-          // A demonstrated movement supports a technical cue and a rest option.
-          // Total activity alone does not establish repetitions in reserve.
-          if (!agreed && stableSchedule && (regularWeek || practiced) && !reduced && (!record || !hasResponse(record))) {
-            Object.assign(ex,goalDose(ex,member.goal,regularWeek && practiced));
-          }
-          // A total session count is not evidence of practice for a new movement.
-          const trial=unknownFrequency && !agreed && !practiced;
-          ex.sets=reduced || trial ? 1 : Math.min(ex.sets!,profile?.maxResistanceSets??Infinity);
-          if (record && strength) {
-            // A past observation is a conservative bound, never a selected start.
-            ex.sets=Math.min(ex.sets,record.observed.sets!);
-            ex.reps=Math.min(ex.reps!,record.observed.reps!);
-            ex.restSeconds=Math.max(ex.restSeconds!,record.observed.restSeconds!);
-          } else if (record && (baseSets>record.observed.sets! ||
-              baseSets*ex.reps!>record.observed.sets!*record.observed.reps!)) ex.sets=1;
+          const ex=assignStock(owner,session,makeExercise(id,member.tools));
+          const {guidance,dose}=draftResistanceDose(owner,session,ex,startDate,frequency,yesterday.has(ex.purpose));
+          Object.assign(ex,guidance,dose);
           return ex;
         }).filter(ex => !member.inventory || ex.cardId !== "wall-push" || !!ex.allocation?.support);
         const locked=new Set<Exercise>();
@@ -1222,7 +1269,7 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
       {memberField:'resistanceRecords'});
   }
   if (confirmedRecentSessions(member)===0 && member.trainingProfile?.resistanceRecords?.some(row=>{
-    if (row.agreementOnly) return false;
+    if (row.agreementOnly || row.historyOnly) return false;
     const gap=daysBetween(row.performedOn,member.recentWeekEnd!);
     return gap>=0 && gap<7;
   })) add('option',false,'최근 7일 0회와 수행일 대조',
@@ -2225,11 +2272,13 @@ export function restorePlan(current: Plan, previous: Plan): Plan {
 function freeze<T>(value: T): T {
   if (value && typeof value === "object") { Object.freeze(value); for (const item of Object.values(value)) freeze(item); } return value;
 }
-export function finalizePlan(member: Member, plan: Plan, review: Review | null, confirmedBy: string, bodyRevision = 0): FinalizedPlan {
+export function finalizePlan(member: Member, plan: Plan, review: Review | null, confirmedBy: string, bodyRevision = 0, repeatedReview?:Review|null): FinalizedPlan {
   if (unresolved(confirmedBy)) throw new Error("확인자 이름 또는 식별명을 입력하세요.");
   if (!reviewIsCurrent(review, member, plan, bodyRevision)) throw new Error("회원 정보나 계획이 바뀌었습니다. 현재 버전을 다시 검토하세요.");
   // Recompute blockers so callers cannot remove a finding to bypass finalization.
   const verified = reviewPlan(member, plan, bodyRevision);
   if (verified.findings.some((finding) => finding.blocking)) throw new Error("충돌·필수 정보 부족·지원 밖 항목을 해결한 뒤 확정하세요.");
+  if(repeatedObservations(member,plan).length && repeatedReview!==review)
+    throw new Error('수행 기록을 참고한 여러 주의 분량과 첫 수행 후 확인 계획을 검토하세요.');
   return freeze({ id: createEntryId(), confirmedAt: new Date().toISOString(), confirmedBy: confirmedBy.trim(), member: clone(member), plan: clone(plan), review: clone(verified), bodyRevision });
 }

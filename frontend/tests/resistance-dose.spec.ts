@@ -326,7 +326,9 @@ for (const count of [1,3]) test('메모 합의 · 주 '+count+'회, 다른 동�
   expect(all).toHaveLength(2*count);
   for(const e of all)expect(e).toMatchObject({sets:2,reps:8,restSeconds:96});
   expect(row.start).toBeNull();
-  const frozen=finalizePlan(m,p,reviewPlan(m,p),'합성');
+  const comparison=reviewPlan(m,p);
+  expect(()=>finalizePlan(m,p,comparison,'합성')).toThrow(/여러 주/);
+  const frozen=finalizePlan(m,p,comparison,'합성',0,comparison);
   all[0].restSeconds=60;
   expect(()=>finalizePlan(m,p,reviewPlan(m,p),'합성')).toThrow();
   expect(frozen.plan.sessions[0].exercises.find(e=>e.cardId==='machine-leg-press')?.restSeconds).toBe(96);

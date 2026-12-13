@@ -76,6 +76,11 @@ test(width+'px 원문에서 제외 기간 확인 후 교체·수정·확정',asy
   await b('현재 계획 재검토').click();
   await f('계획 확인자').fill('합성 검토자');
   await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+  if(timed){
+    await expect(b('회원용 계획 확정')).toBeDisabled();
+    await expect(page.locator('.repeat-review')).toContainText('전체 운동 9번 · 총 36회 반복');
+    await page.getByRole('checkbox',{name:/여러 주의 분량/}).check();
+  }
   await b('회원용 계획 확정').click();
   const out=page.locator('.member-output');
   await expect(out).toBeVisible();
@@ -90,4 +95,63 @@ test(width+'px 원문에서 제외 기간 확인 후 교체·수정·확정',asy
   const path=info.outputPath('plan.pdf');
   await (await download).saveAs(path);
   await checkPrintSource(page,path);
+});
+
+for(const width of [390,768,1440])test(width+'px 단발 수행 범위를 읽고 재검토 및 기록 보관으로 전환',async({page},info)=>{
+  await page.setViewportSize({width,height:940});
+  await member(page);
+  const f=(name:string)=>page.getByLabel(name,{exact:true});
+  const b=(name:string)=>page.getByRole('button',{name,exact:true});
+  async function move(area:'setup'|'work',name:string){
+    if(await page.getByRole('navigation',{name:area==='setup'?'정보 입력 이동':'작업 패널 이동'}).isVisible())await panel(page,area,name);
+  }
+  await move('setup','회원 정보');
+  await f('우선 목표 / 케이스').selectOption('strength');
+  await page.getByRole('checkbox',{name:'체스트 프레스 머신',exact:true}).check();
+  await page.locator('.resistance-settings summary').click();
+  for(const name of ['벽 밀기','머신 체스트 프레스'])await page.getByRole('checkbox',{name,exact:true}).check();
+  await b('머신 체스트 프레스 기록 추가').click();
+  for(const [label,value] of Object.entries({'수행일':'2026-12-11','기록 출처':'합성 관찰','실제 세트':'1','실제 반복 (회)':'4','실제 휴식 (초)':'119'}))await f(label).fill(value);
+  await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  await move('setup','계획 준비');
+  await b('초안 구성하기').click();
+  const card=page.locator('.exercise-card').filter({has:page.getByText('머신 체스트 프레스',{exact:true})});
+  await card.locator('summary').click();
+  await card.getByRole('button',{name:/선정과 분량 근거/}).click();
+  const basis=card.locator('.dose-compare');
+  await expect(basis).toContainText('세트 감소 · 반복 감소 · 휴식 연장');
+  await expect(basis).toContainText('세트 간 휴식 없음');
+  await basis.screenshot({path:info.outputPath('dose.png')});
+  await move('work','검토·확정');
+  await b('현재 계획 재검토').click();
+  await f('계획 확인자').fill('합성 전문가');
+  await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+  const confirm=b('회원용 계획 확정'), consent=page.getByRole('checkbox',{name:/여러 주의 분량/});
+  await expect(confirm).toBeDisabled();
+  const repeated=page.locator('.repeat-review');
+  await expect(repeated).toContainText('1주차 운동 3번 · 총 12회 반복');
+  await expect(repeated).toContainText('전체 운동 12번 · 총 48회 반복');
+  await repeated.evaluate(e=>e.scrollIntoView({block:'center'}));
+  await repeated.screenshot({path:info.outputPath('repeat.png')});
+  await consent.check();await expect(confirm).toBeEnabled();
+  await b('현재 계획 재검토').click();await expect(consent).not.toBeChecked();
+  await b('기록 사용과 시작량 수정').click();
+  await b('기록만 보관').click();
+  await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  await move('work','검토·확정');await b('현재 계획 재검토').click();
+  await expect(repeated).toContainText('처음 참고한 기록');
+  await expect(confirm).toBeDisabled();
+  await b('2 케이스·정보 확인').click();
+  await move('setup','계획 준비');
+  await b('초안 구성하기').click();
+  await expect(card).toHaveCount(0);
+  await expect(page.locator('.exercise-card').filter({has:page.getByText('벽 밀기',{exact:true})})).toHaveCount(1);
+  await b('작업 저장').click();await page.reload();await b('저장한 작업 불러오기').click();
+  await move('work','검토·확정');await b('현재 계획 재검토').click();
+  await expect(repeated).toHaveCount(0);
+  await f('계획 확인자').fill('합성 전문가');
+  await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+  await confirm.click();
+  await expect(page.locator('.member-output')).toContainText('벽 밀기');
+  await expect(page.locator('.member-output')).not.toContainText('119초');
 });
