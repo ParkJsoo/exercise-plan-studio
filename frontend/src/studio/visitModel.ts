@@ -1,3 +1,4 @@
+import { restrictionIssue } from './restrictionNotes';
 import { responseHold } from './trainingResponse';
 import { visitNoteIssue } from './aerobicNotes';
 import { tugDoseFields, tugMention, tugNotice } from './assessment';
@@ -16,7 +17,7 @@ import { createEntryId } from './entryId';
 import { ambiguousIntensity, blankMember, CARDS, GOAL_LABELS, seoulDate, validDate, factReady, type Member } from './model';
 import type { BodyMeasurement } from './BodyInput';
 
-export const VISIT_POLICY = 'single-visit-2026-12-13.20';
+export const VISIT_POLICY = 'single-visit-2026-12-13.21';
 export type VisitCheckType = 'question' | 'measurement' | 'environment';
 export type VisitAction = {
   sideDose?:SideDose;
@@ -62,8 +63,15 @@ export function setVisitCheckType(action: VisitAction, type: VisitCheckType): Vi
   if (action.kind !== 'check' || !template) throw new Error('단발 확인 행동의 안내 유형을 선택하세요.');
   return { ...createVisitAction('check'), ...template, id: action.id, checkType: type, rationale:action.rationale };
 }
+// Changes to the basis of an exercise agreement require a fresh field check.
+// Administrative edits and equipment for other actions are independent.
+function exerciseContext({member:m,handoff}:VisitDraft) {
+  return JSON.stringify([m.health,m.restrictions,m.rehab,m.goal,m.age,m.activity,m.experience,
+    m.information.value,m.minutes,handoff.active]);
+}
 export function editVisit(draft: VisitDraft, update: (next: VisitDraft) => void): VisitDraft {
   const next = copy(draft); update(next); next.id = draft.id; next.revision = draft.revision + 1;
+  const factsChanged=exerciseContext(draft)!==exerciseContext(next);
   for (const action of next.actions) {
     if (action.kind !== 'exercise') continue;
     const before = draft.actions.find(a=>a.id===action.id);
@@ -78,7 +86,7 @@ export function editVisit(draft: VisitDraft, update: (next: VisitDraft) => void)
       visitDependencies(draft,before)!==visitDependencies(next,action);
     const limitChanged = before && draft.member.trainingProfile?.maxAerobicMinutes !== next.member.trainingProfile?.maxAerobicMinutes &&
       (visitAerobicLimit(draft,before) || visitAerobicLimit(next,action));
-    const contextChanged=before && (next.question!==draft.question || next.reason!==draft.reason ||
+    const contextChanged=before && (factsChanged || next.question!==draft.question || next.reason!==draft.reason ||
       next.preference!==draft.preference || next.place!==draft.place);
     if (contextChanged && !next.member.inventory && draft.place!==next.place && action.where===draft.place) action.where='';
     if (contextChanged || limitChanged || siteChanged || changed || differentSettings(action.equipment, draft.member.tools, next.member.tools).length ||
@@ -123,12 +131,16 @@ function cardSuggestion(draft: VisitDraft, cardId: string, prior?:VisitAction): 
     rationale: `방문 이유 ‘${draft.reason}’에 대해 ${site?.name || draft.place || '현장'}의 장비와 여건을 확인할 후보입니다.`, where: draft.member.inventory ? '' : draft.place,
     method: card.instructions, adjustment: '새로운 불편이나 예상과 다른 반응이 있으면 해당 행동을 멈추고 현장 담당자에게 확인합니다.' };
 }
-// These are editable prompts only. Agreement, amount, elapsed time and observed response stay blank.
+export function actionRestriction(draft:VisitDraft,action:VisitAction) {
+  const card=CARDS.find(c=>c.id===action.cardId) ?? CARDS.find(c=>movementName(c.name)===movementName(action.title));
+  return restrictionIssue(draft.member,{cardId:action.cardId || card?.id,name:action.title,kind:card?.kind,equipment:action.equipment,instructions:action.method,alternative:action.alternative});
+}
 function visitNote(draft:VisitDraft,action:VisitAction) {
   const card=CARDS.find(c=>c.id===action.cardId);
   return visitNoteIssue(draft.member,draft.date,{...action,name:action.title,kind:card?.kind ?? 'aerobic'});
 }
 
+// These are editable prompts only. Agreement, amount, elapsed time and observed response stay blank.
 function discussionCandidate(draft: VisitDraft, id: string): VisitAction {
   const action = cardSuggestion(draft,id);
   const {trainingProfile:profile,goal,minutes} = draft.member;
@@ -166,7 +178,7 @@ function discussionCandidate(draft: VisitDraft, id: string): VisitAction {
 }
 
 export function suggestVisitActions(draft: VisitDraft): VisitAction[] {
-  if (draft.handoff.active || !nonblank(draft.reason) || !nonblank(draft.question)) return [];
+  if (draft.handoff.active || unresolved(draft.reason) || unresolved(draft.question)) return [];
   const subject = draft.reason+' '+draft.question;
   const measurement = /측정|결과지|인바디|체성분/.test(subject);
   const check = setVisitCheckType(createVisitAction('check'), measurement ? 'measurement' : 'question');
@@ -213,9 +225,9 @@ export function suggestVisitActions(draft: VisitDraft): VisitAction[] {
   }
   const actions=ids.map(id=>discussionCandidate(draft,id));
   const available=actions.filter(action=>{
-    const note=visitNote(draft,action);
-    if (note.issue) check.rationale+=' · '+note.issue.detail;
-    return !note.issue;
+    const problem=actionRestriction(draft,action) ?? visitNote(draft,action).issue;
+    if (problem && !check.rationale.includes(problem.detail)) check.rationale+=' · '+problem.detail;
+    return !problem;
   });
   return [check,...available.slice(0,2)];
 }
@@ -318,6 +330,8 @@ function otherMovementIssue(draft:VisitDraft,action:VisitAction) {
 
 function exerciseIssues(draft: VisitDraft, action: VisitAction, today: string): Issue[] {
   const issues: Issue[] = [], gate = exerciseGate(draft,today); if (gate) issues.push(gate);
+  const restriction=actionRestriction(draft,action);
+  if (restriction) issues.push(restriction);
   const stop=responseHold(draft.member,action.cardId,action.title);
   if (stop) issues.push(issue('conflict',stop));
   const type=everyday(action.cardId,action.title)?.sideType;
@@ -352,7 +366,7 @@ function exerciseIssues(draft: VisitDraft, action: VisitAction, today: string): 
     action={...action,amount:info.summary,rest:info.seconds!=null ? action.sideDose!.rest+'초' : '',
       minutes:info.seconds==null?null:info.seconds/60};
   } else if (action.sideDose) issues.push(issue('conflict','기존 좌우 실행량이 남았습니다. 카드를 다시 선택하세요.'));
-  if (!action.equipment.trim()) issues.push(issue('unknown', '사용할 장비를 확인하세요.'));
+  if (unresolved(action.equipment)) issues.push(issue('unknown', '사용할 장비를 확인하세요.'));
   else if (!draft.member.inventory && action.equipment !== '맨몸' && !draft.member.equipment.includes(action.equipment)) issues.push(issue('conflict', '필요 장비가 방문자의 확인된 사용 가능 장비에 없습니다.'));
   for (const p of visitStockIssues(draft,action,today)) issues.push(issue(p.status,p.message));
   if (!draft.member.inventory && missingSettings(action.equipment, draft.member.tools).length) issues.push(issue('unknown', '정보·측정에서 ' + action.equipment + ' 설정을 확인하세요.'));
@@ -387,23 +401,31 @@ export function reviewVisit(draft: VisitDraft, reviewedAt = new Date()): VisitRe
   const add = (status: VisitFinding['status'], blocking: boolean, title: string, detail: string, actionId?: string) => findings.push({status, blocking, title, detail, ...(actionId ? { actionId } : {})});
   if (draft.handoff.active) add('conflict', true, '상담 중단·현장 인계', '기관의 확인된 대응 절차와 기록을 따르세요. 일반 안내 확정·전달을 진행하지 않습니다.');
   const hasValidDate = validDate(draft.date);
-  if (!hasValidDate || !draft.professional.trim()) add('unknown', true, '상담일·상담자 확인 필요', '실제 상담일과 확인자를 기록하세요.');
+  if (!hasValidDate || unresolved(draft.professional)) add('unknown', true, '상담일·상담자 확인 필요', '실제 상담일과 확인자를 기록하세요.');
   if (hasValidDate && draft.date > seoulDate(reviewedAt)) add('conflict', true, '상담일이 미래입니다', '상담은 한국시간 기준 오늘 또는 그 이전의 실제 상담일로만 확정할 수 있습니다.');
-  if (!draft.reason.trim() || !draft.question.trim() || !draft.summary.trim()) add('unknown', true, '상담 이유·질문·요점 필요', '오늘 방문 이유와 핵심 질문, 실제 설명할 내용을 정리하세요.');
-  if (!draft.teachBack.trim()) add('unknown', true, '이해·질문 기회 확인 기록 필요', '방문자의 말이나 질문, 설명 기회를 제공한 결과를 실제 확인한 만큼만 기록하세요.');
+  if ([draft.reason,draft.question,draft.summary].some(unresolved)) add('unknown', true, '상담 이유·질문·요점 필요', '오늘 방문 이유와 핵심 질문, 실제 설명할 내용을 정리하세요.');
+  if (unresolved(draft.teachBack)) add('unknown', true, '이해·질문 기회 확인 기록 필요', '방문자의 말이나 질문, 설명 기회를 제공한 결과를 실제 확인한 만큼만 기록하세요.');
   if (!selectedBodyValid(draft.body,draft.selectedMetrics)) add('conflict', true, '선택한 체성분 수치 확인 필요', '날짜·지표·단위·확인자·측정 조건을 확인하거나 해당 지표 선택을 해제하세요.');
   const selected = draft.actions.filter(a => a.status === 'selected');
   const held = draft.actions.filter(a => a.status === 'held');
-  if (!selected.length && !draft.nextCheck.trim()) add('unknown', true, '설명·추가 확인 내용 필요', '선택 행동이 없으면 보류 이유 또는 질문·선택 결과와 다음 확인 방법을 기록하세요.');
+  if (!selected.length && unresolved(draft.nextCheck)) add('unknown', true, '설명·추가 확인 내용 필요', '선택 행동이 없으면 보류 이유 또는 질문·선택 결과와 다음 확인 방법을 기록하세요.');
   if (new Set(draft.actions.map(a => a.id)).size !== draft.actions.length) add('conflict', true, '행동 식별 중복', '서로 다른 행동을 다시 등록하세요.');
   if (selected.length > 3) add('clear', false, '선택 행동 수 확인', '1~3개는 가독성을 위한 제안입니다. 선택한 행동을 혼자 설명·시작할 수 있는지 확인하세요.');
+  for (const action of draft.actions) {
+    if (action.kind!=='exercise' || action.status!=='candidate') continue;
+    const restriction=actionRestriction(draft,action);
+    if (restriction) add(restriction.status,false,(action.title || '운동')+' · 실행 목록에서 제외',
+      restriction.detail+' 오늘의 요점·확인 사실·먼저 확인할 내용에 이전 실행 지시가 남아 있지 않은지 대조하세요.',action.id);
+  }
   for (const action of held) {
-    if (!action.title.trim() || !action.holdReason.trim()) add('unknown', true, '보류 행동의 이름·사유 필요', '실행 목록과 분리해 무엇을 왜 확인해야 하는지 기록하세요.', action.id);
+    // Needing a check is a reason to hold an action, never a clearance to perform it.
+    const needsCheck=/^확인\s*필요[.。!]*$/.test(action.holdReason.trim());
+    if (unresolved(action.title) || (unresolved(action.holdReason) && !needsCheck)) add('unknown', true, '보류 행동의 이름·사유 필요', '실행 목록과 분리해 무엇을 왜 확인해야 하는지 기록하세요.', action.id);
     else add('held', false, `${action.title} · 확인 전 보류`, action.holdReason, action.id);
   }
   for (const action of selected) {
     const location = action.kind==='exercise' && draft.member.inventory ? placeAt(draft.member.inventory,visitPlaceId(draft,action))?.name ?? '' : action.where;
-    if (![action.title,action.purpose,action.method,action.when,location,action.alternative].every(nonblank)) add('unknown', true, '선택 행동의 시작 방법 필요', '목적·행동·언제/어디서·수행 방법·어려울 때 대안을 기록하세요.',action.id);
+    if ([action.title,action.purpose,action.method,action.when,location,action.alternative].some(unresolved)) add('unknown', true, '선택 행동의 시작 방법 필요', '목적·행동·언제/어디서·수행 방법·어려울 때 대안을 기록하세요.',action.id);
     if (action.kind === 'exercise') for (const problem of exerciseIssues(draft, action, seoulDate(reviewedAt))) add(problem.status, true, '운동 행동 확인 필요', problem.detail, action.id);
     else if (action.kind !== 'check' || !approvedCheck(action)) add('unsupported', true, '선택할 수 있는 단발 확인 유형 필요', '질문·측정 조건·장소/장비 확인 중 하나의 안내 유형을 선택하세요. 직접 쓴 내용은 후보·보류로 두거나 실제 운동 행동으로 분리합니다.', action.id);
     else if (action.sideDose || action.recurrence !== 'once' || action.cardId !== '' || action.minutes !== null || [action.amount,action.intensity,action.rest,action.fieldCheck,action.equipment].some(nonblank)) add('conflict', true, '단발 확인 행동에 운동 용량이 섞임', '이 종류는 자료·질문을 한 번 확인하는 행동입니다. 운동 실행은 운동 행동으로 구분하세요.', action.id);
@@ -439,7 +461,7 @@ export function visitTimeObstacle(draft:VisitDraft, action:VisitAction, targetMi
     return '기존 실행량과 총시간을 대조한 뒤 단축하세요.';
   // A selected dose loses its field approval. Never transfer its effort or rest automatically.
   const next=shortenedVisitAction(action,targetMinutes);
-  return otherMovementIssue(draft,next)?.detail ?? visitAerobicLimit(draft,next)?.problem?.detail;
+  return actionRestriction(draft,next)?.detail ?? otherMovementIssue(draft,next)?.detail ?? visitAerobicLimit(draft,next)?.problem?.detail;
 }
 export function proposeVisitAlternatives(draft: VisitDraft, actionId: string, request: VisitAlternativeRequest): VisitAlternative[] {
   const old = draft.actions.find(a => a.id === actionId);
@@ -449,7 +471,7 @@ export function proposeVisitAlternatives(draft: VisitDraft, actionId: string, re
   const env = sessionEnvironment(draft.member,{date:base.useFrom || seoulDate(), placeId:visitPlaceId(draft,old)});
   const candidates: VisitAlternative[] = [];
   const add = (action: VisitAction, changed: string, preserved: string) => {
-    if (visitNote(draft,action).issue) return;
+    if (actionRestriction(draft,action) || visitNote(draft,action).issue) return;
     const missing = visitStockIssues(draft,action,seoulDate());
     const movement = everyday(action.cardId);
     if (missing.some(p=>p.status==='conflict' || (movement ? p.target!=='conditions' && p.target!=='grip' : p.target!=='quantity'))) return;

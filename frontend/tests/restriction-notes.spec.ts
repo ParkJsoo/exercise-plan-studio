@@ -1,0 +1,38 @@
+import {expect,test} from '@playwright/test';
+import {blankMember,generatePlan,reviewPlan,finalizePlan,proposeAlternatives,type Member} from '../src/studio/model';
+const fact={status:'confirmed' as const,value:'면담 대조',source:'합성 면담',confirmedAt:'2026-12-10'};
+function member(value:string):Member {
+  return {...blankMember(),age:36,goal:'body_composition',experience:'기구 시연 확인',activity:'일상 걷기',
+    equipment:['레그 프레스 머신','시티드 로우 머신','체스트 프레스 머신'],daysPerWeek:3,minutes:45,
+    information:fact,health:{...fact,value},restrictions:{...fact,status:'not_applicable',value:''}};
+}
+test('금지 기록과 제한 없음은 생성·기존 계획 검토·대안·재확정 모두에서 대조한다',()=>{
+  const m=member('통증 없음');
+  const p=generatePlan(m,'2026-12-14',1);
+  const before=finalizePlan(m,p,reviewPlan(m,p),'합성 확인자');
+  for(const note of ['자전거 허용, 운동은 일체 금지','통증이 심해서 모든 운동 중단','통증이 있어 운동 중지','통증이 있는 상태로 운동 불가','운동 금지, 자전거는 허용','현재 운동 중단, 실내 자전거만 허용','운동을 해서는 안 됩니다','운동은 금합니다','모든 운동 금지','걷지 말 것','레그 프레스 금지','운동을 하지 마세요','걷기 금지']){
+    const changed=member(note);
+    expect(()=>generatePlan(changed,p.startDate,1),note).toThrow();
+    const review=reviewPlan(changed,p);
+    expect(review.findings.some(f=>f.blocking && f.detail.includes(note.split(',').find(part=>/금지|중단|중지/.test(part))?.trim()??note))).toBe(true);
+    expect(()=>finalizePlan(changed,p,review,'합성 확인자')).toThrow();
+    expect(proposeAlternatives(changed,p,{scope:'week',week:0,goal:'간격 유지',reason:'휴무',targetFirstDate:'2026-12-15'})).toEqual([]);
+  }
+  expect(before.member.health.value).toBe('통증 없음');
+  expect(()=>finalizePlan(m,p,reviewPlan(m,p),'미확인')).toThrow();
+});
+test('제한이 아닌 문장과 과거·현재가 섞인 원문은 구분한다',()=>{
+  for(const note of ['운동 금지 사항 없음','걷기 금지하지 않음','걷기 금지 해제','걷기 금지 아님','걷기 제한 없음','통증이 있으면 운동 중단','자전거 금지']){
+    const m=member(note);
+    expect(generatePlan(m,'2026-12-14',1).sessions).toHaveLength(3);
+  }
+  expect(()=>generatePlan(member('지난주 걷기 금지. 오늘부터 걷기 허용.'),'2026-12-14',1)).toThrow(/적용 범위/);
+});
+
+test('서로 다른 종목의 금지와 허용 문장을 나누어 검토한다',()=>{
+  const m=member('체스트 프레스 머신 금지, 걷기 가능');
+  const plan=generatePlan(member('대조 완료'),'2026-12-14',1);
+  const ids=reviewPlan(m,plan).findings.filter(f=>f.blocking).map(f=>f.exerciseId);
+  expect(ids.length).toBeGreaterThan(0);
+  for(const id of ids) expect(plan.sessions.flatMap(s=>s.exercises).find(e=>e.id===id)?.name).toContain('체스트 프레스');
+});

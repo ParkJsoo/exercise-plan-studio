@@ -1,3 +1,4 @@
+import { restrictionClauses } from './restrictionNotes';
 import type { Exercise, Member } from './model';
 
 type Scope='walk'|'cycle'|'all';
@@ -26,8 +27,8 @@ export function aerobicNotes(member:Member):Note[] {
   const fields=[['기본 정보·환경',member.information.value],['현재 활동',member.activity],['운동 경험',member.experience],
     ['건강 확인',member.health.value],['운동 제한',member.restrictions.value]];
   for (const [field,value] of fields) {
-    for (const raw of value.split(/[\r\n;。]|\.(?!\d)/)) {
-      const source=raw.trim();
+    for (const {source,nonBan,past} of restrictionClauses(value)) {
+      if (nonBan) continue;
       const text=source.replace(/[０-９]/g,d=>String(d.charCodeAt(0)-0xff10)).replace(/(\d)\s+(?=\d)/g,'$1?').replace(/\s/g,'').replaceAll('：',':');
       const names=[...text.matchAll(/걷기|보행|(?:고정식|실내)?자전거|사이클|유산소/g)];
       // A shared predicate can refer to several activities or their combined duration.
@@ -39,7 +40,7 @@ export function aerobicNotes(member:Member):Note[] {
       const shared=names.length>1 && boundaries.some(Boolean) &&
         (clauses.slice(0,-1).some(c=>/^(?:운동)?(?:은|는|와|과|및|또는|하고|이나|나|[,·/])?$/.test(c)) || /합해|합산|합계/.test(text));
       for (const [i,name] of names.entries()) {
-        const boundary=shared ? {kind:'unclear' as const} : boundaries[i];
+        const boundary=shared || (past && boundaries[i]?.kind==='ban') ? {kind:'unclear' as const} : boundaries[i];
         const scope=/자전거|사이클/.test(name[0])?'cycle':name[0]==='유산소'?'all':'walk';
         if (boundary) notes.push({source,field,boundary,scope});
       }

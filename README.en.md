@@ -88,6 +88,8 @@ Choose a reason or type your own under **대안**, then check the goal. Compare 
 
 Under **Confirmed movements and starting amounts**, search by exercise or jump to a record, aerobic activity or limits. In the rehabilitation table, enter the load decision and adjustment or stop conditions for each exercise. Jump to restrictions or an exercise field needing attention. Navigating or expanding a section leaves confirmation unchanged.
 
+Plans and consultations block exercise approval when a detected prohibition conflicts with the activity. Compare the source with the current restrictions and distinguish historical notes. Free text detection is incomplete. After changing health or restriction records during a consultation, repeat the on-site check and exercise selection.
+
 Choose a weekly frequency and session duration or type your own values. Find equipment by name or category under **장비**. Open **선택 자료** for optional body composition data. Choose an outstanding item in **계획 준비** to jump to its field.
 
 For items checked in the same interview, **오늘 회원 면담** fills the source and date only for unconfirmed entries where both fields are empty. Select each status separately. If you only edited one exercise’s response after confirming the member’s basic information, you can check the source and notes again and reconfirm from the comparison.

@@ -1,3 +1,4 @@
+import { restrictionIssue } from './restrictionNotes';
 import { hasResponse, responseIssues } from './trainingResponse';
 import { aerobicNotes, aerobicNoteIssue } from './aerobicNotes';
 import { memoChecks } from './memoDose';
@@ -21,7 +22,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-13.52";
+export const POLICY_VERSION = "studio-2026-12-13.53";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -801,6 +802,10 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
       }
       const conflict=aerobicNoteIssue(notes,session);
       if (conflict) throw new Error(conflict.detail);
+      for(const ex of session.exercises) {
+        const issue=restrictionIssue(member,ex);
+        if(issue) throw new Error(session.date+' · '+issue.detail);
+      }
       plan.sessions.push(session);
     }
   }
@@ -1082,6 +1087,10 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
     }
     const note=aerobicNoteIssue(notes,session);
     if (note) add(note.status,true,'메모의 유산소 제한 대조',note.detail,{...loc,exerciseId:note.exerciseId});
+    for(const ex of session.exercises) {
+      const block=restrictionIssue(member,ex);
+      if(block && note?.exerciseId!==ex.id) add(block.status,true,'회원 기록의 제한 대조',session.date+' · '+block.detail,{...loc,exerciseId:ex.id,memberField:block.memberField});
+    }
     const operation=circuitFindings(member,session);
     if (operation.length) {
       const status=operation.some(i=>i.status==='unsupported')?'unsupported':operation.some(i=>i.status==='conflict')?'conflict':'unknown';
@@ -1610,6 +1619,10 @@ export function alternativeObstacle(member: Member, plan: Plan, request: Alterna
   for (const session of plan.sessions) {
     const issue=aerobicNoteIssue(notes,session);
     if (issue) return issue.detail;
+    for (const ex of session.exercises) {
+      const block=restrictionIssue(member,ex);
+      if(block) return block.detail;
+    }
   }
   if (request.scope==='exercise' && (request.objective==='replace_exercise' || !request.objective)) {
     const reasons:string[]=[];
@@ -1709,7 +1722,7 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
   const moving = new Set<string>();
   const baseKey = reviewKey(member, plan, bodyRevision);
   const push = (title: string, changed: string, tradeoff: string, candidate: Plan) => {
-    if (candidate.sessions.some(session=>aerobicNoteIssue(notes,session))) return;
+    if (candidate.sessions.some(session=>aerobicNoteIssue(notes,session) || session.exercises.some(ex=>restrictionIssue(member,ex)))) return;
     // A single-exercise correction may leave other start mismatches to edit.
     // The conflict check below also requires each remaining mismatch to predate it.
     if (responseIssues(member,candidate).some(issue=>
@@ -1935,7 +1948,7 @@ function freeze<T>(value: T): T {
   if (value && typeof value === "object") { Object.freeze(value); for (const item of Object.values(value)) freeze(item); } return value;
 }
 export function finalizePlan(member: Member, plan: Plan, review: Review | null, confirmedBy: string, bodyRevision = 0): FinalizedPlan {
-  if (!confirmedBy.trim()) throw new Error("확인자 이름 또는 식별명을 입력하세요.");
+  if (unresolved(confirmedBy)) throw new Error("확인자 이름 또는 식별명을 입력하세요.");
   if (!reviewIsCurrent(review, member, plan, bodyRevision)) throw new Error("회원 정보나 계획이 바뀌었습니다. 현재 버전을 다시 검토하세요.");
   // Recompute blockers so callers cannot remove a finding to bypass finalization.
   const verified = reviewPlan(member, plan, bodyRevision);

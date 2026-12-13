@@ -1,3 +1,4 @@
+import { actionRestriction } from './visitModel';
 import { AssessmentEditor } from './AssessmentEditor';
 import { checkExecution } from './sideDose';
 import { SideFields } from './SideFields';
@@ -42,6 +43,7 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
   const [comparedRevision, setComparedRevision] = useState(-1);
   const reset = () => { setOptions(null); setNotice(''); };
   const exercise = action.kind === 'exercise';
+  const blocked=exercise && actionRestriction(draft,action);
   const book = draft.member.inventory;
   const location = visitPlaceId(draft,action);
   const site = book && placeAt(book,location);
@@ -111,6 +113,7 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
     {exercise ? <label className="studio-field"><span>실행 방식</span><select aria-label="실행 방식" value={action.recurrence} onChange={e => onChange({ recurrence: e.target.value as VisitAction['recurrence'] })}><option value="once">한 번 확인·실행</option><option value="repeat">반복 실천</option></select></label> : <p className="visit-hint">실행 방식: 한 번 확인</p>}
     <div className="visit-pair"><Field label="언제 시작할지" value={action.when} onChange={when => onChange({ when })} /><Field label={book?'장소 안의 세부 위치 (선택)':'어디서 할지'} value={action.where} onChange={where => onChange({ where })} /></div>
     <Note label="구체적인 시작 방법" value={action.method} onChange={method => onChange({ method })} />
+    {blocked && <p className="studio-notice error" role="alert">{blocked.detail}</p>}
     {exercise && <fieldset><legend>운동 실행 조건</legend>
       <p className="visit-hint">카드를 바꾸면 이전 동작의 실행 안내와 현장 확인이 초기화됩니다. 새 동작의 실행량·강도·방법을 확인하세요.</p>
       <label className="studio-field"><span>비교할 운동 카드</span><select aria-label="비교할 운동 카드" value={action.cardId} onChange={e => { const card = CARDS.find(c => c.id === e.target.value); onChange({ cardId: card?.id ?? '', title: card?.name ?? action.title, purpose: card?.purpose ?? action.purpose, equipment: card?.equipment ?? '', amount: '', minutes: null, intensity: '', rest: '', method: card && everyday(card.id) ? card.instructions : '', fieldCheck: '', status: 'candidate' }); }}><option value="">직접 작성 / 카드 미지정</option>{choices.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
