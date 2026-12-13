@@ -1928,3 +1928,40 @@ for(const width of [390,768,1440])test(width+'px 연속 운동일 · 확인한 �
     const pdf=info.outputPath('split.pdf');await (await pending).saveAs(pdf);await checkPrintSource(page,pdf);
   }
 });
+
+for(const width of [390,768,1440])test(width+'px 수행 기록 초과 · 시작량을 대조해 재작성하고 확정한다',async({page},info)=>{
+  await page.setViewportSize({width,height:930});page.setDefaultTimeout(5000);
+  await member(page,'new');
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  const f=(name:string)=>page.getByLabel(name,{exact:true});
+  const compact=await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible();
+  await f('계획 기간 (주)').fill('1');
+  if(compact)await panel(page,'setup','회원 정보');
+  await recordChair(page);
+  await f('실제 세트').fill('1');await f('실제 반복 (회)').fill('3');await f('실제 휴식 (초)').fill('131');
+  const generate=async()=>{
+    if(compact)await panel(page,'setup','계획 준비');
+    await click('초안 구성하기');
+    if(compact)await panel(page,'work','검토·확정');
+    await click('현재 계획 재검토');
+  };
+  const confirm=()=>f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  await confirm();await generate();
+  const issue=page.locator('.review-findings li').filter({hasText:'수행 기록보다 많은 시작량'});
+  await expect(issue).toContainText('1세트 × 3회');await expect(issue).toContainText('합계 6회');
+  await noOverflow(page);await issue.screenshot({path:info.outputPath('review.png')});
+  await issue.getByRole('button',{name:'회원 조건 확인하기'}).click();
+  await click('실제 수행량을 시작량으로 선택');await f('시작 반복 (회)').fill('4');
+  await f('시작 휴식 (초)').fill('129');await confirm();
+  await page.getByRole('button',{name:/케이스·정보 확인/}).click();
+  await generate();await expect(issue).toHaveCount(0);
+  await f('계획 확인자').fill('합성 확인자');await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+  await click('회원용 계획 확정');
+  const out=page.locator('.member-output');
+  await expect(out).toContainText('1세트 × 4회');await expect(out).toContainText('129초');
+  await expect(out).not.toContainText('131초');await noOverflow(page);
+  if(width===390){
+    const pending=page.waitForEvent('download');await click('PDF 파일 받기');
+    const pdf=info.outputPath('record.pdf');await (await pending).saveAs(pdf);await checkPrintSource(page,pdf);
+  }
+});

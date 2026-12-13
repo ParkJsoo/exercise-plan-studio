@@ -67,6 +67,15 @@ export function recordProblem(member:Member,row:ResistanceRecord) {
   if (row.start && cap!=null && row.start.sets!>cap) return '시작 '+row.start.sets+'세트가 확인한 운동당 상한 '+cap+'세트를 넘습니다.';
 }
 
+// An unfinished optional record must not act like zero repetitions.
+export function priorRecords(member:Member,startDate:string) {
+  if (member.rehab || member.goal==='rehab' || !confirmedTraining(member)) return [];
+  const rows=member.trainingProfile?.resistanceRecords??[];
+  return rows.filter(r=>!r.agreementOnly && !recordProblem(member,r) &&
+    r.performedOn<=startDate && r.performedOn<=member.information.confirmedAt &&
+    rows.filter(other=>other.cardId===r.cardId).length===1);
+}
+
 type Binding=Pick<ResistanceRecord,'cardId'|'equipmentKey'>;
 const normalized=(name:string)=>name.normalize('NFC').trim().replace(/\s+/g,' ');
 export function matchesRecord(row:Binding,session:Session,ex:Exercise) {

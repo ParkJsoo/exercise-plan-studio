@@ -109,3 +109,97 @@ test('교대하는 하체를 포함해 연속 이틀에도 밀기와 당기기�
   for(let i=0;i<8;i+=2)expect(p.sessions.slice(i,i+2).flatMap(lifts).map(e=>e.cardId).sort())
     .toEqual(['bridge','dumbbell-row','goblet-squat','push-up']);
 });
+
+test('주 경계의 교대 하체가 달라도 첫 주부터 네 목적의 분량을 균등하게 배치한다',()=>{
+  const m=setup([1,7],['push-up','dumbbell-row']);
+  m.trainingProfile!.familiarOnly=false;
+  const p=generatePlan(m,start,3);
+  expect([0,2,4].map(i=>totals(p.sessions.slice(i,i+2)).sets)).toEqual([8,8,8]);
+});
+
+test('최근 횟수와 분리한 복귀량 · 주차로 올리지 않고 명시한 시작량은 보존한다',()=>{
+  const m=setup([2,4],['squat','bridge','push-up']);
+  Object.assign(m,{goal:'fitness',recentSessions:0,recentWeekEnd:'2026-12-09',preferredDaysPerWeek:2});
+  for(const n of [0,1,2,3]){
+    m.recentSessions=n;
+    const plan=generatePlan(m,start,3);
+    for(let i=0;i<6;i+=2)expect(totals(plan.sessions.slice(i,i+2))).toMatchObject(
+      n<2?{sets:6,aerobicMinutes:20}:{sets:12,aerobicMinutes:40});
+  }
+  m.recentSessions=0;
+  Object.assign(m.trainingProfile!,{aerobicCardId:'walk',startAerobicMinutes:16});
+  expect(totals(generatePlan(m,start,1).sessions)).toMatchObject({sets:6,aerobicMinutes:32});
+});
+
+test('같은 목적밖에 없을 때 다른 이름으로 바꿔도 둘째 날은 한 세트로 시작한다',()=>{
+  for(const days of [[1,2],[1,3]]){
+    const m=setup(days,['push-up','wall-push']);m.goal='hypertrophy';
+    const p=generatePlan(m,start,1);
+    expect(lifts(p.sessions[0])[0].cardId).not.toBe(lifts(p.sessions[1])[0].cardId);
+    expect(totals(p.sessions).sets).toBe(days[1]===2?3:4);
+  }
+});
+
+test('수행 이력과 합의 구분 · 기록 초과를 보류하고 수정·재합의·중복을 재대조한다',()=>{
+  const m=setup([2,5],['push-up']);
+  const row={cardId:'push-up',equipmentKey:doseOptions(m,'push-up')[0].key,
+    performedOn:'2026-12-08',source:'합성 기록',observed:{sets:1,reps:3,restSeconds:131},start:null};
+  m.trainingProfile!.resistanceRecords=[row];
+  const plan=generatePlan(m,start,2);
+  expect(totals(plan.sessions).sets).toBe(4);
+  expect(reviewPlan(m,plan).findings.filter(f=>f.blocking)).toMatchObject([{status:'unknown',memberField:'resistanceRecords'}]);
+  expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성')).toThrow();
+  for(const s of plan.sessions)lifts(s)[0].reps=3;
+  finalizePlan(m,plan,reviewPlan(m,plan),'합성');
+  plan.sessions[0].exercises.push({...lifts(plan.sessions[0])[0],id:'second'});
+  expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성')).toThrow();
+  Object.assign(row,{start:{sets:1,reps:4,restSeconds:129}});
+  const next=generatePlan(m,start,2);
+  finalizePlan(m,next,reviewPlan(m,next),'합성');
+  expect(lifts(next.sessions[0])[0]).toMatchObject({sets:1,reps:4,restSeconds:129});
+  expect(lifts(plan.sessions[0])[0].reps).toBe(3);
+});
+
+test('주간 증가는 단위별로 다시 대조하고 복원하면 증가 의견도 사라진다',()=>{
+  const m=setup([1,4],['squat','bridge']);m.goal='fitness';
+  const p=generatePlan(m,start,2);
+  const changes=()=>reviewPlan(m,p).findings.filter(f=>f.title.includes('운동량 증가'));
+  expect(changes()).toHaveLength(0);
+  const s=p.sessions[2],lift=lifts(s)[0],walk=s.exercises.find(e=>e.kind==='aerobic')!;
+  lift.sets!++;lift.reps!++;walk.minutes!++;
+  const result=changes();
+  expect(result).toHaveLength(1);
+  expect(result[0].blocking).toBe(false);
+  for(const text of ['8 → 9세트','8 → 9회','40 → 41분'])expect(result[0].detail).toContain(text);
+  lift.sets!--;lift.reps!--;walk.minutes!--;
+  expect(changes()).toHaveLength(0);
+});
+
+test('미완성·출처 누락·확인 뒤의 기록을 0회로 계산하거나 확정을 막지 않는다',()=>{
+  const m=setup([2],['squat']);
+  const record={cardId:'squat',equipmentKey:doseOptions(m,'squat')[0].key,performedOn:'2026-12-08',
+    source:'합성',observed:{sets:1,reps:2,restSeconds:90},start:null};
+  for(const patch of [{source:''},{performedOn:'2026-12-11'},{performedOn:''},
+    {observed:{sets:null,reps:null,restSeconds:null}},{equipmentKey:'old'},{cardId:'push-up'}]){
+    m.trainingProfile!.resistanceRecords=[{...record,...patch}];
+    const p=generatePlan(m,start,1);
+    expect(totals(p.sessions).sets).toBe(2);
+    finalizePlan(m,p,reviewPlan(m,p),'합성 검토');
+  }
+});
+
+test('주간 반복 증가를 수기 이름의 공백으로 놓치지 않는다',()=>{
+  const m=setup([2],['squat']);
+  const p=generatePlan(m,start,2);
+  Object.assign(lifts(p.sessions[1])[0],{cardId:'custom',name:'맨몸 스쿼트 ',reps:12});
+  expect(reviewPlan(m,p).findings.some(f=>f.detail.includes('6 → 12회'))).toBe(true);
+});
+
+test('복귀 주간 유산소가 최근 1회인 같은 조건보다 많아지지 않는다',()=>{
+  for(let n=1;n<=7;n++){
+    const m=setup(Array.from({length:n},(_,i)=>i+1),['squat']);
+    Object.assign(m,{goal:'fitness',recentWeekEnd:'2026-12-09',preferredDaysPerWeek:n});
+    const minutes=(recentSessions:number)=>totals(generatePlan({...m,recentSessions},start,1).sessions).aerobicMinutes;
+    expect(minutes(0)).toBeLessThanOrEqual(Math.min(20,minutes(1)));
+  }
+});

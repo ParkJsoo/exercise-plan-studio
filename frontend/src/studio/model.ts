@@ -1,7 +1,7 @@
 import { aerobicNotes, aerobicNoteIssue } from './aerobicNotes';
 import { memoChecks } from './memoDose';
 import { mentionsDose, writtenLimit } from './doseLimits';
-import { doseText, sameAmount, matchesRecord, recordProblem, selectedRecords, type ResistanceRecord } from './resistanceDose';
+import { doseText, sameAmount, matchesRecord, priorRecords, recordProblem, selectedRecords, type ResistanceRecord } from './resistanceDose';
 import { isoWeekday, validWeekdays, weekdayNames, weekPatterns } from "./weekdays";
 import { tugDoseFields, tugMention, tugNotice, tugSourceMention, type TugRecord } from './assessment';
 import { circuitFindings, type Circuit } from './circuit';
@@ -20,7 +20,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-13.42";
+export const POLICY_VERSION = "studio-2026-12-13.43";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -619,6 +619,13 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
   const frequency = offsets.length;
   const limit = member.preferredMinutes ?? member.minutes!;
   const startAerobic = profile?.startAerobicMinutes;
+  // Conservative draft defaults, not inferred tolerance or a clinical
+  // threshold. Explicit starts and protocol orders take precedence.
+  const recent=confirmedRecentSessions(owner);
+  const addingDays=recent!=null && recent<frequency;
+  const aerobicDefault=!addingDays ? 20 :
+    recent===0 ? Math.min(10,Math.floor(20/frequency)) : Math.floor(20*recent/frequency);
+  const observations=priorRecords(owner,startDate);
   const includeAerobic = !strength || startAerobic != null;
   const notes=aerobicNotes(member);
   for (let week = onlyWeek ?? 0; week < (onlyWeek==null ? weeks : onlyWeek+1); week++) {
@@ -725,13 +732,24 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
           };
           options.sort((a,b)=>time(b)-time(a));
         }
-        const picked=chooseResistance(options,occurrences,member.goal,priority,familiar,index,adjacent,smallerHalf,capacities?.[day]??3,
+        const yesterday=new Set(options.filter(c=>occurrences.get('last:'+c.purpose)===index-1).map(c=>c.purpose));
+        // Alternating lower-body slots add a purpose across a week boundary
+        // when only one of the two is visible on the first day.
+        const alternate=day%2 ? machineCards.legPress.purpose : machineCards.hipThrust.purpose;
+        const extraPurpose=!selection && frequency%2===0 && !options.some(c=>c.purpose===alternate);
+        const picked=chooseResistance(options,occurrences,member.goal,priority,familiar,index,adjacent,
+          smallerHalf && !extraPurpose,capacities?.[day]??3,
           !selection && frequency>1 ? defaults[0].purpose : undefined);
         const resistance = picked.map(({id}) => {
           const exercise = makeExercise(id, member.tools);
           exercise.reps = member.goal === "strength" ? 6 : member.goal === "hypertrophy" ? 10 : 8;
-          exercise.sets = Math.min(exercise.sets!, profile?.maxResistanceSets ?? exercise.sets!);
-          return assignStock(owner, session, exercise);
+          const ex=assignStock(owner, session, exercise);
+          const record=observations.find(r=>!r.start && matchesRecord(r,session,ex));
+          const exceeds=record && (ex.sets!>record.observed.sets! ||
+            ex.sets!*ex.reps!>record.observed.sets!*record.observed.reps!);
+          ex.sets=addingDays || yesterday.has(ex.purpose) || exceeds ? 1 :
+            Math.min(ex.sets!,profile?.maxResistanceSets??Infinity);
+          return ex;
         }).filter(ex => !member.inventory || ex.cardId !== "wall-push" || !!ex.allocation?.support);
         const locked=new Set<Exercise>();
         for (const row of starts) {
@@ -749,7 +767,7 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
           const aerobic = makeExercise(profile?.aerobicCardId ?? (member.equipment.includes("자전거") && day % 2 ? "cycle" : "walk"));
           // An upper bound never raises the default. Only an explicit agreement can do so.
           const budget = preferAerobic ? 20 : Math.max(1, Math.floor(limit - sessionMinutes(session) - 0.5));
-          aerobic.minutes = startAerobic ?? Math.min(profile?.maxAerobicMinutes ?? 20, 20, budget);
+          aerobic.minutes = startAerobic ?? Math.min(profile?.maxAerobicMinutes ?? 20, aerobicDefault, budget);
           session.exercises.splice(preferAerobic ? 1 : session.exercises.length - 1, 0, assignStock(owner, session, aerobic));
         }
         // Retain each movement, its rest and any agreed aerobic duration.
@@ -916,6 +934,33 @@ function changedIntervals(plan:Plan, moved:Map<string,string>) {
   });
 }
 
+// Keep measures in their own units. Compare peak repetitions per set
+// only for the same movement, location and equipment configuration.
+function weekIncreases(before:Session[],after:Session[]) {
+  if (!before.length || !after.length || ![...before,...after].every(s=>sessionTimingReady(s))) return [];
+  const a=totals(before), b=totals(after), changes:string[]=[];
+  if (b.sets>a.sets) changes.push('저항운동 '+a.sets+' → '+b.sets+'세트');
+  const minutes=(n:number)=>Number(n.toFixed(2));
+  if (minutes(b.aerobicMinutes)>minutes(a.aerobicMinutes))
+    changes.push('유산소 '+minutes(a.aerobicMinutes)+' → '+minutes(b.aerobicMinutes)+'분');
+  function peaks(rows:Session[]) {
+    const result=new Map<string,{name:string;reps:number}>();
+    for (const s of rows) for (const ex of s.exercises) {
+      if (ex.kind!=='resistance' || ex.sideDose || !wholePositive(ex.reps)) continue;
+      const key=JSON.stringify([exerciseIdentity(ex),s.placeId,ex.equipment,settingsFor(ex.equipment,ex.tools),
+        ex.allocation?.primary,ex.allocation?.support,ex.allocation?.other]);
+      if (ex.reps>(result.get(key)?.reps??0)) result.set(key,{name:ex.name,reps:ex.reps});
+    }
+    return result;
+  }
+  const prior=peaks(before);
+  for (const [key,row] of peaks(after)) {
+    const old=prior.get(key);
+    if (old && row.reps>old.reps) changes.push(row.name+' 세트당 최대 '+old.reps+' → '+row.reps+'회');
+  }
+  return changes;
+}
+
 export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review {
   const findings: Finding[] = [];
   const add = (status: Finding["status"], blocking: boolean, title: string, detail: string, location: Partial<Finding> = {}) => {
@@ -954,6 +999,23 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
   const requests = draftRequestIssues(member);
   for (const request of requests) add(request.status, true, "희망 일정·시작 분량 확인", request.detail, {memberField:request.memberField});
   const compareRequest = !rehab && member.goal !== "rehab" && !requests.length;
+  // Recheck the actual draft after editing or restoring. A past result is
+  // neither a prescription nor an invitation to silently increase volume.
+  if (compareRequest && plan.origin==='generated') for (const row of priorRecords(member,plan.startDate)) {
+    const actual=row.observed.sets!*row.observed.reps!;
+    const excess=plan.sessions.flatMap(session=>{
+      const matching=session.exercises.filter(ex=>matchesRecord(row,session,ex));
+      if (!matching.length || !matching.every(ex=>wholePositive(ex.sets) && wholePositive(ex.reps))) return [];
+      const reps=matching.reduce((sum,e)=>sum+e.sets!*e.reps!,0);
+      if (reps<=actual || (row.start && matching.length===1 && sameAmount(matching[0],row.start))) return [];
+      return [{name:matching[0].name,date:session.date,reps}];
+    });
+    const first=excess[0];
+    if (first) add('unknown',true,first.name+' · 수행 기록보다 많은 시작량',
+      row.performedOn+' 기록 '+doseText(row.observed)+' / '+first.date+' 계획 합계 '+first.reps+'회'+
+      (excess.length>1?' 외 '+(excess.length-1)+'회차':'')+'. 시작량을 선택·조정해 다시 구성하거나 해당 회차의 반복량을 수정하세요.',
+      {memberField:'resistanceRecords'});
+  }
   if (confirmedRecentSessions(member)===0 && member.trainingProfile?.resistanceRecords?.some(row=>{
     if (row.agreementOnly) return false;
     const gap=daysBetween(row.performedOn,member.recentWeekEnd!);
@@ -1158,8 +1220,16 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
       left.date+' ~ '+right.date+' · 날짜 간격 '+gap+'일 · 공통 '+overlap+
       '. 실제 수행 시각과 회복 상태를 확인하세요.',{sessionId:right.id});
   }
+  let priorWeek:Session[]=[];
   if (validDate(plan.startDate)) for (let week = 0; week < plan.weeks; week++) {
     const sessions = plan.sessions.filter((session) => { const day = daysBetween(plan.startDate, session.date); return day >= week * 7 && day < (week + 1) * 7; });
+    if (!rehab && member.goal!=='rehab' && plan.goal!=='rehab' && plan.sourceConfirmed) {
+      const changes=weekIncreases(priorWeek,sessions);
+      if (changes.length) add('option',false,(week+1)+'주 운동량 증가 확인',
+        changes.join(' · ')+'. 전주 수행 여부·노력도·회복·불편을 확인한 뒤 유지하거나 조정하세요.',
+        {sessionId:sessions[0].id});
+      priorWeek=sessions;
+    }
     if (wholePositive(member.daysPerWeek) && sessions.length > member.daysPerWeek) add("conflict", true, `${week + 1}주 횟수 제한 초과`, `${sessions.length}회 / 확인한 상한 ${member.daysPerWeek}회. 같은 날 여러 세션도 각각 계산합니다.`, {sessionId:sessions[0]?.id});
     if (rehab && wholePositive(rehab.maxSessionsPerWeek) && sessions.length > rehab.maxSessionsPerWeek) add("conflict", true, `${week + 1}주 재활 허용 횟수 초과`, `${sessions.length}회 / 담당자가 확인한 상한 ${rehab.maxSessionsPerWeek}회.`, {sessionId:sessions[0]?.id});
     if (rehab?.sessionsPerWeek!=null && sessions.length!==rehab.sessionsPerWeek)
