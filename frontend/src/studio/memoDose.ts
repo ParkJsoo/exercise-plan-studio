@@ -34,7 +34,21 @@ const signal=/합의|약속한\s*분량|하기로\s*(?:함|했|정)/;
 // granting permission to skip the next line, or a new starting prescription.
 const past=/(?:과거|실제\s*(?:기록|수행)|지난\s*(?:달|주|번|회차|주말)|이전\s*(?:기록|회차|수행)|어제|그제|수행했|수행함|했던\s*기록)/;
 const current=/(?:오늘|내일|이번|다음|앞으로|이제|지금|새로|현재|달리|이후|바꾸|정정|금주|금일|차주|변경|수정|조정|대신|적용|시작량|확정|금지|제외|취소|보류|줄이|늘리|감량|증량|하기로|부터|기준으로|와\s*같|대로)/;
-const quantity=/(?:\d+|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*(?:회|번(?!\s*째)|개|초|세트)|\d+\s*[×x*]\s*\d/i;
+const quantity=/(?:\d+|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)\s*(?:회(?!\s*[차째])|번(?!\s*째)|개(?!\s*월)|초|세트)|\d+\s*[×x*]\s*\d/i;
+const suspension=/중단|중지|생략|제외|금지|보류|취소|(?:^|\s)하지\s*(?:마|말|않)|쉬기|쉰다|빼기/;
+const namedMovement=(text:string)=>CARDS.some(c=>c.kind==='resistance' && text.includes(c.name));
+// An omitted subject can refer to a linked start or the preceding record.
+// Keep the fragment for review; never attach it to a guessed exercise.
+function ellipticalChange(amount:string) {
+  const tail=amount.trim().replace(/^(?:어제|오늘|내일|(?:이번|다음)(?:\s*(?:주차|회차|주|회))?|앞으로|이제|지금|금일|현재|금주|차주)(?:\s*부터)?(?:은|는|엔|에는|만|에)?\s*[:·]?\s*/,'');
+  if (/^(?:지난\s*주|이전|지난번|전주)(?:와|과|랑|처럼)\s*(?:같이|동일하게|같게|그대로|동일|같은\s*(?:양|분량|횟수|휴식))?$/.test(tail)) return true;
+  if (suspension.exec(tail)?.index===0) return true;
+  const q=quantity.exec(tail);
+  if (!q || q.index!==0) return false;
+  const rest=tail.slice(q[0].length).trim();
+  if (/^(?:씩|만|으로|로)?\s*(?:걷기|걷는다|걷습니다|방문|상담|예약|측정|출석|참석)(?:\s*(?:함|예정|완료))?$/.test(rest)) return false;
+  return !rest || /^(?:로|으로|만|씩|까지|이내|미만|이하|이상|에서|유지|고정|줄|늘|변경|수정|조정|확정|반복|[，,·])/.test(rest);
+}
 function isObservation(text:string) {
   const completed=/수행했|수행함|(?:수행|실시)\s*완료|완료했|실시했/.test(text);
   const observed=past.test(text) || completed || /마쳤|기록함/.test(text);
@@ -58,7 +72,8 @@ function possibleContext(text:string) {
 
 function readMemo(member:Member,field:MemoField,items:Agreement[],checks:Check[],negatives:Line[]) {
   const raw=memoText(member,field);
-  let active=false, pending='', seenAmount=false;
+  let active=false, pending='', seenAmount=false, followsRecord=false;
+  const linked=member.trainingProfile?.resistanceRecords?.some(r=>r.start);
   const unknown=(source:string,context=false)=>{
     const mark=member.memoContext?.[field];
     const reviewed=context && mark?.raw===raw && mark.lines.includes(source);
@@ -72,7 +87,10 @@ function readMemo(member:Member,field:MemoField,items:Agreement[],checks:Check[]
     if (!original) continue;
     const prefix=original.match(heading)?.[0];
     const normalized=original.normalize('NFKC');
+    const previousDose=followsRecord;
+    followsRecord=false;
     if (!prefix && isObservation(normalized)) {
+      followsRecord=namedMovement(normalized) && quantity.test(normalized);
       if (pending) unknown(pending);
       // End automatic list parsing, but keep checking later qualifications
       // against any current agreement already seen in this field.
@@ -96,15 +114,17 @@ function readMemo(member:Member,field:MemoField,items:Agreement[],checks:Check[]
       continue;
     }
     if (!active) {
-      const named=CARDS.some(c=>c.kind==='resistance' && text.includes(c.name));
+      const named=namedMovement(text);
       const dosage=/세트|\d\s*[×x*]\s*\d/i.test(text);
       // Frequencies are not repetitions. A movement with an unlabelled dose
       // or a change of reps and rest still needs review without a list heading.
-      const amount=text.replace(/(?:매주|주당|일주일에?|주|하루|매일)\s*(?:\d+|한|두|세|네|다섯|여섯|일곱)\s*(?:회|번)/g,'');
+      const amount=text.replace(/(?:매주|주당|일주일에?|주|하루|매일)\s*(?:\d+(?:\s*[~–-]\s*\d+)?|한|두|세|네|다섯|여섯|일곱)\s*(?:회|번)/g,'');
       const shorthand=quantity.test(amount) && (named || /(?:회|번|개).*\d+\s*초|휴식\s*(?:은|을|:)?\s*\d+\s*초/.test(amount));
       const change=current.test(text) && (named || dosage || /휴식|횟수|반복|확정|시작량|조정|변경/.test(text));
+      const omitted=(previousDose || linked) && ellipticalChange(amount);
+      const suspended=named && suspension.test(text);
       const qualifier=seenAmount && !possibleContext(amount);
-      if (qualifier || shorthand || (signal.test(text) && (named || doseHint.test(text) || /(?:번|개)만|횟수/.test(text))) ||
+      if (omitted || suspended || qualifier || shorthand || (signal.test(text) && (named || doseHint.test(text) || /(?:번|개)만|횟수/.test(text))) ||
           (dosage && (named || /휴식|세트\s*사이/.test(text))) ||
           (change && (quantity.test(amount) || /금지|취소|제외|보류|시작량|확정/.test(text)))) unknown(original);
       continue;

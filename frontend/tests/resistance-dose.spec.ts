@@ -508,3 +508,22 @@ test('메모 시간 범위 · 축약한 분량을 무시하거나 활동 빈도�
     expect(memoChecks(memoMember(text)),text).toEqual([]);
   }
 });
+
+test('메모 생략된 주어 · 연결한 시작량이나 직전 기록이 있어도 축약 지시를 추측하지 않는다',()=>{
+  for(const linked of [false,true]){
+    const m=memoMember('이번 합의 · '+bird);
+    if(linked)m.trainingProfile!.resistanceRecords=[memoChecks(m)[0].candidate!];
+    for(const text of ['오늘부터 3회만','다음부터 세 번으로','이제는 85초로','금일부터 3회로',
+      '이번엔 3회로 줄임','앞으로 3개씩','오늘은 버드독 쉬기','버드독은 생략','지난주와 같이','지난주와 같은 양','어제부터 85초로','오늘부터는 3회로',
+      '다음 주부터 3회만','다음 회차부터 3회만','오늘부터 중단','다음부터 생략','이제 버드독 하지 말기','버드독 하지 않기']){
+      m.information.value=(linked?'':'지난주 '+bird+'. ')+text;
+      expect(memoChecks(m),text).toMatchObject([{source:text,status:'unknown'}]);
+      expect(()=>generatePlan(m,start,1)).toThrow();
+    }
+    for(const text of ['다음 주 3회','오늘부터 주 3회','오늘은 3회 실시 완료','오늘부터 30초 걷기','오늘부터 30초씩 걷기','3회씩 방문',
+      '어제 버드독 3회 수행함','3회 방문','현재 3회차','주당 3회 연습','버드독 3회차 참석','버드독 2개월 배움','버드독 3회째 배움','주 2~3회 버드독']){
+      m.information.value='지난주 '+bird+'. '+text;
+      expect(memoChecks(m),text).toEqual([]);
+    }
+  }
+});
