@@ -1741,7 +1741,11 @@ for(const width of [390,768,1440])test(width+'px 메모 합의 · 대조 전 보
   await page.getByText('확인한 동작과 시작 분량 (선택)',{exact:true}).click();
   for(const name of ['확인한 저항운동만 사용','의자 앉았다 일어나기'])
     await page.getByRole('checkbox',{name,exact:true}).check();
-  await f('내용 · 기본 정보·환경').fill('이번 합의 · 의자 앉았다 일어나기(의자) 2세트 × 6회, 휴식 75초');
+  const memo=f('내용 · 기본 정보·환경');
+  await memo.fill('이번 합의 · 의자 앉았다 일어나기(의자) 2세트 × 6회, 휴식 75.5초.');
+  await expect(page.locator('.memo-dose')).toContainText('75.5초');
+  await expect(page.getByRole('button',{name:/원문 확인 후/})).toHaveCount(0);
+  await memo.fill('이번 합의 · 의자 앉았다 일어나기(의자) 2세트 × 6회, 휴식 75초');
   await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
   if(compact)await panel(page,'setup','계획 준비');
   await click('초안 구성하기');

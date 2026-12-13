@@ -366,3 +366,14 @@ test('메모 합의 · 수기 공백과 같은 회차의 중복으로 합의량�
   expect(reviewPlan(m,p).findings.some(f=>f.blocking && f.title==='합의한 운동의 중복')).toBe(true);
   expect(()=>finalizePlan(m,p,reviewPlan(m,p),'합성')).toThrow();
 });
+
+test('메모 합의 · 소수인 세트·반복·휴식은 문장 끝으로 자르거나 반올림하지 않는다',()=>{
+  const {m}=example();
+  for(const amount of ['2.5세트 × 8회, 휴식 63초','2세트 × 8.5회, 휴식 63초','2세트 × 8회, 휴식 63.5초']) {
+    const source='의자 앉았다 일어나기 '+amount;
+    m.information={...m.information,value:'이번 합의 · '+source+'. 별도 확인 사항.'};
+    expect(memoChecks(m)).toEqual([expect.objectContaining({source,status:'unknown'})]);
+    expect(memoChecks(m)[0].candidate).toBeUndefined();
+    expect(()=>generatePlan(m,start,1)).toThrow(/정수/);
+  }
+});

@@ -28,12 +28,12 @@ export function memoChecks(member:Member):Check[] {
     const text=field.normalize('NFKC').replace(/[ \t]+/g,' ');
     const groups=text.split(/(?:이번\s*(?:계획\s*)?합의(?:량)?|시작량\s*합의|합의한\s*시작량)\s*(?:는|은|[:·])?\s*/).slice(1);
     for (const group of groups) {
-      const source=group.replace(/^(?:해당 동작이 있는 )?(?:모든 회차에 적용|매회 적용)[.\s:]+/,'').split(/[.\n。]/,1)[0].trim();
+      const source=group.replace(/^(?:해당 동작이 있는 )?(?:모든 회차에 적용|매회 적용)[.\s:]+/,'').split(/\.(?!\d)|[\n。]/,1)[0].trim();
       if (!/\d+\s*세트/.test(source)) continue;
       for (const part of source.split('/')) {
         const item=readPart(part.trim());
         if (item) items.push(item);
-        else checks.push({source:part.trim(),status:'unknown',detail:'합의한 동작·분량 또는 적용 범위를 구분할 수 없습니다. 모든 회차에 적용할 값은 아래 예시처럼 적고, 과거 기록과 회차별 예외는 별도 문장으로 구분하세요.'});
+        else checks.push({source:part.trim(),status:'unknown',detail:'합의한 동작·분량과 적용 범위를 확인하세요. 세트·반복·휴식 초는 정수만 지원합니다. 소수는 임의로 반올림하지 마세요.'});
       }
     }
   }
