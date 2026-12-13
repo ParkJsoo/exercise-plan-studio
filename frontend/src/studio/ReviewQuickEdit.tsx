@@ -66,6 +66,11 @@ export function useReviewEdits(plan:Plan,findings:Finding[],props:QuickReviewPro
     batch.bodyRevision===bodyRevision && batch.revision===plan.revision;
   const targets=quickTargets(plan,member,findings);
   const all=Array.from(targets.values()).flatMap(row=>Array.from(row.values()));
+  const missing=all.filter(t=>!entered(t));
+  const next=missing[0];
+  // One exercise may have separate findings for amount, rest and instructions.
+  const nextFields=missing.filter(t=>t.session===next.session && t.exercise===next.exercise)
+    .map(t=>EXERCISE_FIELD_LABELS[t.field]);
   const active=current || editing;
   function update({session,exercise,field}:Target,raw:string) {
     if(!active) return;
@@ -112,7 +117,7 @@ export function useReviewEdits(plan:Plan,findings:Finding[],props:QuickReviewPro
   }
   return {
     repeat, fields:(finding:Finding)=>active ? targets.get(finding) : undefined,
-    update, editing, active, count:all.length, remaining:all.filter(t=>!entered(t)).length,
+    update, editing, active, count:all.length, remaining:missing.length, next, nextFields,
   };
 }
 

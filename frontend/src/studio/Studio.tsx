@@ -462,8 +462,16 @@ function PlanStudio({ onVisit }: { onVisit: (context: VisitContext) => void }) {
               onChoose={goToReview=>attempt(()=>chooseAlternative(option,goToReview))}/>)}
             </div>}
           </section>}
-        </div><aside id="work-review" tabIndex={-1} data-active={workPanel === 'review'} className="review-sidebar work-task"><div className="review-heading"><h2>검토 의견</h2>{current && <strong>확정 전 해결 {blockers.length}건</strong>}</div>{workPanel==='review' && undo}
-          <span className={`review-status ${current ? 'current' : ''}`}>{current ? '현재 버전 검토 완료' : review ? '평가 갱신 필요 · 이전 결과' : '초안 · 검토 전'}</span><button className="primary" onClick={() => attempt(() => runReview())}>현재 계획 재검토</button><p className="muted">명시 조건과 실행 정보 검사입니다. 추천 품질·임상 안전성의 합격 판정이 아닙니다.</p>
+        </div><aside id="work-review" tabIndex={-1} data-active={workPanel === 'review'} className="review-sidebar work-task">
+          <div className="review-heading"><h2>검토 의견</h2>
+            <span aria-live="polite" className={`review-status ${current && !blockers.length ? 'current' : ''}`}>
+              {current ? blockers.length ? '확정 전 해결 '+blockers.length+'건' : '현재 버전 검토 완료'
+                : review ? '평가 갱신 필요 · 이전 결과' : '초안 · 검토 전'}
+            </span>
+          </div>
+          {workPanel==='review' && undo}
+          <button className={current ? 'review-refresh' : 'review-refresh primary'} onClick={() => attempt(() => runReview())}>현재 계획 재검토</button>
+          <p className="muted">명시 조건과 실행 정보 검사입니다. 추천 품질·임상 안전성의 합격 판정이 아닙니다.</p>
           <RehabChanges finals={finals} plan={plan} member={member}/>
           {review && <><details className="review-meta"><summary>검토 시점과 기준</summary><p className="muted">{review.policyVersion} · {new Date(review.reviewedAt).toLocaleString('ko-KR')}</p></details>
             <ReviewFindings key={plan.id+'-'+workspaceEpoch} findings={review.findings} plan={plan} onNavigate={navigateFinding}
@@ -503,10 +511,16 @@ function ReviewFindings({ findings, plan, onNavigate, ...props }: QuickReviewPro
   const sourcePending=plan.origin==='imported' && !plan.sourceConfirmed;
   return <>
     {quick.count>0 && quick.active && <div className="review-quick-lead">
-      <strong aria-live="polite">{quick.remaining ? '바로 입력할 값 '+quick.remaining+'개' : '입력 완료 · 재검토 필요'}</strong>
-      <p>수정하면 초안에 반영됩니다. Enter로 다음 빈칸, ‘이동’으로 운동 상세를 엽니다.</p>
+      <div aria-live="polite" aria-atomic="true">
+        <span>{quick.remaining ? '바로 입력할 값 '+quick.remaining+'개' : '입력 완료 · 재검토 필요'}</span>
+        {quick.next && <>
+          <strong>{sessions.get(quick.next.session.id)?.round}회차 · {quick.next.exercise.name.trim() || '이름 미확인 운동'}</strong>
+          <p>{quick.nextFields.join(' / ')}</p>
+        </>}
+      </div>
+      {quick.remaining>0 && <p>Enter로 다음 빈칸, ‘이동’으로 운동 상세를 엽니다.</p>}
       {plan.origin==='imported' && <p>수정 후 원문과 다시 대조하세요.</p>}
-      {quick.remaining>0 && <button type="button" onClick={e=>focusMissing(e.currentTarget.closest('.review-sidebar'))}>남은 입력으로 이동</button>}
+      {quick.remaining>0 && <button className="primary" type="button" onClick={e=>focusMissing(e.currentTarget.closest('.review-sidebar'))}>남은 입력으로 이동</button>}
     </div>}
     <ul className="review-findings">{findings.map(finding => {
     const entry = finding.sessionId ? sessions.get(finding.sessionId) : undefined;
@@ -542,7 +556,7 @@ function ReviewFindings({ findings, plan, onNavigate, ...props }: QuickReviewPro
     const quickFields=quick.fields(finding);
     const context=date+' '+entry?.round+'회차 '+(index+1)+'번 운동 '+name;
     return <li key={finding.id}>
-      <span className="finding-type">{findingLabels[finding.status]}{finding.blocking ? ' · 확정 전 해결' : ''}</span>
+      <span className="finding-type">{!props.current && '이전 검토 · '}{findingLabels[finding.status]}{props.current && finding.blocking ? ' · 확정 전 해결' : ''}</span>
       {exercise && <div className="finding-exercise"><strong>{name}</strong><span>{date} · {entry?.round}회차 · {index + 1}번 운동</span></div>}
       <p><strong>{finding.title}</strong></p>
       {finding.detail && <p>{finding.detail}</p>}

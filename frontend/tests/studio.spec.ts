@@ -76,7 +76,7 @@ test('머신을 기종별로 선택해 초안을 만들고, 기존 벽 밀기를
   await expect(option).toContainText('장비 맨몸 → 체스트 프레스 머신');
   await option.getByRole('button', { name: '적용하고 계속 편집', exact: true }).click();
   await expect(page.locator('.exercise-card summary').filter({ hasText: '머신 체스트 프레스' })).toHaveCount(1);
-  await expect(page.getByText('현재 버전 검토 완료', { exact: true })).toBeVisible();
+  await expect(page.locator('.review-status')).toHaveText(/^확정 전 해결 [1-9]\d*건$/);
   await page.getByRole('button', { name: /머신 체스트 프레스 세트 수정$/ }).click();
   const press = page.locator('.exercise-card').filter({ hasText: '머신 체스트 프레스' });
   for (const [label,value] of [['세트','2'], ['세트당 반복','5'], ['세트 사이 휴식 (초)','90']]) {
@@ -121,7 +121,7 @@ test('회당 상한에 가까운 유산소 대안을 비교·적용·재검토�
   await option.getByRole('button', { name: '적용하고 계속 편집', exact: true }).click();
   await expect(rows.nth(0)).toContainText('약 45분');
   await expect(rows.nth(1)).toContainText('약 33분');
-  await expect(page.getByText('현재 버전 검토 완료', { exact: true })).toBeVisible();
+  await expect(page.locator('.review-status')).toHaveText(/^확정 전 해결 [1-9]\d*건$/);
   await expect(page.getByText('운동 제한 확인 필요', { exact: true })).toBeVisible();
   await expect(page.getByText('경험·현재 활동 확인 필요', { exact: true })).toBeVisible();
   await field('계획 확인자').fill('합성 검토자');

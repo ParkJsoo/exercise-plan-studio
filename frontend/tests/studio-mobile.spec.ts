@@ -68,7 +68,7 @@ for (const width of [360, 390, 768, 1024]) for (const mode of ['new', 'import'] 
     await page.getByRole('button', { name: '대안 찾기', exact: true }).click();
     await page.locator('.alternative-card').first().getByRole('button', { name: '적용하고 계속 편집' }).click();
     await panel(page, 'work', '검토·확정');
-    await expect(page.getByText('현재 버전 검토 완료', { exact: true })).toBeVisible();
+    await expect(page.locator('.review-status')).toHaveText(/^확정 전 해결 [1-9]\d*건$/);
     const findings = page.locator('.review-findings');
     await expect(findings).toContainText('휴식 시간 확인 필요');
     if (mode === 'import') await expect(findings).toContainText('읽힌 계획 확인 대기');

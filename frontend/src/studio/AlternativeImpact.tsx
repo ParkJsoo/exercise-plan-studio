@@ -1,4 +1,4 @@
-import { daysBetween, sessionTimingReady, totals, validDate, type Alternative, type Exercise, type Member, type Plan, type Session } from './model';
+import { daysBetween, executionSets, sessionTimingReady, totals, validDate, type Alternative, type Exercise, type Member, type Plan, type Session } from './model';
 import { sideInfo } from './sideMovement';
 import { secondsLabel, sides } from './sideDose';
 import { allocationLabel } from './inventory';
@@ -64,7 +64,21 @@ function Metric({title,before,after,unit}: {title:string; before?:number; after?
 function ImpactScope({title,before,after,member}: {
   title:string; before:Session[]; after:Session[]; member:Member;
 }) {
-  const sum=(rows:Session[])=>rows.length && rows.every(s=>sessionTimingReady(s,member.rehab)) ? totals(rows) : undefined;
+  const sum=(rows:Session[])=>{
+    if (!rows.length || rows.some(s=>!s.exercises.length)) return undefined;
+    if (rows.every(s=>sessionTimingReady(s,member.rehab))) return totals(rows);
+    if (member.rehab || rows.some(s=>s.circuit)) return undefined;
+    // An incomplete dose affects time, but independent amounts can still be compared.
+    const exercises=rows.flatMap(s=>s.exercises);
+    const values=totals(rows);
+    return {
+      minutes:undefined,
+      sets:exercises.every(e=>e.kind!=='resistance' || (Number.isSafeInteger(executionSets(e)) &&
+        (executionSets(e)??0)>0)) ? values.sets : undefined,
+      aerobicMinutes:exercises.every(e=>e.kind!=='aerobic' || (Number.isFinite(e.minutes) &&
+        (e.minutes??0)>0)) ? values.aerobicMinutes : undefined,
+    };
+  };
   const a=sum(before), b=sum(after);
   return <section className="impact-scope" aria-label={title}>
     <strong>{title}</strong>

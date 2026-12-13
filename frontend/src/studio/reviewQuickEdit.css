@@ -56,12 +56,23 @@
 .studio .quick-review-quote p { color:#354d65; padding:8px; background:#f6f8fc; }
 .studio .quick-review-action { margin:4px 0 12px; min-height:44px; white-space:normal; }
 .studio .review-heading { display:flex; align-items:center; flex-wrap:wrap; gap:6px 14px; justify-content:space-between; }
-.studio .review-heading strong { color:#80531d; font-size:13px; }
-.studio .review-heading h2 { font-size:20px; }
+.studio .review-heading h2 { font-size:20px; margin:0; }
+.studio .review-sidebar .review-heading .review-status { margin:0; }
+.studio .review-heading { margin-bottom:12px; }
+.studio .review-sidebar > .review-refresh { width:100%; margin-bottom:8px; }
+.studio[data-step] .review-sidebar:has(.review-quick-lead) > .review-refresh {
+  color:var(--ink); background:white; border-color:var(--control);
+}
+.studio[data-step] .review-sidebar:has(.review-quick-lead) > .review-refresh:hover {
+  background:var(--accent-soft); border-color:var(--accent);
+}
 .studio .review-sidebar .review-findings li { font-size:14px; min-width:0; }
 .studio .review-sidebar .finding-type { font-size:12px; color:#794e16; }
 .studio .review-sidebar .finding-exercise strong { font-size:16px; color:#17293c; }
-.studio .review-quick-lead button { margin-top:8px; color:#164ba8; border-color:#c5d5ec; }
+.studio .review-quick-lead button { margin-top:8px; width:100%; }
+.studio .review-quick-lead span { color:#204879; font-size:13px; font-weight:600; }
+.studio .review-quick-lead strong { display:block; margin-top:5px; font-size:16px; }
+.studio .review-quick-lead > p { color:#43566c; }
 .studio .review-meta > summary { cursor:pointer; margin-top:8px; color:#53657a; padding-block:6px; font-size:13px; }
 .studio .quick-review-value input[data-missing=true] { border-color:#bc8c4c; }
 .studio .review-sidebar .review-status { font-size:13px; }
