@@ -5,11 +5,9 @@ import { memoChecks, memoFields, memoText } from './memoDose';
 import { weekdayNames } from './weekdays';
 import { AssessmentEditor } from './AssessmentEditor';
 import { ResistanceEditor } from './ResistanceEditor';
-import { directed, directedCards, roles, type OrderRole } from './rehabOrders';
+import { RehabSheet } from './RehabSheet';
 import { createEntryId } from './entryId';
-import { SideFields } from './SideFields';
-import { everyday } from './everyday';
-import { toolKeys } from './tools';
+import { StartIndex } from './StartIndex';
 import type { AllowedExercise, Fact, Member, Rehab, TrainingProfile } from './model';
 import { CARDS, confirmedTraining } from './model';
 
@@ -78,7 +76,7 @@ export function MemberEditor({ member, period, onChange }: { member: Member; per
     if(index>=0) input.setSelectionRange(index,index+quote.length);
     input.scrollIntoView({block:'center'});
   }
-  const factual = (patch: Partial<Member>) => change({ ...patch, information: { ...member.information, status: 'unknown' } });
+  const factual = (patch: Partial<Member>) => change({ ...patch, information: { ...member.information, status: member.information.status==='conflict' ? 'conflict' : 'unknown' } });
   const rehab = member.rehab;
   const emptyRehab = rehab?.status === 'unknown' && rehab.allowed.length === 0 && Object.entries(rehab).every(([key, value]) => key === 'status' || key === 'allowed' || value === '' || value == null);
   const profile = member.trainingProfile ?? { familiarResistanceIds: [], aerobicCardId: null, maxAerobicMinutes: null, maxResistanceSets: null };
@@ -95,11 +93,11 @@ export function MemberEditor({ member, period, onChange }: { member: Member; per
     if (current.exerciseId === exerciseId) return;
     const populated = Object.entries(current).some(([k,v]) => k !== 'exerciseId' && k!=='orderId' && v != null && v !== '');
     if (populated && !window.confirm('다른 운동으로 바꾸면 이 항목의 기존 허용 조건이 지워집니다. 새 지시를 입력하시겠습니까?')) return;
-    changeRehab({ ...(populated ? { status: 'unknown' } : {}),
+    changeRehab({
       allowed: rehab!.allowed.map((r,n) => n === index ? { exerciseId, orderId:createEntryId(), intensity: '', instructions: '' } : r) });
   }
   const limits=(
-      <div className="field-pair">
+      <div className="field-pair start-limits">
         <Field label="확인한 회당 유산소 시간 상한 (분, 선택)" type="number" min={0.1} max={240} step="any" value={profile.maxAerobicMinutes}
           onChange={value => changeProfile({ maxAerobicMinutes: value === '' ? null : Number(value) })} />
         <Field label="확인한 운동당 세트 상한 (선택)" type="number" min={1} max={20} value={profile.maxResistanceSets}
@@ -162,21 +160,15 @@ export function MemberEditor({ member, period, onChange }: { member: Member; per
         {records.length > directCount && <span className="muted"> · 수행 기록 {records.length-directCount}건 · 시작량 선택 {records.filter(row => !row.agreementOnly && row.start).length}건</span>}
         {directCount > 0 && <span className="muted"> · 시작량 직접 입력 {directCount}건</span>}
       </summary>
-      <p className="muted">확인한 항목만 고르세요. 기본 정보·환경에 출처와 확인일을 기록해 확인하면 일반 계획에 반영됩니다. 자유 문장과 연령만으로 수행량을 추정하지 않습니다.</p>
-      <label className="check-line"><input type="checkbox" checked={!!profile.familiarOnly}
-        onChange={e=>changeProfile({familiarOnly:e.target.checked})}/>확인한 저항운동만 사용</label>
-      <p className="muted">{profile.familiarOnly
-        ? '일반 기간 계획에서 회차별로 가능한 동작을 목적별 한 가지씩 최대 세 가지로 구성합니다. 수기·가져오기와 운동 교체에도 같은 목록을 적용합니다.'
-        : '기본 설정은 확인한 동작을 우선하고, 다른 운동도 초안과 대안에 포함합니다.'}</p>
-      <fieldset className="equipment-options">
-        <legend>수행을 확인한 저항운동</legend>
-        {CARDS.filter(card => !everyday(card.id) && card.kind === 'resistance').map(card => <label key={card.id}>
-          <input type="checkbox" checked={profile.familiarResistanceIds.includes(card.id)}
-            onChange={e => changeProfile({ familiarResistanceIds: e.target.checked
-              ? [...profile.familiarResistanceIds, card.id] : profile.familiarResistanceIds.filter(id => id !== card.id) })} />
-          {card.name}
-        </label>)}
-      </fieldset>
+      <StartIndex records={records} selected={profile.familiarResistanceIds}
+        onSelect={familiarResistanceIds=>changeProfile({familiarResistanceIds})}>
+        <p className="muted">확인한 항목만 고르세요. 기본 정보·환경에 출처와 확인일을 기록해 확인하면 일반 계획에 반영됩니다. 자유 문장과 연령만으로 수행량을 추정하지 않습니다.</p>
+        <label className="check-line"><input type="checkbox" checked={!!profile.familiarOnly}
+          onChange={e=>changeProfile({familiarOnly:e.target.checked})}/>확인한 저항운동만 사용</label>
+        <p className="muted">{profile.familiarOnly
+          ? '일반 기간 계획에서 회차별로 가능한 동작을 목적별 한 가지씩 최대 세 가지로 구성합니다. 수기·가져오기와 운동 교체에도 같은 목록을 적용합니다.'
+          : '기본 설정은 확인한 동작을 우선하고, 다른 운동도 초안과 대안에 포함합니다.'}</p>
+      </StartIndex>
       <ResistanceEditor member={member} period={period}
         reconfirm={pending?.member===member ? {cardId:pending.cardId, confirm:()=>{
           change({information:{...member.information,status:'confirmed'}});
@@ -188,7 +180,7 @@ export function MemberEditor({ member, period, onChange }: { member: Member; per
             change({trainingProfile,information:{...member.information,status:'unknown'}},responseId);
           else changeProfile({resistanceRecords});
         }}/>
-      <label className="studio-field">
+      <label className="studio-field aerobic-start">
         <span>현재 수행을 확인한 유산소 운동 (선택)</span>
         <select aria-label="현재 수행을 확인한 유산소 운동 (선택)" value={profile.aerobicCardId ?? ''} onChange={e => changeProfile({ startAerobicMinutes:null, aerobicCardId: e.target.value === 'walk' ? 'walk' : e.target.value === 'cycle' ? 'cycle' : null })}>
           <option value="">선택 없음</option>
@@ -266,55 +258,9 @@ export function MemberEditor({ member, period, onChange }: { member: Member; per
     {<section className="rehab-editor" tabIndex={-1}><h3>담당자가 확인한 재활 허용 범위</h3>
       <p>재활 제한이 있는 경우에만 입력하세요. 목표를 바꿔도 입력한 허용 범위는 계속 적용합니다. 프로토콜 자동 추천·단계 판정은 지원하지 않습니다. 담당자의 실제 허용 운동과 용량을 옮겨 세션을 구성합니다.</p>
       {emptyRehab && <button onClick={() => factual({ rehab: null })}>작성 전 허용 범위 입력 취소</button>}
-      {!rehab ? <button onClick={() => change({ rehab: { status: 'unknown', protocol: '', version: '', source: '', stage: '', functionalStatus: '', restrictions: '', progression: '', confirmedBy: '', confirmedAt: '', allowed: [] } })}>재활 허용 범위 입력</button> : <>
-
-        {([['protocol', '프로토콜·수술/상태'], ['version', '프로토콜 버전'], ['source', '담당자 지시 출처'], ['stage', '확인한 현재 단계'], ['functionalStatus', '확인한 기능·동반 처치'], ['restrictions', '금지·허용 범위와 중단 조건'], ['progression', '다음 검토·진행 조건'], ['confirmedBy', '허용 범위 확인자'], ['confirmedAt', '허용 범위 확인일']] as const).map(([key, label]) => <Field key={key} label={label} type={key === 'confirmedAt' ? 'date' : 'text'} value={rehab[key]} onChange={v => changeRehab({ [key]: v })} />)}
-        <Field label="담당자가 허용한 주당 세션 상한" type="number" min={1} max={7} value={rehab.maxSessionsPerWeek ?? null} onChange={v => changeRehab({ maxSessionsPerWeek: v === '' ? null : Number(v) })} />
-        <Field label="지시한 주당 구성 횟수" type="number" min={1} max={7} value={rehab.sessionsPerWeek??null}
-          onChange={v=>changeRehab({sessionsPerWeek:v===''?null:Number(v)})}/>
-        <p className="muted">좌우를 구분하는 운동은 주당 구성 횟수와 장소별 장비가 필요합니다. 양쪽 지시는 두 행에 따로 기록하세요. 선택 운동은 자동으로 넣지 않습니다.</p>
-        {rehab.allowed.map((row, i) => {
-          const task=directed(row.exerciseId);
-          const card=task??CARDS.find(c=>c.id===row.exerciseId);
-          return <fieldset className="order-fields" key={i}><legend>허용 운동 {i + 1}</legend>
-          <label className="studio-field"><span>운동 {i + 1}</span><select aria-label={`운동 ${i + 1}`} value={row.exerciseId} onChange={e => selectAllowed(i, e.target.value)}>
-            <option value="" disabled>지시한 운동 선택…</option>
-            <optgroup label="좌우 구분 · 담당자 지시 전용">{directedCards.map(c=><option value={c.id} key={c.id}>{c.name}</option>)}</optgroup>
-            <optgroup label="기존 운동">{CARDS.filter(c=>!everyday(c.id)).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>
-          </select></label>
-          <label className="studio-field"><span>지시 구분 {i+1}</span><select aria-label={'지시 구분 '+(i+1)} value={row.role??''}
-            onChange={e=>editOrder(i,{role:e.target.value as OrderRole,group:undefined})}>
-            <option value="" disabled>필수·선택·택일 확인…</option>{Object.entries(roles).map(([value,label])=><option key={value} value={value}>{label}</option>)}
-          </select></label>
-          {row.role==='choice' && <><Field label={'택일 묶음 이름 '+(i+1)} value={row.group??''} onChange={group=>editOrder(i,{group})}/>
-            <p>서로 교체하도록 허용된 같은 쪽·같은 목적의 운동에만 같은 이름을 적으세요.</p></>}
-          {task && <>
-            <div className="order-note"><strong>{task.name}</strong><p>{[task.equipment,task.support].filter(Boolean).join(' + ')} · {task.cue}</p>
-              {!member.inventory && <p>기본 환경에서 장소별 장비 관리를 시작하세요.</p>}</div>
-            <SideFields type="directed" setup={task.setup} dose={row.sideDose} onChange={sideDose=>editOrder(i,{sideDose,variantConfirmed:false})}/>
-            <label className="check-line"><input type="checkbox" checked={!!row.variantConfirmed} onChange={e=>editOrder(i,{variantConfirmed:e.target.checked})}/>
-              {task.id==='r1-toes'?'수건에 추가 하중이 없음': '표시한 동작과 수행 조건이 지시와 일치함'}</label>
-          </>}
-          {member.inventory && CARDS.find(c=>c.id===row.exerciseId)?.equipment==='덤벨' && <div className="tool-setup">
-            <strong>담당자가 허용한 덤벨 설정</strong>
-            {(['unitKg','units'] as const).map(k=><Field key={k} type="number" label={(k==='unitKg'?'허용 개당 무게 (kg) ':'허용 사용 수량 ')+(i+1)}
-              value={row[k]??null} step={k==='unitKg'?'any':1} onChange={v=>changeRehab({status:'unknown',allowed:rehab.allowed.map((r,n)=>n===i?{...r,[k]:v===''?null:Number(v)}:r)})}/>)}
-          </div>}
-          {toolKeys(card?.equipment ?? '').length > 0 && <div className="tool-setup">
-            <strong>담당자가 허용한 설정</strong>
-            <ToolFields equipment={card!.equipment} tools={row.tools} prefix={`허용 ${i + 1} · `}
-              onChange={tools => changeRehab({ status: 'unknown', allowed: rehab.allowed.map((r,n) => n === i ? { ...r, tools } : r) })} />
-            <p>실제 허용표의 부하·중단 조건까지 입력하고 프로토콜 확인 상태를 다시 지정하세요.</p>
-            {row.exerciseId === 'step-up' && <p>수행 지시에 방향·디딜 발·횟수 기준을, 부하에 체중부하 조건을 적으세요.</p>}
-            {row.exerciseId === 'ball-squat' && <p>공을 가슴 앞에 들고 하는 동작만 다룹니다. 던지기는 포함하지 않습니다.</p>}
-          </div>}
-          {([['sets', '확인 세트'], ['reps', '확인 반복'], ['minutes', '확인 시간 (분)'], ['restSeconds', '확인 휴식 (초)'], ['maxSets', '허용 세트 상한 (선택)'], ['maxReps', '허용 반복 상한 (선택)'], ['maxMinutes', '허용 시간 상한 (선택)'], ['intensity', '허용 강도·척도'], ['instructions', '허용 범위·수행 지시'], ['load', '확인 부하·결정 방법'], ['adjustment', '확인 조절·중단 조건']] as const).filter(([key])=>!task || ['intensity','instructions','load','adjustment'].includes(key)).map(([key, label]) => { const numeric = ['sets', 'reps', 'minutes', 'restSeconds', 'maxSets', 'maxReps', 'maxMinutes'].includes(key); return <Field key={key} label={`${label} ${i + 1}`} type={numeric ? 'number' : 'text'} value={row[key] ?? null} onChange={v => changeRehab({ allowed: rehab.allowed.map((r, n) => n === i ? { ...r, [key]: numeric ? (v === '' ? null : Number(v)) : v } : r) })} />; })}
-          <button onClick={() => changeRehab({ allowed: rehab.allowed.filter((_, n) => n !== i) })}>허용 운동 {i + 1} 삭제</button>
-        </fieldset>;})}
-        <button onClick={() => changeRehab({ allowed: [...rehab.allowed, { exerciseId: '', orderId:createEntryId(), intensity: '', instructions: '' }] })}>허용 운동 추가</button>
-        <p className="muted">지시나 허용표를 수정하면 확인 상태가 갱신됩니다. 전체 내용을 출처와 대조한 뒤 확인하세요.</p>
-        <label className="studio-field"><span>프로토콜 확인 상태</span><select aria-label="프로토콜 확인 상태" value={rehab.status} onChange={e => changeRehab({ status: e.target.value as Fact['status'] })}>{Object.entries(statuses).map(([v, label]) => <option value={v} key={v}>{label}</option>)}</select></label>
-      </>}
+      {!rehab ? <button onClick={() => change({ rehab: { status: 'unknown', protocol: '', version: '', source: '', stage: '', functionalStatus: '', restrictions: '', progression: '', confirmedBy: '', confirmedAt: '', allowed: [] } })}>재활 허용 범위 입력</button> : <RehabSheet
+        rehab={rehab} inventory={!!member.inventory} statuses={statuses}
+        changeRehab={changeRehab} editOrder={editOrder} selectAllowed={selectAllowed}/>}
     </section>}
   </div>;
 }

@@ -46,7 +46,7 @@ function RecordEditor({ member, row, period, onChange, onRemove, onConfirm }: {
     }
     onChange({ ...row, ...patch, response, start: direct ? emptyDose() : null });
   };
-  return <fieldset className="resistance-record">
+  return <fieldset className="resistance-record" tabIndex={-1}>
     <legend>{name} {direct ? '시작량 직접 합의' : '수행 기록'}</legend>
     {options.length === 1 && equipment ? <p>수행 장비 · {equipment.label}</p> : <label className="studio-field"><span>수행 장비</span>
       <select aria-label="수행 장비" value={equipment?.key ?? ''} disabled={!options.length}
@@ -116,7 +116,7 @@ export function ResistanceEditor({ member, period, onChange, reconfirm }: {
       observed: emptyDose(), start: direct ? emptyDose() : null, ...(direct && {agreementOnly:true}),
     }]);
     requestAnimationFrame(() => {
-      const record = editor.current?.querySelectorAll('fieldset')[rows.length];
+      const record = editor.current?.querySelectorAll('.resistance-record')[rows.length];
       if (!editor.current?.contains(document.activeElement) || document.activeElement?.tagName==='BUTTON')
         record?.querySelector<HTMLElement>('select:enabled, input:enabled')?.focus({ preventScroll: true });
       record?.scrollIntoView({ block: 'start' });
@@ -128,15 +128,15 @@ export function ResistanceEditor({ member, period, onChange, reconfirm }: {
       ? <p className="muted">위에서 수행을 확인한 저항운동을 고르면 동작별로 기록과 시작량을 정할 수 있습니다.</p>
       : <p className="muted">과거 측정값이 없어도 합의한 시작량을 직접 입력할 수 있습니다. 수행 기록·출처·메모만으로 시작량을 정하지 않습니다.
         새 일반 계획에서는 같은 동작과 장비를 쓰는 모든 회차에 합의한 시작량을 적용합니다.</p>}
+    {available.map(card => <div key={card.id} className="resistance-actions">
+      <button type="button" onClick={() => add(card.id,true)}>{card.name} 시작량 직접 입력</button>
+      <button type="button" onClick={() => add(card.id,false)}>{card.name} 기록 추가</button>
+    </div>)}
     {rows.map((row, index) => <RecordEditor key={row.cardId + ':' + index} member={member} row={row} period={period}
       onConfirm={reconfirm?.cardId===row.cardId ? reconfirm.confirm : undefined}
       onChange={(next,selection,responseId) => onChange(rows.map((item, i) => i === index ? next : item),selection,responseId)}
       onRemove={() => onChange(rows.filter((_, i) => i !== index))} />)}
     {rows.some(row => row.start) && !confirmedTraining(member) &&
       <p className="resistance-warning">아래 ‘기본 정보·환경’에서 내용과 출처, 확인일을 대조하고 확인 상태를 바꾸세요.</p>}
-    {available.map(card => <div key={card.id} className="resistance-actions">
-      <button type="button" onClick={() => add(card.id,true)}>{card.name} 시작량 직접 입력</button>
-      <button type="button" onClick={() => add(card.id,false)}>{card.name} 기록 추가</button>
-    </div>)}
   </section>;
 }

@@ -492,7 +492,7 @@ test("재활과 근력 목표가 함께 있어도 가능한 승인 장비·회�
 
 test("재활 초안이 이전과 같은 합산 순서로 소수 시간 상한을 평가한다", () => {
   const user = { ...rehabMember(), minutes: 1.2, daysPerWeek: 1 };
-  const base = { role:"required" as const, intensity: "확인", instructions: "합성 지시", adjustment: "합성 중단 지시" };
+  const base = { role:"required" as const, intensity: "확인", instructions: "합성 지시", load: "추가 부하 없음", adjustment: "합성 중단 지시" };
   user.rehab!.allowed = [
     { ...base, exerciseId: "warm-up", minutes: 0.1, restSeconds: 0 },
     { ...base, exerciseId: "walk", minutes: 0.4, restSeconds: 12 },
@@ -575,7 +575,7 @@ test("확인되지 않은 시간은 0으로 계산해 단축에 쓰지 않고 �
 
 test("허용표가 미확인이 되면 자동 교체·시간 단축·주간 이동을 모두 보류한다", () => {
   const user = { ...rehabMember(), goal: "strength" as const, minutes: 20, daysPerWeek: 1 };
-  user.rehab!.allowed.push({ role:"required", exerciseId: "walk", minutes: 12, minMinutes: 4, restSeconds: 0, intensity: "합성 강도", instructions: "합성 범위" });
+  user.rehab!.allowed.push({ role:"required", exerciseId: "walk", minutes: 12, minMinutes: 4, restSeconds: 0, intensity: "합성 강도", instructions: "합성 범위", load: "추가 부하 없음", adjustment: "합성 중단 지시" });
   const plan = generatePlan(user, "2026-12-28", 1);
   const session = plan.sessions[0];
   const requests = [
@@ -1654,4 +1654,21 @@ test('일반 운동 설명에 미정 표기만 적으면 대조 후에도 미확
     .toEqual(['name','purpose','instructions','intensity','load','adjustment']);
   expect(review.findings.filter(f=>f.blocking).map(f=>f.title)).toEqual(expect.arrayContaining(['장비 확인 필요','재확인 시점·진행 조건 필요']));
   expect(()=>finalizePlan(user,draft,review,'합성 담당')).toThrow();
+});
+
+test('재활 걷기의 부하와 조절 지시는 미입력과 지운 값을 똑같이 차단하며 이전 확정본은 유지한다',()=>{
+  const user=rehabMember();
+  user.rehab!.allowed=[{exerciseId:'walk',role:'required',minutes:8,restSeconds:0,
+    intensity:'담당자 확인 노력 0~10 중 3',instructions:'확인한 복도에서만',load:'추가 무게 없음',adjustment:'불편하면 중단'}];
+  const plan=generatePlan(user,'2026-12-14',1);
+  const final=finalizePlan(user,plan,reviewPlan(user,plan),'합성 확인자');
+  for(const key of ['load','adjustment'] as const) for(const value of [undefined,'','보류']){
+    const changed=structuredClone(user);
+    changed.rehab!.allowed[0][key]=value;
+    expect(()=>generatePlan(changed,'2026-12-14',1)).toThrow(key==='load'?'부하':'중단');
+    const review=reviewPlan(changed,plan);
+    expect(review.findings.some(f=>f.blocking && f.memberField==='rehab')).toBe(true);
+    expect(()=>finalizePlan(changed,plan,review,'합성 확인자')).toThrow();
+  }
+  expect(final.member.rehab!.allowed[0].load).toBe('추가 무게 없음');
 });

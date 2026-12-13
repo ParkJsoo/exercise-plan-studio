@@ -21,7 +21,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-13.51";
+export const POLICY_VERSION = "studio-2026-12-13.52";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -233,8 +233,8 @@ export function allowedExercise(allowed: AllowedExercise): Exercise {
   return { ...exercise, name: allowed.name || exercise.name, purpose: allowed.purpose || exercise.purpose, kind: allowed.kind || exercise.kind,
     equipment: allowed.equipment || exercise.equipment, sets: allowed.sets ?? null, reps: allowed.reps ?? null, minutes: allowed.minutes ?? null,
     restSeconds: allowed.restSeconds ?? null, intensity: allowed.intensity, instructions: allowed.instructions,
-    load: allowed.load ?? "담당자가 확인한 부하 범위를 그대로 따릅니다. 새로운 중량은 임의로 결정하지 않습니다.",
-    adjustment: allowed.adjustment ?? "허용 조건을 벗어나거나 반응이 달라지면 진행을 멈추고 담당자에게 재확인합니다." };
+    load: allowed.load ?? "",
+    adjustment: allowed.adjustment ?? "" };
 }
 function prepareRehabGroups(member: Member, rehab: Rehab, session: Session): Exercise[][] {
   const groups=orderGroups(rehab.allowed);
@@ -895,7 +895,9 @@ function rehabIssues(rehab: Rehab): string[] {
           [allowed.load, allowed.adjustment, allowed.instructions, allowed.intensity].some(v => unresolved(v ?? "")))
         issues.push(`${card.name}의 장비 설정·부하·중단 조건`);
     }
-    if ([ex.name,ex.purpose,ex.intensity,ex.instructions,ex.load,ex.adjustment].some(unresolved) || ambiguousIntensity(ex.intensity)) issues.push(`${ex.name}의 강도·척도·수행 범위`);
+    if (unresolved(ex.load)) issues.push(ex.name+' · 확인 부하·결정 방법');
+    if (unresolved(ex.adjustment)) issues.push(ex.name+' · 확인 조절·중단 조건');
+    if ([ex.name,ex.purpose,ex.intensity,ex.instructions].some(unresolved) || ambiguousIntensity(ex.intensity)) issues.push(`${ex.name}의 강도·척도·수행 범위`);
     if (ex.kind === "resistance" ? !wholePositive(ex.sets) || !wholePositive(ex.reps) : !finitePositive(ex.minutes)) issues.push(`${ex.name}의 실행량`);
     if (ex.restSeconds === null || !Number.isFinite(ex.restSeconds) || ex.restSeconds < 0) issues.push(`${ex.name}의 휴식`);
     if ((allowed.minSets != null && (!wholePositive(allowed.minSets) || (ex.sets ?? 0) < allowed.minSets)) ||
