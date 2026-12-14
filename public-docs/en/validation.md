@@ -4,7 +4,7 @@
 
 ## What needs a human check?
 
-**Compare health notes and restriction settings with the source.** If you select **운동 제한 없음 확인** (No restrictions confirmed) and enter `스쿼트는 허용하지 않음` (Squats are not permitted) in the health notes, the app can miss the conflict even when the plan includes squats. Pause finalization if the source and settings disagree, even if the review reports no conflicts. Verify the source and scope, correct the restrictions and plan, then repeat the review. Apply the same check in [single-visit consultations](consultation.md).
+**Compare health notes and restriction settings with the source.** If you select **운동 제한 없음 확인** (No restrictions confirmed) and enter `스쿼트는 허용하지 않음` (Squats are not permitted) in the health notes, the app blocks finalization of a plan containing bodyweight squats. Other wording may go undetected. Pause finalization if the source and settings disagree, even if the review reports no conflicts. Verify the source and scope, correct the restrictions and plan, then repeat the review. Apply the same check in [single-visit consultations](consultation.md).
 
 - The app does not recommend exercises for minors or select rehabilitation stages automatically. [Rehabilitation plans](rehabilitation.md) require instructions and limits confirmed by the responsible professional.
 - Adjust the load and volume in general drafts using a professionally confirmed method and observed responses. Text alone cannot establish that a restriction has been lifted.

@@ -39,7 +39,7 @@ For machines, check that the machine, setup and all five fields match. Compare a
 
 ## Check before finalizing
 
-> **Free-text checks can miss restrictions.** If the health note says “스쿼트는 허용하지 않음” (squats are not permitted) but the restriction field says none, the app may report no conflict while retaining squats. Check the original wording and source. Resolve the status and affected sessions before finalizing.
+> **Free-text checks can miss restrictions.** The app flags bodyweight squats when a health note says “스쿼트는 허용하지 않음” (squats are not permitted), even if the restriction field says none. It may miss other wording. Check the original wording and source. Resolve the status and affected sessions before finalizing.
 
 - Distinguish historical notes, current restrictions and conditional releases. “걷기 금지가 해제되었습니다” says the walking ban was lifted. “재검 후 걷기 금지 해제” makes the release conditional on reassessment. A release phrase alone does not authorize exercise. For a [single visit](consultation.md), check the reason and question for restrictions and repeat selection and on-site checks after changing health information or restrictions.
 - Check request dates, substitutions, weekly sets and aerobic time. Compare increases in sets and peak reps per set for each exercise at the same location and equipment setup. If an observation informs multiple weeks without an agreed start, check the sessions, total repetitions and follow-up after the first performance.

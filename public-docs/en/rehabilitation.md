@@ -12,7 +12,7 @@ Open **재활 허용 범위 입력** (enter rehabilitation orders) in the member
 - **주당 가능 횟수** is the member’s weekly availability. **담당자가 허용한 주당 세션 상한** is the professional’s weekly cap. If the instructions specify a session count (**지시한 주당 구성 횟수**), stay within the cap and schedule that many distinct days in each 7-day interval from the start date.
 - Under **회원에게 확인한 분량 상한** (limits confirmed with the member), check total aerobic time per session and resistance sets per exercise. If the limits conflict with required orders, verify both sources. The app does not reduce prescribed amounts to make a draft fit.
 
-Compare the original health notes, exercise restrictions and orders yourself. The app can miss a conflict between “모든 운동을 허용하지 않음” (no exercise permitted) and **운동 제한 없음 확인** (confirmed no restrictions). Resolve conflicts before finalizing.
+Compare the original health notes, exercise restrictions and orders yourself. Check for contradictions such as “모든 운동을 허용하지 않음” (no exercise permitted) alongside **운동 제한 없음 확인** (confirmed no restrictions). The app only recognizes some wording. Resolve conflicts before finalizing.
 
 ## 2. Specify which exercises belong in each session
 

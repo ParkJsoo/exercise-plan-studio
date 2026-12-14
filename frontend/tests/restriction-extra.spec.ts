@@ -99,3 +99,48 @@ test('증상 설명에 등장한 걷기로 전체 운동 금지의 범위를 좁
   expect(restrictionIssue(member('걷기 운동 금지'),squat)).toBeNull();
   expect(restrictionIssue(member('근력 운동 금지'),{cardId:'walk',name:'걷기'})).toBeNull();
 });
+
+test('운동 제한 없음으로 기록해도 건강 메모의 스쿼트 불허는 생성·검토·확정에서 대조한다',()=>{
+  const base:Member={...member('불편 없음'),goal:'fitness',equipment:['맨몸'],experience:'맨몸 스쿼트 경험',minutes:30,daysPerWeek:2};
+  const plan=generatePlan(base,'2026-12-14',1);
+  expect(plan.sessions.some(s=>s.exercises.some(ex=>ex.cardId==='squat'))).toBe(true);
+  for(const note of ['스쿼트는 허용하지 않음','스쿼트가 허용되지 않습니다','스쿼트 허용 안 됨','스쿼트 허용 안 해요']){
+    const changed={...base,health:{...base.health,value:note}};
+    const review=reviewPlan(changed,plan);
+    expect(review.findings.some(f=>f.blocking && f.detail.includes(note)),note).toBe(true);
+    expect(()=>finalizePlan(changed,plan,review,'합성 확인자'),note).toThrow();
+    expect(()=>generatePlan(changed,plan.startDate,1),note).toThrow();
+    expect(restrictionIssue(member(note+', 걷기는 허용'),{cardId:'walk',name:'걷기'})).toBeNull();
+  }
+});
+
+test('전체 운동 불허는 상담 운동 후보·대안과 확정을 차단하고 허용 문구와 구별한다',()=>{
+  for(const note of ['모든 운동을 허용하지 않음','걸을 때 통증이 있어 운동은 허용 안 됩니다']){
+    const d=visit();
+    d.member.health.value=note;
+    expect(suggestVisitActions(d).some(a=>a.kind==='exercise'),note).toBe(false);
+    expect(proposeVisitAlternatives(d,d.actions[0].id,{objective:'time',targetMinutes:4})).toEqual([]);
+    expect(()=>finalizeVisit(d,reviewVisit(d))).toThrow();
+  }
+  expect(restrictionIssue(member('스쿼트를 허용합니다'),{cardId:'squat',name:'맨몸 스쿼트'})).toBeNull();
+});
+
+test('걷기 시간 상한을 넘지 않는 경우와 상한을 초과한 경우를 구별한다',()=>{
+  const d=visit();
+  d.member.health.value='보행 7분 초과 허용하지 않음';
+  expect(finalizeVisit(d,reviewVisit(d)).selected[0].minutes).toBe(7);
+  d.member.health.value='보행 6분 초과 허용하지 않음';
+  expect(()=>finalizeVisit(d,reviewVisit(d))).toThrow();
+});
+
+test('한 문장에 함께 적힌 운동별 불허와 허용은 원문을 구분해 대조한다',()=>{
+  const d=visit();
+  for(const denial of ['스쿼트 허용 안 됨','스쿼트는 허용하지 않음']){
+    d.member.health.value=denial+' / 걷기 허용';
+    const issue=restrictionIssue(d.member,{cardId:'squat',name:'맨몸 스쿼트'});
+    expect(issue?.detail).toContain('“'+denial+'”');
+    expect(restrictionIssue(d.member,{cardId:'walk',name:'걷기'})).toBeNull();
+  }
+  d.member.health.value='스쿼트 허용 안 됨 / 걷기 허용';
+  expect(finalizeVisit(d,reviewVisit(d)).selected[0].cardId).toBe('walk');
+});

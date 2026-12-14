@@ -3,6 +3,12 @@ import { CARDS, type Member } from './model';
 
 type Activity={cardId?:string;name:string;kind?:string;equipment?:string;instructions?:string;alternative?:string};
 const compact=(s:string)=>s.normalize('NFKC').toLowerCase().replace(/\s/g,'');
+// Match explicit denials like "불허" in both restriction and duration checks.
+// Only normalize the comparison text. Findings must quote the original clause.
+const denial=/허용\s*(?:(?:하|되)지\s*않(?:음|습니다|는다|아요)?|안\s*(?:됨|돼요?|됩니다|된다|함|해요?|합니다|한다))/g;
+export function normalizeDenial(text:string) {
+  return text.replace(denial,'불허');
+}
 const prohibition=/금지|중지|중단|보류|불허|불가|하지마|지말|걷지마|걷지않도록|피할것|피하세요|금합니다|금함|금한다|해선안|해서는안|하면안|면안(?:됩|돼|되|됨)|삼가|자제(?:요망|하세요|할것|바람|$)/;
 const historical=/지난주|지난달|과거|이전에|종전|예전|당시|어제까지/;
 const negative=/(?:금지|중단|중지|보류)(?:가|는|를|이)?(?:(?:사항)?(?:이)?없(?:음|습니다)|하지않(?:음|습니다)|되지않(?:음|았습니다|습니다)|아님|아닙니다|해제(?:됨|함|완료|확인|했습니다|되었습니다|됐습니다)?)[!。]*$/;
@@ -23,7 +29,9 @@ const conditionalStop=/^(?:(?:운동|걷기|보행|산책|(?:고정식|실내)?�
 
 // Keep shared predicates intact ("걷기 / 자전거 금지"). Only split when
 // the preceding activity has its own predicate and a new subject follows.
-const changeOfSubject=/(금지|허용|가능|불허|불가|보류|해제)\s*(?:하고|하지만|및|[/／])\s*(?=걷기|보행|(?:고정식\s*|실내\s*)?자전거|사이클|근력|유산소|스쿼트)/g;
+const changeOfSubject=new RegExp(
+  '('+denial.source+'|금지|허용|가능|불허|불가|보류|해제)'+
+  /\s*(?:하고|하지만|및|[/／])\s*(?=걷기|보행|(?:고정식\s*|실내\s*)?자전거|사이클|근력|유산소|스쿼트)/.source,'g');
 
 // Leave the original quote intact. An isolated negation is not a prohibition.
 // A historical instruction alone does not establish what applies today.
@@ -47,7 +55,7 @@ export function restrictionClauses(value:string) {
     fragments.push(part);
   }
   return fragments.map(raw=>raw.trim()).filter(Boolean).map(source=>{
-    const text=compact(source);
+    const text=normalizeDenial(compact(source));
     const nonBan=isolatedRelease(text) || conditionalStop.test(text) ||
       (/중단|중지/.test(text) && CARDS.some(card=>{
         const name=compact(card.name);
