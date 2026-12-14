@@ -55,6 +55,8 @@ Weekly repetitions can rise even when sets and peak reps per set stay constant. 
 
 For fixed weekly doses, write the movement and amount together, for example, ‘2주차 걷기 20분, 3주차 걷기 10분’ (20 minutes of walking in week 2, 10 in week 3). For sets, use the movement name from the table. Shortening options preserve recognized fixed amounts. After manual edits, check the instructions against the table.
 
+After moving a workout, check the dates and weekdays in the progression notes and each session. The app checks explicit Korean directions such as “2026-12-21 걷기 20분을 실시하세요” (walk for 20 minutes on December 21, 2026) against the schedule. Dates in the text do not update automatically. Edit the schedule and directions together, then review again.
+
 ## Deliver the selected version
 
 Earlier versions retain the information and plan as finalized. [Save the workspace](getting-started.md) separately.
