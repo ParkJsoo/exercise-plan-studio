@@ -12,7 +12,7 @@
 
 ## Software regression tests
 
-After [installation](getting-started.md), run these commands from the repository root. Browser tests use the **built app**. Rebuild after frontend changes.
+After [installing both the web app and optional API dependencies](getting-started.md), run these commands from the repository root. Browser tests use the **built app**. Rebuild after frontend changes.
 
 ```sh
 .venv/bin/python -m pytest

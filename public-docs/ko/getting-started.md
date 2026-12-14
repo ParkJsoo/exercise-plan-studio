@@ -2,33 +2,37 @@
 
 [프로젝트 소개](../../README.md) · [English](../en/getting-started.md)
 
-앱 화면은 한국어입니다. Python 3.12 이상과 Node.js 22.12 이상, npm을 준비하세요. 설치 후 일반 계획 작성과 1회 상담에는 인터넷 연결이나 API 키가 필요 없습니다.
+앱과 PDF는 한국어입니다. 일반 계획 작성·검토, 1회 상담과 PDF 생성에는 Node.js 22.12 이상과 npm만 필요합니다. 설치 후에는 인터넷 연결이나 API 키 없이 사용할 수 있습니다.
 
 ## 설치와 실행
 
-저장소 루트에서 실행하세요. 아래 명령은 macOS와 Linux 셸 기준입니다.
+저장소 루트에서 실행하세요.
+
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
+
+[작업실](http://127.0.0.1:5174)을 열고 [첫 실습](#첫-실습)으로 이동하세요.
+
+## 선택 API 설치
+
+체성분 결과지 자동 읽기, 기존 유산소 검사기 또는 전체 테스트에는 Python 3.12 이상과 로컬 API가 필요합니다. 자동 읽기는 같은 Mac에서만 지원합니다. 아래 명령은 macOS와 Linux 셸 기준입니다. 두 번째 터미널에서 저장소 루트를 열고 의존성을 설치하세요.
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.lock
-npm --prefix frontend ci
 ```
 
-첫 번째 터미널에서 API를 시작합니다.
+앱에서 API 기능을 쓰려면 다음 명령도 실행하세요. 테스트 서버는 Playwright가 따로 시작합니다.
 
 ```sh
 .venv/bin/python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8002
 ```
 
-두 번째 터미널에서 웹 앱을 시작합니다.
+[상태 응답](http://127.0.0.1:8002/api/v1/health)에서 `"status":"ok"`를 확인하세요. [로컬 API 문서](http://127.0.0.1:8002/docs)도 같은 서버에 있습니다.
 
-```sh
-npm --prefix frontend run dev
-```
-
-[계획 작업실](http://127.0.0.1:5174)을 여세요. 로컬 API 연결을 점검하려면 [상태 응답](http://127.0.0.1:8002/api/v1/health)에서 `"status":"ok"`를 확인하세요. [API 문서](http://127.0.0.1:8002/docs)도 같은 서버에 있습니다.
-
-## 첫 실습 · 모호한 시간을 찾아 수정하기
+## 첫 실습
 
 가상의 계획으로 기존 계획 읽기를 시험합니다. 실제 회원 정보나 체성분 자료는 필요 없습니다.
 

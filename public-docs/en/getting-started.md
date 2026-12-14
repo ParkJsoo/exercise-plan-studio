@@ -2,33 +2,37 @@
 
 [Project overview](../../README.en.md) · [한국어](../ko/getting-started.md)
 
-The interface is in Korean. Install Python 3.12 or later, Node.js 22.12 or later, and npm. After setup, you can plan and run a single-visit consultation offline without an API key.
+The interface and PDFs are in Korean. Planning, review, single visits and PDF export need only Node.js 22.12 or later and npm. After installation, these features work offline without an API key.
 
 ## Install and start
 
-Run these commands from the repository root in a macOS or Linux shell.
+Run from the repository root.
+
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
+
+Open the [workspace](http://127.0.0.1:5174) and [try the example](#first-exercise).
+
+## Optional API setup
+
+Body composition report OCR, the legacy aerobic checker and the full test suite require Python 3.12 or later and the local API. OCR runs only on the same Mac as the browser. Open a second terminal at the repository root and install the dependencies in a macOS or Linux shell.
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.lock
-npm --prefix frontend ci
 ```
 
-Start the API in the first terminal.
+To use API features in the app, also run the following command. Playwright starts its own servers for tests.
 
 ```sh
 .venv/bin/python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8002
 ```
 
-Start the web app in a second terminal.
+Check for `"status":"ok"` in the [health response](http://127.0.0.1:8002/api/v1/health). The same server provides [local API documentation](http://127.0.0.1:8002/docs).
 
-```sh
-npm --prefix frontend run dev
-```
-
-Open the [plan workspace](http://127.0.0.1:5174). To check the local API, look for `"status":"ok"` in the [health response](http://127.0.0.1:8002/api/v1/health). The same server provides [API documentation](http://127.0.0.1:8002/docs).
-
-## First exercise · Resolve an ambiguous duration
+## First exercise
 
 Try importing a fictional plan. You can leave member information and body measurements blank for this exercise.
 

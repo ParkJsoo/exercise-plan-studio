@@ -1,94 +1,84 @@
 # Exercise Plan Studio
 
-[한국어](README.md) · [Quick start](#quick-start) · [Sample PDFs](#member-handouts) · [Guides](#guides)
+[한국어](README.md) · [Quick start](#quick-start) · [Screenshots and PDFs](#screenshots-and-sample-pdfs) · [Architecture](#architecture) · [Documentation](#documentation)
 
-**A local workspace for trainers and exercise professionals.** Build a plan around a member’s schedule and equipment, then compare how an edit changes one session and the weekly totals. Once finalized, a plan or single-visit guide can be exported as a PDF. The app and handouts are in Korean.
+**A local web app for trainers and exercise professionals.** Create a plan for one to eight weeks or review an existing one against a client’s schedule, equipment and exercise restrictions. See how editing one session affects weekly training volume.
 
-## Can you keep six sets in a 30-minute session?
+Planning, single-visit consultations and PDF export run in your browser without an API server or AI model. The interface and PDFs are in Korean.
 
-A member has time for two 30-minute sessions a week. In the first session of this two-week plan, increasing the walk from 17 to 25 minutes pushes the estimated duration over the limit once rests and transitions are included.
+## Demo
 
-![The live workspace flags a time conflict after an edit, compares a shorter session, then checks the updated plan](public-docs/assets/demo/session-review.gif)
+Shortening the walk from 25 min to 17 min 6 sec brings the estimated session time **from 37 min 54 sec to 30 min**, keeping all six resistance sets and the same rest intervals.
 
-| First session | [Over the limit](public-docs/assets/screenshots/conflict.png) | [After applying the alternative](public-docs/assets/screenshots/reviewed.png) |
-|---|---:|---:|
-| Estimated time | 37 min 54 sec | **30 min** |
-| Resistance work | 6 sets | **6 sets retained** |
-| Walking | 25 min | 17 min 6 sec |
+![A longer walk pushes the session over its time limit. The trainer compares an alternative, applies it and checks the full plan again.](public-docs/assets/demo/session-review.gif)
 
-In **세션 대안** (session alternatives), set the target to 30 minutes. Choose **운동 시간 부족** (short on time), then **대안 찾기** (find alternatives). The option shown shortens the walk while keeping the exercise order and rest intervals. **적용하고 검토로 이동** applies the change and checks the whole plan again. The estimate assumes three seconds per repetition and 30 seconds between exercises.
+[Over the time limit](public-docs/assets/screenshots/conflict.png) · [After applying the alternative](public-docs/assets/screenshots/reviewed.png) · [How the comparison works](public-docs/en/alternatives.md#fit-a-session-into-a-time-limit) · [Final plan PDF](public-docs/assets/sample-outputs/plan.pdf)
 
-## Three ways to start
+## Key features
 
-![The Korean start screen offers a new plan, review of an existing plan, or a single consultation](public-docs/assets/screenshots/tasks.png)
+- **Edit one plan across four views.** Changes to a session carry over to the day, week, month and full-plan views.
+- **Check an imported plan against the source.** When the text says “걷기 15~20분” (walk for 15–20 minutes), the app leaves the duration blank for the trainer to confirm.
+- **Compare alternatives.** Preview session times and weekly totals before swapping an exercise, shortening a session or rescheduling a week.
+- **Keep finalized versions intact.** Editing a draft preserves earlier versions. Finalizing does not save your work automatically. [Save before closing the tab](public-docs/en/getting-started.md#save-and-reopen).
+- **Wrap up a single visit.** Send the client home with agreed actions or, if none were chosen, a summary and points to clarify.
 
-| Task | Choose in the app | What happens |
+## Screenshots and sample PDFs
+
+![The Korean start screen offers a new plan, a review of an existing plan and a single consultation.](public-docs/assets/screenshots/tasks.png)
+
+| [Two-week schedule · PDF](public-docs/assets/sample-outputs/plan.pdf) | [First session · PDF](public-docs/assets/sample-outputs/plan.pdf) | [Single visit · PDF](public-docs/assets/sample-outputs/consultation.pdf) |
 |---|---|---|
-| Build a schedule | [케이스로 계획 만들기](public-docs/en/plan-creation.md) | Confirm goals, experience, available days, equipment and restrictions. Draft 1–8 weeks and edit the same plan in day, week, month or full-period views. |
-| Review an existing plan | [기존 계획 검토하기](public-docs/en/plan-review.md) | Paste dates and exercises, then compare the parsed values with the source. A range such as “걷기 15~20분” (walk 15–20 minutes) leaves the duration blank for you to confirm. |
-| Give guidance in one visit | [1회 상담·실천 안내](public-docs/en/consultation.md) | Record agreed actions or issue an explanation with points to check if no action is selected. No account, return visit or InBody report is required. |
+| [![Calendar with four training dates and page references](public-docs/assets/sample-outputs/plan-1.png)](public-docs/assets/sample-outputs/plan.pdf) | [![Six resistance sets and a 17 min 6 sec walk from the demo](public-docs/assets/sample-outputs/plan-2.png)](public-docs/assets/sample-outputs/plan.pdf) | [![Up to eight minutes of indoor walking including breaks after lunch on Mondays and Thursdays](public-docs/assets/sample-outputs/consultation.png)](public-docs/assets/sample-outputs/consultation.pdf) |
 
-Compare [exercise substitutions, session lengths and weekly schedules](public-docs/en/alternatives.md). Changing member information, the plan or confirmed body measurements invalidates the previous review. Editing a draft leaves earlier finalized versions intact.
+All screens and PDFs use synthetic cases. The first two pages come from the plan in the demo. The third shows a lunchtime walk agreed on in a separate consultation.
 
-## Member handouts
+## Architecture
 
-These examples use **synthetic data**. The calendar and session sheet come from the plan finalized in the demo. The separate consultation guide records an agreement to walk after lunch.
+```mermaid
+flowchart TD
+    P["Plan review · reviewKey"] --> F["Selected final version"]
+    V["Visit review · visitKey"] --> F
+    F --> H["Shared document · Handout"]
+    H --> A["Preview"]
+    H --> D["PDF"]
+```
 
-| Two-week calendar | First session | Single-visit guide |
-|---|---|---|
-| [![Four training dates with page numbers for each session](public-docs/assets/sample-outputs/plan-1.png)](public-docs/assets/sample-outputs/plan.pdf) | [![Session sheet with six resistance sets and a 17-minute 6-second walk](public-docs/assets/sample-outputs/plan-2.png)](public-docs/assets/sample-outputs/plan.pdf) | [![Indoor walking after lunch on Mondays and Thursdays, up to eight minutes including breaks](public-docs/assets/sample-outputs/consultation.png)](public-docs/assets/sample-outputs/consultation.pdf) |
+The [plan model](frontend/src/studio/model.ts) combines the client record, the entire plan, the body composition data revision and the review policy in a `reviewKey`. A change to any input invalidates earlier reviews and alternatives. The app reruns checks before finalizing a plan.
 
-[Training plan PDF · 5 pages](public-docs/assets/sample-outputs/plan.pdf) · [Action guide PDF · 1 page](public-docs/assets/sample-outputs/consultation.pdf)
+[Consultations](frontend/src/studio/visitModel.ts) track reviews separately with `visitKey`. Both workflows convert the selected final version into a [shared document format](frontend/src/studio/handoutDocument.ts) for the preview and [PDF export](frontend/src/studio/handoutPdf.ts).
 
-Select a finalized version and choose **PDF 파일 받기** (download PDF) or **인쇄** (print). Downloading or printing a consultation guide leaves its delivery status unchanged. Record the delivery method and reviewer once it has been handed over.
+## Tech stack
 
-## How it works
-
-- **React and TypeScript** — The [planning model](frontend/src/studio/model.ts) uses local exercise cards and rules. It checks the original inputs and version before applying an alternative and recalculates blocking issues before finalization.
-- **Browser and pdf-lib** — The [selected snapshot](frontend/src/studio/handoutDocument.ts) supplies both the on-screen handout and the A4 PDF. Explicit saves keep plans and consultations separate in browser storage.
-- **Python and FastAPI** — The local API supports optional body composition report reading on the same Mac and the legacy aerobic checker. Only the legacy checker offers an optional Ollama integration. Planning and consultations require no model or API key.
-
-[Architecture diagram and source map](public-docs/en/technical-architecture.md) · [Legacy checker and evaluation](public-docs/en/validation.md)
+| Role | Technology |
+|---|---|
+| Interface, planning and consultation | React · TypeScript · Vite |
+| Browser storage and PDF generation | localStorage · pdf-lib · fontkit |
+| Optional services | Python · FastAPI (legacy aerobic checker and body composition reports) |
+| Report OCR | Swift · Vision · PDFKit on the same Mac |
+| Testing | Playwright · pytest |
 
 ## Quick start
 
-Install Python 3.12+, Node.js 22.12+ and npm. Run these commands from the repository root on macOS or Linux.
+With Node.js 22.12 or later and npm installed, run these commands from the repository root.
 
 ```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.lock
 npm --prefix frontend ci
-```
-
-Start the API in the first terminal.
-
-```sh
-.venv/bin/python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8002
-```
-
-Start the web app in a second terminal.
-
-```sh
 npm --prefix frontend run dev
 ```
 
-[Open the workspace](http://127.0.0.1:5174) · [Try a synthetic plan](public-docs/en/getting-started.md) · [Local API docs](http://127.0.0.1:8002/docs)
+[Open the workspace](http://127.0.0.1:5174) · [Try a synthetic plan](public-docs/en/getting-started.md#first-exercise) · [Set up the optional API](public-docs/en/getting-started.md#optional-api-setup)
 
-## Validation and limits
+## Testing and limitations
 
-At [app revision 8f9bbd7](https://github.com/ParkJsoo/exercise-plan-studio/commit/8f9bbd70287fc8012ae7a7e19f4f98d0eff66b73), 199 backend tests, 745 frontend tests and the production build passed. See [test commands and coverage](public-docs/en/validation.md) for synthetic scenarios and the distinction between simulated screen sizes and physical devices.
+[App revision 8f9bbd7](https://github.com/ParkJsoo/exercise-plan-studio/commit/8f9bbd70287fc8012ae7a7e19f4f98d0eff66b73) passed 199 pytest tests, 745 Playwright tests and the production build. Tests include simulated widths of 360, 390, 768 and 1024 px. Printing and PDF sharing on physical iOS and Android devices remain unverified. [Test commands and scope](public-docs/en/validation.md)
 
-> **Compare health notes with the selected restrictions before finalizing.** If restrictions are marked as absent, the app can miss a conflicting note such as “스쿼트는 허용하지 않음” (squats are not permitted). Resolve discrepancies with the source even if no warning appears. Software checks cannot establish individual suitability or clinical safety.
+> **Checks can miss an exercise prohibition in a health note when restrictions are marked as absent.** Compare the plan with the source before finalizing. Software checks cannot establish clinical safety.
 
-- **Scope.** Adult fitness, body composition, strength and hypertrophy. Rehabilitation plans follow limits confirmed by a professional. The app does not assign rehabilitation stages. For people under 18, it blocks automatic plan generation, plan finalization and approval of specific exercise actions in a consultation.
-- **Devices.** The interface and handouts are in Korean. Automatic report reading uses Swift, Vision and PDFKit on the same Mac. Manual entry and comparison with the original are available elsewhere.
-- **Storage.** Finalizing does not save your work automatically. Save explicitly or download the PDF before closing the tab. Saved work stays in that browser with no cross-device sync. Keep real health information off shared devices.
+- For clients under 18, the app blocks automatic plan generation, plan finalization and approval of specific exercise actions in a consultation. A professional must confirm the rehabilitation stage and permitted activities.
+- Saved work stays in the current browser and does not sync across devices. Avoid entering real health information on a shared device.
 
-## Guides
+## Documentation
 
-| Topic | Documentation |
-|---|---|
-| Getting started | [Walkthrough, storage and recovery](public-docs/en/getting-started.md) · [Single-visit consultation](public-docs/en/consultation.md) |
-| Planning | [Drafts and starting volume](public-docs/en/plan-creation.md) · [Source review and finalization](public-docs/en/plan-review.md) · [Alternatives](public-docs/en/alternatives.md) |
-| Member circumstances | [Locations and equipment](public-docs/en/equipment.md) · [Rehabilitation limits](public-docs/en/rehabilitation.md) · [Body composition input](public-docs/en/body-input.md) |
-| Development | [Architecture](public-docs/en/technical-architecture.md) · [Tests and limitations](public-docs/en/validation.md) |
+- **Planning and consultations** — [New plans](public-docs/en/plan-creation.md) · [Plan review](public-docs/en/plan-review.md) · [Alternatives](public-docs/en/alternatives.md) · [Single visits](public-docs/en/consultation.md)
+- **Client context** — [Locations and equipment](public-docs/en/equipment.md) · [Rehabilitation](public-docs/en/rehabilitation.md) · [Body composition](public-docs/en/body-input.md)
+- **Development** — [Setup and storage](public-docs/en/getting-started.md) · [Architecture and source map](public-docs/en/technical-architecture.md) · [Validation](public-docs/en/validation.md)
