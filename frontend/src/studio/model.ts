@@ -29,7 +29,7 @@ import { scheduledDateIssues } from './scheduledDate';
 import { progressionConflict } from './progressionConflict';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-14.87";
+export const POLICY_VERSION = "studio-2026-12-14.88";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -544,6 +544,20 @@ function selectionProblem(member: Member) {
   if (trainingProfileIssues(profile).length) return '회원 정보에서 확인한 동작과 시작 분량을 다시 확인하세요.';
 }
 
+// Check the current row, including hand edits, rather than its original ID.
+function representsCard(ex:Exercise,card:Card) {
+  return ex.kind===card.kind && ex.equipment===card.equipment &&
+    matchesMovementRestriction(ex.name,card,ex.equipment);
+}
+const purposeKey=(purpose:string)=>purpose.normalize('NFKC').replace(/\s/g,'');
+function currentPurpose(ex:Exercise) {
+  const card=CARDS.find(c=>representsCard(ex,c));
+  return purposeKey(card?.purpose??ex.purpose);
+}
+function samePurpose(ex:Exercise,card:Card) {
+  return ex.kind===card.kind && currentPurpose(ex)===purposeKey(card.purpose);
+}
+
 // Describe only constraints visible in this session, including dated stock.
 export function movementReasons(member:Member,session:Session) {
   const env=sessionEnvironment(member,session);
@@ -552,13 +566,15 @@ export function movementReasons(member:Member,session:Session) {
   return CARDS.flatMap(card=>{
     const rule=rules.find(c=>c.cardId===card.id);
     if(!rule && !familiar.includes(card.id))return [];
-    const selected=session.exercises.some(ex=>ex.cardId===card.id);
+    const selected=session.exercises.some(ex=>representsCard(ex,card));
     const reason=forbidden(member,session.date,card.id)?'제외·수행 불가':
       restrictionIssue(member,card)?'운동 제한 확인':
       !usableResistance(env,card)?(card.id==='wall-push'?'벽':card.equipment)+' 사용 조건 미충족':
+      card.kind==='resistance' && member.trainingProfile?.familiarOnly && !familiar.includes(card.id)
+        ? '확인한 동작만 사용' :
       rule?.kind==='avoid'?'덜 선호':rule?.kind==='prefer'?'선호':undefined;
     if(!reason)return [];
-    const other=session.exercises.find(ex=>ex.purpose===card.purpose && ex.cardId!==card.id);
+    const other=session.exercises.find(ex=>samePurpose(ex,card) && !representsCard(ex,card));
     const context=selected?'현재 포함':other?'같은 목적 · '+other.name:card.purpose+' 동작 미배치';
     return [card.name+' · '+reason+' / '+context];
   });
@@ -878,9 +894,9 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
   const {stableSchedule}=weekConditions(owner,frequency);
   const includeAerobic = !strength || startAerobic != null;
   const notes=aerobicNotes(member);
-  const flexible=strength && !rehab && !includeAerobic && profile && !profile.familiarOnly && !profile.resistanceRecords?.length;
+  const flexible=!rehab && startAerobic==null && profile && !profile.familiarOnly && !profile.resistanceRecords?.length;
   for (let week = onlyWeek ?? 0; week < (onlyWeek==null ? weeks : onlyWeek+1); week++) {
-    const swapLower=flexible && hingeFirst(owner,profile,addDays(startDate,week*7),offsets);
+    const swapLower=strength && flexible && hingeFirst(owner,profile,addDays(startDate,week*7),offsets);
     for (let day = 0; day < frequency; day++) {
       const session: Session = { id: createEntryId(), date: addDays(startDate, week * 7 + offsets[day]), title: `${week + 1}주 · ${day + 1}회`, exercises: [] };
       if (owner.inventory) {
@@ -1281,16 +1297,38 @@ function changedIntervals(plan:Plan, moved:Map<string,string>) {
 // equipment so a redistribution isn't mistaken for a weekly volume increase.
 function weeklyResistance(rows:Session[]) {
   const lifts=rows.flatMap(s=>s.exercises.filter(e=>e.kind==='resistance'));
-  const purposes=new Set(lifts.map(e=>{
-    // A coach can refine the purpose without replacing the movement.
-    const card=CARDS.find(c=>c.kind==='resistance' && (sameMovementName(e.name,c) ||
-      (c.equipment===e.equipment && matchesMovementRestriction(e.name,c,e.equipment))));
-    return (card?.purpose??e.purpose).normalize('NFKC').replace(/\s/g,'');
-  }));
-  // Rotating between a knee and hip movement is not a loss of lower-body work.
-  const patterns=['상체 당기기','상체 밀기'].filter(p=>purposes.has(p.replace(/\s/g,'')));
-  if (purposes.has('하체밀기') || purposes.has('엉덩관절펴기') || purposes.has('하체운동')) patterns.push('하체 운동');
+  const purposes=new Set(lifts.map(currentPurpose));
+  const patterns=['상체 당기기','상체 밀기'].filter(p=>purposes.has(purposeKey(p)));
+  // Include lower-body resistance movements available through manual editing.
+  const lower=['하체 밀기','엉덩관절 펴기','하체 운동','무릎 펴기','발목 아래로 펴기',
+    '한쪽 다리 지지와 옆 이동','옆으로 이동','양발 착지 제어'];
+  if (lower.some(p=>purposes.has(purposeKey(p)))) patterns.push('하체 운동');
   return {any:lifts.length>0,patterns};
+}
+
+// Review the edited sessions and each preference window independently.
+// A preference is never permission to override a restriction or an agreement.
+function unusedPreferences(member:Member,plan:Plan) {
+  const end=addDays(plan.startDate,plan.weeks*7-1);
+  const missing=new Set<string>();
+  for (const rule of member.exerciseChoices??[]) {
+    if (rule.kind!=='prefer' || (rule.from && (rule.from>end || rule.to<plan.startDate))) continue;
+    const card=CARDS.find(c=>c.id===rule.cardId);
+    if (!card) continue;
+    const sessions=plan.sessions.filter(s=>s.date>=plan.startDate && s.date<=end &&
+      (!rule.from || (s.date>=rule.from && s.date<=rule.to)));
+    if (sessions.some(s=>s.exercises.some(e=>representsCard(e,card)))) continue;
+    const profile=member.trainingProfile;
+    const reason=!sessions.length ? '해당 기간에 회차 없음' :
+      restrictionIssue(member,card) ? '운동 제한 확인 필요' :
+      card.kind==='resistance' && profile?.familiarOnly && !profile.familiarResistanceIds.includes(card.id)
+        ? '확인한 동작만 사용하도록 설정됨' :
+      !sessions.some(s=>usableResistance(sessionEnvironment(member,s),card)) ? '장비 또는 설정 미충족' :
+      sessions.some(s=>s.exercises.some(e=>samePurpose(e,card))) ? '같은 목적의 다른 동작 배정' :
+      '해당 운동 목적이 배정되지 않음';
+    missing.add(card.name+(rule.from?' ('+rule.from+' ~ '+rule.to+')':'')+' · '+reason);
+  }
+  return [...missing];
 }
 
 function weekIncreases(before:Session[],after:Session[],inventory?:Inventory) {
@@ -1779,8 +1817,13 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
         sessions.length + "회 / 희망 " + member.preferredDaysPerWeek + "회. 의도한 변경인지 확인하세요.", {planField:"schedule"});
     } else if (recent==null && !rehab && member.goal!=='rehab' && sessions.length && sessions.length < Math.min(member.daysPerWeek ?? 0, days?.length ?? 7)) add("option", false, `${week + 1}주 활동 횟수 확인`, "가능한 횟수보다 적게 구성했습니다. 목표와 지속 가능성을 검토하세요.");
   }
-  if (!rehab && plan.origin === "generated" && (plan.goal === "strength" || plan.goal === "hypertrophy") &&
-    plan.sessions.length > 0) {
+  if (!rehab && member.goal!=='rehab' && plan.goal!=='rehab' && plan.origin==='generated' && plan.sessions.length) {
+    if (!pendingChoice && confirmedTraining(member) && validDate(plan.startDate) && Number.isInteger(plan.weeks) &&
+        plan.weeks>=1 && plan.weeks<=8 && member.exerciseChoices?.length) {
+      const unused=unusedPreferences(member,plan);
+      if (unused.length) add('option',false,'선호 운동 미배정',unused.join('\n')+
+        '\n선호는 필수 조건이 아닙니다. 합의한 분량과 가능한 시간, 장비를 대조하세요.',{memberField:'exerciseChoices'});
+    }
     const {patterns}=weeklyResistance(plan.sessions);
     const gaps=['상체 당기기','상체 밀기','하체 운동'].filter(p=>!patterns.includes(p));
     if(gaps.length) add('option',false,gaps.join('·')+(gaps.at(-1)==='하체 운동'?'은':'는')+' 현재 초안에 없음',

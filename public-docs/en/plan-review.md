@@ -59,7 +59,7 @@ After moving a workout, check the dates and weekdays in the progression notes an
 
 Write rest between sets alongside the movement, for example “맨몸 스쿼트 2세트 × 6회 · 휴식 120초” (two sets of six bodyweight squats with 120 seconds between sets). For multiple sets, review any difference between the stated rest and the session table. A single set has no inter-set rest.
 
-In strength and hypertrophy drafts, check whether a missing upper-body push, upper-body pull or lower-body movement is intentional across the program. These prompts are optional. New general drafts include weekly checks tailored to the goal. Adapt them to actual performance and recovery before sharing the plan.
+In automatically generated general plans, check whether missing upper-body pushing, pulling or lower-body work across the program is intentional. **선호 운동 미배정** (Preferred exercise not scheduled) lists preferences absent throughout their specified dates and the current session conditions. Check whether only verified exercises are allowed and whether equipment is available on those dates. Both prompts are optional. New general drafts include weekly checks tailored to the goal. Adapt them to actual performance and recovery before sharing the plan.
 
 ## Deliver the selected version
 
