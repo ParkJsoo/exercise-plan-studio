@@ -1,3 +1,4 @@
+import { createEntryId } from './entryId';
 import { useAutosave } from './useAutosave';
 import { VaultProvider, useVault } from './VaultProvider';
 import type { VaultAccess } from './vault';
@@ -336,13 +337,32 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
       setMessage('현재 초안·확정 이력·확인값을 이 브라우저에 저장했습니다. 작성 중인 TUG와 정정 이력도 포함합니다. 체성분 원본과 확인 전 체성분 입력은 제외합니다.');
     },setError);
   }
-  function restoreLocal() {
+  function duplicateDraft() {
+    if(!plan || dirty || !baseline.current)return;
+    if(!window.confirm('같은 회원의 계획을 새 작업으로 복사할까요? 확인한 건강 제한·측정값과 기존 날짜를 유지합니다. 확정 이력은 원본에만 남습니다.'))return;
+    const expected=baseline.current;
+    void vault.run(async db=>{
+      if((await db.read(workKey)).token!==expected)
+        throw new Error('다른 탭에서 원본이 바뀌거나 삭제되었습니다. 현재 화면을 유지합니다. 백업 후 저장본을 확인하세요.');
+      const copy=structuredClone(plan);
+      copy.id=createEntryId();
+      copy.revision=1;
+      if(copy.origin==='imported'){copy.sourceConfirmed=false;copy.sourceComparedWithOrders=false;}
+      setWorkKey(newKey());baseline.current=null;setSavedText('');
+      setPlan(copy);setFinals([]);setShownFinal(null);setConfirmedBy('');setProfessionalChecked(false);
+      setReview(null);acceptRepeated(null);setPrevious(null);closeComparison();setNotices([]);setFocusTarget(null);
+      setStep('work');setWorkPanel('plan');setSelectedId('');setWorkspaceEpoch(v=>v+1);setError('');
+      setMessage('새 작업으로 복사했습니다. 기존 날짜와 회원 조건·제한을 다시 대조하고 검토한 뒤 별도로 저장하세요.');
+      window.scrollTo(0,0);
+    },setError);
+  }
+  function restoreLocal(manage=false) {
     setError('');setMessage('');
     void vault.run(async db=>{
       const choices=await savedChoices(db);
       if(!choices.length)throw new Error('이 브라우저에 저장된 작업이 없습니다.');
       const [only]=choices;
-      if(choices.length===1 && !dirty && !only.invalid)await loadChoice(db,only);
+      if(!manage && choices.length===1 && !dirty && !only.invalid)await loadChoice(db,only);
       else setPicker(choices);
     },setError);
   }
@@ -398,7 +418,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
       show={()=>{if(pendingChoice())return;setShownFinal(finals.at(-1)!.snapshot.id);setStep('output');}}/>
     <div className="studio-content">
     {vault.dialogs}
-      {picker && <WorkspacePicker choices={picker} current={workKey} dirty={dirty} close={()=>setPicker(null)}
+      {picker && <WorkspacePicker refresh={items=>setPicker(items.length?items:null)} choices={picker} current={workKey} dirty={dirty} close={()=>setPicker(null)}
         choose={item=>{setPicker(null);if(item)openWork(item);else {window.scrollTo(0,0);onNew();}}}/>}
       {(step!=='start'||plan||dirty||baseline.current) && <div className="case-context no-print">
         <strong>작업 {workNumber(workKey)}</strong>
@@ -610,8 +630,10 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
         </aside></div>}
       {step === 'output' && output && <><div className="saved-versions no-print">{finals.map((item, i) => <button key={item.snapshot.id} ref={item.snapshot.id===shownFinal?selectedVersion:null} aria-pressed={item.snapshot.id === shownFinal} onClick={() => setShownFinal(item.snapshot.id)}>확정본 {i + 1} · v{item.snapshot.plan.revision}</button>)}<button onClick={() => { setStep(plan ? 'work' : 'setup'); setWorkPanel('plan'); setSetupPanel('prepare'); setMessage('기존 확정본은 유지됩니다. 현재 초안을 수정하거나 새로 구성한 뒤 다시 검토·확정하세요.'); }}>{plan ? '초안 이어서 편집' : '새 초안 준비하기'}</button><HandoutActions key={output.snapshot.id} prepare={async signal=>(await import('./handoutPdf')).preparePlanPdf(output.snapshot,output.body,finals.indexOf(output)+1,signal)}/></div><article className="member-output"><HandoutContent document={projectPlan(output.snapshot,output.body,finals.indexOf(output)+1)} caption="회원용 운동계획서"/></article></>}
       {step !== 'start' && <div className="save-state no-print"><span>{bodyDraftDirty ? '체성분 자료에 확인 전 입력이 있습니다. 체성분 원본·확인 전 입력은 작업 저장에 포함되지 않습니다.' : dirty ? '저장하지 않은 변경이 있습니다' : '현재 초안·확인값은 저장 이후 변경 없음'}</span><button onClick={saveLocal}>작업 저장</button></div>}
-      <StudioFooter save={step==="start"&&!plan&&!dirty&&!baseline.current ? undefined : saveLocal} restore={restoreLocal}
-        backup={<>{(step!=="start"||plan||dirty||baseline.current)&&automatic}{vault.control}<BackupButton initialOpen={entry==='backup'} source={{kind:"plan",key:workKey,data:workspace}} canExport={!choicePending && (step!=="start" || !!plan || dirty || !!baseline.current)}/></>}/>
+      <StudioFooter save={step==="start"&&!plan&&!dirty&&!baseline.current ? undefined : saveLocal} restore={()=>restoreLocal()}
+        backup={<><button onClick={()=>restoreLocal(true)}>계획 저장본 관리</button>
+          {plan && baseline.current && !dirty && step==='work' && <button onClick={duplicateDraft}>같은 회원의 초안 복사</button>}
+          {(step!=="start"||plan||dirty||baseline.current)&&automatic}{vault.control}<BackupButton initialOpen={entry==='backup'} source={{kind:"plan",key:workKey,data:workspace}} canExport={!choicePending && (step!=="start" || !!plan || dirty || !!baseline.current)}/></>}/>
     </div>
   </main>;
 }

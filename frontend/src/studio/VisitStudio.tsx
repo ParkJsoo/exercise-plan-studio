@@ -1,4 +1,5 @@
 import { useAutosave } from './useAutosave';
+import { RecordList, visitChoices, type WorkChoice } from './WorkspacePicker';
 import { useVault } from './VaultProvider';
 import { BackupButton } from './BackupDialog';
 import { useEffect, useRef, useState } from 'react';
@@ -6,12 +7,12 @@ import { seoulDate, validDate } from './model';
 import { newVisit, reviewVisit, visitReviewCurrent, finalizeVisit, type VisitReview } from './visitModel';
 import { VisitEditor } from './VisitEditor';
 import { VisitGuide, previewGuide } from './VisitGuide';
-import { visitPrefix, canonicalVisit, listVisits, readVisit, serializeVisit, type Receipt, type VisitRecord } from './visitStorage';
+import { visitPrefix, canonicalVisit, readVisit, serializeVisit, type Receipt, type VisitRecord } from './visitStorage';
 import { HandoutActions } from './Handout';
 import './visit-shell.css';
 
 type Context = NonNullable<Parameters<typeof newVisit>[1]>;
-type Transition = { kind:'next' } | { kind:'exit' } | { kind:'load'; id:string };
+type Transition = { kind:'next' } | { kind:'exit' } | { kind:'load'; id:string; token:string };
 const fresh = (context?:Context):VisitRecord => ({version:1,draft:newVisit(seoulDate(),context),entries:[],handoffAt:null});
 const methods = { paper:'인쇄물 직접 전달', pdf:'PDF 파일 전달', screen:'확정 안내문을 방문자와 함께 읽음' } as const;
 const errorText = (e:unknown) => e instanceof Error ? e.message : '작업을 완료하지 못했습니다. 현재 상담은 유지됩니다.';
@@ -31,7 +32,7 @@ export function VisitStudio({ initialContext,onExit }:{initialContext:Context;on
   const [error,setError] = useState('');
   const [message,setMessage] = useState('');
   const [pending,setPending] = useState<Transition|null>(null);
-  const [archive,setArchive] = useState<string[]|null>(null);
+  const [archive,setArchive] = useState<WorkChoice[]|null>(null);
   const token=useRef<string|null>(null);
   const [saved,setSaved] = useState(()=>draft.member.assessments?.length ? '' : canonicalVisit(record));
   const text=canonicalVisit(record);
@@ -75,6 +76,7 @@ export function VisitStudio({ initialContext,onExit }:{initialContext:Context;on
     if(pending.kind==='next'){resetState(fresh(),null);setMessage('새 방문자 상담을 시작했습니다. 이전 방문자의 내용은 가져오지 않았습니다.');return;}
     void vault.run(async db=>{
       const {raw,token:loaded}=await db.read(visitPrefix+pending.id);
+      if(loaded!==pending.token)throw new Error('상담 저장본이 바뀌었습니다. 목록을 다시 열어 확인하세요.');
       const {value}=readVisit({getItem:()=>raw},pending.id);
       resetState(value,loaded);setMessage('선택한 상담만 열었습니다. 초안을 확정하려면 다시 검토하세요.');
     },setError);
@@ -116,8 +118,9 @@ export function VisitStudio({ initialContext,onExit }:{initialContext:Context;on
     {entries.length>0 && !draft.handoff.active && <div className="guide-selector no-print"><b>이 방문자의 확정 이력</b><div className="visit-control-row">{entries.map((e,i)=><button key={e.final.id} aria-pressed={view==='guide' && entry?.final.id===e.final.id} onClick={()=>openGuide(e.final.id)}>안내문 {i+1}판 · {e.receipt?'전달 확인':'미전달'}</button>)}</div></div>}
     {view==='guide' && entry && !draft.handoff.active && <><VisitGuide final={entry.final} version={index+1}/><section className="visit-panel no-print"><h2>전달 기록</h2><p>PDF를 받거나 인쇄해도 전달 기록은 바뀌지 않습니다. 실제로 전달한 뒤 아래에 기록하세요.</p><div className="visit-control-row"><HandoutActions key={entry.final.id} prepare={async signal=>(await import('./handoutPdf')).prepareVisitPdf(entry.final,index+1,signal)}/><button onClick={()=>{setView('edit');setAck(false);setReview(null);}}>현재 상담 초안 수정</button></div>{entry.receipt?<p>전달 확인 · {methods[entry.receipt.method]} · {entry.receipt.by} · {new Date(entry.receipt.at).toLocaleString('ko-KR')}</p>:<><label>실제 전달 방식<select aria-label="실제 전달 방식" value={method} onChange={e=>setMethod(e.target.value as Receipt['method'])}><option value="">선택하세요</option>{Object.entries(methods).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><label>전달 확인자<input value={receivedBy} onChange={e=>setReceivedBy(e.target.value)}/></label><button disabled={!method || !receivedBy.trim()} onClick={delivered}>실제 전달 확인 기록</button></>}</section></>}
     <footer className="visit-save no-print"><p>{bodyDirty?'확인 전 체성분 자료는 메모리에만 있으며 저장되지 않습니다.':unsaved?'저장하지 않은 상담 변경이 있습니다.':'현재 화면에 새 변경이 없습니다.'} 기본은 메모리 작업입니다. 이 브라우저에 저장하지 않은 작업은 재시작 시 복구되지 않습니다. 암호화해 저장하면 확인한 회원 정보·측정값, 작성 중인 TUG와 정정 이력, 상담 초안·확정본·전달 기록이 사이트 데이터를 삭제할 때까지 이 기기에 남습니다. 공용 기기에서는 저장하지 마세요.</p>
-      <div className="visit-control-row"><button onClick={save}>이 상담 저장</button><button onClick={()=>act(()=>{if(archive)setArchive(null);else void vault.run(()=>setArchive(listVisits(localStorage)),setError);})}>보관한 상담 열기</button><button onClick={()=>transition({kind:'next'})}>다음 방문자 시작</button>{automatic}{vault.control}<BackupButton source={{kind:"visit",key:visitPrefix+draft.id,data:record}} canExport restored={()=>setArchive(null)}/></div>
-      {archive && <section><h3>이 브라우저에 보관한 상담</h3><p>보관 번호로 대상을 확인하세요. 다른 방문자를 열면 현재 자료와 합치지 않습니다. 현재 번호: {draft.id.slice(0,8)}</p><ul className="visit-records">{archive.map(id=><li key={id}><button onClick={()=>transition({kind:'load',id})}>보관 번호 {id.slice(0,8)} 열기</button></li>)}</ul>{archive.length===0 && <p>보관한 상담이 없습니다.</p>}</section>}
+      <div className="visit-control-row"><button onClick={save}>이 상담 저장</button><button onClick={()=>act(()=>{if(archive)setArchive(null);else void vault.run(async db=>setArchive(await visitChoices(db)),setError);})}>보관한 상담 열기</button><button onClick={()=>transition({kind:'next'})}>다음 방문자 시작</button>{automatic}{vault.control}<BackupButton source={{kind:"visit",key:visitPrefix+draft.id,data:record}} canExport restored={()=>setArchive(null)}/></div>
+      {archive && <section><h3>이 브라우저에 보관한 상담</h3><p>보관 번호로 대상을 확인하세요. 다른 방문자를 열면 현재 자료와 합치지 않습니다. 현재 번호: {draft.id.slice(0,8)}</p>{archive.length>0 && <RecordList choices={archive} current={visitPrefix+draft.id} visit refresh={setArchive}
+        open={item=>transition({kind:'load',id:item.key.slice(visitPrefix.length),token:item.raw})}/>}{archive.length===0 && <p>보관한 상담이 없습니다.</p>}</section>}
     </footer></div>
   </div></main>;
 }

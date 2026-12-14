@@ -31,6 +31,11 @@ test('일괄 복원 중 용량 부족과 충돌은 기존 저장본을 보존하
   map.delete('b');
   expect(await db.insertAll(rows)).toBe(2);
   expect(await db.insertAll(rows)).toBe(0);
+  expect(()=>db.remove('a',map.get('a')!)).toThrow('삭제하지');
+  const changed=await db.write(legacy,JSON.stringify({draft}),null);
+  const latest=await db.write(legacy,JSON.stringify({draft,version:1}),changed);
+  expect(()=>db.remove(legacy,changed)).toThrow('삭제하지');
+  expect(map.get(legacy)).toBe(latest);
 });
 
 for(const width of [390,820,1320])test.describe(width+'px',()=>{

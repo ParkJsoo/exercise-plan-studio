@@ -11,3 +11,13 @@
 .studio .backup-dialog button { justify-content:center; text-align:center; }
 .backup-tabs { display:flex; gap:8px; }
 .studio .backup-tabs [aria-pressed=true] { border-color:var(--accent); color:var(--accent); font-weight:bold; }
+
+.record-list label {margin-top:14px;display:grid;gap:6px;font-weight:600}
+.record-list p {margin:10px 0}
+.record-list input {width:100%;min-width:0;font-size:16px;min-height:44px}
+.studio .record-line {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+.studio .record-line button {display:grid;text-align:left;justify-items:start;white-space:normal;overflow-wrap:anywhere;gap:5px;min-height:44px;margin:0}
+.studio .record-line button span:last-child {color:var(--accent)}
+.record-confirm {grid-column:1/-1;display:grid;grid-template-columns:1fr 2fr;gap:8px}
+.record-confirm p {grid-column:1/-1}
+.studio .record-confirm button:last-child {color:#942c20}

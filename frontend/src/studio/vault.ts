@@ -192,6 +192,12 @@ export function vaultAccess(storage:Storage,session:VaultSession) {
     }
     return inserted.length;
   }
-  return {read,write,insertAll,allKeys:()=>keys(storage),planKeys:()=>keys(storage).filter(isPlan)};
+  function remove(id:string,previous:string) {
+    check();
+    if(!session.header || !previous.startsWith(prefix) || !keys(storage).includes(id) ||
+      storage.getItem(id)!==previous)throw new Error('저장본이 바뀌었거나 암호화되지 않았습니다. 삭제하지 않았습니다. 목록을 다시 여세요.');
+    storage.removeItem(id);
+  }
+  return {read,write,remove,insertAll,allKeys:()=>keys(storage),planKeys:()=>keys(storage).filter(isPlan)};
 }
 export type VaultAccess=ReturnType<typeof vaultAccess>;

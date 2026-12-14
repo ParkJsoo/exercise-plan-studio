@@ -102,6 +102,12 @@ Before starting a [new plan](plan-creation.md) or [consultation](consultation.md
 | Keep a consultation | Use **이 상담 저장** (Save this consultation) and **보관한 상담 열기** (Open a saved consultation). The app stores each visit separately from period plans. |
 | Keep a handout | Before closing, choose the edition and select **PDF 파일 받기** (Download PDF) or **인쇄** (Print). A PDF cannot restore an editable workspace. |
 
+### Find saved records and reuse a plan
+
+Use **계획 저장본 관리** to search by number, start date or goal. In **보관한 상담 열기**, search by number, date, the first 60 characters of the visit reason or pending delivery (미전달). The current tab’s record cannot be deleted here. Check other tabs before deleting. From another record, **삭제 → 저장본 영구 삭제** permanently removes the selected draft and all its finalized versions from this browser. Back up anything you need first.
+
+Open a saved plan, save outstanding changes and select **같은 회원의 초안 복사** in the draft editor footer. The new workspace keeps the same client’s facts, restrictions, confirmed measurements and schedule. Finalized versions stay with the original. Check dates and current conditions, review again and save separately. For another client use **새 회원 시작**.
+
 ### Autosave and recovery
 
 Select **이 작업 자동 저장 켜기** in the footer to encrypt and save immediately and update the same record after about 0.8 seconds of inactivity. Autosave starts off for each new workspace or visit. Pending exercise choices, original reports and unconfirmed measurements are excluded. After an unexpected closure, reopen the last saved draft from the list above. Pending or failed edits may be lost.
