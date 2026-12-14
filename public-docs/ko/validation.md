@@ -47,6 +47,7 @@ AUDITOR_CHROME_PATH="/path/to/chrome" npm --prefix frontend run test:e2e
 |---|---|
 | [백엔드](../../backend/tests/) | 로컬 API 응답, 기존 검사 규칙, 입력 오류 |
 | [기간 계획](../../frontend/tests/studio-mobile.spec.ts) | 360·390·768·1024px에서 새 계획과 기존 계획의 패널 전환, 화면 회전 모사, 수정, 대안 적용, 재검토, 확정 |
+| [터치 모사](../../frontend/tests/plan-touch.spec.ts) | Chromium 390·820px에서 버튼 탭, 시간 초과 수정, 재검토, 확정 후 PDF 다운로드와 쪽수 확인 |
 | [1회 상담](../../frontend/tests/visit-workflow.spec.ts) | 390·768·1360px에서 행동 일부 선택과 보류, 안내문 확정, 전달 기록 |
 | [계획 모델](../../frontend/tests/studio-model.spec.ts) | 회원·계획 변경 후 검토 무효화, 일·주·월·기간 집계 |
 | [모델 모듈](../../frontend/tests/plan-modules.spec.ts) | 실행 시 순환 참조 검사, 2주 계획 생성부터 시간 단축·재검토·확정까지 버전과 분량 대조 |
