@@ -26,7 +26,7 @@ import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, 
 import { progressionConflict } from './progressionConflict';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-14.76";
+export const POLICY_VERSION = "studio-2026-12-14.77";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";

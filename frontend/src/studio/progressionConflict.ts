@@ -10,7 +10,15 @@ const prescribe=/^(?:(?:진행|수행|실시|시행|반복|시작|변경|조정)
 function raiseLoad(text:string) {
   for(const m of text.matchAll(/(?:중량|무게|부하)(?:은|는|을|를)?((?:두|세|\d+(?:\.\d+)?)(?:배|kg|킬로그램|%|단계)(?:씩|로|만큼|까지|만)?)?(?:더)?/gi)) {
     const after=text.slice(m.index!+m[0].length);
+    const context=text.slice(0,m.index).split(/[,，]/).at(-1)!;
+    if (/(?:금지|제외|보류)(?:사항|항목|할동작)?:/.test(context)) continue;
     if(increase.test(after) || (m[1]?.includes('배') && prescribe.test(after)))return true;
+    // Short load labels can be followed by a separate stop or monitoring
+    // instruction. A comparison with a past value is not itself a past event.
+    if (!m[1] || !/^(?:추가|증량|늘리기|높이기|올리기|증가)(?:$|(?:한?후|[,，(])(?:이후|통증|불편|이상|회복|반응|증상|상태))/.test(after)) continue;
+    const subject=context.replace(/(?:지난(?:주|달|번|회차|수행|운동)|이전|직전|어제|기록)(?:수행)?(?:기록)?(?:보다|대비|에비해|와비교|과비교)/g,'');
+    const period=subject.split(/확인후|다음주|이번주|다음회차|오늘/).at(-1)!;
+    if (!/(?:지난|이전|예전|어제|과거|기록)/.test(period))return true;
   }
   return false;
 }

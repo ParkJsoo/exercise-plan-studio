@@ -116,3 +116,27 @@ test('회차표가 달라지면 해당 주의 실제 분량과 대조하고 과�
   row.start=null;
   expect(progressionConflict(m,p)).toBeUndefined();
 });
+
+test('같은 부하를 확인한 뒤 표에 붙인 짧은 증량 지시도 재검토한다',()=>{
+  const {m,plan}=setup();
+  for(const load of ['지난 수행보다 부하를 2배로 늘리기','무게 10 kg 추가','다음 주부터 중량 5% 증량',
+    '다음 회차에는 중량을 2kg 올리기','매주 무게를 1단계씩 높이기','지난주보다 무게 10kg 추가',
+    '지난번보다 중량 5% 증량','직전 기록보다 부하 2배로 늘리기','이번 주에는 지난주 대비 중량 5kg 증량',
+    '무게 10kg 추가, 통증 시 중단','중량 5% 증량, 이후 반응 확인',
+    '중량 5% 증량, 통증이 있으면 중단','무게 10kg 추가, 통증 발생 시 즉시 중단',
+    '중량 5% 증량, 불편하면 중단','이전 기록보다 중량 5kg 추가','지난 주 기록보다 중량 5kg 추가',
+    '다음 회차 중량 2kg 증량 후 통증 시 중단','무게 10kg 추가, 이상 시 즉시 중단','부하 2배로 늘리기(통증 시 중단)',
+    '지난주 무게 유지, 이번 주 중량 5kg 추가','이전 기록 확인 후 다음 주 중량 5% 증량','지난 회차 수행 기록 대비 무게 5kg 증량']) {
+    const p=editPlan(plan,d=>{squat(d).load=load;});
+    expect(progressionConflict(m,p),load).toContain('같은 부하');
+    expect(()=>finalizePlan(m,p,reviewPlan(m,p),'합성'),load).toThrow();
+  }
+  for(const load of ['지난주 무게 10kg 추가','부하를 2배로 늘리기 금지','무게 10kg 추가 여부 확인',
+    '증량 요청이 있어도 중량 5% 증량 금지','중량을 2kg 올리기 전에 확인하세요.','현재 무게 10kg 유지',
+    '금지 사항: 무게 10kg 추가','금지: 중량 2배로 늘리기','지난 수행 때 무게 10kg 추가','지난 운동에서 중량 5% 증량','예전에는 중량 2kg 추가',
+    '금지 사항: 맨몸 스쿼트 중량 10kg 추가','지난 회차 중량 5kg 추가','지난달 중량 5kg 추가','지난주에는 전주 대비 중량 5% 증량','금지할 동작: 중량 10kg 추가']) {
+    const p=editPlan(plan,d=>{squat(d).load=load;});
+    expect(progressionConflict(m,p),load).toBeUndefined();
+    finalizePlan(m,p,reviewPlan(m,p),'합성');
+  }
+});
