@@ -75,6 +75,8 @@ Reconfirm the basic information and environment, compare observed and proposed a
 
 ## Understand the draft
 
+In the session rationale, compare the verified aerobic movement with the scheduled one and check for overlapping resistance movements and purposes on neighboring days. With recent activity data, you can compare the open week with the frequency that would be used for a new draft.
+
 In a general plan, first confirm **기본 정보·환경** (basic information and environment) and check that the goals in the member record and plan match. The rationale is available for resistance exercises matching a catalog entry by name, equipment and purpose. Exercises with separate left and right entries or a separate total duration are excluded. Expand an eligible exercise and open **선정과 분량 근거 보기** (Why this movement and amount) to compare the starting point before time adjustments with the current session. **회차 구성과 입력 대조** (Compare session with inputs) also reflects your edits.
 
 | Situation | Drafting rule without an agreed starting amount |
