@@ -70,9 +70,9 @@ npm --prefix frontend run dev
 
 ## 테스트와 한계
 
-[앱 코드 8f9bbd7](https://github.com/ParkJsoo/exercise-plan-studio/commit/8f9bbd70287fc8012ae7a7e19f4f98d0eff66b73)에서 pytest 199건, Playwright 745건과 프로덕션 빌드를 통과했습니다. 360·390·768·1024px 등에서 화면을 모사했습니다. 실제 iOS·Android 기기에서 인쇄와 PDF 전달은 검증하지 않았습니다. [테스트 명령과 범위](public-docs/ko/validation.md)
+[앱 코드 f68c2db](https://github.com/ParkJsoo/exercise-plan-studio/commit/f68c2db53e232f0755bc06ce78169dba445ac7a1)에서 pytest 199건, Playwright 755건과 프로덕션 빌드를 통과했습니다. 360·390·768·1024px 등에서 화면을 모사했습니다. 실제 iOS·Android 기기에서 인쇄와 PDF 전달은 검증하지 않았습니다. [테스트 명령과 범위](public-docs/ko/validation.md)
 
-> **‘운동 제한 없음’을 선택하면 건강 메모의 운동 금지 문구를 놓칠 수 있습니다.** 확정 전 원문과 계획을 직접 대조하세요. 소프트웨어 검사는 임상적 안전성을 보증하지 않습니다.
+> **건강 메모의 표현에 따라 운동 제한을 놓칠 수 있습니다.** 확정 전 원문과 계획을 직접 대조하세요. 소프트웨어 검사는 임상적 안전성을 보증하지 않습니다.
 
 - 18세 미만은 기간 계획 자동 생성·확정과 상담에서의 운동 행동 확정을 지원하지 않습니다. 재활 단계와 허용 범위는 담당 전문가가 확인합니다.
 - 화면과 PDF는 한국어입니다. 작업은 저장한 브라우저에만 남고 기기 간에 동기화되지 않습니다. 공용 기기에는 실제 건강정보를 입력하지 마세요.

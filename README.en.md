@@ -70,9 +70,9 @@ npm --prefix frontend run dev
 
 ## Testing and limitations
 
-[App revision 8f9bbd7](https://github.com/ParkJsoo/exercise-plan-studio/commit/8f9bbd70287fc8012ae7a7e19f4f98d0eff66b73) passed 199 pytest tests, 745 Playwright tests and the production build. Tests include simulated widths of 360, 390, 768 and 1024 px. Printing and PDF sharing on physical iOS and Android devices remain unverified. [Test commands and scope](public-docs/en/validation.md)
+[App revision f68c2db](https://github.com/ParkJsoo/exercise-plan-studio/commit/f68c2db53e232f0755bc06ce78169dba445ac7a1) passed 199 pytest tests, 755 Playwright tests and the production build. Tests include simulated widths of 360, 390, 768 and 1024 px. Printing and PDF sharing on physical iOS and Android devices remain unverified. [Test commands and scope](public-docs/en/validation.md)
 
-> **Checks can miss an exercise prohibition in a health note when restrictions are marked as absent.** Compare the plan with the source before finalizing. Software checks cannot establish clinical safety.
+> **Checks may miss exercise restrictions depending on how health notes are worded.** Compare the plan with the source before finalizing. Software checks cannot establish clinical safety.
 
 - For clients under 18, the app blocks automatic plan generation, plan finalization and approval of specific exercise actions in a consultation. A professional must confirm the rehabilitation stage and permitted activities.
 - Saved work stays in the current browser and does not sync across devices. Avoid entering real health information on a shared device.
