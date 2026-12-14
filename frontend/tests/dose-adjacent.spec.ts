@@ -1,0 +1,47 @@
+import { expect, test } from '@playwright/test';
+
+for (const width of [390,768,1440]) test(width+'px 주 경계의 전날 목적 편집과 일정 복구를 분량 근거에 반영한다',async({page},info)=>{
+  await page.setViewportSize({width,height:900});
+  const field=(name:string)=>page.getByLabel(name,{exact:true});
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  await page.goto('/');
+  await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();
+  await field('실제 나이').fill('36');
+  await field('우선 목표 / 케이스').selectOption('strength');
+  await field('주당 가능 횟수').fill('1');
+  await field('회당 가능 시간 (분)').fill('30');
+  await page.getByRole('checkbox',{name:'의자',exact:true}).check();
+  await page.locator('.resistance-settings summary').click();
+  for(const name of ['확인한 저항운동만 사용','의자 앉았다 일어나기'])
+    await page.getByRole('checkbox',{name,exact:true}).check();
+  await field('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  await field('내용 · 기본 정보·환경').fill('의자 동작 확인');
+  await field('출처 · 기본 정보·환경').fill('합성 면담');
+  await field('확인일 · 기본 정보·환경').fill('2026-12-14');
+  if(await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible())await click('계획 준비');
+  await field('계획 시작일').fill('2026-12-14');
+  await field('계획 기간 (주)').fill('2');
+  await click('초안 구성하기');
+  await click('기간');
+  const chair=page.locator('.exercise-card').filter({has:page.getByText('의자 앉았다 일어나기',{exact:true})});
+  const basis=chair.locator('.dose-compare');
+  const select=(date:string)=>page.locator('.schedule-list button').filter({hasText:date}).click();
+  await chair.locator('summary').click();
+  await chair.getByLabel('운동 목적',{exact:true}).fill('하체밀기');
+  await field('세션 날짜').fill('2026-12-20');
+  await select('2026-12-21');
+  await chair.locator('summary').click();
+  await basis.getByRole('button',{name:/선정과 분량 근거/}).click();
+  await expect(basis).toContainText('전날 같은 목적 수행 예정 · 1세트');
+  await expect(basis).toContainText('현재 회차 · 2세트');
+  await expect(basis).toContainText('비교값과 다릅니다');
+  await basis.screenshot({path:info.outputPath('adjacent.png')});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await select('2026-12-20');
+  await field('세션 날짜').fill('2026-12-14');
+  await select('2026-12-21');
+  await chair.locator('summary').click();
+  await basis.getByRole('button',{name:/선정과 분량 근거/}).click();
+  await expect(basis).toContainText('기본 세트 · 2세트');
+  await expect(basis).not.toContainText('비교값과 다릅니다');
+});

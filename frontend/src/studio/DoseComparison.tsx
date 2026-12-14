@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {CARDS,confirmedTraining,daysBetween,draftResistanceDose,movementReasons,type Member,type Exercise,type Session,type Plan} from './model';
 import {doseText,matchesRecord,sameAmount} from './resistanceDose';
 import {preference} from './exerciseChoicesModel';
+import {sharedPurpose} from './recoveryPurpose';
 
 export function DoseComparison({member,plan,session,ex}:{member:Member;plan:Plan;session:Session;ex:Exercise}) {
   const [open,setOpen]=useState(false);
@@ -10,7 +11,8 @@ export function DoseComparison({member,plan,session,ex}:{member:Member;plan:Plan
     !CARDS.some(c=>c.id===ex.cardId && c.name===ex.name && c.equipment===ex.equipment && c.purpose===ex.purpose))return null;
   const index=(s:Session)=>Math.floor(daysBetween(plan.startDate,s.date)/7);
   const week=plan.sessions.filter(s=>index(s)===index(session));
-  const repeated=plan.sessions.some(s=>daysBetween(s.date,session.date)===1 && s.exercises.some(e=>e.purpose===ex.purpose && e.kind==='resistance'));
+  const repeated=plan.sessions.some(s=>daysBetween(s.date,session.date)===1 &&
+    s.exercises.some(e=>e.kind==='resistance' && sharedPurpose(ex,e)));
   const {dose,base,record,practiced,reason,start,guidance}=draftResistanceDose(member,session,ex,plan.startDate,week.length,repeated);
   const actual=member.trainingProfile?.resistanceRecords?.find(r=>r.cardId===ex.cardId);
   const liked=preference(member,session.date,ex.cardId);
