@@ -1,6 +1,6 @@
 import { type ExerciseChoice, writtenChoiceIssue, choiceIssue, choiceProblem, forbidden, preference, activeChoices, linkedChoiceLine } from './exerciseChoicesModel';
 import { goalDose } from './goalDose';
-import { restrictionIssue } from './restrictionNotes';
+import { restrictionIssue, walkingCue } from './restrictionNotes';
 import { hasResponse, responseIssues } from './trainingResponse';
 import { aerobicNotes, aerobicNoteIssue } from './aerobicNotes';
 import { memoChecks } from './memoDose';
@@ -24,7 +24,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-14.65";
+export const POLICY_VERSION = "studio-2026-12-14.66";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -995,7 +995,7 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
       for(const ex of session.exercises) {
         const excluded=choiceIssue(owner,session.date,ex);
         if(excluded)throw new Error(session.date+' · '+excluded+' · 합의한 분량과 허용 가능한 대체 동작을 확인하세요.');
-        const issue=restrictionIssue(member,ex);
+        const issue=exerciseRestriction(member,ex);
         if(issue) throw new Error(session.date+' · '+issue.detail);
       }
       for (const ex of session.exercises.filter(e=>e.kind==='resistance')) {
@@ -1191,6 +1191,37 @@ function weekIncreases(before:Session[],after:Session[],inventory?:Inventory) {
   return {title,detail:[...changes,...sets].join('\n'),sessionId:target??after[0].id};
 }
 
+// A second exercise can be prescribed in a handout field even when the row
+// itself is allowed. Check explicit directions, not questions or past records.
+const directionCards=CARDS.map(card=>({kind:card.kind,name:card.name.replace(/\s/g,'').replace(/^(머신|맨몸|고정식)/,'')}));
+function planDirectionIssue(member:Member,label:string,value:string) {
+  const clauses=value.split(/[\r\n;。!，,]|\.(?!\d)|(?<=말고|대신|(?:제외|보류|금지|중단|중지)(?:하고|하되))/);
+  for(const quote of clauses) {
+    const text=quote.normalize('NFKC').replace(/\s/g,'');
+    const command=/(?:을|를|은|는|회|분|초|세트|씩|기|로|시행|수행|실시|시작|반복|진행|추가|연습|교체)(?:하세요|하십시오|해보세요|해주세요|할것|합니다)|걸으세요|걸어보세요|타세요|합시다|권장합니다/.test(text)
+      || /\s(?:하세요|하십시오|해\s*보세요|해\s*주세요|할\s*것)/.test(quote);
+    // A stop or symptom check after a prescribed dose does not cancel it.
+    const prescription=text.replace(/((?:세트|회|분|초)(?:후|뒤))(?:통증|이상|증상|불편|어지럼)(?:이|을)?(?:시|발생시|여부|유무|있으면|생기면)?(?:즉시)?(?:중단|중지|확인)(?:하세요|하십시오|합니다)?$/,'$1');
+    const dose=/\d+(?:\.\d+)?(?:세트|회(?!차)|분|초)/.test(prescription) &&
+      !/지난|과거|어제|했음|했습니다|기록|가능한지|여부|확인|문의|금지|중단|중지|보류|제외|하지않|하지마|하지말|대신|[?]/.test(prescription);
+    if(!command && !dose)continue;
+    const kind=walkingCue(text)||/자전거|사이클|유산소/.test(text)?'aerobic':
+      /근력운동|저항운동|웨이트/.test(text)?'resistance':directionCards.find(card=>text.includes(card.name))?.kind;
+    if(!kind)continue; // A title such as “1주 · 1회” identifies a session.
+    const issue=restrictionIssue(member,{name:'“'+quote.trim()+'”',kind});
+    if(issue)return {...issue,detail:label+' · '+issue.detail};
+  }
+}
+
+function exerciseRestriction(member:Member,ex:Exercise) {
+  const direct=restrictionIssue(member,ex);
+  if(direct)return direct;
+  for(const field of ['adjustment','load','intensity','purpose'] as const) {
+    const issue=planDirectionIssue(member,EXERCISE_FIELD_LABELS[field],ex[field]);
+    if(issue)return issue;
+  }
+}
+
 export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review {
   const findings: Finding[] = [];
   const add = (status: Finding["status"], blocking: boolean, title: string, detail: string, location: Partial<Finding> = {}) => {
@@ -1293,6 +1324,8 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
     add("unknown", true, "서술형 제한의 적용 범위 확인 필요", "서술형 건강 제한을 자동으로 해석해 해제할 수 없습니다. 담당자가 확인한 허용 운동·용량을 재활 범위에 입력하거나 실제 제한이 없음을 출처와 함께 정정하세요.", { memberField: "restrictions" });
   }
   const notes=aerobicNotes(member);
+  const progressionIssue=planDirectionIssue(member,'진행 조건',plan.progression);
+  if(progressionIssue)add(progressionIssue.status,true,'회원 기록의 제한 대조',progressionIssue.detail,{planField:'period'});
   const sessionIds = new Set<string>(), exerciseIds = new Set<string>();
   for (const session of plan.sessions) {
     const loc = { sessionId: session.id };
@@ -1303,12 +1336,14 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
     }
     const direction=writtenChoiceIssue(member,session.date,session.title,plan.progression);
     if(direction)add('conflict',true,'제외한 운동의 안내 확인',session.date+' · '+direction,loc);
+    const titleIssue=planDirectionIssue(member,'회차 제목',session.title);
+    if(titleIssue)add(titleIssue.status,true,'회원 기록의 제한 대조',session.date+' · '+titleIssue.detail,loc);
     const note=aerobicNoteIssue(notes,session);
     if (note) add(note.status,true,'메모의 유산소 제한 대조',note.detail,{...loc,exerciseId:note.exerciseId});
     for(const ex of session.exercises) {
       const excluded=choiceIssue(member,session.date,ex);
       if(excluded)add('conflict',true,'제외한 운동이 포함됨',session.date+' · '+excluded,{...loc,exerciseId:ex.id});
-      const block=restrictionIssue(member,ex);
+      const block=exerciseRestriction(member,ex);
       if(block && note?.exerciseId!==ex.id) add(block.status,true,'회원 기록의 제한 대조',session.date+' · '+block.detail,{...loc,exerciseId:ex.id,memberField:block.memberField});
     }
     const operation=circuitFindings(member,session);
@@ -1908,11 +1943,15 @@ export function alternativeObstacle(member: Member, plan: Plan, request: Alterna
   if(pending)return pending;
   if (memoChecks(member).some(c=>c.status!=='linked')) return '회원 정보의 메모에서 읽지 못한 합의나 시작량을 먼저 대조하세요.';
   const notes=aerobicNotes(member);
+  const progressionIssue=planDirectionIssue(member,'진행 조건',plan.progression);
+  if(progressionIssue)return progressionIssue.detail;
   for (const session of plan.sessions) {
+    const titleIssue=planDirectionIssue(member,'회차 제목',session.title);
+    if(titleIssue)return titleIssue.detail;
     const issue=aerobicNoteIssue(notes,session);
     if (issue) return issue.detail;
     for (const ex of session.exercises) {
-      const block=restrictionIssue(member,ex);
+      const block=exerciseRestriction(member,ex);
       if(block) return block.detail;
     }
   }
@@ -2017,7 +2056,9 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
   const moving = new Set<string>();
   const baseKey = reviewKey(member, plan, bodyRevision);
   const push = (title: string, changed: string, tradeoff: string, candidate: Plan, observation?:ObservedOption) => {
-    if (candidate.sessions.some(session=>aerobicNoteIssue(notes,session) || session.exercises.some(ex=>restrictionIssue(member,ex)))) return;
+    if (planDirectionIssue(member,'진행 조건',candidate.progression) ||
+        candidate.sessions.some(session=>planDirectionIssue(member,'회차 제목',session.title) ||
+          aerobicNoteIssue(notes,session) || session.exercises.some(ex=>exerciseRestriction(member,ex)))) return;
     // A single-exercise correction may leave other start mismatches to edit.
     // The conflict check below also requires each remaining mismatch to predate it.
     if (responseIssues(member,candidate).some(issue=>
