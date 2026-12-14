@@ -6,7 +6,7 @@ const fields:Condition[]=['load','adjustment'];
 const captions={load:'부하 결정',adjustment:'조절·중단'};
 const columns=[38,302,449,W];
 const headerHeight=28;
-const detailLeading=18;
+
 
 export function sessionConditions(rows:ExerciseRow[]){
   const common: {field:Condition; value:string; scope:string}[]=[];
@@ -40,9 +40,10 @@ type RowLine = {
   draw: (s:Sheet,y:number,firstOnPage:boolean)=>void;
 };
 
-function layoutRow(s:Sheet,r:ExerciseRow,i:number,local:Set<Condition>,showSettings:boolean){
+function layoutRow(s:Sheet,r:ExerciseRow,i:number,local:Set<Condition>,showSettings:boolean,tight=false){
   // Leave room for the shared load note when equipment adds a second line.
-  const rowPadding=showSettings?6:8;
+  const rowPadding=tight?4:showSettings?6:8;
+  const detailLeading=tight?16:18;
   const number=String(i+1).padStart(2,'0');
   const dose=r.route ? r.dose.replace(/^(지팡이 보행|수중 걷기) /,'') : r.posture ? r.dose.replace(/^양손 (당기기|밀기) /,'양손 ') : r.dose;
   const compact=dose.replace(/왼쪽 발 /g,'왼발 ').replace(/오른쪽 발 /g,'오른발 ').replace('양어깨 동시 ','양어깨 ').replace(/ · 매회 /g,'\n매회 ').replace(/왼쪽 다리 /g,'왼발 ').replace(/오른쪽 다리 /g,'오른발 ')
@@ -57,14 +58,14 @@ function layoutRow(s:Sheet,r:ExerciseRow,i:number,local:Set<Condition>,showSetti
   const inline=showSettings && primary[0].length===1 && contextLines.length===1 &&
     contextX+s.regular.widthOfTextAtSize(contextLines[0],11)<=columns[1]-12;
   const lines:RowLine[]=Array.from({length:Math.max(...primary.map(cell=>cell.length))},(_,line)=>({
-    height:21,
+    height:tight?20:21,
     draw:(sheet,y)=>primary.forEach((cell,col)=>{
       if(inline && col===0 && line===0)sheet.text(contextLines[0],contextX,y+3,11,muted);
       if(cell[line])sheet.text(cell[line],columns[col],y,15,ink,true);
     }),
   }));
   if(!inline)for(const line of contextLines){
-    if(line)lines.push({height:16,draw:(sheet,y)=>sheet.text(line,columns[0],y,11,muted)});
+    if(line)lines.push({height:tight?15:16,draw:(sheet,y)=>sheet.text(line,columns[0],y,11,muted)});
   }
   const details=[
     ...(r.site ? [{label:'현장 조건',value:r.site}] : []),
@@ -99,6 +100,8 @@ function layoutRow(s:Sheet,r:ExerciseRow,i:number,local:Set<Condition>,showSetti
         height+=lines[end].height;
         end++;
       }
+      // Keep at least two lines together on the last continuation.
+      if (end===lines.length-1 && end-position>2) height-=lines[--end].height;
       const top=s.y;
       if(i%2===0)s.box(0,top,W,height,fog);
       const y=top+rowPadding;
@@ -160,11 +163,18 @@ export function drawSession(s:Sheet,session:SessionSheet,num:number,weekday:stri
     scope==='전체 운동'?value:scope+'  ·  '+value);
   const loadHeight=loads.reduce((h,text)=>h+18+16*s.wrap(text,W-122,11).length,loads.length?8:0);
   const recordHeight=64;
-  const tableHeight=rows.reduce((h,row,i)=>h+row.height+(changesPhase(i)?phaseHeight:0),headerHeight);
+  const tableHeight=(layout:typeof rows)=>layout.reduce((h,row,i)=>h+row.height+(changesPhase(i)?phaseHeight:0),headerHeight);
   // Use the same type sizes. Move short equipment captions beside the name
   // only if they fit, leaving the exercise and its exceptions together.
-  if (!showSettings && s.y+tableHeight+loadHeight+recordHeight>bottom) {
+  if (!showSettings && s.y+tableHeight(rows)+loadHeight+recordHeight>bottom) {
     rows=session.rows.map((r,i)=>layoutRow(s,r,i,local[i],true));
+  }
+
+  // Only tighten spacing if it saves a page. Keep all text at the same size.
+  const available=bottom-s.y-loadHeight;
+  if (tableHeight(rows)>available) {
+    const tight=session.rows.map((r,i)=>layoutRow(s,r,i,local[i],true,true));
+    if (tableHeight(tight)<=available) rows=tight;
   }
 
   function reserve(i:number,showPhase:boolean){

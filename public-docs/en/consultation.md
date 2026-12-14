@@ -34,7 +34,7 @@ In **검토 준비 → 현장 대응·인계** (on-site response and handoff), s
 
 ## Select an edition and record delivery
 
-- Choose an edition under **이 방문자의 확정 이력** (this visitor’s history). Action guides show when, where and how to start first. Longer instructions continue in an appendix. Use **현재 상담 초안 수정** to edit the draft, then review and finalize it again. Earlier editions remain available.
+- Choose an edition under **이 방문자의 확정 이력** (this visitor’s history). Action guides show when, where and how to start first. Match the action number and name to find longer instructions in the appendix. Use **현재 상담 초안 수정** to edit the draft, then review and finalize it again. Earlier editions remain available.
 - **PDF 파일 받기** downloads the selected edition without opening a print dialog. **인쇄** (print) uses the same PDF. On iPhone or iPad, choose **새 탭에서 PDF 열기** (open PDF in a new tab), then save or print from the share menu. If the print dialog fails to appear, open the PDF in a new tab. Download it to print if the browser lacks a PDF viewer.
 - Downloading and printing leave delivery status unchanged. Once you hand over paper or a PDF, or read the final guide together, enter **실제 전달 방식** (actual method) and **전달 확인자** (person confirming delivery). Choose **실제 전달 확인 기록** to record delivery.
 

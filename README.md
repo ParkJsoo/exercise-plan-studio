@@ -46,7 +46,7 @@ npm --prefix frontend run dev
 |---|---|---|
 | [![운동일 네 번과 각 회차의 쪽수를 담은 달력](public-docs/assets/sample-outputs/plan-1.png)](public-docs/assets/sample-outputs/plan.pdf) | [![데모에서 확정한 저항운동 6세트와 걷기 17분 6초](public-docs/assets/sample-outputs/plan-2.png)](public-docs/assets/sample-outputs/plan.pdf) | [![월요일과 목요일 점심 뒤 실내에서 휴식 포함 8분 이내로 걷는 예시](public-docs/assets/sample-outputs/consultation.png)](public-docs/assets/sample-outputs/consultation.pdf) |
 
-모든 화면과 PDF는 합성 사례입니다. 왼쪽 두 장은 데모에서 확정한 계획서의 일부이고, 오른쪽은 별도 상담에서 정한 점심시간 걷기 안내문입니다.
+모든 화면과 PDF는 합성 사례입니다. 왼쪽 두 장은 데모에서 확정한 계획서의 일부이고, 오른쪽은 별도 상담에서 정한 점심시간 걷기 안내문입니다. 긴 운동명은 실행표 안에서 줄을 나누고, 긴 상담 실천 방법은 행동 번호로 별첨에 연결합니다.
 
 ## 기술 구조
 

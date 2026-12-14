@@ -13,14 +13,16 @@ export function guideDose(a:Pick<GuideAction,'amount'|'minutes'>){
 
 function hero(s:Sheet,a:GuideAction,index:number,count:number){
   const duration=guideDose(a);
-  const name=s.wrap(a.title,W,30);
+  const size=s.wrap(a.title,W,30).length>1?24:30;
+  const name=s.wrap(a.title,W,size);
+  const leading=size+5;
   const info=[a.recurrence==='once'?'한 번 확인':'반복 실천',a.equipment,
     a.duration?'소요 시간 '+a.duration:!duration.timed && duration.minutes?'소요 시간 '+duration.minutes:''].filter(Boolean).join('  ·  ');
   const details=s.wrap(info,W,12);
   const dose=duration.display?s.wrap(duration.display,W-32,23):[];
   const when=s.wrap(a.when,W/2-32,15);
   const where=s.wrap(a.where,W/2-32,15);
-  const titleHeight=10+name.length*35+details.length*17+(count>1?20:0);
+  const titleHeight=10+name.length*leading+details.length*17+(count>1?20:0);
   const doseHeight=dose.length?dose.length*29+21:0;
   const band=doseHeight+42+Math.max(when.length,where.length)*21;
   if(titleHeight+band>370){
@@ -38,8 +40,8 @@ function hero(s:Sheet,a:GuideAction,index:number,count:number){
     s.text('행동 '+(index+1)+' / '+count,0,s.y,12,teal,true);
     s.y+=20;
   }
-  s.lines(name,0,s.y,30,35,ink,true);
-  s.y+=name.length*35;
+  s.lines(name,0,s.y,size,leading,ink,true);
+  s.y+=name.length*leading;
   s.lines(details,0,s.y,12,17,muted);
   s.y+=details.length*17+10;
   s.box(0,s.y,W,band,mint);
@@ -64,7 +66,8 @@ function instruction(s:Sheet,label:string,value:string,stop=false){
   let offset=0;
   while(offset<lines.length){
     s.ensure(overhead+Math.min(2,lines.length-offset)*leading);
-    const count=Math.floor((bottom-s.y-overhead)/leading);
+    const fit=Math.floor((bottom-s.y-overhead)/leading);
+    const count=fit>=3 && offset+fit===lines.length-1 ? fit-1 : fit;
     const part=lines.slice(offset,offset+count);
     const height=overhead+part.length*leading;
     const color=stop?rust:teal;
@@ -101,16 +104,20 @@ export function drawGuide(s:Sheet,h:Handout,g:Guide){
     s.label=title;
     if(g.actions.length && g.next)s.field('확인할 사항',g.next,'note');
     for(const held of g.held)s.field('실행 보류',held,'stop');
-    const brief=g.actions.length===1 && g.actions[0].duration && !g.measurement &&
-      [g.summary,g.question,g.facts??''].every(v=>s.wrap(v,W-122,11).length<=1);
-    if(brief) s.ensure(33+34*(g.facts?3:2)+16+s.wrap(h.meta,W,9.5).length*14);
-    s.heading('오늘의 상담');
+    const gap=g.actions.some(a=>a.duration)?6:14;
+    const metaHeight=s.wrap(h.meta,W,9.5).length*14+10;
+    const heights=[g.summary,g.question,g.facts??''].filter(v=>v.trim()).map(v=>18+16*s.wrap(v,W-122,11).length);
+    const contextHeight=heights.reduce((total,h)=>total+h,33+gap+metaHeight);
+    // Keep a short consultation summary with its sign-off.
+    if(!g.measurement && contextHeight<=240) s.ensure(contextHeight);
+    // Sheet.field keeps ordinary fields intact and splits very tall ones.
+    s.heading('오늘의 상담',heights[0]<=580?heights[0]:34);
     s.field('상담 요점',g.summary);
     s.field('방문 이유·질문',g.question);
     if(g.facts)s.field('확인한 내용',g.facts);
     s.measure(g.measurement);
-    s.y+=g.actions.some(a=>a.duration)?6:14;
-    s.ensure(s.wrap(h.meta,W,9.5).length*14+10);
+    s.y+=gap;
+    s.ensure(metaHeight);
     s.line(0,s.y,W,s.y);s.y+=8;
     s.paragraph(h.meta,9.5,14,muted);
   }
@@ -149,7 +156,9 @@ export function drawGuide(s:Sheet,h:Handout,g:Guide){
     s.start('별첨   /   행동별 시작 방법   /   '+g.date);
     for(const d of details){
       s.label='별첨   /   행동 '+d.number+' 시작 방법   /   '+g.date;
-      s.ensure(64);s.paragraph(d.title,17,26,teal,true);
+      const titleHeight=s.wrap(d.title,W,17).length*26;
+      s.ensure(Math.min(660,titleHeight)+44);
+      s.paragraph(d.title,17,26,teal,true);
       s.paragraph(d.method,14,22);s.y+=16;
     }
   }

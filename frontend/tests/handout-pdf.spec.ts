@@ -203,3 +203,52 @@ test('지역 동작 · 상담지의 짧은 강도와 휴식은 한 줄에 정규
   expect(printed.has('매우 가볍게')).toBe(true);
   expect(printed.get('없음')).toBe(printed.get('매우 가볍게'));
 });
+
+test('머신 세 종목과 긴 운동명이 있어도 실행표와 공통 부하 안내를 한 쪽에 담는다',async()=>{
+  const m={...member(),minutes:45,daysPerWeek:1,equipment:['맨몸','체스트 프레스 머신','시티드 로우 머신','레그 프레스 머신']};
+  const p=generatePlan(m,date,1);
+  const plan=projectPlan(finalizePlan(m,p,reviewPlan(m,p),'합성'),null,1).plan!;
+  const session=plan.sessions[0];
+  expect(session.rows).toHaveLength(6);
+  session.rows[4].name='평평한 실내 복도를 따라 편안한 대화 속도로 왕복하며 걷기';
+  const doc=await PDFDocument.create();
+  doc.registerFontkit(fontkit);
+  const regular=await doc.embedFont(await font(),handoutFontOptions);
+  const bold=await doc.embedFont(await readFile(new URL('../src/studio/fonts/Pretendard-Bold.ttf',import.meta.url)),handoutFontOptions);
+  const sheet=new Sheet(doc,regular,bold,'합성 1판');
+  const output:string[]=[],names:string[]=[];
+  const text=sheet.text.bind(sheet);
+  sheet.text=(value,x,y,...style)=>{
+    expect(y).toBeLessThan(784);
+    if(style[0]===15 && x===38)names.push(value);
+    output.push(value);
+    text(value,x,y,...style);
+  };
+  drawSession(sheet,session,1,'토',()=>{});
+  expect(doc.getPageCount()).toBe(1);
+  const content=output.join('').replace(/\s/g,'');
+  expect(names.join('').replace(/\s/g,'')).toBe(session.rows.map(r=>r.name).join('').replace(/\s/g,''));
+  for(const row of session.rows)for(const value of [row.instructions,row.adjustment,row.intensity,row.load,row.dose])
+    expect(content).toContain(value.replace(/\s/g,''));
+  expect(output).toContain('공통 부하 결정');
+});
+
+test('긴 상담 요점이 다음 장으로 이동하면 제목도 함께 옮긴다',async()=>{
+  const doc=await PDFDocument.create();
+  doc.registerFontkit(fontkit);
+  const face=await doc.embedFont(await font(),handoutFontOptions);
+  const sheet=new Sheet(doc,face,face,'상담 안내문 1판');
+  const pages=new Map<string,number>();
+  const text=sheet.text.bind(sheet);
+  sheet.text=(value,...args)=>{pages.set(value,doc.getPageCount());text(value,...args);};
+  const {drawGuide}=await import('../src/studio/pdfGuide');
+  drawGuide(sheet,{title:'실천 안내',meta:'합성 상담',sections:[]},{
+    date,actions:[{kind:'exercise',title:'점심시간에 사무실 실내 복도에서 천천히 왕복하며 걷기',
+      recurrence:'repeat',equipment:'맨몸',minutes:8,amount:'8분',when:'점심 뒤',where:'복도',method:'천천히 걷기',
+      adjustment:'불편하면 중단',alternative:'어려우면 보류',intensity:'편하게',rest:'필요할 때'}],
+    held:[],next:Array(5).fill('다음 확인').join('\n'),summary:Array(8).fill('긴 상담 요점').join('\n'),
+    question:'오늘의 질문',facts:'확인 사실',
+  });
+  expect(pages.get('상담 요점')).toBe(2);
+  expect(pages.get('오늘의 상담')).toBe(pages.get('상담 요점'));
+});

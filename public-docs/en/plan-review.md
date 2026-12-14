@@ -65,6 +65,6 @@ In automatically generated general plans, check whether missing upper-body pushi
 
 Earlier versions retain the information and plan as finalized. [Save the workspace](getting-started.md) separately.
 
-1. Select a version at the top of the finalized view and choose **PDF 파일 받기** (Download PDF) for the A4 plan. Find workout days on the first-page calendar and use the session index to locate each page.
+1. Select a version at the top of the finalized view and choose **PDF 파일 받기** (Download PDF) for the A4 plan. Find workout days on the first-page calendar and use the session index to locate each page. Long names wrap within a row. For a split exercise, match the session and exercise numbers and check the shared load guidance below the table.
 2. Check exercise order, amounts, intensity, rest, equipment and instructions. Shared load and adjustment notes identify the exercise numbers. A single set has no between-set break. The configured rest value is shown separately.
 3. **인쇄** (Print) uses the same PDF in supported browsers. On iPhone and iPad, choose **PDF 파일 받기** or **인쇄**, then **새 탭에서 PDF 열기** (Open PDF in new tab) if shown. Use Save to Files or Print from the share menu. Rename the file when saving if needed. Choose A4 paper for printing. See [device coverage](validation.md).

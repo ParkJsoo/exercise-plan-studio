@@ -46,7 +46,7 @@ npm --prefix frontend run dev
 |---|---|---|
 | [![Calendar with four training dates and page references](public-docs/assets/sample-outputs/plan-1.png)](public-docs/assets/sample-outputs/plan.pdf) | [![Six resistance sets and a 17 min 6 sec walk from the demo](public-docs/assets/sample-outputs/plan-2.png)](public-docs/assets/sample-outputs/plan.pdf) | [![Up to eight minutes of indoor walking including breaks after lunch on Mondays and Thursdays](public-docs/assets/sample-outputs/consultation.png)](public-docs/assets/sample-outputs/consultation.pdf) |
 
-All screens and PDFs use synthetic cases. The first two pages come from the plan in the demo. The third shows a lunchtime walk agreed on in a separate consultation.
+All screens and PDFs use synthetic cases. The first two pages come from the plan in the demo. The third shows a lunchtime walk agreed on in a separate consultation. Long exercise names wrap within the table. Long consultation instructions appear in an appendix keyed by action number.
 
 ## Architecture
 
