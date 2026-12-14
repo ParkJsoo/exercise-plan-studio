@@ -63,9 +63,9 @@ test('손상·다른 버전·크기 초과·원본 필드·확정 연결 오류�
   await expect(createBackup(source,password)).rejects.toThrow('형식');
 });
 
-for(const width of [390,820,1320]) test(width+'px 암호화 다운로드 후 새 브라우저에서 미저장 작업을 유지하며 복원',async({browser},info)=>{
+for(const width of [390,820,1320]) test(width+'px 암호화 다운로드 후 새 브라우저에서 미저장 작업을 유지하며 복원',async({browser,browserName},info)=>{
   const visit=width===820;
-  const options={baseURL:info.project.use.baseURL,viewport:{width,height:900},hasTouch:width<1000,isMobile:width<1000};
+  const options={baseURL:info.project.use.baseURL,viewport:{width,height:900},hasTouch:width<1000,isMobile:width<1000&&browserName!=='firefox'};
   const make=async()=>{
     const page=await browser.newPage(options);
     await page.goto('/');

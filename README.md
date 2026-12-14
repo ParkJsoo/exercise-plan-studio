@@ -81,7 +81,7 @@ flowchart TD
 
 [GitHub Actions 실행 기록](https://github.com/ParkJsoo/exercise-plan-studio/actions)에서 커밋별 pytest, 타입 검사, 프로덕션 빌드와 Playwright 결과를 확인할 수 있습니다. [자동 검증 설정](.github/workflows/ci.yml) · [테스트 명령과 범위](public-docs/ko/validation.md)
 
-- PC·태블릿·휴대폰 너비를 브라우저에서 모사했습니다. 실제 iOS·Android 기기의 인쇄와 PDF 전달은 검증하지 않았습니다.
+- Chrome·Firefox·WebKit에서 PC·태블릿·휴대폰 너비로 계획과 상담을 확정하고 PDF 다운로드와 암호화 저장·복원을 확인했습니다. 실제 iOS·Android 기기의 인쇄와 PDF 전달은 검증하지 않았습니다.
 - [수기 작성과 앱 사용 비교](public-docs/ko/validation.md#수기-작성과-앱-사용-비교)에서 초안과 PDF 완성 시간, 수정 항목 수를 기록할 수 있습니다. 실제 전문가의 시간 절감 효과는 아직 측정하지 않았습니다.
 
 > **건강 메모의 표현에 따라 운동 제한을 놓칠 수 있습니다.** 확정 전 원문과 계획을 직접 대조하세요. 소프트웨어 검사는 임상적 안전성을 보증하지 않습니다.

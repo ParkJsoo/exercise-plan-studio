@@ -81,7 +81,7 @@ When [shortening a session](public-docs/en/alternatives.md#fit-a-session-into-a-
 
 See [GitHub Actions runs](https://github.com/ParkJsoo/exercise-plan-studio/actions) for pytest, type checks, production builds and Playwright results by commit. [CI workflow](.github/workflows/ci.yml) · [Test commands and scope](public-docs/en/validation.md)
 
-- Browser tests simulate desktop, tablet and phone widths. Printing and PDF sharing on physical iOS and Android devices remain unverified.
+- Tests in Chrome, Firefox and WebKit cover finalizing plans and visit guides, downloading PDFs and saving and restoring encrypted work at desktop, tablet and phone widths. Printing and PDF sharing on physical iOS and Android devices remain unverified.
 - The [manual and app workflow comparison](public-docs/en/validation.md#compare-manual-and-app-workflows) records time to first draft, time to a reviewed PDF and items edited. Time savings for professionals have yet to be measured.
 
 > **Checks may miss exercise restrictions depending on how health notes are worded.** Compare the plan with the source before finalizing. Software checks cannot establish clinical safety.

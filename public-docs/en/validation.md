@@ -43,11 +43,20 @@ AUDITOR_CHROME_PATH="/path/to/chrome" npm --prefix frontend run test:e2e
 
 The [Playwright configuration](../../frontend/playwright.config.ts) starts a separate API on port 8014 and web server on port 5204. If a port is busy, set `STUDIO_TEST_API_PORT` and `STUDIO_TEST_WEB_PORT` when running the tests.
 
+After building, run the optional [browser compatibility tests](../../frontend/playwright.compat.config.ts) to check plan and [single visit](../../frontend/tests/visit-browser.spec.ts) finalization, PDF downloads, encrypted saves and restores, and recovery from lock errors in Chromium, Firefox and WebKit. The tests simulate touch at 390 and 820px and use a mouse at 1320px. Firefox uses a resized viewport and touch input without mobile mode.
+
+```sh
+npm --prefix frontend exec -- playwright install chromium firefox webkit
+npm --prefix frontend run test:compat
+```
+
+This suite uses the web preview server without an API. Override the default port of 5205 with `STUDIO_COMPAT_PORT`. Each run replaces synthetic screenshots and PDFs in `.cache/compat/`.
+
 | Area | Example checks |
 |---|---|
 | [Backend](../../backend/tests/) | Local API responses, legacy rules, input errors |
 | [Period plans](../../frontend/tests/studio-mobile.spec.ts) | Panel changes, simulated rotation, edits, alternatives, review, and finalization for new and imported plans at 360, 390, 768, and 1024px |
-| [Touch simulation](../../frontend/tests/plan-touch.spec.ts) | Taps in Chromium at 390 and 820px, resolving a time limit conflict, reviewing, finalizing and checking the downloaded PDF page count |
+| [Touch simulation](../../frontend/tests/plan-touch.spec.ts) | Taps at 390 and 820px, clicks at 1320px, simulated rotation, resolving a time limit conflict, review, finalization, PDF page counts and reopening saved work |
 | [Single visits](../../frontend/tests/visit-workflow.spec.ts) | Selecting some actions and holding others, finalizing guides, and recording delivery at 390, 768, and 1360px |
 | [Planning model](../../frontend/tests/studio-model.spec.ts) | Invalidating a review after member or plan changes, aggregating days, weeks, months, and periods |
 | [Planning modules](../../frontend/tests/plan-modules.spec.ts) | Runtime dependency cycles, revisions and amounts through generation, shortening, review and finalization of a two-week plan |

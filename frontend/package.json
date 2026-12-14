@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "build": "tsc --noEmit && vite build",
     "types:api": "openapi-typescript ../.cache/openapi.json --default-non-nullable false -o src/api-schema.d.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:compat": "playwright test --config playwright.compat.config.ts"
   },
   "dependencies": {
     "fontkit": "2.0.4",

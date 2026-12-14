@@ -43,11 +43,20 @@ AUDITOR_CHROME_PATH="/path/to/chrome" npm --prefix frontend run test:e2e
 
 [Playwright 설정](../../frontend/playwright.config.ts)은 별도 API와 웹 서버를 각각 8014, 5204 포트에 띄웁니다. 포트가 사용 중이면 테스트 실행 시 `STUDIO_TEST_API_PORT`, `STUDIO_TEST_WEB_PORT`를 지정하세요.
 
+빌드 후 [브라우저 호환성 검사](../../frontend/playwright.compat.config.ts)를 별도로 실행할 수 있습니다. Chromium·Firefox·WebKit에서 계획과 [1회 상담](../../frontend/tests/visit-browser.spec.ts)의 확정과 PDF 다운로드, 암호화 저장·복원, 잠금 오류 복구를 확인합니다. 390·820px에서는 터치를 모사하고 1320px에서는 마우스를 사용합니다. Firefox는 모바일 모드 없이 창 크기와 터치 입력을 설정합니다.
+
+```sh
+npm --prefix frontend exec -- playwright install chromium firefox webkit
+npm --prefix frontend run test:compat
+```
+
+이 검사는 API 없이 웹 미리보기 서버만 사용합니다. 기본 포트 5205는 `STUDIO_COMPAT_PORT`로 변경할 수 있습니다. 합성 화면과 PDF는 `.cache/compat/`에 저장되며 다음 실행 때 교체됩니다.
+
 | 확인 대상 | 예시 |
 |---|---|
 | [백엔드](../../backend/tests/) | 로컬 API 응답, 기존 검사 규칙, 입력 오류 |
 | [기간 계획](../../frontend/tests/studio-mobile.spec.ts) | 360·390·768·1024px에서 새 계획과 기존 계획의 패널 전환, 화면 회전 모사, 수정, 대안 적용, 재검토, 확정 |
-| [터치 모사](../../frontend/tests/plan-touch.spec.ts) | Chromium 390·820px에서 버튼 탭, 시간 초과 수정, 재검토, 확정 후 PDF 다운로드와 쪽수 확인 |
+| [터치 모사](../../frontend/tests/plan-touch.spec.ts) | 390·820px에서 버튼 탭, 1320px에서 클릭, 회전 모사, 시간 초과 수정, 재검토, 확정 후 PDF 쪽수와 다시 연 저장본 확인 |
 | [1회 상담](../../frontend/tests/visit-workflow.spec.ts) | 390·768·1360px에서 행동 일부 선택과 보류, 안내문 확정, 전달 기록 |
 | [계획 모델](../../frontend/tests/studio-model.spec.ts) | 회원·계획 변경 후 검토 무효화, 일·주·월·기간 집계 |
 | [모델 모듈](../../frontend/tests/plan-modules.spec.ts) | 실행 시 순환 참조 검사, 2주 계획 생성부터 시간 단축·재검토·확정까지 버전과 분량 대조 |
