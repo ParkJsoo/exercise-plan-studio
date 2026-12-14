@@ -85,7 +85,7 @@ See [GitHub Actions runs](https://github.com/ParkJsoo/exercise-plan-studio/actio
 > **Checks may miss exercise restrictions depending on how health notes are worded.** Compare the plan with the source before finalizing. Software checks cannot establish clinical safety.
 
 - For clients under 18, the app blocks automatic plan generation, plan finalization and approval of specific exercise actions in a consultation. A professional must confirm the rehabilitation stage and permitted activities.
-- Saved work stays in the current browser and does not sync across devices. Avoid entering real health information on a shared device.
+- Use [encrypted backup and restore](public-docs/en/getting-started.md#save-and-reopen) to move one editable record at a time. There is no automatic sync. Avoid entering real health information on a shared device.
 
 ## Documentation
 

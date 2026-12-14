@@ -1,3 +1,4 @@
+import { BackupButton } from './BackupDialog';
 import {doseText as observedDoseText} from './resistanceDose';
 import { WorkspacePicker, savedChoices, newKey, workNumber, type WorkChoice } from './WorkspacePicker';
 import { ReviewQuickEdit, focusMissing, useReviewEdits, type QuickReviewProps } from './ReviewQuickEdit';
@@ -579,7 +580,7 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
         </aside></div>}
       {step === 'output' && output && <><div className="saved-versions no-print">{finals.map((item, i) => <button key={item.snapshot.id} aria-pressed={item.snapshot.id === shownFinal} onClick={() => setShownFinal(item.snapshot.id)}>확정본 {i + 1} · v{item.snapshot.plan.revision}</button>)}<button onClick={() => { setStep(plan ? 'work' : 'setup'); setWorkPanel('plan'); setSetupPanel('prepare'); setMessage('기존 확정본은 유지됩니다. 현재 초안을 수정하거나 새로 구성한 뒤 다시 검토·확정하세요.'); }}>{plan ? '초안 이어서 편집' : '새 초안 준비하기'}</button><HandoutActions key={output.snapshot.id} prepare={async signal=>(await import('./handoutPdf')).preparePlanPdf(output.snapshot,output.body,finals.indexOf(output)+1,signal)}/></div><article className="member-output"><HandoutContent document={projectPlan(output.snapshot,output.body,finals.indexOf(output)+1)} caption="회원용 운동계획서"/></article></>}
       {step !== 'start' && <div className="save-state no-print"><span>{bodyDraftDirty ? '체성분 자료에 확인 전 입력이 있습니다. 체성분 원본·확인 전 입력은 작업 저장에 포함되지 않습니다.' : dirty ? '저장하지 않은 변경이 있습니다' : '현재 초안·확인값은 저장 이후 변경 없음'}</span><button onClick={saveLocal}>작업 저장</button></div>}
-      <footer className="studio-footer no-print"><div><p>직접 저장한 작업은 이 브라우저에만 남습니다. 회원 정보·계획·확정 이력·확인값·작성 중인 TUG와 정정 이력을 포함합니다. 체성분 원본과 확인 전 입력은 제외합니다.</p><p>공용 기기에서는 저장하지 마세요. 불러오기는 현재 초안을 저장본으로 교체하며, 저장 데이터는 브라우저의 이 사이트 데이터 삭제로 제거할 수 있습니다.</p></div><div className="button-row"><button disabled={step==="start"&&!plan&&!dirty&&!baseline.current} onClick={saveLocal}>이 기기에 작업 저장</button><button onClick={restoreLocal}>저장한 작업 불러오기</button></div></footer>
+      <footer className="studio-footer no-print"><div><p>직접 저장한 작업은 이 브라우저에만 남습니다. 회원 정보·계획·확정 이력·확인값·작성 중인 TUG와 정정 이력을 포함합니다. 체성분 원본과 확인 전 입력은 제외합니다.</p><p>공용 기기에서는 저장하지 마세요. 불러오기는 현재 초안을 저장본으로 교체하며, 저장 데이터는 브라우저의 이 사이트 데이터 삭제로 제거할 수 있습니다.</p></div><div className="button-row"><button disabled={step==="start"&&!plan&&!dirty&&!baseline.current} onClick={saveLocal}>이 기기에 작업 저장</button><button onClick={restoreLocal}>저장한 작업 불러오기</button><BackupButton source={{kind:"plan",key:workKey,data:workspace}} canExport={!choicePending && (step!=="start" || !!plan || dirty || !!baseline.current)}/></div></footer>
     </div>
   </main>;
 }

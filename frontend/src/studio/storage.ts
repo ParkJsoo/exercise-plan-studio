@@ -231,7 +231,7 @@ function confirmedMeasurement(value: BodyMeasurement | null): void {
     seen.add(metric.metric);
   }
 }
-function decode(value: unknown): SavedWorkspace {
+export function decodeWorkspace(value: unknown): SavedWorkspace {
   if (value && typeof value === "object" && "version" in value && value.version !== 1) {
     throw new Error("지원하지 않는 저장 버전입니다. 현재 작업은 그대로 유지됩니다.");
   }
@@ -255,7 +255,7 @@ function enforceSize(serialized: string): void {
 }
 export function saveWorkspace(storage: Storage, value: SavedWorkspace, key=WORKSPACE_STORAGE_KEY): void {
   // Validate and serialize before writing. Web Storage setItem is atomic if quota or access fails.
-  const serialized = JSON.stringify(decode(value));
+  const serialized = JSON.stringify(decodeWorkspace(value));
   enforceSize(serialized);
   try {
     storage.setItem(key, serialized);
@@ -275,7 +275,7 @@ export function loadWorkspace(storage: Storage,key=WORKSPACE_STORAGE_KEY): Saved
   let value: unknown;
   try { value = JSON.parse(serialized); }
   catch { throw malformed(); }
-  const loaded = decode(value);
+  const loaded = decodeWorkspace(value);
   if (loaded.plan) loaded.plan = refreshDraftLoadGuidance(loaded.plan, loaded.member);
   return loaded;
 }

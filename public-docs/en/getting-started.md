@@ -104,7 +104,15 @@ Before starting a [new plan](plan-creation.md) or [consultation](consultation.md
 
 If saving fails, the current entries remain on screen. Keep the tab open and check storage space and browser permissions. If another window changed the saved copy, compare the two drafts before choosing which to keep.
 
-Reopen work in the same browser profile at the same site address. The app offers no automatic sync, editable workspace transfer, account authentication, or encrypted record service. Clearing site data deletes all saves for that site in that browser.
+Clearing site data removes all saves for that site in this browser. There are no accounts or automatic sync.
+
+### Move editable work between devices
+
+1. Open a record on HTTPS or localhost and apply pending exercise choices. In **백업·복원 → 내보내기** at the bottom, enter a unique password of at least 12 characters twice and select **암호화 파일 받기**. This exports one record with the same scope as a local save, including unsaved edits. Verify the download and store the password separately. Lost passwords cannot be recovered.
+2. On the destination device, open the same workflow and select **백업·복원**. Under **가져오기**, choose a trusted `.epsb` file, enter the password and select **파일 확인**. Check the record number, timestamp and final count before selecting **이 브라우저에 복원**. The browser stores restored health information without encryption. File encryption does not verify the author’s identity.
+3. Use **저장한 작업 불러오기** or **보관한 상담 열기** to open the matching record. Restoring leaves the current screen intact. Save any edits before switching. Review the restored draft again.
+
+Backup v1 supports up to 2 MB per record. Corrupt files, unsupported formats, inconsistent history and storage failures leave existing work intact. Matching record numbers are never merged or overwritten. Use a separate browser profile for another version. The browser must support Web Crypto and Web Locks.
 
 ## Small screens and measurements
 

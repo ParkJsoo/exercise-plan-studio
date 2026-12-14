@@ -5,3 +5,9 @@
 .workspace-picker button span:last-child {color:var(--accent)}
 .studio .case-context {display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 12px; font-size:14px; color:var(--muted)}
 .case-context strong {color:var(--ink)}
+.studio .backup-dialog { font-size:15px; overflow-wrap:anywhere; }
+.studio .backup-dialog label { display:grid; gap:6px; margin:12px 0; }
+.studio .backup-dialog input { min-width:0; max-width:100%; font-size:16px; }
+.studio .backup-dialog button { justify-content:center; text-align:center; }
+.backup-tabs { display:flex; gap:8px; }
+.studio .backup-tabs [aria-pressed=true] { border-color:var(--accent); color:var(--accent); font-weight:bold; }

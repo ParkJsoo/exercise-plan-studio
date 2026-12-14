@@ -4,9 +4,9 @@ import type { VisitDraft, VisitFinal } from './visitModel';
 export type Receipt = { method: 'paper' | 'pdf' | 'screen'; by: string; at: string };
 export type VisitEntry = { final: VisitFinal; receipt: Receipt | null };
 export type VisitRecord = { version: 1; draft: VisitDraft; entries: VisitEntry[]; handoffAt: string | null };
-const prefix = 'exercise-plan-studio.visit.v1.';
+export const visitPrefix = 'exercise-plan-studio.visit.v1.';
 const invalid = () => new Error('상담 저장 자료의 형식 또는 방문자·확정본 연결이 맞지 않습니다. 현재 화면은 유지합니다.');
-const uuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+export const uuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 const iso = (date: string) => Number.isFinite(Date.parse(date)) && new Date(date).toISOString() === date;
 const action = s.object({ sideDose:s.sideDose, placeId:s.optional(s.short), allocation:s.allocation, backup:s.optional(s.nullable(s.requirement)), useFrom:s.optional(s.short), useUntil:s.optional(s.short), id:s.short, kind:s.enumeration('exercise','check'), checkType:s.optional(s.enumeration('question','measurement','environment')), status:s.enumeration('selected','held','declined','candidate'), recurrence:s.enumeration('once','repeat'),
   purpose:s.text,title:s.text,rationale:s.text,when:s.text,where:s.text,method:s.text,amount:s.text,intensity:s.text,rest:s.text,alternative:s.text,adjustment:s.text,fieldCheck:s.text,holdReason:s.text,equipment:s.short,minutes:s.nullable(s.number),cardId:s.short });
@@ -17,7 +17,7 @@ const final = s.object({ id:s.short,visitId:s.short,revision:s.counter,kind:s.en
 const record = s.object({ version:s.enumeration(1),draft,entries:s.array(s.object({final,receipt:s.nullable(s.object({method:s.enumeration('paper','pdf','screen'),by:s.short,at:s.short}))}),30),handoffAt:s.nullable(s.short) });
 export const canonicalVisit = (value: unknown): string => JSON.stringify(value, (_k,v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a],[b]) => a.localeCompare(b))) : v);
 const equal = (a: unknown,b: unknown) => canonicalVisit(a) === canonicalVisit(b);
-function decode(input: unknown, id: string): VisitRecord {
+export function decodeVisit(input: unknown, id: string): VisitRecord {
   const value = record(input, {bytes:MAX_WORKSPACE_BYTES}) as VisitRecord;
   if (!uuid(id) || id !== value.draft.id) throw invalid();
   s.confirmedMeasurement(value.draft.body);
@@ -38,16 +38,16 @@ function decode(input: unknown, id: string): VisitRecord {
 }
 export function readVisit(storage: Storage, id: string): { value:VisitRecord; token:string } {
   if (!uuid(id)) throw invalid();
-  const token = storage.getItem(prefix+id); if (token === null) throw new Error('이 상담 저장본을 찾지 못했습니다.');
+  const token = storage.getItem(visitPrefix+id); if (token === null) throw new Error('이 상담 저장본을 찾지 못했습니다.');
   s.enforceSize(token); let data:unknown; try { data = JSON.parse(token); } catch { throw invalid(); }
-  return {value:decode(data,id),token};
+  return {value:decodeVisit(data,id),token};
 }
 export function writeVisit(storage: Storage, value: VisitRecord, previous: string | null): string {
-  const data = decode(value,value.draft.id); const token = JSON.stringify(data); s.enforceSize(token);
-  if (storage.getItem(prefix+value.draft.id) !== previous) throw new Error('이 상담의 저장본이 다른 화면에서 변경되었습니다. 덮어쓰지 않았습니다. 현재 입력을 확인하세요.');
-  try { storage.setItem(prefix+value.draft.id,token); } catch { throw new Error('상담을 저장하지 못했습니다. 브라우저의 공간·권한을 확인하세요. 현재 입력과 이전 저장본은 유지됩니다.'); }
+  const data = decodeVisit(value,value.draft.id); const token = JSON.stringify(data); s.enforceSize(token);
+  if (storage.getItem(visitPrefix+value.draft.id) !== previous) throw new Error('이 상담의 저장본이 다른 화면에서 변경되었습니다. 덮어쓰지 않았습니다. 현재 입력을 확인하세요.');
+  try { storage.setItem(visitPrefix+value.draft.id,token); } catch { throw new Error('상담을 저장하지 못했습니다. 브라우저의 공간·권한을 확인하세요. 현재 입력과 이전 저장본은 유지됩니다.'); }
   return token;
 }
 export function listVisits(storage:Storage):string[] {
-  const ids:string[]=[]; for(let i=0;i<storage.length;i++){ const k=storage.key(i); if(k?.startsWith(prefix)&&uuid(k.slice(prefix.length))) ids.push(k.slice(prefix.length)); } return ids;
+  const ids:string[]=[]; for(let i=0;i<storage.length;i++){ const k=storage.key(i); if(k?.startsWith(visitPrefix)&&uuid(k.slice(visitPrefix.length))) ids.push(k.slice(visitPrefix.length)); } return ids;
 }
