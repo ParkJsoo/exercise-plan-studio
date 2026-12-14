@@ -49,6 +49,7 @@ The [Playwright configuration](../../frontend/playwright.config.ts) starts a sep
 | [Period plans](../../frontend/tests/studio-mobile.spec.ts) | Panel changes, simulated rotation, edits, alternatives, review, and finalization for new and imported plans at 360, 390, 768, and 1024px |
 | [Single visits](../../frontend/tests/visit-workflow.spec.ts) | Selecting some actions and holding others, finalizing guides, and recording delivery at 390, 768, and 1360px |
 | [Planning model](../../frontend/tests/studio-model.spec.ts) | Invalidating a review after member or plan changes, aggregating days, weeks, months, and periods |
+| [Planning modules](../../frontend/tests/plan-modules.spec.ts) | Runtime dependency cycles, revisions and amounts through generation, shortening, review and finalization of a two-week plan |
 
 Viewport tests leave real iOS and Android touch input, keyboards, cameras, lock and resume, printing, and PDF delivery unverified. [Automatic body composition reading](body-input.md) requires a local Mac.
 

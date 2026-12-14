@@ -1,5 +1,6 @@
 import { validDate } from './dates';
-import { CARDS, type Plan, type Session } from './model';
+import { CARDS } from './plan/catalog';
+import type { Plan, Session } from './plan/types';
 import { isoWeekday, weekdayNames } from './weekdays';
 
 // An explicit workout date names one occurrence. A range boundary, a

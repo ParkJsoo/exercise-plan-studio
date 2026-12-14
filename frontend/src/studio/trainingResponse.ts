@@ -1,4 +1,10 @@
-import { CARDS, daysBetween, resistanceHistoryIssue, confirmedResistanceDays, resistanceFrequency, confirmedRecentSessions, confirmedTraining, factReady, seoulDate, type Member, type Plan } from './model';
+import { daysBetween, seoulDate } from './dates';
+import { CARDS } from './plan/catalog';
+import {
+  confirmedRecentSessions, confirmedResistanceDays, confirmedTraining, factReady, resistanceFrequency,
+  resistanceHistoryIssue,
+} from './plan/member';
+import type { Member, Plan } from './plan/types';
 import { matchesMovementRestriction, sameMovementName, matchesRecord, recordProblem, sameAmount, type Dose, type ResistanceRecord } from './resistanceDose';
 import { validWeekdays, weekPatterns } from './weekdays';
 import { validDate } from './dates';

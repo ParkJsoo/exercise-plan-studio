@@ -32,8 +32,17 @@ flowchart TD
 
 ## What happens after a session edit
 
+[model.ts](../../frontend/src/studio/model.ts) exposes the public API used by the UI and other callers. Internal planning modules import each rule directly from its implementation.
+
+| Task | Implementation |
+|---|---|
+| Draft | [Generation](../../frontend/src/studio/plan/generate.ts) builds candidate schedules using [movement selection](../../frontend/src/studio/plan/selection.ts) and [resistance dose](../../frontend/src/studio/plan/resistance.ts). |
+| Review | [Review](../../frontend/src/studio/plan/review.ts) checks [client constraints](../../frontend/src/studio/plan/constraints.ts), [session timing](../../frontend/src/studio/plan/timing.ts) and [weekly patterns](../../frontend/src/studio/plan/weekly.ts). |
+| Alternatives | [Comparison and application](../../frontend/src/studio/plan/alternatives.ts) cover [shortening](../../frontend/src/studio/plan/shorten.ts), [substitutions](../../frontend/src/studio/plan/replace.ts) and [aerobic extensions](../../frontend/src/studio/plan/aerobic.ts). |
+| Finalization | [Finalization](../../frontend/src/studio/plan/finalize.ts) runs a fresh review and preserves the inputs and outcome together. |
+
 1. [Studio.tsx](../../frontend/src/studio/Studio.tsx) tracks member details, the plan, confirmed measurements and their revision, review results, and finalized editions. [importer.ts](../../frontend/src/studio/importer.ts) reads a limited set of expressions from pasted plans. It leaves ambiguous values such as ranges blank for comparison with the source.
-2. In [model.ts](../../frontend/src/studio/model.ts), `editPlan` increments the plan revision. Day, week, month, and full-period views select sessions from the same plan. A calendar week can cover different dates from a seven-day block anchored to the start date.
+2. In [edit.ts](../../frontend/src/studio/plan/edit.ts), `editPlan` increments the plan revision. Day, week, month, and full-period views select sessions from the same plan. A calendar week can cover different dates from a seven-day block anchored to the start date.
 3. `reviewKey` includes the policy version, member details, full plan, and measurement revision. `reviewIsCurrent` compares current input with the key recorded at review. `applyAlternative` also requires a match with the key recorded when the alternative was generated.
 4. `finalizePlan` checks that the review is current and runs `reviewPlan` again. Blocking findings prevent finalization. It preserves a copy of the plan and review so that the previous edition stays available after further edits.
 

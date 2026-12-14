@@ -1,5 +1,8 @@
 import type { TrainingResponse } from './trainingResponse';
-import { CARDS, confirmedTraining, daysBetween, seoulDate, type Exercise, type Member, type Session } from './model';
+import { daysBetween, seoulDate } from './dates';
+import { CARDS } from './plan/catalog';
+import { confirmedTraining } from './plan/member';
+import type { Exercise, Member, Session } from './plan/types';
 import { validDate } from './dates';
 import { everyday } from './everyday';
 import { availability, requirement, spec, type Place, type Requirement } from './inventory';

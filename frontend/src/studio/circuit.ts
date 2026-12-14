@@ -1,6 +1,7 @@
 // One room booking per team and exercise. Times are seconds from session start.
 // These bookings describe facility usage, never another member's prescription.
-import { sessionMinutes, sessionTimingReady, type Exercise, type Member, type Session } from './model';
+import { sessionMinutes, sessionTimingReady } from './plan/timing';
+import type { Exercise, Member, Session } from './plan/types';
 import { placeAt, placeIssue, spec, type Stock } from './inventory';
 import { equipmentIssues } from './sessionEquipment';
 import { secondsLabel, siteRule } from './sideDose';

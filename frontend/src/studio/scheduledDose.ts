@@ -1,5 +1,6 @@
 import { matchesAerobicScope } from './aerobicNotes';
-import { daysBetween, type Exercise, type Plan, type Session } from './model';
+import { daysBetween } from './dates';
+import type { Exercise, Plan, Session } from './plan/types';
 import { secondsLabel } from './sideDose';
 import { isoWeekday, weekdayNames } from './weekdays';
 

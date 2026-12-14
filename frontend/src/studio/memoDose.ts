@@ -1,5 +1,6 @@
 import {linkedChoiceLine} from './exerciseChoicesModel';
-import {CARDS, type Member} from './model';
+import { CARDS } from './plan/catalog';
+import type { Member } from './plan/types';
 import {doseOptions, doseText, recordProblem, sameAmount, type Dose, type ResistanceRecord} from './resistanceDose';
 
 export const memoFields = {

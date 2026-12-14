@@ -1,4 +1,6 @@
-import { CARDS, validDate, type Member, type Exercise, type Card } from './model';
+import { validDate } from './dates';
+import { CARDS } from './plan/catalog';
+import type { Card, Exercise, Member } from './plan/types';
 
 const fields=['information','activity','experience'] as const;
 type Field=typeof fields[number];

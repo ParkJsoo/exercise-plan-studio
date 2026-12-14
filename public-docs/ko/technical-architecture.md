@@ -32,8 +32,17 @@ flowchart TD
 
 ## 한 회차를 편집하면
 
+[model.ts](../../frontend/src/studio/model.ts)는 화면과 외부 호출자가 쓰는 공개 진입점입니다. 계획 내부 모듈은 필요한 규칙을 정의한 파일에서 직접 가져옵니다.
+
+| 작업 | 구현 위치 |
+|---|---|
+| 초안 구성 | [생성](../../frontend/src/studio/plan/generate.ts)에서 일정 후보를 만들고 [운동 선택](../../frontend/src/studio/plan/selection.ts)과 [저항운동 분량](../../frontend/src/studio/plan/resistance.ts)을 적용합니다. |
+| 검토 | [검토](../../frontend/src/studio/plan/review.ts)에서 [회원 조건](../../frontend/src/studio/plan/constraints.ts), [회차별 시간](../../frontend/src/studio/plan/timing.ts), [주간 구성](../../frontend/src/studio/plan/weekly.ts)을 확인합니다. |
+| 대안 | [대안 비교와 적용](../../frontend/src/studio/plan/alternatives.ts)에서 [시간 단축](../../frontend/src/studio/plan/shorten.ts), [운동 교체](../../frontend/src/studio/plan/replace.ts), [유산소 연장](../../frontend/src/studio/plan/aerobic.ts)을 구분합니다. |
+| 확정 | [확정](../../frontend/src/studio/plan/finalize.ts)에서 검토를 다시 실행하고 당시 입력과 결과를 보존합니다. |
+
 1. [Studio.tsx](../../frontend/src/studio/Studio.tsx)는 회원 정보, 기간 계획, 체성분 확인값과 버전, 검토 결과, 확정 이력을 관리합니다. [importer.ts](../../frontend/src/studio/importer.ts)는 붙여 넣은 계획에서 한정된 표기를 읽습니다. 범위처럼 모호한 값은 비워 두고, 편집한 값은 원문과 대조합니다.
-2. [model.ts](../../frontend/src/studio/model.ts)의 `editPlan`은 수정된 계획의 버전을 올립니다. 일·주·월·기간 보기는 같은 계획에서 회차를 선택합니다. 달력 주와 시작일부터 7일씩 나눈 구간은 서로 다른 날짜를 포함할 수 있습니다.
+2. [edit.ts](../../frontend/src/studio/plan/edit.ts)의 `editPlan`은 수정된 계획의 버전을 올립니다. 일·주·월·기간 보기는 같은 계획에서 회차를 선택합니다. 달력 주와 시작일부터 7일씩 나눈 구간은 서로 다른 날짜를 포함할 수 있습니다.
 3. `reviewKey`에는 검사 정책 버전, 회원 정보, 계획 전체, 체성분 자료 버전이 들어갑니다. `reviewIsCurrent`는 현재 입력과 검토 시점의 키를 대조합니다. `applyAlternative`도 생성 당시 키와 일치하는 대안만 적용합니다.
 4. `finalizePlan`은 검토가 최신인지 확인하고 `reviewPlan`을 다시 실행합니다. 차단 항목이 남아 있으면 확정하지 않습니다. 확정 시점의 계획과 검토 내용을 복사해 보존하므로 이후 초안을 편집해도 이전 판을 다시 열 수 있습니다.
 

@@ -1,4 +1,6 @@
-import { CARDS, daysBetween, type Member, type Plan, type Session, type Exercise } from './model';
+import { daysBetween } from './dates';
+import { CARDS } from './plan/catalog';
+import type { Exercise, Member, Plan, Session } from './plan/types';
 import { matchesRecord, selectedRecords } from './resistanceDose';
 
 const compact=(text:string)=>text.normalize('NFKC').replace(/\s/g,'');

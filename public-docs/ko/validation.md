@@ -49,6 +49,7 @@ AUDITOR_CHROME_PATH="/path/to/chrome" npm --prefix frontend run test:e2e
 | [기간 계획](../../frontend/tests/studio-mobile.spec.ts) | 360·390·768·1024px에서 새 계획과 기존 계획의 패널 전환, 화면 회전 모사, 수정, 대안 적용, 재검토, 확정 |
 | [1회 상담](../../frontend/tests/visit-workflow.spec.ts) | 390·768·1360px에서 행동 일부 선택과 보류, 안내문 확정, 전달 기록 |
 | [계획 모델](../../frontend/tests/studio-model.spec.ts) | 회원·계획 변경 후 검토 무효화, 일·주·월·기간 집계 |
+| [모델 모듈](../../frontend/tests/plan-modules.spec.ts) | 실행 시 순환 참조 검사, 2주 계획 생성부터 시간 단축·재검토·확정까지 버전과 분량 대조 |
 
 화면 크기 모사는 실제 iOS·Android의 터치와 키보드, 카메라, 잠금 후 복귀, 인쇄와 PDF 전달을 보증하지 않습니다. [체성분 자동 읽기](body-input.md)는 로컬 Mac에서만 지원합니다.
 

@@ -1,5 +1,6 @@
 import {onlyHistoryOrRelease} from './exerciseChoicesModel';
-import { CARDS, type Member } from './model';
+import { CARDS } from './plan/catalog';
+import type { Member } from './plan/types';
 
 type Activity={cardId?:string;name:string;kind?:string;equipment?:string;instructions?:string;alternative?:string};
 const compact=(s:string)=>s.normalize('NFKC').toLowerCase().replace(/\s/g,'');

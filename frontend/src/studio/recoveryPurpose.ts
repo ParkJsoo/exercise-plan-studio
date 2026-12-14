@@ -1,4 +1,5 @@
-import { CARDS, type Exercise } from './model';
+import { CARDS } from './plan/catalog';
+import type { Exercise } from './plan/types';
 import { matchesMovementRestriction } from './resistanceDose';
 import { unresolved } from './tools';
 
