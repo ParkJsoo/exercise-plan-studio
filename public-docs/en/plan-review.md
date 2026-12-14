@@ -24,6 +24,8 @@ If the exercise name and **운동 종류** (exercise type) disagree, the app may
 
 ## Edit and review sessions
 
+When a generated general plan exceeds the session time limit, use the shortcut in the current review finding to compare options within the member’s limit. Check the retained sets and changes in duration before applying an option and reviewing the plan again.
+
 Select a session in **계획 작업실** (Plan workspace). Day, week, month and full-period views share one plan. Calendar weeks run Monday through Sunday. Frequency limits and weekly alternatives use seven-day blocks from the plan start date.
 
 | Task | How to proceed |

@@ -31,9 +31,8 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await hit('현재 계획 재검토');
     await expect(page.getByText('회당 시간 제한 초과',{exact:true})).toBeVisible();
     await expect(button('회원용 계획 확정')).toBeDisabled();
-    if(await button('계획·대안').isVisible())await hit('계획·대안');
-    await hit('세션 대안');await fill('단축 후 목표 시간 (분 이하)','30');
-    await hit('운동 시간 부족');await hit('대안 찾기');
+    await hit('1회차 · 30분 이내 대안 보기');
+    await expect(field('단축 후 목표 시간 (분 이하)')).toHaveValue('30');
     await expect(page.locator('.alternative-card')).toContainText('6세트 유지');
     await expect(page.locator('.alternative-card')).toContainText('17분 6초');
     await fits();

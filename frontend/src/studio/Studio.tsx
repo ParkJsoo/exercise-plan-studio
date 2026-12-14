@@ -244,7 +244,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
     const amount=keep==='sets'?'저항운동 세트·반복·휴식':keep==='aerobic'?'유산소 시간':'운동 순서와 휴식 간격';
     return goal+' · '+amount+' 및 준비·정리 유지';
   }
-  function startAlternative(scope: AlternativeRequest['scope'], session: Session, exercise?: Exercise, useStart=false, extend=false) {
+  function startAlternative(scope: AlternativeRequest['scope'], session: Session, exercise?: Exercise, useStart=false, extend=false, fitLimit=false) {
     setPendingSource(null);
     if (!plan) return;
     editedGoal.current=false;
@@ -262,15 +262,17 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
     const fixed=objective==='shorten_session' && strength.length>0 && strength.every(ex=>ex.startBinding)
       && session.exercises.some(ex=>ex.kind==='aerobic');
     const keepVolume=fixed?'sets':undefined;
-    setAlternativeRequest({
+    const request:AlternativeRequest={
       scope, sessionId:session.id, exerciseId:exercise?.id, week:Math.floor(daysBetween(plan.startDate,session.date)/7),
-      reason:'',goal:comparisonGoal(objective,keepVolume),objective,keepVolume,
+      reason:fitLimit?'운동 시간 부족':'',goal:comparisonGoal(objective,keepVolume),objective,keepVolume,
       ...(scope==='exercise' && equipment.size===1 && !member.rehab && member.goal!=='rehab' ? {targetEquipment:'맨몸'} : {}),
       ...(scope==='session' && sessionTimingReady(session,member.rehab)
-        ? {targetMinutes:extend ? member.minutes??undefined : Math.max(1, Math.floor(sessionMinutes(session)*0.75))} : {}),
-    });
-    setAlternatives(null);
-    movePanel('work','plan','.alternative-panel');
+        ? {targetMinutes:extend || fitLimit ? member.minutes??undefined : Math.max(1, Math.floor(sessionMinutes(session)*0.75))} : {}),
+    };
+    const results=fitLimit?proposeAlternatives(member,plan,request,bodyRevision):null;
+    setAlternativeRequest(request);
+    setAlternatives(results);
+    movePanel('work','plan',results?'.alternative-results':'.alternative-panel');
   }
   function updateAlternative(patch: Partial<AlternativeRequest>) {
     if (!alternativeRequest) return;
@@ -594,6 +596,10 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
           <RehabChanges finals={finals} plan={plan} member={member}/>
           {review && <><details className="review-meta"><summary>검토 시점과 기준</summary><p className="muted">{review.policyVersion} · {new Date(review.reviewedAt).toLocaleString('ko-KR')}</p></details>
             <ReviewFindings key={plan.id+'-'+workspaceEpoch} findings={review.findings} plan={plan} onNavigate={navigateFinding}
+              onShorten={session=>attempt(()=>{
+                startAlternative('session',session,undefined,false,false,true);
+                setSelectedId(session.id);
+              })}
               member={member} current={current} bodyRevision={bodyRevision} onEdit={changePlan}
               onFocusSession={id=>{
                 if(alternativeRequest && alternativeRequest.sessionId!==id) closeComparison();
@@ -642,7 +648,8 @@ function PanelNavigation({ kind, active, items, onChange }: { kind: string; acti
   return <nav className="task-navigation compact-only no-print" aria-label={kind === 'setup' ? '정보 입력 이동' : '작업 패널 이동'}>{items.map(([id, label]) => <button key={id} aria-controls={`${kind}-${id}`} aria-current={active === id ? 'true' : undefined} onClick={() => onChange(id)}>{label}</button>)}</nav>;
 }
 
-function ReviewFindings({ findings, plan, onNavigate, ...props }: QuickReviewProps & {
+function ReviewFindings({ findings, plan, onNavigate, onShorten, ...props }: QuickReviewProps & {
+  onShorten: (session: Session) => void;
   findings: Finding[]; plan: Plan; onNavigate: (finding: Finding, field?: ExerciseField) => void;
 }) {
   const sessions = new Map([...plan.sessions].sort((a, b) => a.date.localeCompare(b.date))
@@ -716,6 +723,10 @@ function ReviewFindings({ findings, plan, onNavigate, ...props }: QuickReviewPro
       })}</div> : (session || (!finding.sessionId && (finding.blocking || finding.memberField==='recentResistanceDays'))) && <button onClick={() => onNavigate(finding)}>
         {finding.planField==='schedule' && session ? date+' 날짜 수정' : finding.planField==='circuit' ? '그룹 순환표 수정' : exercise ? '해당 운동 보기' : session ? '해당 세션 보기' : finding.memberField==='recentResistanceDays'?'근력운동 일수 입력':finding.memberField==='restrictions'?'운동 제한 확인하기':finding.memberField==='activity'?'최근 활동 확인하기':finding.memberField==='experience'?'운동 경험 확인하기': finding.memberField ? '회원 조건 확인하기' : '계획 항목 확인하기'}
       </button>}
+      {props.current && finding.blocking && finding.title==='회당 시간 제한 초과' &&
+        entry && plan.origin==='generated' && plan.goal!=='rehab' && !props.member.rehab &&
+        props.member.goal!=='rehab' && !!props.member.minutes && sessionTimingReady(entry.session,props.member.rehab) &&
+        <button type="button" onClick={()=>onShorten(entry.session)}>{entry.round}회차 · {props.member.minutes}분 이내 대안 보기</button>}
       {quick.repeat(finding)}
     </li>;
   })}</ul>

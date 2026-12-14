@@ -11,6 +11,22 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await hit('1회 상담·실천 안내');
     await fill('방문 이유','실천할 여건 확인');
     await fill('오늘 해결할 질문','어떤 점부터 확인하면 될까요?');
+    const date=await field('상담일').inputValue();
+    if(await button('정보·측정').isVisible())await hit('정보·측정');
+    await page.getByText('불편·건강 상태와 운동 제한',{exact:true}).click();
+    const share='건강과 제한에 상담일·회원 면담 입력';
+    await field('확인 상태 · 불편·건강 상태').selectOption('confirmed');
+    await fill('내용 · 불편·건강 상태','현재 불편 없음');
+    await expect(button(share)).toHaveCount(0);
+    await field('확인 상태 · 담당자 운동 제한').selectOption('not_applicable');
+    await fill('출처 · 불편·건강 상태','다른 출처');
+    await expect(button(share)).toHaveCount(0);
+    await fill('출처 · 불편·건강 상태','');
+    await hit(share);
+    for(const label of ['불편·건강 상태','담당자 운동 제한']){
+      await expect(field('출처 · '+label)).toHaveValue('회원 면담');
+      await expect(field('확인일 · '+label)).toHaveValue(date);
+    }
     if(await button('검토 준비').isVisible())await hit('검토 준비');
     await fill('오늘 상담의 요점','실내에서 시작할 여건을 함께 확인했습니다.');
     await fill('먼저 확인하거나 다시 상담할 내용','담당자와 허용한 범위를 확인하세요.');
@@ -25,8 +41,10 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await expect(guide).not.toContainText('합성 내부 기록');
     await output(page,info,'visit',1);
     await expect(button('안내문 1판 · 미전달')).toBeVisible();
-    await field('실제 전달 방식').selectOption('screen');
-    await fill('전달 확인자','합성 상담자');
+    await hit('상담자가 PDF 전달');
+    await expect(field('실제 전달 방식')).toHaveValue('pdf');
+    await expect(field('전달 확인자')).toHaveValue('합성 상담자');
+    await expect(button('안내문 1판 · 미전달')).toBeVisible();
     await hit('실제 전달 확인 기록');
     await storageAction(page,'이 상담 저장');
     await hit('다음 방문자 시작');await hit('현재 화면 닫고 전환');

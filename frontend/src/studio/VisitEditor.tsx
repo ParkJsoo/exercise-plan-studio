@@ -9,7 +9,7 @@ import { AllocationFields, PlaceSelect } from './InventoryEditor';
 import { placeAt, spec, perUnit, requirement, loan } from './inventory';
 import { visitLoan, visitPlaceId } from './visitEquipment';
 import { sessionEnvironment } from './sessionEquipment';
-import { seoulDate } from './model';
+import { seoulDate, validDate } from './model';
 import { useRef, useState } from 'react';
 import { BodyInput, type BodyMeasurement } from './BodyInput';
 import { Field, FactEditor, EquipmentEditor } from './MemberEditor';
@@ -193,6 +193,10 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
     v.member = { ...v.member, ...patch, revision: v.member.revision + 1 };
     if (invalidateInfo && v.member.information.status !== 'conflict') v.member.information = { ...v.member.information, status: 'unknown' };
   });
+  const {health,restrictions}=draft.member;
+  const canShareSource=validDate(draft.date) && draft.date<=seoulDate() &&
+    [health,restrictions].every(f=>!f.source && !f.confirmedAt &&
+      (f.status==='confirmed' ? !!f.value.trim() : f.status==='not_applicable' && !f.value.trim()));
   const move = (to: Pane) => {
     const trigger=document.activeElement;
     setPane(to);
@@ -248,6 +252,13 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
         <details><summary>불편·건강 상태와 운동 제한</summary>
           <FactEditor label="불편·건강 상태" fact={draft.member.health} onChange={health => member({ health })} />
           <FactEditor label="담당자 운동 제한" fact={draft.member.restrictions} onChange={restrictions => member({ restrictions })} />
+          {canShareSource && <div>
+            <p className="visit-hint">두 항목 모두 {draft.date} 회원 면담에서 확인한 경우에만 출처와 확인일을 함께 입력하세요.</p>
+            <button type="button" onClick={()=>member({
+              health:{...health,source:'회원 면담',confirmedAt:draft.date},
+              restrictions:{...restrictions,source:'회원 면담',confirmedAt:draft.date},
+            })}>건강과 제한에 상담일·회원 면담 입력</button>
+          </div>}
           {draft.member.rehab && <p className="visit-hint">유지한 재활 정보: {draft.member.rehab.protocol || '프로토콜 미확인'} · {statuses[draft.member.rehab.status]} · 단계 {draft.member.rehab.stage || '미확인'} · 허용/금지 {draft.member.rehab.restrictions || '미확인'} · 출처 {draft.member.rehab.source || '미확인'}. 확인되지 않은 허용 범위로 운동을 권하지 않습니다.</p>}
         </details>
         <details><summary>선택 측정 자료 대조·입력</summary><BodyInput value={draft.body} onChange={changeBody} onInvalidate={() => { /* BodyInput removes the confirmed value via onChange(null) in the same event. */ }} onDraftChange={onBodyDraftChange} /></details>

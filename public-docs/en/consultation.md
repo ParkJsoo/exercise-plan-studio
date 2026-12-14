@@ -21,6 +21,8 @@ For example, if the visitor is waiting for a work schedule, leave the exercise l
 
 ## Before selecting an exercise
 
+If you checked both health and exercise restrictions in the same interview on the visit date, enter each status and any required details first. When both sources and both dates are blank, you can fill them together with the member interview and visit date. Enter them separately if they differ.
+
 Under **정보·측정**, open **활동·경험·실천 여건** (activity, experience and circumstances) and **불편·건강 상태와 운동 제한** (health and restrictions). Exercise actions are supported for adults only. Confirm activity, experience, location, available time, [equipment](equipment.md), health and restrictions. Record the agreed start time, method, amount, intensity, breaks, fallback and observations from the visit.
 
 > A health note stating “모든 운동을 허용하지 않음” (no exercise permitted) blocks exercise actions even with **운동 제한 없음 확인** (confirmed no restrictions) selected. The app may miss other wording. Compare the original reason, question, health notes and restrictions yourself. Hold the exercise until you resolve the conflict. If [rehabilitation orders](rehabilitation.md) or exercise restrictions apply, document what to check and leave specific exercises unconfirmed.
@@ -33,6 +35,8 @@ Under **정보·측정**, open **활동·경험·실천 여건** (activity, expe
 In **검토 준비 → 현장 대응·인계** (on-site response and handoff), selecting **담당자가 현장 대응 필요를 확인했습니다** (staff confirmed the need for an on-site response) blocks routine finalization, delivery and selection of earlier versions. Check the visit date and reviewing professional. Record the institutional procedure, its source and the actual handoff. Selecting **실제 인계 기록 확정** closes the editor and ends the visit with the handoff. The app does not assess urgency.
 
 ## Select an edition and record delivery
+
+The PDF delivery shortcut fills the delivery method and the professional’s name from the selected edition. After actual delivery, verify both fields and explicitly record the handoff.
 
 - Choose an edition under **이 방문자의 확정 이력** (this visitor’s history). Action guides show when, where and how to start first. Match the action number and name to find longer instructions in the appendix. Use **현재 상담 초안 수정** to edit the draft, then review and finalize it again. Earlier editions remain available.
 - **PDF 파일 받기** downloads the selected edition without opening a print dialog. **인쇄** (print) uses the same PDF. On iPhone or iPad, choose **새 탭에서 PDF 열기** (open PDF in a new tab), then save or print from the share menu. If the print dialog fails to appear, open the PDF in a new tab. Download it to print if the browser lacks a PDF viewer.
