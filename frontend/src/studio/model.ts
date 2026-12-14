@@ -4,6 +4,7 @@ import { restrictionIssue, walkingCue } from './restrictionNotes';
 import { invalidRpeIntensity } from './importIntensity';
 import { hasResponse, responseIssues } from './trainingResponse';
 import { aerobicNotes, aerobicNoteIssue } from './aerobicNotes';
+import { scheduledDoses, scheduledDoseIssue } from './scheduledDose';
 import { memoChecks } from './memoDose';
 import { mentionsDose, writtenLimit } from './doseLimits';
 import { matchesMovementRestriction, sameMovementName, doseText, sameAmount, matchesRecord, priorRecords, recordProblem, selectedRecords, type ResistanceRecord } from './resistanceDose';
@@ -26,7 +27,7 @@ import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, 
 import { progressionConflict } from './progressionConflict';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-14.77";
+export const POLICY_VERSION = "studio-2026-12-14.78";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -1455,6 +1456,10 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
     if(titleIssue)add(titleIssue.status,true,'회원 기록의 제한 대조',session.date+' · '+titleIssue.detail,loc);
     const note=aerobicNoteIssue(notes,session);
     if (note) add(note.status,true,'메모의 유산소 제한 대조',note.detail,{...loc,exerciseId:note.exerciseId});
+    if (!rehab && member.goal!=='rehab' && plan.goal!=='rehab' && plan.sourceConfirmed) {
+      const issue=scheduledDoseIssue(plan,session);
+      if (issue) add('conflict',true,issue.resistance?'안내와 저항운동 실행량 대조':'안내와 유산소 실행 시간 대조',issue.detail,{...loc,exerciseId:issue.exerciseId});
+    }
     for(const ex of session.exercises) {
       const excluded=choiceIssue(member,session.date,ex);
       if(excluded)add('conflict',true,'제외한 운동이 포함됨',session.date+' · '+excluded,{...loc,exerciseId:ex.id});
@@ -1741,14 +1746,15 @@ function writtenDose(ex: Exercise) {
 
 // Work on a fresh session per strategy. Directly timed blocks and directional work
 // keep their own duration and dose. A mixed option minimizes set loss first.
-function shortenSession(session: Session, member: Member, limit: number, floor: number,
+function shortenSession(plan: Plan, session: Session, member: Member, limit: number, floor: number,
                         keep: AlternativeRequest["keepVolume"]) {
   const rehab = member.rehab;
   const profile = confirmedTraining(member) ? member.trainingProfile : undefined;
   const maxAerobic = profile?.maxAerobicMinutes ?? Infinity;
   const discrete = session.exercises.some(sideOf);
   const agreed=selectedRecords(member);
-  const eligible = session.exercises.filter(ex => !ex.startBinding && !agreed.some(row=>matchesRecord(row,session,ex)) && !writtenDose(ex) && !ex.sideDose && !sideOf(ex) && !everyday(ex.cardId, ex.name) && ex.blockMinutes == null);
+  const fixed = new Set(rehab || member.goal==='rehab' || plan.goal==='rehab' ? [] : scheduledDoses(plan,session).flatMap(d=>d.rows));
+  const eligible = session.exercises.filter(ex => !fixed.has(ex) && !ex.startBinding && !agreed.some(row=>matchesRecord(row,session,ex)) && !writtenDose(ex) && !ex.sideDose && !sideOf(ex) && !everyday(ex.cardId, ex.name) && ex.blockMinutes == null);
   const reduceAerobic = () => {
     for (const ex of eligible) {
       if (ex.kind !== "aerobic" || !finitePositive(ex.minutes)) continue;
@@ -2118,7 +2124,7 @@ export function alternativeObstacle(member: Member, plan: Plan, request: Alterna
     if (limit>=before.minutes) return '단축 목표를 현재 회차 시간보다 짧게 정하세요.';
     if (plan.sourceConfirmed && finitePositive(limit) && Number.isFinite(floor) && floor>=0) {
       const trial=clone(session);
-      shortenSession(trial,member,limit,floor,request.keepVolume);
+      shortenSession(plan,trial,member,limit,floor,request.keepVolume);
       const remaining=sessionMinutes(trial);
       if (remaining>limit+1e-9) {
         const show=(n:number)=>n<1/60?'1초 미만':secondsLabel(Math.round(n*60));
@@ -2353,7 +2359,7 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
     const compare = (keep: AlternativeRequest["keepVolume"]) => {
       const next = editPlan(plan, draft => {
         const target = draft.sessions.find(s => s.id === session.id)!;
-        shortenSession(target, member, limit, floor, keep);
+        shortenSession(draft, target, member, limit, floor, keep);
         if (draft.origin === "imported") draft.sourceConfirmed = false;
       });
       const target = next.sessions.find(s => s.id === session.id)!;

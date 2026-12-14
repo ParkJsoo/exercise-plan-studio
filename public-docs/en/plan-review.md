@@ -53,6 +53,8 @@ For movements with an agreed starting amount, compare the progression and sessio
 
 Weekly repetitions can rise even when sets and peak reps per set stay constant. Compare the same movement, location and equipment settings, keeping separate left/right prescriptions out of this comparison. In strength or hypertrophy plans, check whether a week without resistance work, or a missing push, pull or lower-body pattern from the previous week, is intentional.
 
+For fixed weekly doses, write the movement and amount together, for example, ‘2주차 걷기 20분, 3주차 걷기 10분’ (20 minutes of walking in week 2, 10 in week 3). For sets, use the movement name from the table. Shortening options preserve recognized fixed amounts. After manual edits, check the instructions against the table.
+
 ## Deliver the selected version
 
 Earlier versions retain the information and plan as finalized. [Save the workspace](getting-started.md) separately.
