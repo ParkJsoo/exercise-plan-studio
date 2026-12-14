@@ -57,6 +57,8 @@ For fixed weekly doses, write the movement and amount together, for example, ‘
 
 After moving a workout, check the dates and weekdays in the progression notes and each session. The app checks explicit Korean directions such as “2026-12-21 걷기 20분을 실시하세요” (walk for 20 minutes on December 21, 2026) against the schedule. Dates in the text do not update automatically. Edit the schedule and directions together, then review again.
 
+Write rest between sets alongside the movement, for example “맨몸 스쿼트 2세트 × 6회 · 휴식 120초” (two sets of six bodyweight squats with 120 seconds between sets). For multiple sets, review any difference between the stated rest and the session table. A single set has no inter-set rest.
+
 ## Deliver the selected version
 
 Earlier versions retain the information and plan as finalized. [Save the workspace](getting-started.md) separately.
