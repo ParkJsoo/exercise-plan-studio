@@ -41,6 +41,14 @@ async function downloadSample(page: Page, fileName: string, expectedPages: numbe
   const path = fileURLToPath(new URL(fileName, samples));
   await download.saveAs(path);
   expect(await download.failure()).toBeNull();
+  const chunks=await page.evaluate(()=>performance.getEntriesByType('resource')
+    .filter(e=>/\/(fontkit|handoutPdf)-.*\.js$/.test(e.name))
+    .map(e=>({name:e.name,size:(e as PerformanceResourceTiming).decodedBodySize})));
+  for(const prefix of ['fontkit','handoutPdf']){
+    const file=chunks.find(c=>c.name.includes('/'+prefix+'-'));
+    expect(file?.size).toBeGreaterThan(0);
+    expect(file?.size).toBeLessThan(500_000);
+  }
   const pdf = await PDFDocument.load(await readFile(path));
   await expect(page.locator('html')).toHaveAttribute('data-print-calls', '0');
   expect(pdf.getPageCount()).toBe(expectedPages);

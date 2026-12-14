@@ -1,6 +1,6 @@
 import { Sheet } from './pdfSheet';
 import { drawGuide } from './pdfGuide';
-import fontkit from '@pdf-lib/fontkit';
+import * as fontkit from 'fontkit';
 import { drawPlan } from './pdfPlan';
 import { PDFDocument } from 'pdf-lib';
 import type { Handout } from './handoutDocument';

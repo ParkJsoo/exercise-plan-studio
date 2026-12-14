@@ -6,7 +6,7 @@ import { drawSession, sessionConditions } from '../src/studio/pdfSession';
 import { Sheet } from '../src/studio/pdfSheet';
 import { dayName } from '../src/studio/pdfPlan';
 import { guideDose } from '../src/studio/pdfGuide';
-import fontkit from '@pdf-lib/fontkit';
+import * as fontkit from 'fontkit';
 import { handoutFontOptions, renderHandout } from '../src/studio/handoutRender';
 import { blankMember, editPlan, finalizePlan, generatePlan, makeExercise, reviewPlan, type Fact } from '../src/studio/model';
 import { finalizeVisit, newVisit, reviewVisit, createVisitAction, setVisitCheckType, type VisitAction } from '../src/studio/visitModel';
@@ -124,11 +124,12 @@ test('다른 회차와 운동의 예외는 묶지 않고 계속 쪽에도 방법
 });
 
 test('날짜와 강도 범위, 곱하기를 복사할 때 유니코드가 있는 기본 글리프를 사용한다', async()=>{
-  const sample = '운동 2026-12-30 12:30 0~10 중 4~6 2×6';
+  const sample = '운동 2026-12-30 12:30 0~10 중 4~6 2×6 · 30초 1.5kg 10% 좌우 45°';
   for(const weight of ['Regular','Bold']){
     const bytes = await readFile(new URL('../src/studio/fonts/Pretendard-'+weight+'.ttf', import.meta.url));
     const face = fontkit.create(bytes);
     const ids = face.layout(sample,handoutFontOptions.features).glyphs.map(g=>g.id);
+    expect(ids.every(id=>id>0)).toBe(true);
     expect(ids).toEqual(Array.from(sample,c=>face.glyphForCodePoint(c.codePointAt(0)!).id));
   }
 });

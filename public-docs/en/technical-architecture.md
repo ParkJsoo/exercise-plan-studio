@@ -59,7 +59,7 @@ The [restriction checks](../../frontend/src/studio/restrictionNotes.ts) and [exe
 
 The [start screen](../../frontend/src/main.tsx) preloads the editor during browser idle time or on task button hover or focus. When the browser reports data saving or a connection of 3G or slower, the app waits for selection. A selection during preloading reuses the same request. If the connection fails on first entry, reload and select the task again. The legacy checker loads separately.
 
-Only PDF generation requests the font processing module and two Korean font files from the app server. Subsequent exports on the same page reuse the fonts after a successful render. The production build warning for `@pdf-lib/fontkit` exceeding 500 kB applies to this PDF path.
+Only PDF generation requests the font processing module and two Korean font files from the app server. Subsequent exports on the same page reuse the fonts after a successful render. The build separates the PDF engine from the font processor. See `licenses/pdf-components.txt` and `licenses/dependencies.md` in the build output for library notices.
 
 ## When the local API is involved
 

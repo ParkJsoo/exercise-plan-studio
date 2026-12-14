@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFile, writeFile } from 'node:fs/promises';
 import { PDFDocument } from 'pdf-lib';
-import fontkit from '@pdf-lib/fontkit';
+import * as fontkit from 'fontkit';
 import { addDays, blankMember, emptyPlan, finalizePlan, makeExercise, reviewPlan, type Member } from '../src/studio/model';
 import { projectPlan } from '../src/studio/handoutDocument';
 import { handoutFontOptions } from '../src/studio/handoutRender';
