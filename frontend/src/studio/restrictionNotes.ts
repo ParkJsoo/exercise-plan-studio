@@ -10,6 +10,16 @@ export function normalizeDenial(text:string) {
   return text.replace(denial,'불허');
 }
 const prohibition=/금지|중지|중단|보류|불허|불가|하지마|지말|걷지마|걷지않도록|피할것|피하세요|금합니다|금함|금한다|해선안|해서는안|하면안|면안(?:됩|돼|되|됨)|삼가|자제(?:요망|하세요|할것|바람|$)/;
+// Requests to pause need clarification. A rest interval during an exercise
+// is not a request to omit that exercise.
+const holdRequest=/제외|빼주|빼세|피해주|피해야|피하기|(?<!발생|악화|증가|지속|동반|재발|호소)하지않(?:기로|음|습니다|도록|을것)|할수없|(?<!편|불)안(?:됩니다|돼요?|됨|되요|함|하기로|할것)|못(?:함|합니다)|(?<!내|들이|한숨|숨을)(?:쉬세요|쉬어주|쉬어야|쉬기로)/;
+function requestsHold(text:string) {
+  if (!holdRequest.test(text)) return false;
+  const remaining=text
+    .replace(/숨(?:을)?(?:깊게|편하게|천천히)?쉬(?:세요|어주|어야|기로)/g,'')
+    .replace(/(?:사이(?:에|에는)?|중간에|\d+(?:분|초)(?:간|만|씩만?)?|(?<!오)후|뒤|하면|으면|발생시)(?:잠시|즉시)?(?:쉬세요|쉬어주|쉬어야|쉬기로)/g,'');
+  return holdRequest.test(remaining);
+}
 const historical=/지난주|지난달|과거|이전에|종전|예전|당시|어제까지/;
 const negative=/(?:금지|중단|중지|보류)(?:가|는|를|이)?(?:(?:사항)?(?:이)?없(?:음|습니다)|하지않(?:음|습니다)|되지않(?:음|았습니다|습니다)|아님|아닙니다|해제(?:됨|함|완료|확인|했습니다|되었습니다|됐습니다)?)[!。]*$/;
 
@@ -30,7 +40,7 @@ const conditionalStop=/^(?:(?:운동|걷기|보행|산책|(?:고정식|실내)?�
 // Keep shared predicates intact ("걷기 / 자전거 금지"). Only split when
 // the preceding activity has its own predicate and a new subject follows.
 const changeOfSubject=new RegExp(
-  '('+denial.source+'|금지|허용|가능|불허|불가|보류|해제)'+
+  '('+denial.source+'|금지|허용|가능|불허|불가|보류|해제|제외|피해\\s*주세요|쉬세요|안\\s*됩니다)'+
   /\s*(?:하고|하지만|및|[/／])\s*(?=걷기|보행|(?:고정식\s*|실내\s*)?자전거|사이클|근력|유산소|스쿼트)/.source,'g');
 
 // Leave the original quote intact. An isolated negation is not a prohibition.
@@ -49,14 +59,14 @@ export function restrictionClauses(value:string) {
     }
     let part='';
     for(const fragment of sentence.replace(changeOfSubject,'$1\n').split(/[,，\n]/)) {
-      if(prohibition.test(compact(part)) || /허용|가능|해제/.test(part)) {fragments.push(part);part='';}
+      if(prohibition.test(compact(part)) || requestsHold(compact(part)) || /허용|가능|해제/.test(part)) {fragments.push(part);part='';}
       part+=(part?',':'')+fragment;
     }
     fragments.push(part);
   }
   return fragments.map(raw=>raw.trim()).filter(Boolean).map(source=>{
     const text=normalizeDenial(compact(source));
-    const nonBan=isolatedRelease(text) || conditionalStop.test(text) ||
+    const nonBan=onlyHistoryOrRelease(text) || isolatedRelease(text) || conditionalStop.test(text) ||
       (/중단|중지/.test(text) && CARDS.some(card=>{
         const name=compact(card.name);
         return text.startsWith(name) && conditionalStop.test(text.slice(name.length).replace(/^(중|시|후)/,''));
@@ -100,14 +110,21 @@ export function restrictionIssue(member:Member,activity:Activity,preference='',q
   ] as const;
   for (const [label,value,source] of fields) {
     for(const {text,source:quote,nonBan,past} of restrictionClauses(value)) {
-      if(nonBan || !prohibition.test(text) || onlyHistoryOrRelease(text)) continue;
+      // General notes have a separate, date-bound choice confirmation flow.
+      const hold=label!=='기본 정보·환경' && label!=='현재 활동' && label!=='운동 경험' && requestsHold(text);
+      if(nonBan || (!prohibition.test(text) && !hold)) continue;
       // Numeric ceilings, not bans on the whole exercise, are checked against session totals.
-      if(/걷기|유산소|사이클|자전거|보행/.test(text) &&
+      if(!hold && /걷기|유산소|사이클|자전거|보행/.test(text) &&
         /(?:분|초)(?:은|는)?(?:초과|이상)|(?:연장|증량|추가|단축|변경|늘리기)금지/.test(text) &&
         (text.match(/금지|중단|중지|불허|불가|지말/g)?.length??0)===1) continue;
 
       // A walking symptom in the preamble does not narrow a general exercise ban.
-      const blanket=/(?<!근력|저항|유산소|걷기|걷는|보행|산책|자전거|사이클|스쿼트|웨이트)운동(?:을|은|이)?(?:금지|금합|금함|금한|중단|중지|보류|불가|하지|해선|해서는|하면안|불허|삼가|자제)/.test(text);
+      const general=/(?<!근력|저항|유산소|걷기|걷는|보행|산책|자전거|사이클|스쿼트|웨이트)운동(?:을|은|이)?(?:당분간|오늘|이번주|일단)?/g;
+      const blanket=[...text.matchAll(general)].some(m=>{
+        const after=text.slice(m.index!+m[0].length);
+        return /^(?:금지|금합|금함|금한|중단|중지|보류|불가|하지|해선|해서는|하면안|불허|삼가|자제)/.test(after)
+          || (hold && holdRequest.exec(after)?.index===0);
+      });
       let match=applies(text,activity);
       let location=activity.name;
       if (!blanket && match!==true) {
@@ -124,7 +141,7 @@ export function restrictionIssue(member:Member,activity:Activity,preference='',q
       // The R1 whitelist is already checked by order id and exact dose.
       if(label==='재활 제한' && /^(?:확인된|확인한|허용된|허용한)?(?:목록|허용표|지시|동작|운동)(?:밖|외)(?:의)?(?:동작|운동)?금지$/.test(text))continue;
       if(match===undefined && !blanket && !/금|불허|지말|하지마|걷지마|운동|해선안|해서는안|하면안|면안됩/.test(text))continue;
-      const unclear=past || /해제|아님|여부|예정|미확인|[?]/.test(text) || (match===undefined && !blanket);
+      const unclear=hold || past || /해제|아님|여부|예정|미확인|[?]/.test(text) || (match===undefined && !blanket);
       const limit=member.restrictions.status==='not_applicable'
         ? ' · 운동 제한 없음 확인 ('+(member.restrictions.source||'출처 미확인')+')':'';
       return {memberField:({'선호·여건':'preference','상담 질문':'question','방문 이유':'reason','재활 제한':'rehab','건강 확인':'health','운동 제한':'restrictions','기본 정보·환경':'information','현재 활동':'activity','운동 경험':'experience'})[label],

@@ -144,3 +144,71 @@ test('한 문장에 함께 적힌 운동별 불허와 허용은 원문을 구분
   d.member.health.value='스쿼트 허용 안 됨 / 걷기 허용';
   expect(finalizeVisit(d,reviewVisit(d)).selected[0].cardId).toBe('walk');
 });
+
+test('건강 메모의 약칭과 완곡한 제외 요청은 원문을 보존하고 계획 확정을 보류한다',()=>{
+  const base:Member={...member('불편 없음'),goal:'fitness',equipment:['맨몸'],experience:'맨몸 스쿼트 경험',minutes:30,daysPerWeek:2};
+  const plan=generatePlan(base,'2026-12-14',2);
+  const original=finalizePlan(base,plan,reviewPlan(base,plan),'합성');
+  for(const note of ['스쿼트는 당분간 피해주세요','스쿼트 제외','스쿼트는 안 됩니다','스쿼트는 당분간 하지 않기로 함',
+    '스쿼트는 당분간 쉬세요','스쿼트는 오늘 오후 쉬세요','스쿼트는 당분간 쉬어야 합니다',
+    '운동 후 편안함 그래도 스쿼트는 당분간 안 함','스쿼트는 당분간 안 함','스쿼트는 할 수 없음','스쿼트는 하지 않을 것','스쿼트는 이번 주 빼 주세요','스쿼트 하지 않음','스쿼트는 피해야 합니다']){
+    const m={...base,health:{...base.health,value:note}};
+    const review=reviewPlan(m,plan);
+    expect(review.findings.some(f=>f.blocking && f.detail.includes(note) && f.detail.includes('맨몸 스쿼트')),note).toBe(true);
+    expect(()=>generatePlan(m,plan.startDate,2),note).toThrow();
+    expect(()=>finalizePlan(m,plan,review,'합성'),note).toThrow();
+    expect(restrictionIssue(m,{name:'걷기',cardId:'walk'}),note).toBeNull();
+    expect(restrictionIssue(m,{name:'걷기',alternative:'대신 스쿼트 하세요'})?.detail,note).toContain('대안');
+  }
+  expect(original.member.health.value).toBe('불편 없음');
+  expect(finalizePlan(base,plan,reviewPlan(base,plan),'합성').plan).toEqual(plan);
+});
+
+test('상담의 보행 보류는 후보와 대안 및 재선택을 막고 설명만 확정할 수 있다',()=>{
+  for (const note of ['걷기는 당분간 쉬세요','보행은 안 됩니다','산책은 당분간 피해주세요','보행 제외']){
+    const d=visit();
+    d.member.health.value=note;
+    expect(suggestVisitActions(d).some(a=>a.cardId==='walk'),note).toBe(false);
+    expect(proposeVisitAlternatives(d,d.actions[0].id,{objective:'time',targetMinutes:4}),note).toEqual([]);
+    expect(()=>finalizeVisit(d,reviewVisit(d)),note).toThrow();
+    Object.assign(d.actions[0],{status:'held',holdReason:'담당자 지시 대조 전 보류'});
+    expect(reviewVisit(d).findings.filter(f=>f.blocking),note).toEqual([]);
+    expect(finalizeVisit(d,reviewVisit(d))).toMatchObject({kind:'explanation',selected:[]});
+  }
+});
+
+test('제외의 부정·과거 기록·동작 중 휴식과 다른 종목의 허용은 구분한다',()=>{
+  const squat={name:'맨몸 스쿼트',cardId:'squat'};
+  for (const note of ['스쿼트 제외하지 마세요','지난주 스쿼트 제외했음','스쿼트 세트 사이에 쉬세요',
+    '스쿼트 중 불편하면 쉬세요','스쿼트 후 1분 쉬세요','스쿼트는 제외하지 않음','스쿼트할 때 숨을 편하게 내쉬세요',
+    '스쿼트 할 때 숨을 깊게 쉬세요','운동 후 편안함','운동 후 불안함 없음']){
+    expect(restrictionIssue(member(note),squat),note).toBeNull();
+  }
+  for (const note of ['스쿼트 제외, 걷기 허용','스쿼트는 피해주세요 / 걷기 가능','걷기 허용, 스쿼트는 안 됩니다']){
+    expect(restrictionIssue(member(note),squat)?.detail,note).toContain('스쿼트');
+    expect(restrictionIssue(member(note),{name:'걷기',cardId:'walk'}),note).toBeNull();
+  }
+});
+
+test('유산소 제외 부정과 별도로 적은 현재 보류를 각각 확인한다',()=>{
+  for(const note of ['걷기 제외하지 마세요','보행은 제외하지 않음','지난주 걷기 제외했음']){
+    const d=visit();
+    d.member.health.value=note;
+    expect(finalizeVisit(d,reviewVisit(d)).selected[0].cardId,note).toBe('walk');
+    d.member.health.value+=' . 걷기는 당분간 쉬세요';
+    expect(()=>finalizeVisit(d,reviewVisit(d))).toThrow();
+  }
+});
+
+test('보행 중 증상을 적은 전체 운동 보류와 걷기만 보류한 경우를 구분한다',()=>{
+  const base:Member={...member('불편 없음'),goal:'strength',equipment:['맨몸'],daysPerWeek:2,minutes:30};
+  const p=generatePlan(base,'2026-12-14',1);
+  for(const note of ['보행 중 통증이 있어 당분간 운동은 쉬세요','산책 중 불편감이 있어서 운동은 당분간 피해주세요',
+    '보행 중 통증이 있어 운동은 안 됩니다']){
+    const m={...base,health:{...base.health,value:note}};
+    expect(()=>generatePlan(m,p.startDate,1),note).toThrow();
+    expect(()=>finalizePlan(m,p,reviewPlan(m,p),'합성'),note).toThrow();
+  }
+  base.health.value='걷기 운동은 당분간 쉬세요';
+  expect(finalizePlan(base,p,reviewPlan(base,p),'합성').plan).toEqual(p);
+});

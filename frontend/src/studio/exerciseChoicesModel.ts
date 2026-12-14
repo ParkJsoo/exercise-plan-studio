@@ -40,12 +40,15 @@ const value=(m:Member,f:Field)=>f==='information'?m.information.value:m[f];
 export function onlyHistoryOrRelease(text:string) {
   const s=compact(text);
   if(!/제외|빼지|안함|안했/.test(s))return false;
-  const card=subjects(s);
-  if(card.length!==1)return false;
-  return aliases(card[0]).some(name=>{
+  // Only an entire, single-subject history or negated omission is exempt.
+  // Use the same short names as the restriction checker, without resolving
+  // ambiguous names into a specific exercise choice.
+  const names=['보행','산책',...CARDS.flatMap(c=>[...aliases(c),compact(c.name).replace(/^(머신|맨몸|고정식)/,'')])];
+  return names.some(name=>{
+    if(!name || !s.includes(name))return false;
     const text=s.replace(name,'#');
     return /^(?:지난주|저번주|과거|이전|예전|어제)(?:에는|에|는)?#(?:는|은|를|을)?(?:안함|안했음|안했습니다|제외했음|제외했다)$/.test(text) ||
-      /^#(?:는|은|를|을)?(?:제외하지마세요|빼지마세요|제외하지말고유지)$/.test(text);
+      /^#(?:는|은|를|을)?(?:제외하지(?:마세요|말고유지|않음|않습니다)|빼지마세요)$/.test(text);
   });
 }
 function prompts(m:Member):Prompt[] {
