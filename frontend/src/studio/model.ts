@@ -653,52 +653,81 @@ export function generatePlan(member: Member, startDate: string, weeks = 4): Plan
     member.preferredDaysPerWeek ?? resistanceDays ?? recent ?? member.daysPerWeek!;
   const frequency = Math.min(requested, member.daysPerWeek!, member.availableWeekdays?.length ?? 7);
   const patterns = weekPatterns(startDate, member.availableWeekdays, frequency);
-  // A loan window can disqualify the best-spaced pattern. Try each complete
-  // pattern with fresh selection counters, preserving each session's place.
+  // Keep the usual first choice. A dated exclusion can make that choice
+  // impossible even when no inventory or weekdays were specified.
+  const datedExclusion = member.exerciseChoices?.some(c=>
+    (c.kind==='exclude' || c.kind==='unable') && c.from && c.from<=addDays(startDate,weeks*7-1) && c.to>=startDate);
+  const tryOtherDates = member.inventory || datedExclusion;
+  if (datedExclusion && member.availableWeekdays==null) {
+    const initial=patterns[0];
+    patterns.push(...weekPatterns(startDate,[1,2,3,4,5,6,7],frequency)
+      .filter(days=>days.some((day,i)=>day!==initial[i])));
+  }
+  const starts=selectedRecords(member);
+  // Each rejected attempt must leave the rotation untouched. If agreed
+  // movements do not fit together, move some to another day of this week.
+  function fitPattern(offsets:number[],counts:Map<string,number>,week?:number) {
+    const capacities=offsets.map(()=>3);
+    while (true) {
+      const trial=new Map(counts);
+      try {
+        const part=composePattern(member,{...plan,sessions:[]},offsets,profile,trial,week,capacities);
+        return {part,trial};
+      } catch (error) {
+        if (!(error instanceof SessionBudgetError) || starts.length<2 || frequency===1 ||
+            error.movements<=1 || error.movements>capacities[error.day]) throw error;
+        capacities[error.day]=error.movements-1;
+      }
+    }
+  }
   let firstError: Error | undefined;
   for (const offsets of patterns) {
-    // If a full split cannot fit, try fewer movements per day before
-    // rejecting a feasible agreement. Every start still has to be placed.
-    const capacities=offsets.map(()=>3);
-    // A failed trial strictly reduces one weekday's capacity, never the
-    // following day's space for a movement deferred from that session.
-    while (true) try {
-      const candidate=composePattern(member, {...plan, sessions:[]}, offsets, profile,new Map(),undefined,capacities);
-      checkStarts(member,candidate);
-      return candidate;
+    try {
+      const {part}=fitPattern(offsets,new Map());
+      checkStarts(member,part);
+      return part;
     } catch (error) {
       if (!(error instanceof Error)) throw error;
       firstError ??= error;
-      if (!(error instanceof SessionBudgetError) || selectedRecords(member).length<2 ||
-          frequency===1 || error.movements<=1) break;
-      capacities[error.day]=error.movements-1;
     }
-    if (!member.inventory) break;
+    if (!tryOtherDates) break;
   }
-  // Loan windows may require different weekdays. A failed attempt must not
+  // Loan windows or exclusions may require different weekdays. A failed attempt must not
   // consume movement rotations or leave partly built sessions in the plan.
-  if (member.inventory && weeks>1 && patterns.length>1) {
-    let counts=new Map<string,number>();
-    for (let week=0; week<weeks; week++) {
-      let failure: Error | undefined;
+  if (tryOtherDates && weeks>1 && patterns.length>1) {
+    // Retry an earlier week if the next week would violate a response
+    // constraint or leave an agreed start unused. Only revisit a boundary
+    // when coverage or the movements on the preceding day have changed.
+    const tried=new Set<string>();
+    let failure:Error|undefined;
+    function extend(prefix:Plan,counts:Map<string,number>,week:number):Plan|undefined {
+      const previous=prefix.sessions.at(-1);
+      const adjacent=previous?.date===addDays(startDate,week*7-1);
+      const state=JSON.stringify([week,starts.map(r=>counts.has('start:'+r.cardId)),
+        adjacent ? previous.exercises.filter(e=>e.kind==='resistance').map(e=>e.cardId) : []]);
+      if (tried.has(state)) return;
+      tried.add(state);
       for (const offsets of patterns) {
-        const trial=new Map(counts);
         try {
-          const part=composePattern(member,{...plan,sessions:[]},offsets,profile,trial,week);
-          counts=trial;
-          plan.sessions.push(...part.sessions);
-          plan.progression=part.progression;
-          failure=undefined;
-          break;
+          const {part,trial}=fitPattern(offsets,counts,week);
+          const next={...part,sessions:[...prefix.sessions,...part.sessions]};
+          if (week===weeks-1) {
+            checkStarts(member,next);
+            return next;
+          }
+          const issue=responseIssues(member,next)[0];
+          if (issue) throw new Error('수행 반응 확인 · '+issue.detail);
+          const complete=extend(next,trial,week+1);
+          if (complete) return complete;
         } catch (error) {
           if (!(error instanceof Error)) throw error;
           failure ??= error;
         }
       }
-      if (failure) throw failure;
     }
-    checkStarts(member,plan);
-    return plan;
+    const candidate=extend(plan,new Map(),0);
+    if (candidate) return candidate;
+    if (failure) throw failure;
   }
   throw firstError ?? new Error("운동 가능 요일과 주당 횟수를 확인하세요.");
 }

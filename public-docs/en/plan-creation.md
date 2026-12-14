@@ -26,6 +26,8 @@ Under **최근 7일 운동·희망 일정** (Recent week and preferred schedule)
 
 Enter the count and the last day of the recorded seven-day period together. The period must end on or within seven days before information verification and on or within 28 days before the plan starts. Check the source and dates, then confirm resistance training days in **계획 준비**.
 
+If a dated exercise exclusion prevents the usual schedule, the app tries other available days. Weekdays may differ between weeks. If you leave weekdays unspecified, the app can try any day within each seven-day block from the start date.
+
 Select available weekdays to favor evenly spaced sessions in each seven-day block from the start date. On consecutive days, even across weeks, the app tries to vary movement purposes. Limited choices may lead to repetition. Open **주차별 구성 비교** (Compare weeks) to check repeated movements, gaps from earlier sessions, volume and unused time, then jump to a session. Verify recovery separately.
 
 ## Separate demonstrated movements, preferences and restrictions
