@@ -36,3 +36,13 @@ test('산책은 걷기 제한에 포함하고 미니 루프 옆걸음은 구분�
   expect(matchesAerobicScope('walk',{...makeExercise('walk'),cardId:'custom',name:'실내 산책'})).toBe(true);
   expect(matchesAerobicScope('walk',makeExercise('loop-steps'))).toBe(false);
 });
+
+test('강도만 편집한 계획도 현재 척도 밖의 목표값을 확정할 수 없다',()=>{
+  const p=plan();
+  for (const value of ['RPE 0~10 중 11','RPE 6~20 중 4','RPE 0~10']){
+    const q=editPlan(p,d=>{d.sessions[0].exercises[0].intensity=value;});
+    const check=reviewPlan(m,q);
+    expect(check.findings.some(f=>f.blocking&&f.title.includes('강도 척도')),value).toBe(true);
+    expect(()=>finalizePlan(m,q,{...check,findings:[]},'합성')).toThrow();
+  }
+});

@@ -101,3 +101,13 @@ test('직접 입력한 산책도 걷기 시간 상한과 대조한다',()=>{
     expect(finalizeVisit(d,reviewVisit(d)).selected).toHaveLength(1);
   }
 });
+
+test('직접 편집한 행동의 RPE도 척도와 목표 범위를 대조한다',()=>{
+  const d=atWork();
+  for(const value of ['RPE 6~20 중 5','RPE 0~10','RPE 0~10 중 14']){
+    d.actions[0].intensity=value;
+    expect(()=>finalizeVisit(d,reviewVisit(d)),value).toThrow();
+  }
+  d.actions[0].intensity='RPE 6~20 중 12';
+  expect(finalizeVisit(d,reviewVisit(d)).selected[0].intensity).toBe('RPE 6~20 중 12');
+});

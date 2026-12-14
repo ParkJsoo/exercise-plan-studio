@@ -1,4 +1,5 @@
 import { contextual } from './doseLimits';
+import { readIntensity } from './importIntensity';
 import { tugSourceMention, tugNotice } from './assessment';
 import { facilityQuestions, facilitySource } from './facility';
 import { suspensionVariant, suspensionLimit, suspensionQuestions } from './suspension';
@@ -32,7 +33,20 @@ function singleNumber(unit: string, scoped: string) {
   // A range, negative number, or multiple values is a question, not an upper-bound prescription.
   const hits = [...scoped.matchAll(new RegExp(`(?:^|[\\s;|])([+-]?\\d[\\d.,/eE+~～–—-]*(?:\\s*[~～–—-]\\s*\\d[\\d.,/]*)?)\\s*${unit}(?![\\d.])`, 'g'))];
   if (hits.length !== 1 || [...scoped.matchAll(new RegExp(unit, 'g'))].length !== 1 || !/^\d+(?:\.\d+)?$/.test(hits[0][1])) return null;
-  const value = Number(hits[0][1]);
+  // A unit can be shared by several numbers. Do not turn the final operand
+  // of "1 / 2분", "15 또는 20분" or "3 × 10분" into a standalone dose.
+  const hit = hits[0];
+  const before = scoped.slice(0,hit.index).normalize('NFKC').trimEnd();
+  const after = scoped.slice(hit.index! + hit[0].length).normalize('NFKC').trimStart();
+  if (/\d(?:\s*(?:또는|혹은|내지|에서|부터|[~–—−+\-/,×xX*÷]))?$/.test(before) ||
+      /[+−-]$/.test(before)) return null;
+  // "2세트 × 8회" is a complete pair. A third factor or an alternative
+  // after the last unit would be lost if we took just the first value.
+  const pair = (unit === '세트' && /^[×xX*]\s*\d+\s*회/.test(after)) ||
+    (unit === '회' && /^[×xX*]\s*\d+\s*세트/.test(after));
+  if (!pair && /^(?:씩\s*)?(?:(?:총|전체|합계|반복)\s*:?\s*)?(?:(?:또는|혹은|내지|에서|부터|[~–—−+\-/×xX*÷])\s*\d|\d+\s*(?:번|바퀴|구간|라운드|배|반복))/.test(after)) return null;
+  if (unit === '분' && /(?:[×xX*÷/]|\d\s*(?:번|바퀴|구간))$/.test(before)) return null;
+  const value = Number(hit[1]);
   return Number.isFinite(value) ? value : null;
 }
 
@@ -43,6 +57,7 @@ const frequency = /(?:매주|일주일|주간?|매일|하루|일일|매월|월)(
 const perSession = /(?<!\d)1\s*회(?:\s*(?:당|에)|(?=\s*\d+\s*(?:시간|분|초)))/g;
 function readDose(line: string) {
   const active: string[] = [];
+  const unparsed: string[] = [];
   const rests: string[] = [];
   let hasLimit = false;
   let hasFrequency = false;
@@ -72,18 +87,33 @@ function readDose(line: string) {
       }
     }
     text = text.replace(/^(?:운동(?:량|시간)?|실행량)\s*[:：]?\s*/, '');
-    if (index && text && !/^\d/.test(text)) { ambiguous = true; continue; }
+    if (index && text && !/^\d/.test(text)) {
+      // A separate "총 40분" or "반복 2회" can invalidate a preceding dose
+      // even when the field itself is not a standalone prescription.
+      const extra = text.normalize('NFKC');
+      if (/\d\s*(?:세트|회(?!전|차)|시간|분|초|번|바퀴|구간|라운드|배|반복)|(?:또는|혹은|내지|[×xX*÷/])\s*\d/.test(extra)) unparsed.push(extra);
+      ambiguous = true;
+      continue;
+    }
     active.push(text);
   }
   const dose = active.join(' ');
+  const evidence = [dose,...unparsed].join(' ').normalize('NFKC');
+  const mixed = /\d\s*(?:세트|회(?!전|차))/.test(evidence) && /\d\s*(?:시간|분|초)/.test(evidence);
+  // A repetition count can appear before or after the time, separated
+  // by punctuation. Never keep only the duration of one interval.
+  const repeated = /\d\s*(?:번(?!째)|바퀴|구간|라운드|배(?!치)|반복)/.test(evidence);
   const sets = singleNumber('세트', dose);
   const reps = singleNumber('회', dose);
   const minutes = /\d\s*(?:시간|초)/.test(dose) ? null : singleNumber('분', dose);
   const rest = rests.length === 1 && rests[0].match(/^(\d+)\s*(초|분)$/);
   const restSeconds = rest ? Number(rest[1]) * (rest[2] === '분' ? 60 : 1) : null;
-  ambiguous ||= (dose.includes('세트') && sets === null) || (dose.includes('회') && reps === null) ||
+  ambiguous ||= repeated || (dose.includes('세트') && sets === null) || (dose.includes('회') && reps === null) ||
     (/\d\s*(?:시간|분|초)/.test(dose) && minutes === null) || (rests.length > 0 && restSeconds === null);
-  return { dose: { sets, reps, minutes, restSeconds }, hasLimit, hasFrequency, ambiguous };
+  // Do not let the choice of exercise category silently discard another
+  // explicit quantity. A clearly delimited rest is independent of the dose.
+  return { dose: mixed || repeated || unparsed.length ? {sets:null,reps:null,minutes:null,restSeconds} : { sets, reps, minutes, restSeconds },
+    hasLimit, hasFrequency, ambiguous, mixed };
 }
 
 // Match a complete movement label, not a substring in an equipment note.
@@ -154,16 +184,19 @@ export function readPlanText(text: string, member: Member, startDate: string, we
     const exercise = makeExercise(card?.id);
     exercise.cardId = card?.id ?? 'custom';
     exercise.name = site ? questions[site] : kneeVariant ? kneeVariantQuestion : card?.name ?? line.split(/\s+\d|[,;|]/)[0].replace(/^[-•]\s*/, '');
-    const { dose, hasLimit, hasFrequency, ambiguous } = readDose(line);
+    const { dose, hasLimit, hasFrequency, ambiguous, mixed } = readDose(line);
     Object.assign(exercise, dose);
     if (hasLimit) notices.push(`“${exercise.name}” 주의·제한의 수치는 운동량에 넣지 않았습니다. 원문과 대조해 실행량과 조절·중단 조건을 확인하세요.`);
     if (hasFrequency) notices.push(`“${exercise.name}” 운동 빈도는 세트당 반복에 넣지 않았습니다. 실제 날짜별로 일정을 확인하세요.`);
-    if (ambiguous) notices.push(`“${exercise.name}” 의미나 단위가 불명확한 항목은 비웠습니다. 원문과 대조해 운동량과 휴식을 입력하세요.`);
+    if (mixed) notices.push(`“${exercise.name}” 세트·반복과 시간이 함께 적혀 실행량을 비웠습니다. 원문에서 운동 종류와 실행량, 휴식을 확인하세요.`);
+    else if (ambiguous) notices.push(`“${exercise.name}” 의미나 단위가 불명확한 항목은 비웠습니다. 원문과 대조해 운동량과 휴식을 입력하세요.`);
     exercise.kind = exercise.sets !== null || exercise.reps !== null ? 'resistance' : card?.kind ?? 'aerobic';
     // Card cues are suggestions only; all execution details below come from the source.
     exercise.equipment = card?.equipment ?? '';
     exercise.purpose = '';
-    exercise.intensity = line.match(/(?:강도|척도)\s*[:：]\s*([^;|]+)/)?.[1]?.trim() ?? '';
+    const effort = readIntensity(line);
+    exercise.intensity = effort.value;
+    if (effort.ambiguous) notices.push(`“${exercise.name}” 강도와 척도를 원문에서 대조해 입력하세요. 중복된 값이나 척도에 맞지 않는 값은 비웠습니다.`);
     exercise.load = line.match(/부하\s*[:：]\s*([^;|]+)/)?.[1]?.trim() ?? '';
     exercise.instructions = line.match(/수행\s*[:：]\s*([^;|]+)/)?.[1]?.trim() ?? '';
     exercise.adjustment = line.match(/조절\s*[:：]\s*([^;|]+)/)?.[1]?.trim() ?? '';

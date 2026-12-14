@@ -20,7 +20,7 @@ import { createEntryId } from './entryId';
 import { ambiguousIntensity, blankMember, CARDS, GOAL_LABELS, seoulDate, validDate, factReady, type Member } from './model';
 import type { BodyMeasurement } from './BodyInput';
 
-export const VISIT_POLICY = 'single-visit-2026-12-14.31';
+export const VISIT_POLICY = 'single-visit-2026-12-14.32';
 export type VisitCheckType = 'question' | 'measurement' | 'environment';
 export type VisitAction = {
   sideDose?:SideDose;
@@ -452,7 +452,7 @@ function exerciseIssues(draft: VisitDraft, action: VisitAction, today: string): 
   if (draft.member.inventory && action.backup===undefined) issues.push(issue('unknown','여건이 어려울 때의 대안에 필요한 장비가 있는지 확인하세요.'));
   if (unresolved(action.fieldCheck)) issues.push(issue('unknown', '현장에서 실제 확인한 동작·반응과 부하 결정 결과를 기록하세요.'));
   if ([action.amount,action.intensity,action.rest,action.adjustment,action.method,action.when,...(draft.member.inventory ? [] : [action.where]),action.alternative].some(unresolved)) issues.push(issue('unknown', '실행량·강도와 척도·휴식·조절/중단 방법을 확인하세요.'));
-  if (ambiguousIntensity(action.intensity)) issues.push(issue('unknown', 'RPE는 사용한 척도 범위, 백분율은 적용 기준을 명시하세요.'));
+  if (ambiguousIntensity(action.intensity)) issues.push(issue('unknown', 'RPE는 사용한 척도 범위와 범위 안의 목표값을, 백분율은 적용 기준을 명시하세요.'));
   const card = everyday(action.cardId,action.title) ?? CARDS.find(c => c.id === action.cardId) ??
     CARDS.find(c => c.name === action.title.trim() && (draft.member.inventory || toolKeys(c.equipment).length || toolKeys(action.equipment).length));
   if (card && (action.equipment !== card.equipment || movementName(action.title) !== movementName(card.name))) issues.push(issue('conflict', '연결한 운동 카드의 이름·필요 장비와 행동이 다릅니다. 다른 카드를 선택하거나 직접 작성한 변형으로 분리해 다시 확인하세요.'));

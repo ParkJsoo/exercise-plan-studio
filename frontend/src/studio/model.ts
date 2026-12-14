@@ -1,6 +1,7 @@
 import { type ExerciseChoice, writtenChoiceIssue, choiceIssue, choiceProblem, forbidden, preference, activeChoices, linkedChoiceLine } from './exerciseChoicesModel';
 import { goalDose } from './goalDose';
 import { restrictionIssue, walkingCue } from './restrictionNotes';
+import { invalidRpeIntensity } from './importIntensity';
 import { hasResponse, responseIssues } from './trainingResponse';
 import { aerobicNotes, aerobicNoteIssue } from './aerobicNotes';
 import { memoChecks } from './memoDose';
@@ -24,7 +25,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-14.67";
+export const POLICY_VERSION = "studio-2026-12-14.68";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -1074,6 +1075,7 @@ export function factReady(fact: Fact, allowNA = false, today = seoulDate()): boo
   return (allowNA && fact.status === "not_applicable") || (fact.status === "confirmed" && !unresolved(fact.value));
 }
 export function ambiguousIntensity(value: string): boolean {
+  if (invalidRpeIntensity(value)) return true;
   const range = /(?:0\s*[~–—-]\s*10|6\s*[~–—-]\s*20)/.test(value);
   if (/\d/.test(value) && /RPE|자각적?\s*노력|노력\s*척도/i.test(value) && !range) return true;
   if (/%/.test(value) && !/HRmax|HRR|최대\s*심박|심박\s*예비|1\s*RM|최대\s*반복/i.test(value)) return true;
@@ -1502,7 +1504,7 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
         ex.name+' · 운동 종류에 따라 시간과 세트 계산이 달라집니다. 운동 이름과 종류를 대조하고 실행량을 다시 확인하세요.',exLoc);
       const missingText = executionTextFields.filter(field => unresolved(ex[field]));
       if (missingText.length) add("unknown", true, "운동 실행 정보 부족", "", { ...exLoc, exerciseFields: missingText });
-      if (ambiguousIntensity(ex.intensity)) add("unknown", true, "강도 척도 확인 필요", "RPE는 0~10 또는 6~20 등 사용 척도, 백분율은 HRmax·HRR·1RM 등 기준을 명시하세요. 숫자만으로 다른 척도로 변환하지 않습니다.", { ...exLoc, exerciseFields: ["intensity"] });
+      if (ambiguousIntensity(ex.intensity)) add("unknown", true, "강도 척도 확인 필요", "RPE는 사용 척도(0~10 또는 6~20)와 범위 안의 목표값을, 백분율은 HRmax·HRR·1RM 등 기준을 명시하세요. 숫자만으로 다른 척도로 변환하지 않습니다.", { ...exLoc, exerciseFields: ["intensity"] });
       const doseFields = ex.kind === "resistance"
         ? (["sets", "reps"] as const).filter(field => !wholePositive(ex[field]))
         : (["minutes"] as const).filter(field => !finitePositive(ex[field]));

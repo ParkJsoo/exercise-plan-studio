@@ -1,0 +1,106 @@
+import { expect, test } from '@playwright/test';
+import { readPlanText } from '../src/studio/importer';
+import { invalidRpeIntensity } from '../src/studio/importIntensity';
+import { blankMember, editPlan, finalizePlan, reviewPlan, type Member } from '../src/studio/model';
+import { projectPlan } from '../src/studio/handoutDocument';
+
+const start = '2026-12-30';
+const fact = (value: string) => ({status:'confirmed' as const,source:'합성 면담',confirmedAt:'2026-12-10',value});
+const member: Member = {
+  ...blankMember(),age:34,goal:'fitness',experience:'실내 걷기와 맨몸 운동 경험',activity:'일상 산책',
+  daysPerWeek:2,minutes:30,equipment:['맨몸'],information:fact('실내 맨몸 운동 가능'),health:fact('현재 증상 없음'),
+  restrictions:{...fact(''),status:'not_applicable'},
+  trainingProfile:{familiarResistanceIds:[],aerobicCardId:null,maxAerobicMinutes:10,maxResistanceSets:null},
+};
+function reviewImported(heading: string, intensity='강도: RPE 0~10 중 4') {
+  const line = heading+'; 휴식 0초; '+intensity+'; 수행: 정해진 범위에서 수행; 부하: 추가 중량 없음; 조절: 불편하면 중단';
+  const text = start+'\n'+line;
+  const imported = readPlanText(text,member,start,1);
+  const plan = editPlan(imported.plan,draft=>{
+    draft.sourceConfirmed = true;
+    draft.sessions[0].exercises[0].purpose = '본운동';
+  });
+  const exercise = plan.sessions[0].exercises[0];
+  expect(plan.sourceText).toBe(text);
+  expect(exercise.sourceQuote).toBe(line);
+  const review = reviewPlan(member,plan);
+  return {exercise,notices:imported.notices,review,finish:()=>finalizePlan(member,plan,review,'합성 확인자')};
+}
+
+test('세트·반복과 시간의 혼합을 한 단위로 줄여 확정하지 않는다',()=>{
+  for (const heading of ['걷기 2세트 3회 총 20분','걷기 20분씩 2회 3세트','걷기 2세트 10회 20분',
+    '맨몸 스쿼트 2세트 8회 총 40분','걷기 2세트 3회 120초',
+    '맨몸 스쿼트 2세트 8회; 총 40분','걷기 10분; 반복 2회','걷기 10분 | 반복: 2회']) {
+    const {exercise,notices,finish} = reviewImported(heading);
+    expect(exercise,heading).toMatchObject({minutes:null,sets:null,reps:null,restSeconds:0});
+    expect(notices.join(' ')).toContain('세트·반복과 시간');
+    expect(finish,heading).toThrow();
+  }
+  expect(reviewImported('걷기 20분').review.findings.some(f=>f.blocking && f.title.includes('유산소 시간 상한'))).toBe(true);
+  expect(reviewImported('걷기 10분').finish().plan.sessions[0].exercises[0].minutes).toBe(10);
+});
+
+test('복수 숫자·수식·반복 구간 일부를 단일 실행 시간으로 채우지 않는다',()=>{
+  for (const dose of ['15 또는 20분','15 내지 20분','15 / 20분','15 / 20 분','1 5분','2 x 10분',
+    '3× 10분','10분씩 3번','1 / 2분','10분 × 2','15~20분','10분씩 3회','1시간 10분',
+    '3라운드 각 10분','10분씩, 3라운드','10분씩(3번)','10분씩 총 2번','10분; 총 2번','10분; × 2','10분 또는 15','10분 × 2라운드']) {
+    const {exercise,notices,finish} = reviewImported('걷기 '+dose);
+    expect(exercise.minutes,dose).toBeNull();
+    expect(notices.join(' ')).toContain('비웠습니다');
+    expect(finish,dose).toThrow();
+  }
+  for (const source of ['맨몸 스쿼트 2 또는 3세트 8회','맨몸 스쿼트 2세트 8 / 10회',
+    '맨몸 스쿼트 2세트 × 8회 × 3라운드','맨몸 스쿼트 2세트 8회 또는 10']) {
+    const {exercise,notices,finish} = reviewImported(source);
+    expect(exercise.sets === null || exercise.reps === null,source).toBe(true);
+    expect(notices.join(' ')).toContain('비웠습니다');
+    expect(finish,source).toThrow();
+  }
+});
+
+test('운동 빈도·세트 곱셈·독립된 휴식·주의 문구는 운동 시간 수식과 구분한다',()=>{
+  const read = (line:string)=>readPlanText(line,member,start,1).plan.sessions[0].exercises[0];
+  expect(read('걷기 주 3회, 1회당 1.5분; 휴식 1분; 주의: 20분 초과 금지'))
+    .toMatchObject({minutes:1.5,restSeconds:60,sets:null,reps:null});
+  expect(read('맨몸 스쿼트 2세트 × 8회 세트 사이 휴식 1분; 수행: 3초에 걸쳐 일어남'))
+    .toMatchObject({minutes:null,sets:2,reps:8,restSeconds:60});
+  expect(reviewImported('맨몸 스쿼트 2세트 × 8회').finish().plan.sessions[0].exercises[0])
+    .toMatchObject({sets:2,reps:8});
+  expect(read('걷기 10분; 부하: 2 x 1kg; 비고: 15 또는 20분'))
+    .toMatchObject({minutes:10,sets:null,reps:null});
+});
+
+test('척도와 목표 강도를 각각 읽어 확정판의 회원용 운동 행에도 함께 보존한다',()=>{
+  for (const [description,expected] of [
+    ['척도: RPE 0~10; 강도: 4','RPE 0~10 · 4'],
+    ['강도: 13 | 척도：RPE 6~20','13 · RPE 6~20'],
+    ['강도: RPE 0~10 중 4','RPE 0~10 중 4'],
+    ['강도: RPE 0~10 중 4, HRmax 60~70%','RPE 0~10 중 4, HRmax 60~70%'],
+    ['강도: RPE 0~10 중 5, 1RM 60-70%','RPE 0~10 중 5, 1RM 60-70%'],
+    ['강도: HRmax 70%','HRmax 70%'],
+  ]) {
+    const {exercise,finish}=reviewImported('걷기 10분',description);
+    expect(exercise.intensity).toBe(expected);
+    expect(projectPlan(finish(),null,1).plan!.sessions[0].rows[0].intensity).toBe(expected);
+  }
+});
+
+test('척도 단독, 척도 범위 밖 수치와 중복 강도는 원문에서 재확인한다',()=>{
+  for (const value of ['RPE 0~10 중 14','RPE 6~20 중 3','RPE 10~10 중 4','RPE 0~10',
+    'RPE 0~10, HRmax 70%','RPE 6~20 중 18~21','자각적 노력 0~10 중 11',
+    'RPE 0~10 중 −1','RPE 0~10 중 − 1','RPE 0~10 중 - 1','0~10 중 −1','0~10 중 −.5','RPE 0~10 중 −.5','RPE 0~10 중 − .5']) {
+    expect(invalidRpeIntensity(value),value).toBe(true);
+    expect(reviewImported('걷기 10분','강도: '+value).finish,value).toThrow();
+  }
+  for (const intensity of ['강도: RPE 0~10 중 3; 강도: RPE 0~10 중 9','강도: 3 강도: 8',
+    '척도: RPE 0~10; 강도: 14','척도: RPE 0~10; 강도: ']) {
+    const {exercise,notices,finish} = reviewImported('걷기 10분',intensity);
+    expect(exercise.intensity,intensity).toBe('');
+    expect(notices.join(' ')).toContain('강도와 척도');
+    expect(finish,intensity).toThrow();
+  }
+  for (const valid of ['RPE 0~10 중 0','RPE 10 (0–10)','RPE 6~20 중 6','RPE 6-20 중 20',
+    'RPE 0~10 중 3-4','RPE 0~10 중 4, HRmax 70%','자각적 노력은 가볍게','대화 가능한 속도','2회 여유']) {
+    expect(invalidRpeIntensity(valid),valid).toBe(false);
+  }
+});
