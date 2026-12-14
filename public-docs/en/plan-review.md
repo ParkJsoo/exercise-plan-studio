@@ -1,0 +1,54 @@
+# Review an existing plan and issue a member copy
+
+[Project overview](../../README.en.md) · [한국어](../ko/plan-review.md) · [Create a plan](plan-creation.md)
+
+If you already have a draft, start with **현재 계획 재검토** (Review current plan). When importing an existing plan, compare the parsed values with the original first. Separate unread input from actual conflicts.
+
+## Import a plan
+
+1. Choose **기존 계획 검토하기** (Review an existing plan). Enter [member information](plan-creation.md), the start date and a duration of 1–8 weeks.
+2. Paste text under **기존 계획 원문** (Original plan) using `YYYY-MM-DD` headings and one exercise per line. For the synthetic example below, set the start date to `2026-12-14`.
+3. Select **원문 읽고 확인하기** (Read and check). Compare **이렇게 읽었어요** (What the app read) with each session.
+
+```text
+2026-12-14
+맨몸 스쿼트 2세트 8회; 휴식 60초
+걷기 15~20분; 휴식 0초
+```
+
+Here the app reads two sets of eight squats and leaves the walking duration blank. It recognizes specific Korean notation for sets, repetitions, minutes and a single rest duration, converted to seconds. Check ranges, mixed durations, compound units and omissions against the source and fill them in yourself. Verify that weekly frequency, cautions and restrictions remain separate from volume. Use **직접 계획 작성** (Write a plan) for other formats.
+
+## Edit and review sessions
+
+Select a session in **계획 작업실** (Plan workspace). Day, week, month and full-period views share one plan. Calendar weeks run Monday through Sunday. Frequency limits and weekly alternatives use seven-day blocks from the plan start date.
+
+| Task | How to proceed |
+|---|---|
+| Edit an exercise | Edit sets, reps or duration and rest in the list. Select the name to check intensity and scale, method, load selection, adjustment and stop criteria, and equipment. Use the full editor for [rehabilitation](rehabilitation.md), separate sides and [equipment settings](equipment.md). |
+| Fill gaps | Run **현재 계획 재검토**. Under **확정 전 해결** (Resolve before finalization), check the date, session and exercise. Use **남은 입력으로 이동** (Go to remaining fields) to fill ordinary exercise details inline. Press Enter for the next gap or **이동** (Go) to open the exercise. |
+| Resolve a time overrun | Choose **해당 세션 보기** (View session) to compare time, rest and [shorter alternatives](alternatives.md). Standard estimates include three seconds per rep, rest between sets and 30 seconds between exercises. Actual time may vary. Unknown volume does not count as zero. |
+| Compare a different starting amount | After checking the source, open the exercise flagged **선택한 시작량과 다름** (Differs from selected start). In **선택한 시작량과 비교** (Compare with selected start), check session and weekly changes. Apply to this occurrence only or retain an intentional difference. Verify missing amounts and separate instructions yourself. |
+
+Compare the source again after adding or removing an imported exercise or changing volume, intensity, load, equipment or rehabilitation instructions. Even with no empty fields, you may still need to check the original. Mark the source comparison complete and repeat the review.
+
+### Fill only the gaps in repeated sessions
+
+For bodyweight, chair or machine exercises, enter the purpose, method, intensity, load and adjustment criteria in review. Choose **다른 회차에 적용** (Apply to other sessions). Select sessions with identical source lines and amounts to fill only blank fields.
+
+For machines, check that the machine, setup and all five fields match. Compare abbreviated names such as 레그프레스 (leg press) or 체스트프레스 (chest press) with the matched machine. Enter different loads and settings individually. If no session qualifies, expand **다른 회차에 적용할 수 없는 이유** (Reasons for exclusion). Undo before the next edit or review. After applying, compare the source and review again.
+
+## Check before finalizing
+
+> **Free-text checks can miss restrictions.** If the health note says “스쿼트는 허용하지 않음” (squats are not permitted) but the restriction field says none, the app may report no conflict while retaining squats. Check the original wording and source. Resolve the status and affected sessions before finalizing.
+
+- Distinguish historical notes, current restrictions and conditional releases. “걷기 금지가 해제되었습니다” says the walking ban was lifted. “재검 후 걷기 금지 해제” makes the release conditional on reassessment. A release phrase alone does not authorize exercise. For a [single visit](consultation.md), check the reason and question for restrictions and repeat selection and on-site checks after changing health information or restrictions.
+- Check request dates, substitutions, weekly sets and aerobic time. Compare increases in sets and peak reps per set for each exercise at the same location and equipment setup. If an observation informs multiple weeks without an agreed start, check the sessions, total repetitions and follow-up after the first performance.
+- Changing member information, confirmed data or the plan invalidates the previous review. Review again and resolve conflicts, required gaps and unsupported conditions. Enter **계획 확인자** (Reviewer), verify amounts, restrictions, load selection and the next check, then select **회원용 계획 확정** (Finalize member plan). When the reviewer changes, repeat these checks even if the box remains checked.
+
+## Deliver the selected version
+
+Earlier versions retain the information and plan as finalized. [Save the workspace](getting-started.md) separately.
+
+1. Select a version at the top of the finalized view and choose **PDF 파일 받기** (Download PDF) for the A4 plan. Find workout days on the first-page calendar and use the session index to locate each page.
+2. Check exercise order, amounts, intensity, rest, equipment and instructions. Shared load and adjustment notes identify the exercise numbers. A single set has no between-set break. The configured rest value is shown separately.
+3. **인쇄** (Print) uses the same PDF in supported browsers. On iPhone and iPad, choose **PDF 파일 받기** or **인쇄**, then **새 탭에서 PDF 열기** (Open PDF in new tab) if shown. Use Save to Files or Print from the share menu. Rename the file when saving if needed. Choose A4 paper for printing. See [device coverage](validation.md).

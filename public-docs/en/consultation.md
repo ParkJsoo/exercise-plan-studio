@@ -1,0 +1,44 @@
+# Single-visit consultation and action guide
+
+[Exercise Plan Studio](../../README.en.md) · [한국어](../ko/consultation.md) · [Sample guide with synthetic data (PDF, Korean)](../assets/sample-outputs/consultation.pdf)
+
+Choose **1회 상담·실천 안내** on the start screen. You can finish a visit without an account, a return appointment, an exercise log, a plan duration or an InBody report.
+
+| Decision made with the visitor | Guide to finalize |
+|---|---|
+| At least one agreed action has passed review | The action guide (**실천 안내**) lists when, where and how to start, with a fallback. |
+| No actions were selected, or all were put on hold | The explanation and follow-up guide (**설명·추가 확인 안내**) records what you discussed and what to check next. It does not grant exercise clearance. |
+
+For example, if the visitor is waiting for a work schedule, leave the exercise list empty. Under **먼저 확인하거나 다시 상담할 내용** (what to check next), you might write “Check next week’s work schedule for available breaks.”
+
+## From a question to a guide
+
+1. In **오늘 질문** (today’s question), select or enter the reason for the visit, one question and the actual visit date. The latest accepted date is today in Korea.
+2. In **정보·측정** (information and measurements), check the relevant facts, sources and confirmation dates. For an explanation alone, you can skip exercise amounts and equipment. If using [body composition data](body-input.md), make sure the measurement date falls on or before both the visit and confirmation dates. Select only the metrics you intend to discuss.
+3. In **행동 선택** (choose actions), use **현재 정보로 후보 제안** to suggest options based on the question, preferences and equipment. To add an action yourself, choose **운동 행동 직접 추가** for exercise or **비운동 확인 행동 추가** for a one-time check. Under **안내 유형** (type of check), choose a question, measurement conditions, or a location and equipment check. Free-text checks can only remain candidates or be put on hold. Keep exercise amounts out of these checks.
+4. Set **선택 상태** (selection status) for each action. Choose **함께 선택** for an agreed action or **보류** to put it on hold and record why. Candidates, declined actions and held actions stay off the execution list. If flagged, remove any instructions to perform a held exercise. Only some wording is recognized, so check the summary and other text even without a warning.
+5. In **검토 준비** (prepare for review), record the key points, next checks, what the visitor said and the opportunity for questions, and the professional who checked the guide. Select **현재 상담 내용 검토** to review the preview against your original notes. Resolve outstanding items, tick the confirmation box and choose **방문자 안내문 확정** to finalize.
+
+## Before selecting an exercise
+
+Under **정보·측정**, open **활동·경험·실천 여건** (activity, experience and circumstances) and **불편·건강 상태와 운동 제한** (health and restrictions). Exercise actions are supported for adults only. Confirm activity, experience, location, available time, [equipment](equipment.md), health and restrictions. Record the agreed start time, method, amount, intensity, breaks, fallback and observations from the visit.
+
+> The app can miss a conflict between a health note such as “모든 운동을 허용하지 않음” (no exercise permitted) and **운동 제한 없음 확인** (confirmed no restrictions). Compare the original reason, question, health notes and restrictions yourself. Hold the exercise until you resolve the conflict. If [rehabilitation orders](rehabilitation.md) or exercise restrictions apply, document what to check and leave specific exercises unconfirmed.
+
+- **Time limits.** Compare suggestions with explicit preferences such as “실내 걷기 8분 이내” (indoor walking for up to eight minutes). Check the method and total time including breaks against the walking limit in the question and the optional aerobic limit per session (**회당 유산소 시간 상한**). A starting amount or cap in a longer plan does not establish the amount agreed at this visit.
+- **Overlapping actions.** At the same location, “월·목 점심 뒤” (Mon/Thu after lunch) and “목요일 점심 식사 후” (Thu after lunch) overlap on Thursday. The app compares the combined time with availability and applies walking and aerobic caps to their respective activities. Check totals manually for missing weekdays, different wording, fixed durations or multiple intervals. Correct the timing to reflect the agreement or hold the action.
+- **After edits.** Repeat the on-site check and selection for affected exercises after changing the reason, question, preferences, location, health, restrictions, equipment setup or instructions. For borrowed items, check both the action date and final repeat date against the loan period.
+
+In **검토 준비 → 현장 대응·인계** (on-site response and handoff), selecting **담당자가 현장 대응 필요를 확인했습니다** (staff confirmed the need for an on-site response) blocks routine finalization, delivery and selection of earlier versions. Check the visit date and reviewing professional. Record the institutional procedure, its source and the actual handoff. Selecting **실제 인계 기록 확정** closes the editor and ends the visit with the handoff. The app does not assess urgency.
+
+## Select an edition and record delivery
+
+- Choose an edition under **이 방문자의 확정 이력** (this visitor’s history). Action guides show when, where and how to start first. Longer instructions continue in an appendix. Use **현재 상담 초안 수정** to edit the draft, then review and finalize it again. Earlier editions remain available.
+- **PDF 파일 받기** downloads the selected edition without opening a print dialog. **인쇄** (print) uses the same PDF. On iPhone or iPad, choose **새 탭에서 PDF 열기** (open PDF in a new tab), then save or print from the share menu. If the print dialog fails to appear, open the PDF in a new tab. Download it to print if the browser lacks a PDF viewer.
+- Downloading and printing leave delivery status unchanged. Once you hand over paper or a PDF, or read the final guide together, enter **실제 전달 방식** (actual method) and **전달 확인자** (person confirming delivery). Choose **실제 전달 확인 기록** to record delivery.
+
+## Start the next visit
+
+Choose **이 상담 저장** to save the visit in this browser only. Save again after edits or delivery. Original body composition reports and unconfirmed measurements are excluded. In-progress walking tests and their correction history are included. Avoid entering or saving real health information on shared devices.
+
+Choose **다음 방문자 시작** and check for unsaved changes and undelivered guides before opening a blank visit. Use **보관한 상담 열기** and the storage number to reopen a specific visit. Consultation records are separate from plan records. Visits do not automatically become longer plans or sync to another device.

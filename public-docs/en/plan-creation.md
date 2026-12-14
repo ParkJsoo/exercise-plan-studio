@@ -1,0 +1,87 @@
+# Create a plan from a member’s circumstances
+
+[Project overview](../../README.en.md) · [한국어](../ko/plan-creation.md) · [Review an existing plan](plan-review.md)
+
+Choose **케이스로 계획 만들기** (Create from a case). The case guides the questions. Verify the member’s actual circumstances yourself. The numbers and time windows below describe how the app compares records and drafts general adult plans. For [rehabilitation](rehabilitation.md), follow the professional’s confirmed list of permitted activities.
+
+## Create a first draft
+
+1. In **회원 정보** (Member information), enter the goal, actual age, exercise experience, current activity and function. Select or type the available sessions per week (1–7) and minutes per session.
+2. Under **장비** (Equipment), find [available equipment](equipment.md) by name or category. Open **선택 자료** (Optional data) for [body composition](body-input.md) only if needed.
+3. Under **확인** (Verification), check the basic information and environment, symptoms and health, and exercise restrictions. Distinguish confirmed, unknown, not applicable and conflicting information. Record the source and date. **오늘 회원 면담** (Today’s interview) fills in the source and date only for unconfirmed items where both are blank. Set each status separately.
+4. In **계획 준비** (Plan setup), select a missing item to jump to its field. Set the start date and duration (1–8 weeks). Choose **초안 구성하기** (Generate draft) or add sessions manually under **직접 계획 작성** (Write a plan).
+
+> Choose **운동 제한 없음 확인** (No exercise restrictions verified) only after checking directly. If health notes and restriction status disagree, compare them with the original source first. Automatic checks can miss restrictions. See [review and finalization](plan-review.md).
+
+## Set frequency and workout days
+
+Under **최근 7일 운동·희망 일정** (Recent week and preferred schedule), enter the preferred frequency and session time range. You can request less time than the member has available.
+
+| Information supplied | How the app schedules sessions |
+|---|---|
+| Preferred frequency | This takes priority. Recheck the schedule if available days or frequency cannot accommodate it. |
+| Recent count only | Use the lower of the recent count and availability. For strength and hypertrophy, verified resistance training days take priority over total sessions. |
+| Applicable count or resistance days equal zero | Set a preferred starting frequency. Enter zero resistance days for a walking-only week. Leave the field blank if unknown. |
+| Neither recent nor preferred count | Use availability. |
+
+Enter the count and the last day of the recorded seven-day period together. The period must end on or within seven days before information verification and on or within 28 days before the plan starts. Check the source and dates, then confirm resistance training days in **계획 준비**.
+
+Select available weekdays to favor evenly spaced sessions in each seven-day block from the start date. On consecutive days, even across weeks, the app tries to vary movement purposes. Limited choices may lead to repetition. Open **주차별 구성 비교** (Compare weeks) to check repeated movements, gaps from earlier sessions, volume and unused time, then jump to a session. Verify recovery separately.
+
+## Separate demonstrated movements, preferences and restrictions
+
+- Under **확인한 동작과 시작 분량** (Verified movements and starting amounts), search by exercise, equipment or purpose, or show selected movements only. If experience is blank, check the list and choose **운동 경험에 연결** (Link to experience). The field follows selection changes until you edit it manually. After changing the list, recheck the basic information, environment and source.
+- Even with one session a week, the draft prioritizes verified movements and agreed starting amounts within each purpose. **확인한 저항운동만 사용** (Verified resistance exercises only) rotates one movement per purpose, up to three per session, matching the location and equipment. If none fit, generation stops and identifies the session. The list also constrains replacements and reviews of manual and imported plans.
+- Use **운동 선호와 제외** (Preferences and exclusions) for requests about individual exercises. Preferences affect ranking within a purpose. Exclusions and movements the member cannot perform apply throughout the plan or between two inclusive dates. A [single visit](consultation.md) for the same member also checks them. Record symptoms and medical instructions separately under health and restrictions. Check the original wording, movement and dates, then reconfirm the basic information.
+- Record one walking, stationary cycling or total aerobic limit per sentence. Examples include `고정식 자전거 회차당 최대 4분` (at most four minutes of stationary cycling per session) and `자전거 금지` (no cycling). A limit does not set the starting duration. Check conditional permissions and date-specific exceptions against the original and each session.
+
+## Separate observations from agreed starting amounts
+
+In a general multi-week or single-week plan, choose a verified movement under **저항운동 시작량과 수행 기록** (Starting amounts and resistance exercise records). For an observation, enter the actual date, source, sets, repetitions per set and rest between sets.
+
+| Choice | Effect |
+|---|---|
+| **초안에 참고** (Use as reference, default) | The movement, equipment setup and source must be verified. The performance date must fall on or within 28 days before both the information verification date and the plan start date. |
+| **기록만 보관** (Keep as history) | New drafts and replacements omit the recorded amounts. The verified list and existing draft stay intact. Check any linked starting amount or response first. |
+| **실제 수행량을 시작량으로 선택** (Use observed amounts as the starting point) | Adjust to the agreed amounts and reconfirm the basic information and environment. The new draft applies them to every matching movement and setup. Time or volume conflicts require another check. The app does not silently reduce the agreement. |
+| **시작량 직접 입력** (Enter a starting amount directly) | When performance is verified but past figures are unavailable, record only the current agreement. This uses the source and date of the basic information and environment. |
+
+### Link an agreement from notes
+
+In the basic information, activity or experience fields, put past performance and current instructions in separate sentences. This synthetic example shows the supported Korean format.
+
+```text
+지난주 버드독 1세트 × 4회, 휴식 77초.
+이번 합의 · 버드독 1세트 × 3회, 휴식 85초.
+```
+
+The first sentence records last week’s bird dog exercise. The second specifies the agreed start. Put context before the agreement list. Use exact exercise names and whole numbers for sets, repetitions and rest in seconds. Separate movements with a period, line break, semicolon or `/`. Verify the original text, movement and equipment before linking agreed values. Notes alone do not set starting amounts.
+
+Unlinked movements, unread entries or conflicts in a detected agreement list block drafting, alternatives and finalization. Free text and session-specific exceptions may go unrecognized. Clarify scope against the source and check each matching session.
+
+### Compare responses to exercise
+
+Choose **수행 반응으로 시작량 비교** (Compare starting amounts by response). Enter effort (0–10) or repetitions in reserve for the last working set and an individual target on the same scale. Verify fatigue, changes in pain and recovery before the next workout. Recheck records if recovery was assessed more than 14 days after performance.
+
+- The app considers more repetitions only if the preceding performance also showed spare capacity under matching conditions. New or worsening pain or insufficient recovery puts the movement on hold.
+- If fatigue was higher than usual but resolved before the next session, the app compares removing one rep per set or one set at the same load and rest. It favors the smaller change in total reps. With excess effort or insufficient reserve, it first compares fewer reps per set.
+- When a single adjustment changes total repetitions by more than 20%, the app withholds increases and leaves decreases for manual agreement. This threshold flags large changes in the interface. Check set caps and session spacing separately.
+
+Reconfirm the basic information and environment, compare observed and proposed amounts, then select a starting amount. If only one response changed after verification, you can recheck the source and notes from the comparison. This comparison does not determine rehabilitation permissions.
+
+## Understand the draft
+
+In a general plan, first confirm **기본 정보·환경** (basic information and environment) and check that the goals in the member record and plan match. The rationale is available for resistance exercises matching a catalog entry by name, equipment and purpose. Exercises with separate left and right entries or a separate total duration are excluded. Expand an eligible exercise and open **선정과 분량 근거 보기** (Why this movement and amount) to compare the starting point before time adjustments with the current session. **회차 구성과 입력 대조** (Compare session with inputs) also reflects your edits.
+
+| Situation | Drafting rule without an agreed starting amount |
+|---|---|
+| More workout days than recently or the same purpose on consecutive days | The affected resistance exercise starts at one set. If total frequency increases from zero, default aerobic time is at most 20 minutes per week and 10 per session. For an increase from a positive count, round down `20 minutes × recent sessions ÷ planned sessions`. |
+| Strength or hypertrophy | With activity, health and resistance days verified, no restrictions and no frequency increase, compare 6 reps and 120 seconds between sets for strength or 10 reps and 90 seconds for hypertrophy. Consecutive repeats and trunk control movements have separate rules. Determine load in person. |
+| Positive recent total but unknown resistance days for strength or hypertrophy | Movements without demonstrated practice or a valid record start at one set. Only verified movements receive goal-specific rest and technique cues. The app does not assume repetitions in reserve. |
+| Equipment or member requests displace a familiar movement | Compare an undemonstrated substitute for the same purpose at one set. For strength and hypertrophy, recent matching equipment records break ties between verified movements. Agreed starts and hypertrophy rotation take priority. |
+| Matching observation used as a reference | Strength and hypertrophy keep sets and reps per set within the record and rest at least as long. Fitness and body composition use one set if default sets or total reps exceed the record. If total reps still exceed it, agree on a start and regenerate or edit the session. |
+| Verified aerobic activity | Body composition places it after warm-up and fitness after resistance work. Without a verified activity both share a default layout. Confirming both activity and starting duration includes that amount in strength and hypertrophy drafts too. |
+
+When time is tight, check that the draft preserves agreed amounts and avoids taking all reductions from a single exercise during the week. Revisit conflicting inputs. Time passing alone does not trigger progression.
+
+Continue to [compare alternatives](alternatives.md) and [review and finalize](plan-review.md). Before switching members, see [separate workspaces and saving](getting-started.md).

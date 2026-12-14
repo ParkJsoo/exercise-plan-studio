@@ -1,0 +1,53 @@
+# Where planning and consultation run
+
+[Project overview](../../README.en.md) · [한국어](../ko/technical-architecture.md) · [Run locally](getting-started.md)
+
+The React and TypeScript workspace builds and reviews plans, prepares consultation guides, and generates PDFs in the browser. FastAPI handles optional body composition reading and the legacy aerobic checker.
+
+```mermaid
+flowchart TD
+    subgraph browser["Browser"]
+        A["Member details and confirmed measurements"]
+        B["Generate or import a plan"]
+        C["Edit and compare alternatives"]
+        D["Review the current plan"]
+        E["Finalized plan"]
+        F["Single visit and action selection"]
+        G["Review visit and finalize guide"]
+        H["Selected edition on screen and in PDF"]
+        I["Browser storage"]
+        A --> B --> C --> D
+        D -->|Edit| C
+        D -->|Professional confirmation| E --> H
+        A --> F --> G --> H
+        C -. Manual save .-> I
+        E -. Manual save .-> I
+        F -. Manual save .-> I
+        G -. Manual save .-> I
+    end
+    J["Optional report"] -->|Request automatic reading| K["FastAPI and Vision on the local Mac"]
+    K -->|Compare with source and confirm| A
+    J -->|Enter manually and confirm| A
+```
+
+## What happens after a session edit
+
+1. [Studio.tsx](../../frontend/src/studio/Studio.tsx) tracks member details, the plan, confirmed measurements and their revision, review results, and finalized editions. [importer.ts](../../frontend/src/studio/importer.ts) reads a limited set of expressions from pasted plans. It leaves ambiguous values such as ranges blank for comparison with the source.
+2. In [model.ts](../../frontend/src/studio/model.ts), `editPlan` increments the plan revision. Day, week, month, and full-period views select sessions from the same plan. A calendar week can cover different dates from a seven-day block anchored to the start date.
+3. `reviewKey` includes the policy version, member details, full plan, and measurement revision. `reviewIsCurrent` compares current input with the key recorded at review. `applyAlternative` also requires a match with the key recorded when the alternative was generated.
+4. `finalizePlan` checks that the review is current and runs `reviewPlan` again. Blocking findings prevent finalization. It preserves a copy of the plan and review so that the previous edition stays available after further edits.
+
+The [restriction checks](../../frontend/src/studio/restrictionNotes.ts) and [exercise requests](../../frontend/src/studio/exerciseChoicesModel.ts) depend on wording and exercise names. See [Validation and limitations](validation.md) for an example that requires manual comparison.
+
+## Consultations and handouts
+
+| Area | How it works |
+|---|---|
+| Consultation | [VisitStudio.tsx](../../frontend/src/studio/VisitStudio.tsx) and [visitModel.ts](../../frontend/src/studio/visitModel.ts) track the draft and review. After review, selected actions yield an action guide. With no selected action, the visitor gets an explanation and follow-up guide. |
+| Persistence | [storage.ts](../../frontend/src/studio/storage.ts) and [visitStorage.ts](../../frontend/src/studio/visitStorage.ts) use separate `localStorage` keys for plans and consultations and validate saved data on read. Reopened drafts need a fresh review. |
+| Output | [handoutDocument.ts](../../frontend/src/studio/handoutDocument.ts) maps the selected edition to a shared document for the screen and PDF. [handoutPdf.ts](../../frontend/src/studio/handoutPdf.ts) and [handoutRender.ts](../../frontend/src/studio/handoutRender.ts) use embedded Korean fonts and pdf-lib to generate files on demand. Consultation delivery is recorded separately. |
+
+## When the local API is involved
+
+- Requesting automatic reading from [BodyInput.tsx](../../frontend/src/studio/BodyInput.tsx) sends the source to the [local API](../../backend/app/body_input.py) using `POST /api/v1/body-input/read`. The API passes the document to the [Swift reader](../../backend/app/body_reader.swift) and returns candidates for confirmation. See [Supported formats and manual entry](body-input.md).
+- The [entry point](../../frontend/src/main.tsx) opens the [legacy aerobic checker](../../frontend/src/app.tsx) at `?legacy=1`. [FastAPI](../../backend/app/main.py) separates example replay from optional [Ollama text extraction](../../backend/app/llm_parser.py) before applying the [legacy rules](../../backend/app/rules.py). Period plans and consultations do not call this model.

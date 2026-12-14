@@ -1,0 +1,53 @@
+# 계획과 상담이 처리되는 위치
+
+[프로젝트 소개](../../README.md) · [English](../en/technical-architecture.md) · [로컬 실행](getting-started.md)
+
+React와 TypeScript로 만든 작업실이 브라우저에서 기간 계획을 만들고 검토하며 상담 안내문과 PDF를 생성합니다. FastAPI는 선택한 체성분 결과지를 읽거나 기존 유산소 검사기를 사용할 때 관여합니다.
+
+```mermaid
+flowchart TD
+    subgraph browser["브라우저"]
+        A["회원 조건과 확인한 측정값"]
+        B["기간 계획 생성 또는 원문 읽기"]
+        C["계획 편집과 대안 비교"]
+        D["현재 계획 검토"]
+        E["계획 확정본"]
+        F["1회 상담과 행동 선택"]
+        G["상담 검토와 안내문 확정"]
+        H["선택한 판의 화면과 PDF"]
+        I["브라우저 저장소"]
+        A --> B --> C --> D
+        D -->|수정| C
+        D -->|전문가 확인| E --> H
+        A --> F --> G --> H
+        C -. 직접 저장 .-> I
+        E -. 직접 저장 .-> I
+        F -. 직접 저장 .-> I
+        G -. 직접 저장 .-> I
+    end
+    J["선택한 결과지"] -->|자동 읽기 요청| K["로컬 Mac의 FastAPI와 Vision"]
+    K -->|원본 대조 후 확인| A
+    J -->|수기 입력 후 확인| A
+```
+
+## 한 회차를 편집하면
+
+1. [Studio.tsx](../../frontend/src/studio/Studio.tsx)는 회원 정보, 기간 계획, 체성분 확인값과 버전, 검토 결과, 확정 이력을 관리합니다. [importer.ts](../../frontend/src/studio/importer.ts)는 붙여 넣은 계획에서 한정된 표기를 읽습니다. 범위처럼 모호한 값은 비워 두고, 편집한 값은 원문과 대조합니다.
+2. [model.ts](../../frontend/src/studio/model.ts)의 `editPlan`은 수정된 계획의 버전을 올립니다. 일·주·월·기간 보기는 같은 계획에서 회차를 선택합니다. 달력 주와 시작일부터 7일씩 나눈 구간은 서로 다른 날짜를 포함할 수 있습니다.
+3. `reviewKey`에는 검사 정책 버전, 회원 정보, 계획 전체, 체성분 자료 버전이 들어갑니다. `reviewIsCurrent`는 현재 입력과 검토 시점의 키를 대조합니다. `applyAlternative`도 생성 당시 키와 일치하는 대안만 적용합니다.
+4. `finalizePlan`은 검토가 최신인지 확인하고 `reviewPlan`을 다시 실행합니다. 차단 항목이 남아 있으면 확정하지 않습니다. 확정 시점의 계획과 검토 내용을 복사해 보존하므로 이후 초안을 편집해도 이전 판을 다시 열 수 있습니다.
+
+문장 해석에는 범위가 있습니다. [제한 문구](../../frontend/src/studio/restrictionNotes.ts)와 [운동별 요청](../../frontend/src/studio/exerciseChoicesModel.ts)은 표현과 운동명에 따라 판정이 달라질 수 있습니다. [검증과 한계](validation.md)에서 대조가 필요한 예를 확인하세요.
+
+## 상담과 결과물
+
+| 관심사 | 처리 방식 |
+|---|---|
+| 상담 | [VisitStudio.tsx](../../frontend/src/studio/VisitStudio.tsx)와 [visitModel.ts](../../frontend/src/studio/visitModel.ts)가 상담 초안과 검토 상태를 관리합니다. 검토를 마친 뒤 선택한 행동이 있으면 실천 안내, 없으면 설명·추가 확인 안내로 확정합니다. |
+| 저장 | [storage.ts](../../frontend/src/studio/storage.ts)와 [visitStorage.ts](../../frontend/src/studio/visitStorage.ts)는 기간 계획과 상담을 별도 키로 `localStorage`에 저장하고 읽을 때 형식을 검사합니다. 다시 연 초안은 새로 검토해야 합니다. |
+| 출력 | [handoutDocument.ts](../../frontend/src/studio/handoutDocument.ts)가 선택한 판을 화면과 PDF에 쓰는 문서로 변환합니다. [handoutPdf.ts](../../frontend/src/studio/handoutPdf.ts)와 [handoutRender.ts](../../frontend/src/studio/handoutRender.ts)가 필요할 때 한글 글꼴과 pdf-lib로 파일을 만듭니다. 상담의 전달 여부는 별도로 기록합니다. |
+
+## 로컬 API가 관여하는 작업
+
+- [체성분 입력](../../frontend/src/studio/BodyInput.tsx)에서 자동 읽기를 요청하면 [로컬 API](../../backend/app/body_input.py)가 `POST /api/v1/body-input/read`로 받은 원본을 [Swift 리더](../../backend/app/body_reader.swift)에 전달합니다. 반환값은 확인 전 후보입니다. [지원 형식과 수기 입력](body-input.md)을 참고하세요.
+- [앱 진입점](../../frontend/src/main.tsx)은 `?legacy=1`에서 [기존 유산소 검사기](../../frontend/src/app.tsx)를 엽니다. [FastAPI](../../backend/app/main.py)는 예제 재생과 선택적 [Ollama 원문 추출](../../backend/app/llm_parser.py)을 구분한 뒤 [기존 검사 규칙](../../backend/app/rules.py)을 적용합니다. 기간 계획과 상담은 이 모델을 호출하지 않습니다.
