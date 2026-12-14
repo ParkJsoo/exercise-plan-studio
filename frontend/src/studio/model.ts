@@ -26,7 +26,7 @@ import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, 
 import { progressionConflict } from './progressionConflict';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-14.71";
+export const POLICY_VERSION = "studio-2026-12-14.72";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -772,7 +772,8 @@ export function draftResistanceDose(owner:Member,session:Session,ex:Exercise,sta
   const practiced=!!record || familiar.includes(ex.cardId);
   const env=sessionEnvironment(owner,session);
   const displaced=!practiced && CARDS.some(c=>familiar.includes(c.id) && c.purpose===ex.purpose &&
-    (!usableResistance(env,c) || forbidden(owner,session.date,c.id) || preference(owner,session.date,c.id)<0));
+    (!usableResistance(env,c) || forbidden(owner,session.date,c.id) || preference(owner,session.date,c.id)<0 ||
+      preference(owner,session.date,ex.cardId)>0));
   const trial=displaced || (needsResistanceDays(owner) && !practiced);
   const reduced=moreResistance || repeated;
   const guidance=!start && stableSchedule && (regularWeek || practiced) && !reduced && (!record || !hasResponse(record))
@@ -949,6 +950,29 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
             (frequency===1 || adjacent || starts.some(r=>r.cardId===c.id) ||
               ![machineCards.legPress.purpose,machineCards.hipThrust.purpose].includes(c.purpose))),
         ];
+        // A calendar week can start in the middle of a run. When the
+        // default lower-body slot repeats yesterday, recover its counterpart
+        // from this plan only if it still fits alongside the remaining lift.
+        if (strength && adjacent && !selection && !includeAerobic && !starts.length && frequency>1 &&
+            !(day===0 && preceding%2===1) && occurrences.get('last:'+defaults[0].purpose)===index-1 &&
+            new Set(options.map(c=>c.purpose)).size===3 && options.some(c=>c.purpose===defaults[0].purpose)) {
+          const fresh=options.filter(c=>occurrences.get('last:'+c.purpose)!==index-1);
+          const spare=day%2 ? [machineCards.legPress, CARDS.find(c=>c.id===squat)!]
+            : [machineCards.hipThrust,CARDS.find(c=>c.id==='bridge')!];
+          const other=spare.find(c=>occurrences.has(c.id) && occurrences.get('last:'+c.purpose)!==index-1 &&
+            !options.some(o=>o.purpose===c.purpose) && usableResistance(member,c) && !blocked(c) &&
+            pref(c)>=0 && !restrictionIssue(member,c));
+          if (other && new Set(fresh.map(c=>c.purpose)).size===1) {
+            const preview=(c:Card)=>{
+              const ex=assignStock(owner,session,makeExercise(c.id,member.tools));
+              const {dose}=draftResistanceDose(owner,session,ex,startDate,frequency,false);
+              return {...ex,...dose};
+            };
+            const extra=preview(other);
+            if (fresh.every(c=>sessionMinutes({...session,exercises:[warm,preview(c),extra,cool]})<=limit))
+              options.push(other);
+          }
+        }
         // On a reduced day give the longer agreed movement the single
         // slot, leaving shorter ones able to share another session.
         if (capacities?.[day]===1) {
