@@ -24,6 +24,8 @@
 
 ## 소프트웨어 회귀 테스트
 
+[GitHub Actions](../../.github/workflows/ci.yml)는 푸시와 `main` 대상 풀 리퀘스트에서 Python 3.12와 Node.js 24로 의존성을 설치한 뒤 pytest, 타입 검사, 프로덕션 빌드와 Playwright 전체 테스트를 실행합니다. Ubuntu에서 Chromium으로 화면 크기를 모사합니다. 실제 모바일 기기와 macOS의 Vision OCR은 이 검사 범위에 포함되지 않습니다.
+
 [웹 앱과 선택 API 의존성](getting-started.md)을 모두 설치한 후 저장소 루트에서 실행하세요. 브라우저 테스트는 **빌드된 앱**을 사용합니다. 프런트엔드를 바꿨다면 다시 빌드하세요.
 
 ```sh
