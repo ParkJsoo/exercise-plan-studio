@@ -29,7 +29,7 @@ import { scheduledDateIssues } from './scheduledDate';
 import { progressionConflict } from './progressionConflict';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-14.85";
+export const POLICY_VERSION = "studio-2026-12-14.86";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -164,6 +164,23 @@ export const CARDS: Card[] = [
 ];
 const clone = <T>(value: T): T => structuredClone(value);
 const defaultProgression = "첫 주가 끝나기 전 수행 가능 여부·노력도·회복·불편과 환경 변화를 확인합니다. 이후 주차의 부하는 자동으로 증가하지 않습니다.";
+// A checkpoint is a conversation about actual performance. Calendar
+// changes never establish readiness or authorize automatic loading.
+function weeklyCheck(goal:Exclude<Goal,'rehab'>) {
+  const focus={
+    strength:'같은 부하에서 자세와 속도, 실제 반복 횟수를',
+    hypertrophy:'동작 범위를 지킨 세트 수와 마지막 세트의 반복 여유를',
+    fitness:'운동 중 대화가 가능했는지와 실제 운동 시간을',
+    body_composition:'실천한 운동일 수와 유산소 시간, 저항운동을 마친 정도를',
+  }[goal];
+  return '매주 '+focus+' 확인하세요. 다음 운동 전까지 회복되지 않거나 불편이 남으면 해당 동작을 쉬고 담당자와 상의하세요. 여유가 있어도 분량 변경은 담당자와 정하세요.';
+}
+
+function standardProgression(plan:Plan) {
+  return plan.progression===defaultProgression ||
+    (plan.origin==='generated' && plan.goal!=='rehab' && plan.progression===weeklyCheck(plan.goal));
+}
+
 const defaultAerobicIntensity = "대화가 가능한 노력으로 시작, 첫 수행에서 전문가 확인";
 const defaultMobilityIntensity = "편안한 범위에서 호흡이 가쁘지 않은 낮은 노력으로 수행";
 const defaultLoads: Record<Kind, string> = {
@@ -630,6 +647,7 @@ export function generatePlan(member: Member, startDate: string, weeks = 4): Plan
   if(problemChoice)throw new Error(problemChoice);
   if(member.exerciseChoices?.length && !confirmedTraining(member))throw new Error('운동 조건의 출처와 기본 정보·환경을 다시 확인하세요.');
   const rehab = member.rehab !== null || member.goal === "rehab";
+  if (!rehab && member.goal!=='rehab') plan.progression=weeklyCheck(member.goal);
   if (rehab) {
     const errors=member.rehab ? rehabIssues(member.rehab) : ['허용표 필요'];
     if(errors.length) throw new Error('프로토콜의 출처·현재 단계·기능·허용 운동과 실행량을 확인하세요. '+errors.join(' / '));
@@ -1265,7 +1283,8 @@ function weeklyResistance(rows:Session[]) {
   const lifts=rows.flatMap(s=>s.exercises.filter(e=>e.kind==='resistance'));
   const purposes=new Set(lifts.map(e=>{
     // A coach can refine the purpose without replacing the movement.
-    const card=CARDS.find(c=>c.kind==='resistance' && sameMovementName(e.name,c));
+    const card=CARDS.find(c=>c.kind==='resistance' && (sameMovementName(e.name,c) ||
+      (c.equipment===e.equipment && matchesMovementRestriction(e.name,c,e.equipment))));
     return (card?.purpose??e.purpose).normalize('NFKC').replace(/\s/g,'');
   }));
   // Rotating between a knee and hip movement is not a loss of lower-body work.
@@ -1761,8 +1780,11 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
     } else if (recent==null && !rehab && member.goal!=='rehab' && sessions.length && sessions.length < Math.min(member.daysPerWeek ?? 0, days?.length ?? 7)) add("option", false, `${week + 1}주 활동 횟수 확인`, "가능한 횟수보다 적게 구성했습니다. 목표와 지속 가능성을 검토하세요.");
   }
   if (!rehab && plan.origin === "generated" && (plan.goal === "strength" || plan.goal === "hypertrophy") &&
-    plan.sessions.length > 0 && !weeklyResistance(plan.sessions).patterns.includes('상체 당기기')) {
-    add("option", false, "상체 당기기는 현재 초안에 없음", "이 계획에 해당 움직임이 필요한지 확인하세요. 추가한다면 사용 가능한 장비, 동작과 남은 시간을 먼저 확인하세요.");
+    plan.sessions.length > 0) {
+    const {patterns}=weeklyResistance(plan.sessions);
+    const gaps=['상체 당기기','상체 밀기','하체 운동'].filter(p=>!patterns.includes(p));
+    if(gaps.length) add('option',false,gaps.join('·')+(gaps.at(-1)==='하체 운동'?'은':'는')+' 현재 초안에 없음',
+      '기간 전체에서 확인하지 못한 운동 목적입니다. 의도한 구성인지 확인하고, 추가할 때는 가능한 동작과 장비, 시간, 회복 상태를 먼저 대조하세요.');
   }
   if (member.goal === "body_composition") add("option", false, "체성분 재확인", "확인된 측정일·조건이 있는 수치만 비교합니다. 체성분만으로 부하·통증 원인·기능·재활 단계를 정하지 않습니다.");
   if (!findings.some((finding) => finding.blocking)) add("clear", false, "확인한 명시 조건에서 충돌 없음", "계산·일정·실행 항목·입력 제한을 검사했습니다. 추천 품질·개별 적합성·임상 안전성 검증이 아닙니다.");
@@ -1877,7 +1899,7 @@ function replacementLimit(member:Member, plan:Plan, session:Session, ex:Exercise
   const residual=member.information.value.split(/\.(?!\d)|[。!！\r\n;；]/)
     .filter(line=>!linkedChoiceLine(member,'information',line.trim())).join(' ');
   const values=[residual,member.health.value,member.restrictions.value,
-    session.title,plan.progression===defaultProgression?'':plan.progression,plan.sourceText,ex.sourceQuote,
+    session.title,standardProgression(plan)?'':plan.progression,plan.sourceText,ex.sourceQuote,
     ...executionTextFields.map(k=>k==='instructions' && CARDS.some(card=>card.id===ex.cardId && card.instructions===ex[k])?'':ex[k])];
   const prohibited=(text:string)=>/금지|제외|불가|하지\s*않|피하|보류|제한/.test(
     text.normalize('NFKC').replace(/제한\s*(?:사항|조건)?\s*:?\s*(?:없음|없습니다|없다|해당\s*없음)(?=\s|[.,;|]|$)/g,''));
@@ -1996,7 +2018,7 @@ function initialAerobicObstacle(member:Member,plan:Plan,session:Session,ex:Exerc
     return '이미 합의한 유산소 시작 시간이 있습니다. 새 분량을 다시 합의하고 직접 반영하세요.';
   if (unresolved(plan.progression) || executionTextFields.some(field=>unresolved(ex[field])))
     return '진행 조건과 유산소 수행 지시의 미확인 내용을 먼저 보완하세요.';
-  const progression=plan.progression===defaultProgression?'':plan.progression;
+  const progression=standardProgression(plan)?'':plan.progression;
   const fields=[progression,session.title,member.information.value,member.health.value,
     ...session.exercises.flatMap(e=>[e.sourceQuote,...executionTextFields.map(k=>e[k])])];
   // An observed duration in the history is not itself a limit on the new session.
@@ -2036,7 +2058,7 @@ function aerobicRange(member:Member,plan:Plan,session:Session,request:Alternativ
   const [aerobic]=choices;
   if (choices.length!==1) return '이 회차의 유산소 운동은 '+choices.length+'개입니다. 기존 걷기나 실내 자전거 한 가지가 있을 때만 자동으로 늘릴 수 있습니다.';
   if (!finitePositive(aerobic.minutes)) return '기존 유산소 운동 시간을 먼저 확인하세요.';
-  const initial=plan.progression!==defaultProgression || !canExtendAerobicExercise(aerobic);
+  const initial=!standardProgression(plan) || !canExtendAerobicExercise(aerobic);
   if (initial) {
     const problem=initialAerobicObstacle(member,plan,session,aerobic);
     if (problem) return problem;
