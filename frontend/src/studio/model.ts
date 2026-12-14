@@ -29,7 +29,7 @@ import { scheduledDateIssues } from './scheduledDate';
 import { progressionConflict } from './progressionConflict';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-14.82";
+export const POLICY_VERSION = "studio-2026-12-14.83";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -565,14 +565,14 @@ export function resistanceSelection(member: Member, session: Session) {
 // Keep a single movement per purpose. Counters belong to a schedule trial,
 // so rejected dates or unavailable stock cannot consume a rotation.
 function chooseResistance(cards:Card[], counts:Map<string,number>, goal:Goal,
-                          priority:(card:Card)=>number, recorded:(card:Card)=>boolean, preferenceFor:(card:Card)=>number, familiar:string[], index:number,
+                          priority:(card:Card)=>number, recorded:(card:Card)=>boolean, preferenceFor:(card:Card)=>number, priorityIds:string[], index:number,
                           split:boolean, smallerHalf:boolean, capacity:number, alternatingPurpose?:string) {
   const count=(key:string)=>counts.get(key)??0;
   const scores=new Map(cards.map(c=>[c.id,priority(c)]));
   const score=(c:Card)=>scores.get(c.id)??0;
   const pending=(c:Card)=>Number(score(c)>=2);
   const due=(c:Card)=>Number(score(c)===3);
-  const known=(c:Card)=>Number(familiar.includes(c.id));
+  const known=(c:Card)=>Number(priorityIds.includes(c.id));
   const usedThisWeek=(c:Card)=>Number((counts.get('last:'+c.purpose)??-1)>=index-index%7);
   const alternating=(c:Card)=>Number(c.purpose===alternatingPurpose);
   const previous=(c:Card)=>counts.get('last:'+c.purpose)===index-1;
@@ -824,6 +824,23 @@ export function repeatedObservations(member:Member,plan:Plan) {
   });
 }
 
+// With two separated visits, compare both lower-body orders before choosing
+// exercises. Only swap if both new slots have a demonstrated, usable option.
+function hingeFirst(owner:Member,profile:TrainingProfile,start:string,offsets:number[]) {
+  const book=owner.inventory;
+  if(!book || offsets.length!==2 || offsets[1]-offsets[0]===1 || offsets[1]-offsets[0]===6)return false;
+  const [first,second]=offsets.map((offset,i)=>{
+    const date=addDays(start,offset);
+    const env=sessionEnvironment(owner,{date,placeId:book.weekly[i]});
+    const rank=(purpose:string)=>Math.max(0,...CARDS.filter(c=>c.purpose===purpose &&
+      profile.familiarResistanceIds.includes(c.id) && usableResistance(env,c) &&
+      !forbidden(owner,date,c.id) && !restrictionIssue(owner,c)).map(c=>1+preference(owner,date,c.id)));
+    return {push:rank(machineCards.legPress.purpose),hinge:rank(machineCards.hipThrust.purpose)};
+  });
+  return first.hinge>0 && second.push>0 && first.hinge>=second.hinge && second.push>=first.push &&
+    (first.hinge>second.hinge || second.push>first.push);
+}
+
 function composePattern(member: Member, plan: Plan, offsets: number[], profile?: TrainingProfile,
                         occurrences=new Map<string,number>(), onlyWeek?:number, capacities?:number[]) {
   const {startDate, weeks} = plan;
@@ -843,7 +860,9 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
   const {stableSchedule}=weekConditions(owner,frequency);
   const includeAerobic = !strength || startAerobic != null;
   const notes=aerobicNotes(member);
+  const flexible=strength && !rehab && !includeAerobic && profile && !profile.familiarOnly && !profile.resistanceRecords?.length;
   for (let week = onlyWeek ?? 0; week < (onlyWeek==null ? weeks : onlyWeek+1); week++) {
+    const swapLower=flexible && hingeFirst(owner,profile,addDays(startDate,week*7),offsets);
     for (let day = 0; day < frequency; day++) {
       const session: Session = { id: createEntryId(), date: addDays(startDate, week * 7 + offsets[day]), title: `${week + 1}주 · ${day + 1}회`, exercises: [] };
       if (owner.inventory) {
@@ -878,8 +897,9 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
       } else {
         const squat = member.equipment.includes("덤벨") ? "goblet-squat" : member.equipment.includes("의자") ? "chair-squat" : "squat";
         const pull = member.equipment.includes("밴드") && !missingSettings("밴드", member.tools).length ? "band-row" : member.equipment.includes("덤벨") ? "dumbbell-row" : "bird-dog";
+        const hinge=swapLower ? day===0 : day%2===1 || (frequency===1 && observedHinge && week%2===1);
         const main: [Card, string][] = [
-          (day % 2 || (frequency === 1 && observedHinge && week % 2)) ? [machineCards.hipThrust, "bridge"] : [machineCards.legPress, squat],
+          hinge ? [machineCards.hipThrust, "bridge"] : [machineCards.legPress, squat],
           [machineCards.chestPress, "wall-push"],
           [machineCards.seatedRow, pull],
         ];
@@ -1003,9 +1023,16 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
           return matchesRecord(row,session,candidate) && !restrictionIssue(member,candidate);
         };
         if(!options.length && rules.length)throw new Error(session.date+' · 제외 조건과 현재 장비에서 사용할 운동이 없습니다. 운동 목록과 장소를 확인하세요.');
-        const picked=chooseResistance(options,occurrences,member.goal,priority,recorded,pref,familiar,index,adjacent,
+        // A single session cannot cover four purposes. Keep the familiar
+        // first week, then let usage counts rotate the existing candidates.
+        const rotate=flexible && frequency===1 && new Set(options.map(c=>c.purpose)).size>3 &&
+          options.some(c=>!familiar.includes(c.id)) && options.every(c=>!restrictionIssue(owner,c));
+        const picked=chooseResistance(options,occurrences,member.goal,priority,recorded,pref,rotate && week>0 ? [] : familiar,index,adjacent,
           smallerHalf && !extraPurpose,capacities?.[day]??3,
           !selection && frequency>1 ? defaults[0].purpose : undefined);
+        // Rotation chooses the movements, not which lift keeps its sets
+        // first when the time budget is tight.
+        if(rotate)picked.sort((a,b)=>options.indexOf(a)-options.indexOf(b));
         const resistance = picked.map(({id}) => {
           const ex=assignStock(owner,session,makeExercise(id,member.tools));
           const {guidance,dose}=draftResistanceDose(owner,session,ex,startDate,frequency,yesterday.has(ex.purpose));

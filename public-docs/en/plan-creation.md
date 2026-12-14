@@ -37,6 +37,8 @@ Select available weekdays to favor evenly spaced sessions in each seven-day bloc
 - Use **운동 선호와 제외** (Preferences and exclusions) for requests about individual exercises. Preferences affect ranking within a purpose. Exclusions and movements the member cannot perform apply throughout the plan or between two inclusive dates. A [single visit](consultation.md) for the same member also checks them. Record symptoms and medical instructions separately under health and restrictions. Check the original wording, movement and dates, then reconfirm the basic information.
 - Record one walking, stationary cycling or total aerobic limit per sentence. Examples include `고정식 자전거 회차당 최대 4분` (at most four minutes of stationary cycling per session) and `자전거 금지` (no cycling). A limit does not set the starting duration. Check conditional permissions and date-specific exceptions against the original and each session.
 
+For strength and hypertrophy once a week, a draft with four or more movement purposes can rotate in omitted purposes from week two. With two nonconsecutive sessions at different locations, the order of lower-body movements can reflect available equipment and demonstrated exercises. These adjustments do not apply when using only verified exercises, when resistance records are present or when an aerobic starting time is agreed.
+
 ## Separate observations from agreed starting amounts
 
 In a general multi-week or single-week plan, choose a verified movement under **저항운동 시작량과 수행 기록** (Starting amounts and resistance exercise records). For an observation, enter the actual date, source, sets, repetitions per set and rest between sets.
