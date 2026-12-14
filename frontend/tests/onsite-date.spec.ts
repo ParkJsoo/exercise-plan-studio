@@ -4,6 +4,7 @@ for (const width of [390,768,1440]) test(width+'px 체성분 미래 측정일 �
   await page.clock.setFixedTime(new Date('2026-12-09T15:30:00Z'));
   await page.goto('/');
   await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();
+  await expect(page.locator('#setup-member')).toBeVisible();
   const selection=page.getByRole('button',{name:'선택 자료',exact:true});
   if (await selection.isVisible()) await selection.click();
   const field=(name:string)=>page.getByLabel(name,{exact:true});

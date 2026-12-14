@@ -55,6 +55,11 @@ The [restriction checks](../../frontend/src/studio/restrictionNotes.ts) and [exe
 | Consultation | [VisitStudio.tsx](../../frontend/src/studio/VisitStudio.tsx) and [visitModel.ts](../../frontend/src/studio/visitModel.ts) track the draft and review. After review, selected actions yield an action guide. With no selected action, the visitor gets an explanation and follow-up guide. |
 | Persistence | [storage.ts](../../frontend/src/studio/storage.ts) and [visitStorage.ts](../../frontend/src/studio/visitStorage.ts) use separate `localStorage` keys for plans and consultations and validate saved data on read. Reopened drafts need a fresh review. |
 | Output | [handoutDocument.ts](../../frontend/src/studio/handoutDocument.ts) maps the selected edition to a shared document for the screen and PDF. [handoutPdf.ts](../../frontend/src/studio/handoutPdf.ts) and [handoutRender.ts](../../frontend/src/studio/handoutRender.ts) use embedded Korean fonts and pdf-lib to generate files on demand. Consultation delivery is recorded separately. |
+| File transfer | [backup.ts](../../frontend/src/studio/backup.ts) encrypts a single workspace and checks its format, version, history and key conflicts before restoring it. The file password does not protect the restored copy in browser storage. |
+
+The [start screen](../../frontend/src/main.tsx) requests the editor module when a task button receives pointer hover or focus, or when a task is selected. If the connection fails on first entry, reload and select the task again. The legacy checker loads separately.
+
+Only PDF generation requests the font processing module and two Korean font files from the app server. Subsequent exports on the same page reuse the fonts after a successful render. The production build warning for `@pdf-lib/fontkit` exceeding 500 kB applies to this PDF path.
 
 ## When the local API is involved
 

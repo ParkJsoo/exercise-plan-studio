@@ -1,20 +1,33 @@
 /// <reference types="vite/client" />
-import fontDataUrl from './fonts/Pretendard-Regular.ttf?inline';
-import boldUrl from './fonts/Pretendard-Bold.ttf?inline';
+import regularUrl from './fonts/Pretendard-Regular.ttf?url';
+import boldUrl from './fonts/Pretendard-Bold.ttf?url';
 import { renderHandout } from './handoutRender';
 import { projectPlan, projectVisit, type Handout } from './handoutDocument';
 import type { VisitFinal } from './visitModel';
 import type { FinalizedPlan } from './model';
 import type { BodyMeasurement } from './BodyInput';
 
-function decode(url: string) {
-  return Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), ch => ch.charCodeAt(0));
+async function loadFont(url:string,signal?:AbortSignal) {
+  try {
+    const response=await fetch(url,{signal});
+    if(response.ok) {
+      const bytes=new Uint8Array(await response.arrayBuffer());
+      if(bytes.length>12 && new DataView(bytes.buffer).getUint32(0)===0x00010000)return bytes;
+    }
+  } catch {signal?.throwIfAborted();}
+  throw new Error('PDF 한글 글꼴을 불러오지 못했습니다. 연결을 확인한 뒤 다시 시도하세요.');
 }
 let fonts: { regular: Uint8Array; bold: Uint8Array } | undefined;
 async function prepare(handout: Handout, filename: string, signal?: AbortSignal) {
   signal?.throwIfAborted();
-  fonts ??= { regular: decode(fontDataUrl), bold: decode(boldUrl) };
-  const data = await renderHandout(handout, fonts.regular, signal, fonts.bold);
+  let loaded=fonts;
+  if(!loaded) {
+    const [regular,bold]=await Promise.all([loadFont(regularUrl,signal),loadFont(boldUrl,signal)]);
+    signal?.throwIfAborted();
+    loaded={regular,bold};
+  }
+  const data = await renderHandout(handout, loaded.regular, signal, loaded.bold);
+  fonts=loaded;
   signal?.throwIfAborted();
   return {blob:new Blob([new Uint8Array(data).buffer], {type:'application/pdf'}), filename};
 }

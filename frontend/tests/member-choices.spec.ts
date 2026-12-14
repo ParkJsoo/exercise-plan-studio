@@ -147,6 +147,7 @@ for(const width of [390,768,1440])test(width+'px 단발 수행 범위를 읽고 
   await expect(card).toHaveCount(0);
   await expect(page.locator('.exercise-card').filter({has:page.getByText('벽 밀기',{exact:true})})).toHaveCount(1);
   await b('작업 저장').click();await page.reload();await b('저장한 작업 불러오기').click();
+  await expect(page.locator('.studio-workspace')).toBeVisible();
   await move('work','검토·확정');await b('현재 계획 재검토').click();
   await expect(repeated).toHaveCount(0);
   await f('계획 확인자').fill('합성 전문가');

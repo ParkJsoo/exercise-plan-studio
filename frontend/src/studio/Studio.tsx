@@ -11,7 +11,7 @@ import { suspension } from './suspension';
 import { impact, pauseLabel, ranges, timeLabel } from './sideDose';
 import { sessionEnvironment } from './sessionEquipment';
 import { TOOL_LABELS, toolKeys } from './tools';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { repeatedObservations, CARDS, needsResistanceDays, resistanceDayQuestion, aerobicConfirmation, differentStart, EXERCISE_FIELD_LABELS, blankMember, emptyPlan, generatePlan, editPlan, reviewPlan, reviewIsCurrent, alternativeObstacle, proposeAlternatives, applyAlternative, restorePlan, finalizePlan, seoulDate, daysBetween, totals, sessionMinutes, sessionTimingReady, type Finding, type Member, type Plan, type Review, type Alternative, type AlternativeRequest, type FinalizedPlan, type Session, type Exercise, type ExerciseField } from './model';
 import { MemberEditor, Field, goals } from './MemberEditor';
 import { RehabChanges } from './RehabChanges';
@@ -22,31 +22,29 @@ import { saveWorkspace, loadWorkspace } from './storage';
 import { VisitStudio } from './VisitStudio';
 import { HandoutActions, HandoutContent } from './Handout';
 import { projectPlan } from './handoutDocument';
-import './studio.css';
+import { StudioHeader, StudioFooter, type Entry } from './StudioFrame';
 import { StartChoices } from './StartChoices';
 import { SetupSummary, StrengthHistory } from './Intake';
-import './intake.css';
-import './system.css';
 
 type SavedPlan = { snapshot: FinalizedPlan; body: BodyMeasurement | null };
 const findingLabels = { conflict: '명시 조건과 충돌', unknown: '추가 확인 필요', unsupported: '지원 밖', option: '검토 선택지', clear: '검사 범위 내 확인' };
 const canonical = (value: unknown): string => JSON.stringify(value, (_key, item) => item && typeof item === 'object' && !Array.isArray(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item);
 
 type VisitContext = { member: Member; body: BodyMeasurement | null; bodyRevision: number };
-export function Studio() {
+export function Studio({entry}:{entry?:Entry}) {
   const [generation,reset]=useState(0);
   const seed = useRef<VisitContext | null>(null);
-  const [visiting, setVisiting] = useState(false);
+  const [visiting, setVisiting] = useState(entry==='visit');
   useEffect(() => { if (visiting) seed.current = null; }, [visiting]);
-  return visiting ? <VisitStudio initialContext={seed.current ?? {}} onExit={() => setVisiting(false)} /> : <PlanStudio key={generation} onNew={()=>reset(v=>v+1)} onVisit={context => { seed.current = context; setVisiting(true); }} />;
+  return visiting ? <VisitStudio initialContext={seed.current ?? {}} onExit={()=>{reset(v=>v+1);setVisiting(false);}} /> : <PlanStudio entry={generation===0?entry:undefined} key={generation} onNew={()=>reset(v=>v+1)} onVisit={context => { seed.current = context; setVisiting(true); }} />;
 }
-function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: VisitContext) => void }) {
+function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onVisit: (context: VisitContext) => void }) {
   const [workKey,setWorkKey]=useState(newKey);
   const baseline=useRef<string|null>(null);
   const [picker,setPicker]=useState<WorkChoice[]|null>(null);
   const [switching, setSwitching] = useState(false);
-  const [step, setStep] = useState<'start' | 'setup' | 'work' | 'output'>('start');
-  const [mode, setMode] = useState<'new' | 'import'>('new');
+  const [step, setStep] = useState<'start' | 'setup' | 'work' | 'output'>(entry==='new'||entry==='import'?'setup':'start');
+  const [mode, setMode] = useState<'new' | 'import'>(entry==='import'?'import':'new');
   const [member, setMember] = useState<Member>(blankMember);
   const [startDate, setStartDate] = useState(() => seoulDate());
   const [weeks, setWeeks] = useState(4);
@@ -74,7 +72,7 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
   const [setupPanel, setSetupPanel] = useState('member');
   const [workPanel, setWorkPanel] = useState('plan');
   const workspace = { version: 1 as const, setup: { mode, source, startDate, weeks }, member, plan, body, bodyRevision, finals };
-  const workspaceText = canonical(workspace);
+  const workspaceText = useMemo(()=>canonical(workspace),[mode,source,startDate,weeks,member,plan,body,bodyRevision,finals]);
   const [savedText, setSavedText] = useState(workspaceText);
   const [choicePending,setChoicePending]=useState(false);
   function pendingChoice() {
@@ -112,9 +110,10 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
       element?.focus({ preventScroll: true });
     });
   }
-  const current = !choicePending && plan ? reviewIsCurrent(review, member, plan, bodyRevision) : false;
+  const current = useMemo(()=>!choicePending && plan ? reviewIsCurrent(review,member,plan,bodyRevision) : false,
+    [choicePending,review,member,plan,bodyRevision]);
   const [repeatedReview,acceptRepeated]=useState<Review|null>(null);
-  const repeated=current && plan ? repeatedObservations(member,plan) : [];
+  const repeated=useMemo(()=>current && plan ? repeatedObservations(member,plan) : [],[current,member,plan]);
   const needsRepeat=repeated.length>0 && repeatedReview!==review;
   const blockers = review?.findings.filter(f => f.blocking) ?? [];
   const alternativeSession = plan?.sessions.find(session => session.id === alternativeRequest?.sessionId);
@@ -363,10 +362,21 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
       setMessage(reopen?'이전 초안에 현재 재활 지시와의 대조 기록이 없습니다. 원문을 다시 대조하고 검토하세요.':'저장한 초안과 이전 확정본을 불러왔습니다. 현재 초안은 다시 검토한 뒤 확정하세요.');
     });
   }
+  useEffect(()=>{
+    if(entry==='restore')restoreLocal();
+    if(entry==='new'||entry==='import')window.scrollTo(0,0);
+  },[entry]);
+
+  // Panel visibility and reviewer input do not change the schedule or editor callbacks.
+  const editor=useMemo(()=>plan && (
+    <PlanEditor key={`${plan.id}-${workspaceEpoch}`} plan={plan} member={member} rehab={member.rehab !== null || member.goal === 'rehab' || plan.goal === 'rehab'} selectedId={selectedId} focusTarget={focusTarget} onFocusHandled={() => setFocusTarget(null)} onSelect={id=>{ if(!id || id!==alternativeRequest?.sessionId) closeComparison(); setSelectedId(id); }} onEdit={changePlan} onAlternative={startAlternative} />
+  ),[plan,member,workspaceEpoch,selectedId,focusTarget,alternativeRequest,bodyRevision]);
+  const workMember=useMemo(()=>step==='work' && plan &&
+    <MemberEditor key={workspaceEpoch} onPendingChange={setChoicePending} period={plan} member={member} onChange={modifyMember}/>,
+    [step,plan,member,workspaceEpoch]);
   return <main className="studio" data-step={step} data-initial={step==="setup" && !plan && !finals.length}>
-    <header className="studio-header"><div className="studio-brand"><span className="brand-symbol" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round"><path d="M5 19v-4m8 4V9m8 10V4"/></svg></span><div><div className="brand-name">Exercise Plan Studio</div></div></div><div className="header-tools">
-        <button className="return-start" aria-label="1 시작" onClick={()=>{if(pendingChoice())return;setStep('start');setError('');}}>시작으로</button>
-        <span className="local-pill">로컬 작업 · 원본 미보관</span><a href="/?legacy=1" target="_blank" rel="noreferrer">기존 유산소 검사기</a>{finals.length > 0 && <button onClick={() => { if(pendingChoice())return;setShownFinal(finals.at(-1)!.snapshot.id); setStep('output'); }}>확정본 {finals.length}</button>}</div></header>
+    <StudioHeader count={finals.length} home={()=>{if(pendingChoice())return;setStep('start');setError('');}}
+      show={()=>{if(pendingChoice())return;setShownFinal(finals.at(-1)!.snapshot.id);setStep('output');}}/>
     <div className="studio-content">
       {picker && <WorkspacePicker choices={picker} current={workKey} dirty={dirty} close={()=>setPicker(null)}
         choose={item=>{setPicker(null);if(item)openWork(item);else {window.scrollTo(0,0);onNew();}}}/>}
@@ -404,11 +414,11 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
             onClick={()=>movePanel('setup',setupPanel==='body'?'prepare':'body')}>{setupPanel==='body'?'접기':'열기'}</button>
         </div><BodyInput key={workspaceEpoch} value={body} onChange={modifyBody} onDraftChange={setBodyDraftDirty} onInvalidate={() => { setBodyRevision(v => v + 1); setProfessionalChecked(false); }} /></section></div></div>
       {step === 'work' && <PanelNavigation kind="work" active={workPanel} onChange={next => movePanel('work', next)} items={[["member", "회원 정보"], ["plan", "계획·대안"], ["review", "검토·확정"]]} />}
-      {plan && <div hidden={step !== 'work'} className="studio-workspace"><aside id="work-member" tabIndex={-1} data-active={workPanel === 'member'} className="member-sidebar work-task"><h3>{goals[member.goal]}</h3><dl className="member-summary"><div><dt>가능 횟수</dt><dd>주 {member.daysPerWeek ?? '?'}회</dd></div><div><dt>회당 시간</dt><dd>{member.minutes ?? '?'}분</dd></div></dl><p className="muted">{member.inventory ? member.inventory.places.map(p=>p.name+' '+p.items.length+'종').join(' · ') : member.equipment.join(' · ') || '장비 확인 필요'}</p><details><summary>회원 정보 확인·수정</summary>{step === 'work' && <MemberEditor key={workspaceEpoch} onPendingChange={setChoicePending} period={plan} member={member} onChange={modifyMember} />}</details><details><summary>체성분 확인값 {body ? '있음' : '없음'}</summary>{body ? <p className="muted">{body.measuredOn} · {body.values.map(v => `${v.metric} ${v.value}${v.unit}`).join(', ')}. 기기: {body.device || '미확인'} · 측정 조건·다음 비교 참고: {body.conditions || '미확인 — 비교 전 확인 필요'}. 근력·통증·재활 단계 판단에는 사용하지 않습니다.</p> : <p className="muted">선택 입력 없이 계속 진행할 수 있습니다.</p>}<button onClick={() => { if(pendingChoice())return;setStep('setup'); setSetupPanel('body'); }}>자료 확인·수정</button></details></aside>
+      {plan && <div hidden={step !== 'work'} className="studio-workspace"><aside id="work-member" tabIndex={-1} data-active={workPanel === 'member'} className="member-sidebar work-task"><h3>{goals[member.goal]}</h3><dl className="member-summary"><div><dt>가능 횟수</dt><dd>주 {member.daysPerWeek ?? '?'}회</dd></div><div><dt>회당 시간</dt><dd>{member.minutes ?? '?'}분</dd></div></dl><p className="muted">{member.inventory ? member.inventory.places.map(p=>p.name+' '+p.items.length+'종').join(' · ') : member.equipment.join(' · ') || '장비 확인 필요'}</p><details><summary>회원 정보 확인·수정</summary>{workMember}</details><details><summary>체성분 확인값 {body ? '있음' : '없음'}</summary>{body ? <p className="muted">{body.measuredOn} · {body.values.map(v => `${v.metric} ${v.value}${v.unit}`).join(', ')}. 기기: {body.device || '미확인'} · 측정 조건·다음 비교 참고: {body.conditions || '미확인 — 비교 전 확인 필요'}. 근력·통증·재활 단계 판단에는 사용하지 않습니다.</p> : <p className="muted">선택 입력 없이 계속 진행할 수 있습니다.</p>}<button onClick={() => { if(pendingChoice())return;setStep('setup'); setSetupPanel('body'); }}>자료 확인·수정</button></details></aside>
         <div id="work-plan" tabIndex={-1} data-active={workPanel === 'plan'} className="work-task">
           {workPanel!=='review' && undo}
           {plan.origin === 'imported' && <section className="source-review" tabIndex={-1}><h3>이렇게 읽었어요</h3><pre>{plan.sourceText}</pre>{!plan.sourceConfirmed && plan.revision>1 && <p className="notice">편집한 운동 목록과 실행량·강도·부하·장비를 원문과 다시 대조하세요.</p>}{notices.map((text, i) => <p key={i} className="muted">{text}</p>)}<label className="check-line"><input type="checkbox" checked={plan.sourceConfirmed} onChange={e=>compareSource(e.target.checked)} />원문과 일정·항목·수치·단위{member.rehab?' 및 현재 재활 지시':''}를 대조하고 누락을 수정했습니다{pendingSource===plan && ' · 확인하면 재검토 후 검토 화면으로 이동합니다'}</label></section>}
-          <PlanEditor key={`${plan.id}-${workspaceEpoch}`} plan={plan} member={member} rehab={member.rehab !== null || member.goal === 'rehab' || plan.goal === 'rehab'} selectedId={selectedId} focusTarget={focusTarget} onFocusHandled={() => setFocusTarget(null)} onSelect={id=>{ if(!id || id!==alternativeRequest?.sessionId) closeComparison(); setSelectedId(id); }} onEdit={changePlan} onAlternative={startAlternative} />
+          {editor}
           {alternativeRequest && <section className="alternative-panel" tabIndex={-1} aria-label="대안 비교">
             <div className="section-top">
               <div>
@@ -580,7 +590,8 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
         </aside></div>}
       {step === 'output' && output && <><div className="saved-versions no-print">{finals.map((item, i) => <button key={item.snapshot.id} aria-pressed={item.snapshot.id === shownFinal} onClick={() => setShownFinal(item.snapshot.id)}>확정본 {i + 1} · v{item.snapshot.plan.revision}</button>)}<button onClick={() => { setStep(plan ? 'work' : 'setup'); setWorkPanel('plan'); setSetupPanel('prepare'); setMessage('기존 확정본은 유지됩니다. 현재 초안을 수정하거나 새로 구성한 뒤 다시 검토·확정하세요.'); }}>{plan ? '초안 이어서 편집' : '새 초안 준비하기'}</button><HandoutActions key={output.snapshot.id} prepare={async signal=>(await import('./handoutPdf')).preparePlanPdf(output.snapshot,output.body,finals.indexOf(output)+1,signal)}/></div><article className="member-output"><HandoutContent document={projectPlan(output.snapshot,output.body,finals.indexOf(output)+1)} caption="회원용 운동계획서"/></article></>}
       {step !== 'start' && <div className="save-state no-print"><span>{bodyDraftDirty ? '체성분 자료에 확인 전 입력이 있습니다. 체성분 원본·확인 전 입력은 작업 저장에 포함되지 않습니다.' : dirty ? '저장하지 않은 변경이 있습니다' : '현재 초안·확인값은 저장 이후 변경 없음'}</span><button onClick={saveLocal}>작업 저장</button></div>}
-      <footer className="studio-footer no-print"><div><p>직접 저장한 작업은 이 브라우저에만 남습니다. 회원 정보·계획·확정 이력·확인값·작성 중인 TUG와 정정 이력을 포함합니다. 체성분 원본과 확인 전 입력은 제외합니다.</p><p>공용 기기에서는 저장하지 마세요. 불러오기는 현재 초안을 저장본으로 교체하며, 저장 데이터는 브라우저의 이 사이트 데이터 삭제로 제거할 수 있습니다.</p></div><div className="button-row"><button disabled={step==="start"&&!plan&&!dirty&&!baseline.current} onClick={saveLocal}>이 기기에 작업 저장</button><button onClick={restoreLocal}>저장한 작업 불러오기</button><BackupButton source={{kind:"plan",key:workKey,data:workspace}} canExport={!choicePending && (step!=="start" || !!plan || dirty || !!baseline.current)}/></div></footer>
+      <StudioFooter save={step==="start"&&!plan&&!dirty&&!baseline.current ? undefined : saveLocal} restore={restoreLocal}
+        backup={<BackupButton initialOpen={entry==='backup'} source={{kind:"plan",key:workKey,data:workspace}} canExport={!choicePending && (step!=="start" || !!plan || dirty || !!baseline.current)}/>}/>
     </div>
   </main>;
 }

@@ -55,6 +55,11 @@ flowchart TD
 | 상담 | [VisitStudio.tsx](../../frontend/src/studio/VisitStudio.tsx)와 [visitModel.ts](../../frontend/src/studio/visitModel.ts)가 상담 초안과 검토 상태를 관리합니다. 검토를 마친 뒤 선택한 행동이 있으면 실천 안내, 없으면 설명·추가 확인 안내로 확정합니다. |
 | 저장 | [storage.ts](../../frontend/src/studio/storage.ts)와 [visitStorage.ts](../../frontend/src/studio/visitStorage.ts)는 기간 계획과 상담을 별도 키로 `localStorage`에 저장하고 읽을 때 형식을 검사합니다. 다시 연 초안은 새로 검토해야 합니다. |
 | 출력 | [handoutDocument.ts](../../frontend/src/studio/handoutDocument.ts)가 선택한 판을 화면과 PDF에 쓰는 문서로 변환합니다. [handoutPdf.ts](../../frontend/src/studio/handoutPdf.ts)와 [handoutRender.ts](../../frontend/src/studio/handoutRender.ts)가 필요할 때 한글 글꼴과 pdf-lib로 파일을 만듭니다. 상담의 전달 여부는 별도로 기록합니다. |
+| 파일 이동 | [backup.ts](../../frontend/src/studio/backup.ts)는 한 작업을 암호화하고 복원 전에 형식과 버전, 이력, 기존 키와의 충돌을 검사합니다. 복원한 브라우저 저장본에는 파일 암호가 적용되지 않습니다. |
+
+[시작 화면](../../frontend/src/main.tsx)은 작업 버튼에 포인터나 초점이 닿거나 작업을 선택할 때 편집기 모듈을 요청합니다. 첫 진입 때 연결이 끊기면 새로고침 후 다시 선택하세요. 기존 검사기는 별도로 불러옵니다.
+
+PDF를 만들 때만 앱 서버에서 글꼴 처리 모듈과 두 개의 한글 글꼴 파일을 받습니다. 성공한 뒤에는 같은 페이지에서 글꼴을 재사용합니다. 프로덕션 빌드에서 500 kB를 넘는 `@pdf-lib/fontkit` 경고는 이 PDF 경로에 해당합니다.
 
 ## 로컬 API가 관여하는 작업
 

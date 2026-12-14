@@ -6,6 +6,7 @@ async function prepareImport(page:Page,width:number,source:string,weeks=2, gear:
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
   await page.goto('/');
   await page.getByRole('button',{name:/기존 계획 검토하기/}).click();
+  await expect(page.locator('#setup-member')).toBeVisible();
   const nav=page.getByRole('navigation',{name:'정보 입력 이동'});
   const compact=await nav.isVisible();
   for(const [key,value] of Object.entries({'실제 나이':'39','주당 가능 횟수':'2','회당 가능 시간 (분)':'40',

@@ -3,9 +3,9 @@ import { checkTarget, createBackup, inspectBackup, restoreBackup, type BackupSou
 import { workNumber } from './WorkspacePicker';
 import { visitPrefix } from './visitStorage';
 
-type Props={source:BackupSource; canExport:boolean; restored?:()=>void};
+type Props={initialOpen?:boolean;source:BackupSource; canExport:boolean; restored?:()=>void};
 export function BackupButton(props:Props) {
-  const [open,setOpen]=useState(false);
+  const [open,setOpen]=useState(props.initialOpen??false);
   return <><button onClick={()=>setOpen(true)}>백업·복원</button>
     {open && <BackupDialog {...props} close={()=>setOpen(false)}/>}</>;
 }

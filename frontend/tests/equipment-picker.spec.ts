@@ -58,6 +58,7 @@ for(const width of [390,768,1440])test(width+'px 장비 선택 · 범주와 전�
 test('상담 장비 선택 · 검색을 지워도 머신 종류와 선택한 장비를 유지한다',async({page})=>{
   await page.goto('/');
   await page.getByRole('button',{name:/1회 상담·실천 안내/}).click();
+  await expect(page.locator('.visit-shell')).toBeVisible();
   const nav=page.getByRole('navigation',{name:'상담 입력 이동'});
   if(await nav.isVisible())await nav.getByRole('button',{name:'정보·측정',exact:true}).click();
   await page.getByText('활동·경험·실천 여건',{exact:true}).click();

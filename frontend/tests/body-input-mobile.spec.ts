@@ -5,6 +5,7 @@ const phoneUA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWeb
 async function openBodyInput(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: /케이스로 계획 만들기/ }).click();
+  await expect(page.locator('#setup-member')).toBeVisible();
   const selection = page.getByRole('button', { name: '선택 자료', exact: true });
   if (await selection.isVisible()) await selection.click();
   await expect(page.locator('.body-input')).toBeVisible();

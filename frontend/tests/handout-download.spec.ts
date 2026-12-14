@@ -126,6 +126,11 @@ test('1회 상담의 시간 대안을 확정하고 이전 실천 안내문을 �
   await finalizeVisit(page);
   await button(page, '안내문 1판 · 미전달').click();
   expect(await guide.innerText()).toBe(first);
+  expect(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('.ttf')))).toBe(false);
+  await page.route('**/Pretendard-Regular-*.ttf',route=>route.abort(),{times:1});
+  await button(page,'PDF 파일 받기').click();
+  await expect(page.getByText(/한글 글꼴을 불러오지 못했습니다/)).toBeVisible();
+  expect(await guide.innerText()).toBe(first);
   await downloadSample(page, '합성_1회상담_점심시간_걷기_실천안내.pdf', 1);
   await expect(button(page, '안내문 1판 · 미전달')).toBeVisible();
   await expect(button(page, '안내문 2판 · 미전달')).toBeVisible();
