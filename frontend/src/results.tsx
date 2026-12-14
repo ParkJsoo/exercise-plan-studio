@@ -35,6 +35,8 @@ export function Findings({
             <dt>{label}</dt><dd>{value}</dd>
           </div>)}
         </dl>}
+        {["borg_rpe_6_20", "borg_cr10"].includes(String(finding.facts.scale_definition_id)) &&
+          <p>원문에 적힌 척도명과 수치를 대조한 결과입니다. Borg 척도와 지침의 권리는 BorgPerception AB에 있으며, 척도 사용 허가는 별도로 확인하세요.</p>}
         <ul className="evidence-list">{(finding.evidence ?? []).map((span) =>
           <li key={`${span.source_id}-${span.start}-${span.end}`}>
             <button type="button" onClick={(event) => onSource(span, event.currentTarget)}>

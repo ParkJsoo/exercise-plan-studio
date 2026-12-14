@@ -328,6 +328,17 @@ test("moves from read-only example evidence to the text form without losing a dr
   await expect(plan).toHaveValue("내 운동계획 입력 중");
 });
 
+test("identifies Borg references in the source without presenting the scale", async ({ page }, info) => {
+  await page.goto("/?legacy=1");
+  await page.getByRole("combobox", { name: "예제 선택" }).selectOption({ label: "인터벌 · 장비 및 주간 합계" });
+  await page.getByRole("button", { name: "검사 실행" }).click();
+  await page.getByRole("button", { name: /INT-02/ }).click();
+  const detail = page.locator("#finding-INT-02");
+  await expect(detail.locator(".facts")).toContainText("Borg CR10");
+  await expect(detail.getByText(/BorgPerception AB/)).toBeVisible();
+  await detail.screenshot({path:info.outputPath("borg-notice.png")});
+});
+
 test("keeps the original precision of a numeric violation in the UI", async ({ page }) => {
   const result = textAudit.result!;
   const audit: Audit = {
@@ -351,4 +362,5 @@ test("keeps the original precision of a numeric violation in the UI", async ({ p
   const facts = page.locator("#finding-INT-02 .facts");
   await expect(facts).toContainText("강도 값10.0001");
   await expect(facts).toContainText("상한10");
+  await expect(page.getByText(/BorgPerception AB/)).toHaveCount(0);
 });

@@ -58,7 +58,8 @@ export function AssessmentEditor({ value = [], onChange, throughDate }: Props) {
     <summary>보행 검사 TUG · 선택{draft ? ' · 작성 중' : history.length ? ' · 기록 ' + history.length + '건' : ''}</summary>
     <h3 tabIndex={-1} ref={top}>일어나서 걷고 다시 앉기</h3>
     <p>전문가용 실측 기록입니다. 운동량, 낙상 위험 판정이나 운동 허가에 자동 반영하지 않습니다. 회원용 출력에는 포함되지 않습니다.</p>
-    <p><a href={tugSource} target="_blank" rel="noopener noreferrer">{tugProtocol} 원문 PDF</a></p>
+    <p>미국 질병통제예방센터(CDC)가 개발한 <a href={tugSource} target="_blank" rel="noopener noreferrer">{tugProtocol} 원문 PDF</a>는 CDC에서 무료로 제공합니다. 이 화면은 원문을 참고해 별도로 만든 기록 양식입니다.</p>
+    <p>자료와 링크를 사용한 것이 CDC, ATSDR, 미국 보건복지부(HHS) 또는 미국 정부의 승인·추천·보증을 뜻하지 않습니다.</p>
     {draft ? <div className="tug-form">
       <strong>{draft.replaces ? '기록 ' + (history.findIndex(r => r.id === draft.replaces) + 1) + ' 정정 · 이전 기록 유지' : '새 검사 기록'}</strong>
       <label className="studio-field"><span>TUG 검사일</span>

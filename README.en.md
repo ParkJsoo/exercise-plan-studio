@@ -2,6 +2,8 @@
 
 [한국어](README.md) · [Quick start](#quick-start) · [Screenshots and PDFs](#screenshots-and-sample-pdfs) · [Architecture](#architecture) · [Documentation](#documentation)
 
+[Copyright and permitted use](public-docs/en/license.md) · [Third-party software and font notices](public-docs/en/third-party-notices.md) — No public license has been granted for original project materials.
+
 **A local web app for trainers and exercise professionals.** Create a plan for one to eight weeks or review an existing one against a client’s schedule, equipment and exercise restrictions. See how editing one session affects weekly training volume.
 
 Planning, single-visit consultations and PDF export run in your browser without an API server or AI model. The interface and PDFs are in Korean.

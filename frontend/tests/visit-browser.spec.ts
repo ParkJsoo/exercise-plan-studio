@@ -8,11 +8,31 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
   test('1회 상담을 설명 안내로 확정하고 저장 후 전달 기록과 방문자를 분리',async({page},info)=>{
     const {hit,button,field,fill,fits}=actions(page);
     await page.goto('/');
+    const footer=page.locator('.studio-footer');
+    await expect(footer.getByRole('link',{name:'웹 의존성'})).toHaveAttribute('href','/licenses/dependencies.md');
+    for(const [file,notice] of [['dependencies.md','Apache License'],['pdf-components.txt','Jean-loup Gailly'],['MustRead.html','14 PostScript']]){
+      const href='/licenses/'+file;
+      await expect(footer.locator('a[href="'+href+'"]')).toBeVisible();
+      const response=await page.request.get(href);
+      expect(response.ok()).toBe(true);
+      expect(await response.text()).toContain(notice);
+    }
+    await fits();
     await hit('1회 상담·실천 안내');
     await fill('방문 이유','실천할 여건 확인');
     await fill('오늘 해결할 질문','어떤 점부터 확인하면 될까요?');
     const date=await field('상담일').inputValue();
     if(await button('정보·측정').isVisible())await hit('정보·측정');
+    const tug=page.locator('.tug-editor').first();
+    await tug.locator('summary').first().click();
+    const source=tug.getByRole('link',{name:/CDC STEADI TUG/});
+    await expect(source).toHaveAttribute('target','_blank');
+    await expect(source).toHaveAttribute('href','https://www.cdc.gov/steadi/media/pdfs/STEADI-Assessment-TUG-508.pdf');
+    await expect(tug.getByText(/CDC에서 무료로/)).toBeVisible();
+    await expect(tug.getByText(/ATSDR.*HHS.*미국 정부.*보증/)).toBeVisible();
+    await fits();
+    await tug.screenshot({path:info.outputPath('tug-notice.png')});
+    await tug.locator('summary').first().click();
     await page.getByText('불편·건강 상태와 운동 제한',{exact:true}).click();
     const share='건강과 제한에 상담일·회원 면담 입력';
     await field('확인 상태 · 불편·건강 상태').selectOption('confirmed');
