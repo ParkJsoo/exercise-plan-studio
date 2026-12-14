@@ -10,7 +10,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await page.goto('/');
     const footer=page.locator('.studio-footer');
     await expect(footer.getByRole('link',{name:'웹 의존성'})).toHaveAttribute('href','/licenses/dependencies.md');
-    for(const [file,notice] of [['dependencies.md','Apache License'],['pdf-components.txt','Jean-loup Gailly'],['MustRead.html','14 PostScript']]){
+    for(const [file,notice] of [['dependencies.md','Apache License'],['pdf-components.txt','Jean-loup Gailly']]){
       const href='/licenses/'+file;
       await expect(footer.locator('a[href="'+href+'"]')).toBeVisible();
       const response=await page.request.get(href);

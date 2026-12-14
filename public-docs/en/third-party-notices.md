@@ -6,11 +6,12 @@ Third-party materials remain the property of their respective rights holders. Th
 
 ## Web distribution
 
-The production build includes 19 npm packages. **Ship the entire `frontend/dist/licenses/` directory alongside the JavaScript and fonts.** Preserve these three files when compressing assets or deploying through a CDN.
+The production build includes 18 npm packages. **Ship the entire `frontend/dist/licenses/` directory alongside the JavaScript and fonts.** Preserve these two files when compressing assets or deploying through a CDN.
 
 - Vite generates `dependencies.md`. It contains MIT texts for React, React DOM, scheduler and others, the full Apache-2.0 license under @swc/helpers and the 0BSD terms for tslib.
-- [pdf-components.txt](../../frontend/public/licenses/pdf-components.txt) adds font and PDF notices. It covers MIT terms for fontkit, brotli and dfa and Apache-2.0 notices for the Google Brotli decoder and PDF.js-derived code. Retain both the MIT notice and the internal zlib port notice for [pako 1.0.11](https://github.com/nodeca/pako/tree/1.0.11/lib/zlib). Notices also cover tinf in tiny-inflate, HarfBuzz, Unicode and ICU, base64-arraybuffer, PDFKit and afm.
-- [MustRead.html](../../frontend/public/licenses/MustRead.html) accompanies the Adobe Core 14 font metrics. The [upstream package](https://github.com/Hopding/standard-fonts) converts and compresses the metrics. The web bundle identifies this change and points to the accompanying files. These metrics are separate from the Korean text fonts.
+- [pdf-components.txt](../../frontend/public/licenses/pdf-components.txt) adds font and PDF notices. It covers MIT terms for fontkit, brotli and dfa and Apache-2.0 notices for the Google Brotli decoder and PDF.js-derived code. Retain both the MIT notice and the internal zlib port notice for [pako 1.0.11](https://github.com/nodeca/pako/tree/1.0.11/lib/zlib). Notices also cover tinf in tiny-inflate, HarfBuzz, Unicode and ICU, base64-arraybuffer and PDFKit.
+
+[The standard font package](https://github.com/Hopding/standard-fonts) is installed locally and excluded from the web build. The app embeds only the specified fonts in PDFs. The build check flags any return of the Adobe Core 14 metrics.
 
 See the [versions and original hashes](../../frontend/src/studio/fonts/SOURCE.txt). The original [Pretendard 1.3.9](https://github.com/orioncactus/pretendard/releases/tag/v1.3.9) Regular and Bold TTFs ship with the web app and are embedded in PDFs. The two [D2Coding 1.3.2](https://github.com/naver/d2-coding-font/releases/tag/VER1.3.2) files remain in the source tree only. Both families use [SIL OFL 1.1](https://openfontlicense.org/open-font-license-official-text/), which permits bundling with commercial software and [PDF embedding](https://openfontlicense.org/ofl-faq/). Do not sell the fonts on their own. Retain copyright notices and the OFL when redistributing font files and observe reserved names when modifying fonts. The document itself need not use the OFL.
 

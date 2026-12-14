@@ -1,16 +1,20 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from "vite";
 
 const proxy = { "/api": process.env.AUDITOR_API_URL ?? "http://127.0.0.1:8002" };
 
 export default defineConfig({
+  resolve: {
+    alias: [{
+      find: /^@pdf-lib\/standard-fonts$/,
+      replacement: fileURLToPath(new URL('./src/studio/embeddedFontsOnly.ts', import.meta.url)),
+    }],
+  },
   build: {
     license: {fileName: "licenses/dependencies.md"},
     rolldownOptions: {
       output: {
         comments: { legal: true },
-        banner: chunk => chunk.moduleIds.some(id => id.includes("@pdf-lib/standard-fonts/"))
-          ? "/*! Modified Adobe Core 14 AFM data converted to compressed JSON and bundled here. See /licenses/MustRead.html and /licenses/pdf-components.txt. */"
-          : "",
         codeSplitting: {
           groups: [
             { name: "plan-model", test: /src[\\/]studio[\\/]plan[\\/]/ },

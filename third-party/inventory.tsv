@@ -2,7 +2,7 @@ ecosystem	package	version	license	relation	scope	integrity-or-sha256
 npm	@babel/code-frame	7.29.17	MIT	transitive	dev	sha512-IdlVpcDeoDATtN2cfmnVk0A4XJKhu7SlpGuSaiOFdko09YC1MD07WokWUSEdw5R2o4o8VObX2LzViQW6VXnzkA==
 npm	@babel/helper-validator-identifier	7.29.17	MIT	transitive	dev	sha512-AG+olLB+teKhkQ2WYJeaZqJwNLjtWTz1waQIP/tEYITzVzpdHLP7IXx2c/bH2JTsNCgvWlkqdCv91xcb8lul8Q==
 npm	@oxc-project/types	0.161.0	MIT	transitive	dev	sha512-9vJdwWhmlmA/bqykS4fdREI7aDvCjoYucXAB8ARsIZWFLx/1NeNXhTPgQab6ZuDp99exJXBlY1mY/oJf7rXYqg==
-npm	@pdf-lib/standard-fonts	1.0.0	MIT	transitive	web	sha512-hU30BK9IUN/su0Mn9VdlVKsWBS6GyhVfqjwl1FjZN4TxP6cCw0jP2w7V3Hf5uX7M0AZJ16vey9yE0ny7Sa59ZA==
+npm	@pdf-lib/standard-fonts	1.0.0	MIT	transitive	unbundled	sha512-hU30BK9IUN/su0Mn9VdlVKsWBS6GyhVfqjwl1FjZN4TxP6cCw0jP2w7V3Hf5uX7M0AZJ16vey9yE0ny7Sa59ZA==
 npm	@pdf-lib/upng	1.0.1	MIT	transitive	web	sha512-dQK2FUMQtowVP00mtIksrlZhdFXQZPC+taih1q4CvPZ5vqdxR/LKBaFg0oAfzd1GlHZXXSPdQfzQnt+ViGvEIQ==
 npm	@playwright/test	1.66.0	Apache-2.0	direct	dev	sha512-P+EWb/ZNUIcVi5ohPAEZaNk1udV7Q+aW+AuQ4P2QKKOrU90AGjBL4TV0zZKNTON7KkEX6i7OQJisgwIqfozbAw==
 npm	@redocly/ajv	8.11.2	MIT	transitive	dev	sha512-io1JpnwtIcvojV7QKDUSIuMN/ikdOUd1ReEnUnMKGfDVridQZ31J0MmIuqwuRjWDZfmvr+Q0MqCcfHM2gTivOg==
@@ -241,9 +241,8 @@ notice	typescript/LICENSE.txt	-	-	-	dev	a5e9f9b1575301c7a7a03508fdaa2e05a918cc17
 notice	typescript/ThirdPartyNoticeText.txt	-	-	-	dev	01de8bc3c687a3df5a83e8b80db5006270f9f3361dbb437faf3dcc033dcd6bb1
 lock	package-lock.json	-	-	-	npm	4df103fe7dca76f3b163f5e076942062f03c986b16d2c163db581e378172f249
 lock	requirements.lock	-	-	-	pypi	02487e9966c965817d51bcecc3a5d22b0e6dc563b2cda68d842f33c3c122240a
-notice	MustRead.html	-	-	-	web	b226bfc00e1b8b8a80c7b3cfbbc322d13b4b0401f94cdeafdd93b2210ad802eb
-notice	dependencies.md	-	-	-	web	26837c6de6d62d960e7f6347b78b7d5979a2eb984d603a472b78c269b985a58a
-notice	pdf-components.txt	-	-	-	web	28d5f6361da841332a181d8aa741900c50da7d00d8a545820727e9a978800ed9
+notice	dependencies.md	-	-	-	web	dbd4d5037cc67a3ba787a1f9264e5c0c9f63d7800b4f10ddd1f185670f62eb6b
+notice	pdf-components.txt	-	-	-	web	6ad214412da4a5c452f443394126ec79b36e9607bfcfa4549d774461a73a16f1
 font	D2Coding.ttf	-	OFL-1.1	direct	source	8b1b23e5de4dff652fb0b938528150d2f531edfda281d3944618b655711aba84
 font	D2CodingBold.ttf	-	OFL-1.1	direct	source	dde75df435f061eaa0f6db84b1c30866aaa442d7038aaa62ea3c2be92f15d87d
 font	Pretendard-Bold.ttf	-	OFL-1.1	direct	source	c16b88c670d23e83fa1170c954cbc4822d3b8dad3c3cde15d798a94b43d97985

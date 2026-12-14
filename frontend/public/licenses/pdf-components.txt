@@ -165,30 +165,6 @@ Copyright 2013 Google Inc. All Rights Reserved.
 The full Apache License, Version 2.0 is included in the production build
 in licenses/dependencies.md under @swc/helpers (Apache-2.0).
 
-@pdf-lib/standard-fonts
-=======================
-MIT License
-
-Copyright (c) 2018 Andrew Dillon
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
 @pdf-lib/upng
 =============
 MIT License
@@ -392,37 +368,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 Additional notices for incorporated code and data
 =================================================
-Keep this file together with dependencies.md and MustRead.html.
+Keep this file together with dependencies.md.
 
-@pdf-lib/standard-fonts — AFM data and original afm library
-----------------------------------------------------------
-Modified data. Core 14 metrics converted to JSON, compressed and
-bundled as JavaScript by the upstream libraries and the web build.
-The accompanying Adobe Core 14 AFM ReadMe is in MustRead.html.
-https://github.com/foliojs/pdfkit/blob/master/lib/font/data/MustRead.html
-
-Courier — Copyright (c) 1989, 1990, 1991, 1992, 1993, 1997 Adobe Systems Incorporated.  All Rights Reserved.
-Courier-Bold — Copyright (c) 1989, 1990, 1991, 1993, 1997 Adobe Systems Incorporated.  All Rights Reserved.
-Courier-Oblique — Copyright (c) 1989, 1990, 1991, 1992, 1993, 1997 Adobe Systems Incorporated.  All Rights Reserved.
-Courier-BoldOblique — Copyright (c) 1989, 1990, 1991, 1993, 1997 Adobe Systems Incorporated.  All Rights Reserved.
-Helvetica — Copyright (c) 1985, 1987, 1989, 1990, 1997 Adobe Systems Incorporated.  All Rights Reserved.Helvetica is a trademark of Linotype-Hell AG and/or its subsidiaries.
-Helvetica-Bold — Copyright (c) 1985, 1987, 1989, 1990, 1997 Adobe Systems Incorporated.  All Rights Reserved.Helvetica is a trademark of Linotype-Hell AG and/or its subsidiaries.
-Helvetica-Oblique — Copyright (c) 1985, 1987, 1989, 1990, 1997 Adobe Systems Incorporated.  All Rights Reserved.Helvetica is a trademark of Linotype-Hell AG and/or its subsidiaries.
-Helvetica-BoldOblique — Copyright (c) 1985, 1987, 1989, 1990, 1997 Adobe Systems Incorporated.  All Rights Reserved.Helvetica is a trademark of Linotype-Hell AG and/or its subsidiaries.
-Times-Roman — Copyright (c) 1985, 1987, 1989, 1990, 1993, 1997 Adobe Systems Incorporated.  All Rights Reserved.Times is a trademark of Linotype-Hell AG and/or its subsidiaries.
-Times-Bold — Copyright (c) 1985, 1987, 1989, 1990, 1993, 1997 Adobe Systems Incorporated.  All Rights Reserved.Times is a trademark of Linotype-Hell AG and/or its subsidiaries.
-Times-Italic — Copyright (c) 1985, 1987, 1989, 1990, 1993, 1997 Adobe Systems Incorporated.  All Rights Reserved.Times is a trademark of Linotype-Hell AG and/or its subsidiaries.
-Times-BoldItalic — Copyright (c) 1985, 1987, 1989, 1990, 1993, 1997 Adobe Systems Incorporated.  All Rights Reserved.Times is a trademark of Linotype-Hell AG and/or its subsidiaries.
-Symbol — Copyright (c) 1985, 1987, 1989, 1990, 1997 Adobe Systems Incorporated. All rights reserved.
-ZapfDingbats — Copyright (c) 1985, 1987, 1988, 1989, 1997 Adobe Systems Incorporated. All Rights Reserved.ITC Zapf Dingbats is a registered trademark of International Typeface Corporation.
-
-The following MIT terms cover afm and the PDFKit path code in pdf-lib.
-https://github.com/chbrown/afm
+PDFKit path code in pdf-lib
+---------------------------
 https://github.com/foliojs/pdfkit
 
 MIT License
 
-Copyright 2015–2018 Christopher Brown.
 Copyright (c) 2014 Devon Govett
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

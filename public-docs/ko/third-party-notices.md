@@ -6,11 +6,12 @@
 
 ## 웹 배포
 
-프로덕션 빌드는 npm 패키지 19개를 포함합니다. **배포할 때 `frontend/dist/licenses/` 전체를 JS·글꼴과 함께 제공하세요.** 압축하거나 CDN으로 옮길 때도 다음 세 파일을 유지하세요.
+프로덕션 빌드는 npm 패키지 18개를 포함합니다. **배포할 때 `frontend/dist/licenses/` 전체를 JS·글꼴과 함께 제공하세요.** 압축하거나 CDN으로 옮길 때도 다음 두 파일을 유지하세요.
 
 - `dependencies.md`는 Vite가 생성합니다. React, React DOM, scheduler 등 MIT 본문, @swc/helpers의 Apache-2.0 전문, tslib의 0BSD 등이 포함됩니다.
-- [pdf-components.txt](../../frontend/public/licenses/pdf-components.txt)는 글꼴과 PDF 관련 추가 고지입니다. fontkit, brotli, dfa의 MIT 고지와 Google Brotli 디코더 및 PDF.js 계열 코드의 Apache-2.0 표시를 포함합니다. [pako 1.0.11](https://github.com/nodeca/pako/tree/1.0.11/lib/zlib)은 일반 MIT 고지와 내부 zlib 이식 코드 고지를 모두 유지하세요. tiny-inflate의 tinf, HarfBuzz, Unicode·ICU, base64-arraybuffer, PDFKit, afm의 관련 표시도 수록했습니다.
-- [MustRead.html](../../frontend/public/licenses/MustRead.html)은 Adobe Core 14 글꼴 메트릭의 동봉 문서입니다. [상위 패키지](https://github.com/Hopding/standard-fonts)는 메트릭을 변환·압축합니다. 웹 번들에 변경 사실과 파일 위치를 표시합니다. 해당 메트릭은 한글 본문 글꼴과 별개입니다.
+- [pdf-components.txt](../../frontend/public/licenses/pdf-components.txt)는 글꼴과 PDF 관련 추가 고지입니다. fontkit, brotli, dfa의 MIT 고지와 Google Brotli 디코더 및 PDF.js 계열 코드의 Apache-2.0 표시를 포함합니다. [pako 1.0.11](https://github.com/nodeca/pako/tree/1.0.11/lib/zlib)은 일반 MIT 고지와 내부 zlib 이식 코드 고지를 모두 유지하세요. tiny-inflate의 tinf, HarfBuzz, Unicode·ICU, base64-arraybuffer, PDFKit의 관련 표시도 수록했습니다.
+
+[표준 글꼴 패키지](https://github.com/Hopding/standard-fonts)는 개발 환경에 설치되지만 웹 배포본에서는 제외합니다. 앱은 지정한 글꼴만 PDF에 내장합니다. 빌드 검사에서 Adobe Core 14 메트릭이 다시 포함되면 검토를 요구합니다.
 
 [버전과 원본 해시](../../frontend/src/studio/fonts/SOURCE.txt)를 확인하세요. [Pretendard 1.3.9](https://github.com/orioncactus/pretendard/releases/tag/v1.3.9) Regular·Bold는 원본 TTF로 배포되며 PDF에 포함됩니다. [D2Coding 1.3.2](https://github.com/naver/d2-coding-font/releases/tag/VER1.3.2) 두 파일은 저장소에만 남아 있습니다. 두 글꼴 모두 [SIL OFL 1.1](https://openfontlicense.org/open-font-license-official-text/)에 따라 상용 소프트웨어에 동봉하거나 [PDF에 내장](https://openfontlicense.org/ofl-faq/)할 수 있습니다. 글꼴만 따로 판매하지 마세요. 글꼴 파일을 재배포할 때 저작권 표시와 OFL을 유지하고 변경 시 예약 이름 조건을 지키세요. 문서 자체에 OFL을 적용할 필요는 없습니다.
 

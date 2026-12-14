@@ -133,18 +133,26 @@ def production(web):
     out = web / "dist"
     fonts = web / "src/studio/fonts"
     notices = (out / "licenses/dependencies.md").read_text()
-    for filename in ("pdf-components.txt", "MustRead.html"):
-        source = (web / "public/licenses" / filename).read_text()
-        checked((out / "licenses" / filename).read_text() == source, f"Stale notice: {filename}")
     pdf = (out / "licenses/pdf-components.txt").read_text()
+    checked(pdf == (web / "public/licenses/pdf-components.txt").read_text(), "Stale notice: pdf-components.txt")
     zlib = (web / "node_modules/pako/lib/zlib/inflate.js").read_text()
     header = zlib[zlib.index("// (C)"):zlib.index("var utils")].strip()
     checked(header in pdf, "Missing pako zlib license")
     for file in ("OFL.txt", "Pretendard-LICENSE.txt"):
         checked((fonts / file).read_text().strip() in pdf, f"Missing {file}")
-    assets = out / "assets"
-    checked(any("Modified Adobe Core 14 AFM" in f.read_text() for f in assets.glob("*.js")),
-            "Missing AFM modification notice")
+    # The production app only embeds TTFs. Check the installed package's
+    # actual payloads too, in case the bundler omits an entry from its notices.
+    checked("@pdf-lib/standard-fonts" not in notices, "Review standard font dependency")
+    standard = web / "node_modules/@pdf-lib/standard-fonts/es"
+    payloads = [json.loads(file.read_text()) for file in standard.glob("*.compressed.json")]
+    checked(len(payloads) == 15 and all(isinstance(data, str) and data for data in payloads),
+            "Review standard font package layout")
+    checked(any(out.rglob("*.js")), "Missing production scripts")
+    signatures = [data.encode() for data in payloads]
+    for asset in out.rglob("*"):
+        if asset.is_file():
+            content = asset.read_bytes()
+            checked(not any(data in content for data in signatures), f"Unexpected standard font data: {asset.name}")
     embedded = sorted(hashlib.sha256(f.read_bytes()).digest() for f in font_files(out))
     expected = sorted(hashlib.sha256(f.read_bytes()).digest() for f in fonts.glob("Pretendard-*.ttf"))
     checked(len(expected) == 2 and embedded == expected, "Review deployed font files")

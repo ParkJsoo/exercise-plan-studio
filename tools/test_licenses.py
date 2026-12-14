@@ -50,15 +50,28 @@ def test_production_catches_missing_notices_and_changed_fonts(tmp_path):
         write("src/studio/fonts/" + name, name)
         write("dist/assets/" + name, name)
     write("dist/licenses/dependencies.md", "Vite")
-    write("dist/assets/pdf.js", "Modified Adobe Core 14 AFM")
+    for index in range(15):
+        write(f"node_modules/@pdf-lib/standard-fonts/es/{index}.compressed.json", json.dumps(f"payload-{index}"))
+    write("dist/assets/pdf.js", "app")
     for base in ("public", "dist"):
-        write(base + "/licenses/MustRead.html", "ReadMe")
         write(base + "/licenses/pdf-components.txt", "OFL-1 OFL-2")
     with pytest.raises(ValueError, match="pako zlib"):
         audit.production(tmp_path)
     for base in ("public", "dist"):
         write(base + "/licenses/pdf-components.txt", "OFL-1 OFL-2 // (C) ZLIB")
     assert audit.production(tmp_path) == "Vite"
+    write("dist/other/chunk.js", "const metric = 'payload-14'")
+    with pytest.raises(ValueError, match="Unexpected standard font data"):
+        audit.production(tmp_path)
+    write("dist/other/chunk.js", "app")
+    copied = write("dist/public/Helvetica.compressed.json", json.dumps("payload-6"))
+    with pytest.raises(ValueError, match="Unexpected standard font data"):
+        audit.production(tmp_path)
+    copied.unlink()
+    write("dist/licenses/dependencies.md", "## @pdf-lib/standard-fonts - 1.0.0 (MIT)")
+    with pytest.raises(ValueError, match="standard font dependency"):
+        audit.production(tmp_path)
+    write("dist/licenses/dependencies.md", "Vite")
     for suffix in (".TTF", ".otc"):
         extra = write("dist/fonts/extra" + suffix, "unreviewed")
         with pytest.raises(ValueError, match="font files"):
@@ -67,7 +80,7 @@ def test_production_catches_missing_notices_and_changed_fonts(tmp_path):
     write("dist/assets/Pretendard-Regular.ttf", "different")
     with pytest.raises(ValueError, match="font files"):
         audit.production(tmp_path)
-    write("dist/licenses/MustRead.html", "changed")
+    write("dist/licenses/pdf-components.txt", "changed")
     with pytest.raises(ValueError, match="Stale notice"):
         audit.production(tmp_path)
 
