@@ -11,7 +11,7 @@ import { suspension } from './suspension';
 import { impact, pauseLabel, ranges, timeLabel } from './sideDose';
 import { sessionEnvironment } from './sessionEquipment';
 import { TOOL_LABELS, toolKeys } from './tools';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { repeatedObservations, CARDS, needsResistanceDays, resistanceDayQuestion, aerobicConfirmation, differentStart, EXERCISE_FIELD_LABELS, blankMember, emptyPlan, generatePlan, editPlan, reviewPlan, reviewIsCurrent, alternativeObstacle, proposeAlternatives, applyAlternative, restorePlan, finalizePlan, seoulDate, daysBetween, totals, sessionMinutes, sessionTimingReady, type Finding, type Member, type Plan, type Review, type Alternative, type AlternativeRequest, type FinalizedPlan, type Session, type Exercise, type ExerciseField } from './model';
 import { MemberEditor, Field, goals } from './MemberEditor';
 import { RehabChanges } from './RehabChanges';
@@ -136,6 +136,13 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
     return ()=>window.clearTimeout(timer);
   },[ready,alternativeRequest,plan,alternatives,member,bodyRevision]);
   const output = finals.find(f => f.snapshot.id === shownFinal);
+  const selectedVersion=useRef<HTMLButtonElement>(null);
+  useLayoutEffect(()=>{
+    if(step!=='output' || !selectedVersion.current)return;
+    selectedVersion.current.focus({preventScroll:true});
+    window.scrollTo(0,0);
+    selectedVersion.current.scrollIntoView({block:'nearest'});
+  },[step]);
   function closeComparison() { setPendingSource(null); setAlternativeRequest(null); setAlternatives(null); }
   const modifyMember = (next: Member) => {
     if (canonical(member.rehab)!==canonical(next.rehab)) {
@@ -588,7 +595,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
             </section>}
             {invalidMeasurement && <p role="alert">{measurementWarning}</p>}<Field label="계획 확인자" value={confirmedBy} onChange={setConfirmedBy} /><label className="check-line"><input type="checkbox" checked={professionalChecked} onChange={e => setProfessionalChecked(e.target.checked)} />실행량·제한·부하 결정 방법과 다음 확인 시점을 검토했습니다</label><button className="primary" style={{ marginTop: 15 }} disabled={needsRepeat || !!invalidMeasurement || !current || blockers.length > 0 || !professionalChecked || !confirmedBy.trim()} onClick={finish}>회원용 계획 확정</button><p className="muted">{!current ? '현재 버전의 검토가 필요합니다.' : blockers.length ? `해결할 필수 항목 ${blockers.length}개가 남았습니다.` : '전문가 확인 후 당시 계획을 별도 확정본으로 보존합니다.'}</p></div>
         </aside></div>}
-      {step === 'output' && output && <><div className="saved-versions no-print">{finals.map((item, i) => <button key={item.snapshot.id} aria-pressed={item.snapshot.id === shownFinal} onClick={() => setShownFinal(item.snapshot.id)}>확정본 {i + 1} · v{item.snapshot.plan.revision}</button>)}<button onClick={() => { setStep(plan ? 'work' : 'setup'); setWorkPanel('plan'); setSetupPanel('prepare'); setMessage('기존 확정본은 유지됩니다. 현재 초안을 수정하거나 새로 구성한 뒤 다시 검토·확정하세요.'); }}>{plan ? '초안 이어서 편집' : '새 초안 준비하기'}</button><HandoutActions key={output.snapshot.id} prepare={async signal=>(await import('./handoutPdf')).preparePlanPdf(output.snapshot,output.body,finals.indexOf(output)+1,signal)}/></div><article className="member-output"><HandoutContent document={projectPlan(output.snapshot,output.body,finals.indexOf(output)+1)} caption="회원용 운동계획서"/></article></>}
+      {step === 'output' && output && <><div className="saved-versions no-print">{finals.map((item, i) => <button key={item.snapshot.id} ref={item.snapshot.id===shownFinal?selectedVersion:null} aria-pressed={item.snapshot.id === shownFinal} onClick={() => setShownFinal(item.snapshot.id)}>확정본 {i + 1} · v{item.snapshot.plan.revision}</button>)}<button onClick={() => { setStep(plan ? 'work' : 'setup'); setWorkPanel('plan'); setSetupPanel('prepare'); setMessage('기존 확정본은 유지됩니다. 현재 초안을 수정하거나 새로 구성한 뒤 다시 검토·확정하세요.'); }}>{plan ? '초안 이어서 편집' : '새 초안 준비하기'}</button><HandoutActions key={output.snapshot.id} prepare={async signal=>(await import('./handoutPdf')).preparePlanPdf(output.snapshot,output.body,finals.indexOf(output)+1,signal)}/></div><article className="member-output"><HandoutContent document={projectPlan(output.snapshot,output.body,finals.indexOf(output)+1)} caption="회원용 운동계획서"/></article></>}
       {step !== 'start' && <div className="save-state no-print"><span>{bodyDraftDirty ? '체성분 자료에 확인 전 입력이 있습니다. 체성분 원본·확인 전 입력은 작업 저장에 포함되지 않습니다.' : dirty ? '저장하지 않은 변경이 있습니다' : '현재 초안·확인값은 저장 이후 변경 없음'}</span><button onClick={saveLocal}>작업 저장</button></div>}
       <StudioFooter save={step==="start"&&!plan&&!dirty&&!baseline.current ? undefined : saveLocal} restore={restoreLocal}
         backup={<BackupButton initialOpen={entry==='backup'} source={{kind:"plan",key:workKey,data:workspace}} canExport={!choicePending && (step!=="start" || !!plan || dirty || !!baseline.current)}/>}/>
