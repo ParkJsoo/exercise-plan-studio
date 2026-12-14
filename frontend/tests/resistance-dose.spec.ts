@@ -673,3 +673,29 @@ test('메모에 연결한 운동을 모두 지우면 다른 운동에 합의량�
   expect(reviewPlan(m,missing).findings.some(f=>!f.blocking && f.title.includes('시작량 미배치'))).toBe(true);
   finalizePlan(m,missing,reviewPlan(m,missing),'합성');
 });
+
+for(const goal of ['fitness','body_composition'] as const)test(goal+' · 혼합 회차도 수행 기록의 세트당 반복과 휴식을 대조한다',()=>{
+  const {m,row}=example();
+  m.goal=goal;
+  row.start=null;
+  for(const [sets,reps,seconds,expectedSets,expectedReps] of [
+    [1,3,131,1,3],[3,4,105,1,4],[4,4,98,2,4],[2,8,140,2,8],[3,12,45,2,8],
+  ]){
+    row.observed={sets,reps,restSeconds:seconds};
+    const p=generatePlan(m,start,4);
+    for(const s of p.sessions){
+      expect(s.exercises[1]).toMatchObject({cardId:'chair-squat',sets:expectedSets,reps:expectedReps,restSeconds:Math.max(60,seconds)});
+      expect(s.exercises.some(e=>e.kind==='aerobic')).toBe(true);
+    }
+    const r=reviewPlan(m,p);
+    expect(r.findings.filter(f=>f.blocking)).toEqual([]);
+    expect(()=>finalizePlan(m,p,r,'합성')).toThrow(/여러 주/);
+    finalizePlan(m,p,r,'합성',0,r);
+  }
+  row.observed={sets:1,reps:3,restSeconds:120};
+  row.historyOnly=true;
+  expect(generatePlan(m,start,1).sessions[0].exercises[1]).toMatchObject({sets:2,reps:8,restSeconds:60});
+  row.historyOnly=false;
+  row.start={sets:1,reps:4,restSeconds:100};
+  expect(generatePlan(m,start,1).sessions[0].exercises[1]).toMatchObject(row.start);
+});

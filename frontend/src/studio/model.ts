@@ -29,7 +29,7 @@ import { scheduledDateIssues } from './scheduledDate';
 import { progressionConflict } from './progressionConflict';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-14.81";
+export const POLICY_VERSION = "studio-2026-12-14.82";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -784,11 +784,15 @@ export function draftResistanceDose(owner:Member,session:Session,ex:Exercise,sta
   const base={sets:reduced || trial?1:Math.min(2,profile?.maxResistanceSets??Infinity),
     reps:goal==='strength'?6:goal==='hypertrophy'?10:8,restSeconds:guidance?.restSeconds??60};
   const dose={...base};
-  if (record && (goal==='strength'||goal==='hypertrophy')) {
-    dose.sets=Math.min(base.sets,record.observed.sets!);
-    dose.reps=Math.min(base.reps,record.observed.reps!);
-    dose.restSeconds=Math.max(base.restSeconds,record.observed.restSeconds!);
-  } else if (record && (2>record.observed.sets! || 2*base.reps>record.observed.sets!*record.observed.reps!)) dose.sets=1;
+  if (record) {
+    const observed=record.observed;
+    // Retain the one-set introduction for mixed sessions. A smaller total
+    // alone must not turn a short observed set into a longer one.
+    const intro=(goal==='fitness' || goal==='body_composition') && 2*base.reps>observed.sets!*observed.reps!;
+    dose.sets=intro?1:Math.min(base.sets,observed.sets!);
+    dose.reps=Math.min(base.reps,observed.reps!);
+    dose.restSeconds=Math.max(base.restSeconds,observed.restSeconds!);
+  }
   const reason=moreResistance?'최근보다 운동일 증가':repeated?'전날 같은 목적 수행 예정':
     displaced?'장비·회원 요청으로 바뀐 미확인 동작':trial?'근력운동 일수와 동작 미확인':
     base.sets===1?'운동당 세트 상한':'기본 세트';
