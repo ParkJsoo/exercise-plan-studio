@@ -1,0 +1,122 @@
+import { derive } from './encryption';
+import { loadWorkspace, MAX_WORKSPACE_BYTES, WORKSPACE_STORAGE_KEY as planKey } from './storage';
+import { readVisit, uuid, visitPrefix } from './visitStorage';
+
+export const vaultKey='exercise-plan-studio.vault.v1';
+const prefix='EPSL1.';
+const encoder=new TextEncoder();
+const random=(size:number)=>crypto.getRandomValues(new Uint8Array(size));
+const damaged=()=>new Error('암호화한 저장 자료를 읽을 수 없습니다. 원본은 유지됩니다. 백업 파일을 확인하세요.');
+const changed=()=>new Error('다른 창에서 저장 자료가 바뀌었습니다. 덮어쓰지 않았습니다. 현재 작업을 유지하고 저장본을 확인하세요.');
+const isPlan=(k:string)=>k===planKey || (k.startsWith(planKey+'.')&&uuid(k.slice(planKey.length+1)));
+function keys(storage:Storage) {
+  const result:string[]=[];
+  for(let i=0;i<storage.length;i++){
+    const k=storage.key(i);
+    if(k && (isPlan(k) || (k.startsWith(visitPrefix)&&uuid(k.slice(visitPrefix.length)))))result.push(k);
+  }
+  return result;
+}
+function base64(bytes:Uint8Array) {
+  let text='';
+  for(let i=0;i<bytes.length;i+=16384)text+=String.fromCharCode(...bytes.subarray(i,i+16384));
+  return btoa(text);
+}
+function decode(text:string) {
+  return Uint8Array.from(atob(text),c=>c.charCodeAt(0));
+}
+async function seal(key:CryptoKey,id:string,value:string) {
+  const iv=random(12);
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:encoder.encode(id)},key,encoder.encode(value));
+  return prefix+base64(iv)+'.'+base64(new Uint8Array(data));
+}
+async function open(key:CryptoKey,id:string,raw:string) {
+  try {
+    if(!raw.startsWith(prefix)||raw.length>MAX_WORKSPACE_BYTES*1.4+128)throw damaged();
+    const parts=raw.split('.');
+    if(parts.length!==3||parts[1].length!==16)throw damaged();
+    const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(parts[1]),additionalData:encoder.encode(id)},key,decode(parts[2]));
+    return new TextDecoder('utf-8',{fatal:true}).decode(data);
+  } catch {throw damaged();}
+}
+export type VaultSession={key:CryptoKey;header:string|null;pending:Map<string,string>};
+export function vaultInfo(storage:Storage) {
+  const header=storage.getItem(vaultKey);
+  const all=keys(storage);
+  const legacy=all.filter(k=>!storage.getItem(k)?.startsWith('EPSL'));
+  if(header===null && legacy.length!==all.length)throw damaged();
+  return {header,legacy};
+}
+function put(storage:Storage,id:string,value:string) {
+  try {storage.setItem(id,value);}
+  catch {throw new Error('저장하지 못했습니다. 브라우저의 저장 공간·권한을 확인하세요. 이전 자료는 유지됩니다.');}
+}
+export async function unlock(storage:Storage,password:string,expected:string|null):Promise<VaultSession> {
+  const {header,legacy}=vaultInfo(storage);
+  if(header!==expected)throw changed();
+  const pending=new Map<string,string>();
+  let session:VaultSession;
+  if(header===null) {
+    if(password.trim().length<12)throw new Error('저장소 비밀번호를 12자 이상 입력하세요.');
+    const salt=random(16);
+    const key=await derive(password,salt);
+    const value=base64(salt)+':'+await seal(key,vaultKey,'EPSL1');
+    if(storage.getItem(vaultKey)!==null)throw changed();
+    try {
+      put(storage,vaultKey,value);
+      session={key,header:value,pending};
+    } catch(e) {
+      if(!legacy.length)throw e;
+      // No room even for the header. Only allow recovery of validated originals.
+      session={key,header:null,pending};
+    }
+  } else {
+    try {
+      if(header.length>200||header.indexOf(':')!==24)throw damaged();
+      const salt=decode(header.slice(0,24));
+      if(salt.length!==16)throw damaged();
+      const key=await derive(password,salt);
+      if(await open(key,vaultKey,header.slice(25))!=='EPSL1')throw damaged();
+      session={key,header,pending};
+    } catch {throw new Error('저장소 비밀번호가 틀리거나 잠금 정보가 손상되었습니다.');}
+  }
+  // Replace each validated record atomically. A retry skips already encrypted entries.
+  for(const id of legacy) {
+    const raw=storage.getItem(id);
+    if(raw===null||raw.startsWith('EPSL'))throw changed();
+    try {
+      if(isPlan(id))loadWorkspace(storage,id);
+      else readVisit(storage,id.slice(visitPrefix.length));
+    } catch {continue;}
+    if(session.header===null){pending.set(id,raw);continue;}
+    const encrypted=await seal(session.key,id,raw);
+    if(await open(session.key,id,encrypted)!==raw)throw damaged();
+    if(storage.getItem(vaultKey)!==session.header||storage.getItem(id)!==raw)throw changed();
+    try {put(storage,id,encrypted);}
+    catch {pending.set(id,raw);}
+  }
+  return session;
+}
+
+export function vaultAccess(storage:Storage,session:VaultSession) {
+  function check() {if(storage.getItem(vaultKey)!==session.header)throw changed();}
+  async function read(id:string) {
+    check();
+    const token=storage.getItem(id);
+    const raw=token===null||session.pending.get(id)===token?token:await open(session.key,id,token);
+    check();
+    if(storage.getItem(id)!==token)throw changed();
+    return {raw,token};
+  }
+  async function write(id:string,value:string,previous:string|null) {
+    if(session.header===null)throw new Error('저장소를 설정하지 못했습니다. 파일로 백업한 뒤 공간·권한을 확인하고 다시 여세요.');
+    const token=await seal(session.key,id,value);
+    check();
+    if(storage.getItem(id)!==previous)throw changed();
+    put(storage,id,token);
+    session.pending.delete(id);
+    return token;
+  }
+  return {read,write,planKeys:()=>keys(storage).filter(isPlan)};
+}
+export type VaultAccess=ReturnType<typeof vaultAccess>;

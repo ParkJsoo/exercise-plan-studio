@@ -1,3 +1,4 @@
+import { storageAction } from './vaultTask';
 import {checkPrintSource} from './printComparison';
 import {expect,test} from '@playwright/test';
 import {
@@ -141,7 +142,7 @@ for (const width of [390,768,1440]) test(width+'px 진행 조건 대조 · 미�
   })),{member,plan});
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   const field=(name:string)=>page.getByLabel(name,{exact:true});
-  await click('저장한 작업 불러오기');
+  await storageAction(page,'저장한 작업 불러오기');
   await click('유산소 늘리기');
   const target=field('대안 목표 시간 (분 이하)');
   const reason=field('바꾸려는 이유');

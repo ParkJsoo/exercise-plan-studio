@@ -102,6 +102,12 @@ Before starting a [new plan](plan-creation.md) or [consultation](consultation.md
 | Keep a consultation | Use **이 상담 저장** (Save this consultation) and **보관한 상담 열기** (Open a saved consultation). The app stores each visit separately from period plans. |
 | Keep a handout | Before closing, choose the edition and select **PDF 파일 받기** (Download PDF) or **인쇄** (Print). A PDF cannot restore an editable workspace. |
 
+### Lock this browser’s storage
+
+- Editing requires no storage password. Saving, reopening and restoring require Web Crypto and Web Locks on HTTPS or localhost. Set a password of at least 12 characters for this browser’s plans and consultations. Keep it separate from the backup file password. Lost passwords cannot be recovered.
+- Close tabs running the previous version and check the number of existing records. Confirming setup encrypts readable records one at a time. If interrupted, free up storage and reopen with the same password. Completed records stay encrypted. Unprocessed records flagged by a warning may remain in plain text. If storage cannot fit the initial settings, the app opens in read-only mode. Export accessible records to encrypted backup files first.
+- Before stepping away, save changes and choose **저장소 잠그기 → 화면 닫고 잠그기** (Lock storage → Close and lock) in each tab. Locking or reloading discards unsaved edits. Manage other tabs, open screens and downloaded PDFs separately. Encryption does not protect an unlocked screen or prevent malicious scripts in the browser from accessing open records.
+
 If saving fails, the current entries remain on screen. Keep the tab open and check storage space and browser permissions. If another window changed the saved copy, compare the two drafts before choosing which to keep.
 
 Clearing site data removes all saves for that site in this browser. There are no accounts or automatic sync.
@@ -109,7 +115,7 @@ Clearing site data removes all saves for that site in this browser. There are no
 ### Move editable work between devices
 
 1. Open a record on HTTPS or localhost and apply pending exercise choices. In **백업·복원 → 내보내기** at the bottom, enter a unique password of at least 12 characters twice and select **암호화 파일 받기**. This exports one record with the same scope as a local save, including unsaved edits. Verify the download and store the password separately. Lost passwords cannot be recovered.
-2. On the destination device, open the same workflow and select **백업·복원**. Under **가져오기**, choose a trusted `.epsb` file, enter the password and select **파일 확인**. Check the record number, timestamp and final count before selecting **이 브라우저에 복원**. The browser stores restored health information without encryption. File encryption does not verify the author’s identity.
+2. On the destination device, open the same workflow and select **백업·복원**. Under **가져오기**, choose a trusted `.epsb` file, enter the password and select **파일 확인**. Check the record number, timestamp and final count before selecting **이 브라우저에 복원**. The destination browser re-encrypts the record with its storage password. File encryption does not verify the author’s identity.
 3. Use **저장한 작업 불러오기** or **보관한 상담 열기** to open the matching record. Restoring leaves the current screen intact. Save any edits before switching. Review the restored draft again.
 
 Backup v1 supports up to 2 MB per record. Corrupt files, unsupported formats, inconsistent history and storage failures leave existing work intact. Matching record numbers are never merged or overwritten. Use a separate browser profile for another version. The browser must support Web Crypto and Web Locks.

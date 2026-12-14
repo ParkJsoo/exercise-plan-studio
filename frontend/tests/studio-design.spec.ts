@@ -1,3 +1,4 @@
+import { storageAction } from './vaultTask';
 import {expect,test} from '@playwright/test';
 
 for(const width of [360,390,768,1101,1440]) test(width+'px 시작과 상담 · 키보드 초점, 빠른 선택, 회전 후 입력 보존',async({page},info)=>{
@@ -20,7 +21,7 @@ for(const width of [360,390,768,1101,1440]) test(width+'px 시작과 상담 · �
   await fits();
   await page.screenshot({path:info.outputPath('visit.png')});
   await expect(page.getByRole('button',{name:'현재 운동 조절',exact:true})).toHaveAttribute('aria-pressed','true');
-  await page.getByRole('button',{name:'이 상담 저장',exact:true}).click();
+  await storageAction(page,'이 상담 저장');
   await page.getByRole('button',{name:'현재 운동 조절',exact:true}).click();
   await expect(page.locator('.visit-save')).toContainText('현재 화면에 새 변경이 없습니다');
   await page.getByRole('button',{name:'정보·측정 확인 →'}).click();

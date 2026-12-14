@@ -1,5 +1,6 @@
+import { useVault } from './VaultProvider';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { checkTarget, createBackup, inspectBackup, restoreBackup, type BackupSource, type Preview } from './backup';
+import { checkTarget, createBackup, inspectBackup, type BackupSource, type Preview } from './backup';
 import { workNumber } from './WorkspacePicker';
 import { visitPrefix } from './visitStorage';
 
@@ -10,6 +11,7 @@ export function BackupButton(props:Props) {
     {open && <BackupDialog {...props} close={()=>setOpen(false)}/>}</>;
 }
 function BackupDialog({source,canExport,restored,close}:Props & {close:()=>void}) {
+  const vault=useVault();
   const ref=useRef<HTMLDialogElement>(null);
   const [file,setFile]=useState<File>();
   const [reading,setReading]=useState(!canExport);
@@ -41,13 +43,17 @@ function BackupDialog({source,canExport,restored,close}:Props & {close:()=>void}
         link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
         reset();setMessage('다운로드를 요청했습니다. 파일과 비밀번호를 확인한 뒤 작업을 닫으세요.');
       } else if (preview) {
-        await restoreBackup(preview,source.key);
+        if(!await vault.run(async db=>{
+          const {raw}=await db.read(preview.key);
+          checkTarget({getItem:()=>raw},preview,source.key);
+          await db.write(preview.key,preview.raw,null);
+        },setMessage))return;
         restored?.();reset();
         setMessage(number(preview.key)+' 복원 완료 · '+(plan?'저장한 작업 불러오기':'보관한 상담 열기')+'에서 여세요. 현재 화면은 유지됩니다.');
       } else if(file) {
         const next=await inspectBackup(file,password);
         if(next.kind!==source.kind) throw new Error((plan?'1회 상담':'기간 계획')+' 화면의 백업·복원에서 여세요.');
-        checkTarget(localStorage,next,source.key);
+        if(source.key===next.key)checkTarget({getItem:()=>null},next,source.key);
         setPreview(next);setPassword('');
       }
     } catch(e) {
@@ -61,7 +67,7 @@ function BackupDialog({source,canExport,restored,close}:Props & {close:()=>void}
       {canExport && <div className="backup-tabs">{['내보내기','가져오기'].map((s,i)=>
         <button key={s} disabled={busy} aria-pressed={reading===!!i} onClick={()=>{if(reading!==!!i){reset();setReading(!!i);}}}>{s}</button>)}</div>}
       {!reading ? <p>현재 {number(source.key)} 한 건의 초안·건강정보·확정 이력{!plan?'·전달 기록':''}을 암호화합니다. 체성분 원본과 확인 전 체성분 입력은 제외합니다. 비밀번호는 복구할 수 없습니다. 파일과 따로 보관하세요.</p>
-        : <p>신뢰하는 .epsb 파일만 선택하세요. 복원하면 건강정보가 이 브라우저에 암호화 없이 저장됩니다. 공용 기기는 피하세요.</p>}
+        : <p>신뢰하는 .epsb 파일만 선택하세요. 복원하면 이 브라우저의 저장소 비밀번호로 다시 암호화합니다. 공용 기기는 피하세요.</p>}
       {preview ? <p><strong>{label} {number(preview.key)} · 확정 {preview.count}건</strong><br/>백업 시각 {preview.created.toLocaleString('ko-KR')}<br/>현재 작업과 합치지 않고 별도로 저장합니다.</p> : <>
         {reading && <label>백업 파일<input type="file" accept=".epsb" disabled={busy} onChange={e=>{setFile(e.target.files?.[0]);setMessage('');}}/></label>}
         <label>백업 비밀번호 (12자 이상)<input type="password" autoComplete="off" value={password} disabled={busy} onChange={e=>setPassword(e.target.value)}/></label>

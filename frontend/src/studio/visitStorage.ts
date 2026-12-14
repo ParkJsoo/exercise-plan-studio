@@ -36,14 +36,18 @@ export function decodeVisit(input: unknown, id: string): VisitRecord {
   }
   return value;
 }
-export function readVisit(storage: Storage, id: string): { value:VisitRecord; token:string } {
+export function readVisit(storage: Pick<Storage,"getItem">, id: string): { value:VisitRecord; token:string } {
   if (!uuid(id)) throw invalid();
   const token = storage.getItem(visitPrefix+id); if (token === null) throw new Error('이 상담 저장본을 찾지 못했습니다.');
   s.enforceSize(token); let data:unknown; try { data = JSON.parse(token); } catch { throw invalid(); }
   return {value:decodeVisit(data,id),token};
 }
-export function writeVisit(storage: Storage, value: VisitRecord, previous: string | null): string {
+export function serializeVisit(value:VisitRecord) {
   const data = decodeVisit(value,value.draft.id); const token = JSON.stringify(data); s.enforceSize(token);
+  return token;
+}
+export function writeVisit(storage: Storage, value: VisitRecord, previous: string | null): string {
+  const token=serializeVisit(value);
   if (storage.getItem(visitPrefix+value.draft.id) !== previous) throw new Error('이 상담의 저장본이 다른 화면에서 변경되었습니다. 덮어쓰지 않았습니다. 현재 입력을 확인하세요.');
   try { storage.setItem(visitPrefix+value.draft.id,token); } catch { throw new Error('상담을 저장하지 못했습니다. 브라우저의 공간·권한을 확인하세요. 현재 입력과 이전 저장본은 유지됩니다.'); }
   return token;

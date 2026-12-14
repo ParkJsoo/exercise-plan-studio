@@ -1,3 +1,4 @@
+import { storageAction } from './vaultTask';
 import { readFile } from 'node:fs/promises';
 import { PDFDocument } from 'pdf-lib';
 import { caneDose, poolDose, suspensionDose, impactDose, coneWalk, inputMovement, confirmConditions } from './equipmentTask';
@@ -83,7 +84,7 @@ test('0개 설명 안내, 이전 판 유지·명시 보관·다음 방문자 격
   await expect(field(page,'전달 확인자')).toHaveValue('');
   await expect(by(page,'안내문 1판 · 미전달')).toHaveAttribute('aria-pressed','true');
   await expect(by(page,'안내문 2판 · 미전달')).toHaveAttribute('aria-pressed','false');
-  expect(await page.locator('.visit-guide').innerText()).toBe(text);await by(page,'이 상담 저장').click();
+  expect(await page.locator('.visit-guide').innerText()).toBe(text);await storageAction(page,'이 상담 저장');
   await by(page,'다음 방문자 시작').click();await expect(page.getByLabel('방문자 전환 확인')).toContainText('미전달 확정본 2개');await by(page,'현재 화면 닫고 전환').click();await expect(field(page,'방문 이유')).toHaveValue('');await expect(page.locator('.visit-guide')).toHaveCount(0);
   await by(page,'보관한 상담 열기').click();await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();await by(page,'현재 화면 닫고 전환').click();await expect(field(page,'방문 이유')).toHaveValue('합성 상담: 여건 확인');await expect(by(page,'안내문 2판 · 미전달')).toHaveAttribute('aria-pressed','false');
   await by(page,'안내문 1판 · 미전달').click();
@@ -95,11 +96,11 @@ test('0개 설명 안내, 이전 판 유지·명시 보관·다음 방문자 격
 test('현장 인계는 일반 종결·전달을 차단하며 저장 실패에서 입력을 보존한다',async({page})=>{
   await begin(page);await intro(page);await notes(page);await page.getByRole('checkbox',{name:/담당자가 현장 대응 필요/}).check();await by(page,'다음 방문자 시작').click();await expect(page.getByRole('alert')).toContainText('현장 대응');
   await field(page,'기관 절차·출처').fill('합성 기관 절차 1판');await field(page,'중단·인계 기록').fill('현장 담당자가 인계받음');await by(page,'실제 인계 기록 확정').click();await expect(page.getByRole('heading',{name:'중단·인계 기록'})).toBeVisible();await expect(by(page,'방문자 안내문 확정')).not.toBeVisible();
-  await page.evaluate(()=>{const write=Storage.prototype.setItem;Storage.prototype.setItem=function(){Storage.prototype.setItem=write;throw new DOMException('테스트','QuotaExceededError');};});await by(page,'이 상담 저장').click();await expect(page.getByRole('alert')).toContainText('저장하지 못했습니다');await expect(page.getByText('현장 담당자가 인계받음',{exact:true}).last()).toBeVisible();await by(page,'이 상담 저장').click();await expect(page.getByRole('status').first()).toContainText('저장했습니다');
+  await page.evaluate(()=>{const write=Storage.prototype.setItem;Storage.prototype.setItem=function(){Storage.prototype.setItem=write;throw new DOMException('테스트','QuotaExceededError');};});await storageAction(page,'이 상담 저장');await expect(page.getByRole('alert')).toContainText('저장하지 못했습니다');await expect(page.getByText('현장 담당자가 인계받음',{exact:true}).last()).toBeVisible();await storageAction(page,'이 상담 저장');await expect(page.getByRole('status').first()).toContainText('저장했습니다');
 });
 
 test('기간 작업의 기존 재활 제한 유지·현장 인계 확인 중 배경 변경 금지',async({page})=>{
-  await page.goto('/');await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();await by(page,'재활 허용 범위 입력').click();await field(page,'프로토콜·수술/상태').fill('합성 제한표');await by(page,'1 시작').click();await page.getByRole('button',{name:/1회 상담·실천 안내/}).click();await by(page,'현재 계획 먼저 저장').click();await by(page,'같은 방문자의 상담 시작').click();await intro(page);await pane(page,'정보·측정');await page.getByText('불편·건강 상태와 운동 제한',{exact:true}).click();await expect(page.getByText(/유지한 재활 정보:/)).toContainText('합성 제한표');await notes(page);
+  await page.goto('/');await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();await by(page,'재활 허용 범위 입력').click();await field(page,'프로토콜·수술/상태').fill('합성 제한표');await by(page,'1 시작').click();await page.getByRole('button',{name:/1회 상담·실천 안내/}).click();await storageAction(page,'현재 계획 먼저 저장');await by(page,'같은 방문자의 상담 시작').click();await intro(page);await pane(page,'정보·측정');await page.getByText('불편·건강 상태와 운동 제한',{exact:true}).click();await expect(page.getByText(/유지한 재활 정보:/)).toContainText('합성 제한표');await notes(page);
   await by(page,'다음 방문자 시작').click();await expect(page.getByRole('checkbox',{name:/담당자가 현장 대응 필요/})).toHaveCount(0);await by(page,'현재 상담 유지').click();await finish(page);await expect(page.locator('.visit-guide')).not.toContainText('합성 제한표');
 });
 
@@ -586,9 +587,10 @@ for (const width of [390,768,1440]) test(width+'px TUG · 중단 기록을 저�
   await notes(page);await finish(page);await expect(page.locator('.visit-guide')).not.toContainText('현장 판단');
   const file=page.waitForEvent('download');await click('PDF 파일 받기');
   await (await file).saveAs(info.outputPath('tug-guide.pdf'));await checkPrintSource(page,info.outputPath('tug-guide.pdf'));
-  await click('이 상담 저장');await click('다음 방문자 시작');await click('현재 화면 닫고 전환');
+  await storageAction(page,'이 상담 저장');await click('다음 방문자 시작');await click('현재 화면 닫고 전환');
   await pane(page,'정보·측정');await open();await expect(page.locator('.tug-record')).toHaveCount(0);
   await click('보관한 상담 열기');await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();await click('현재 화면 닫고 전환');
+  await expect(page.getByText('선택한 상담만 열었습니다.',{exact:false})).toBeVisible();
   await pane(page,'정보·측정');await open();await expect(page.locator('.tug-record')).toContainText('검사 중단 · 현장 판단');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
@@ -604,7 +606,7 @@ test('TUG · 같은 방문자 전환 시 작성 중인 검사도 상담에 이�
   await expect(page.locator('.visit-save')).toContainText('저장하지 않은 상담 변경');
   await pane(page,'정보·측정');await page.getByText(/보행 검사 TUG · 선택/).first().click();
   await expect(field(page,'TUG 실측 시간 (초)')).toHaveValue('15.30');
-  await by(page,'이 상담 저장').click();await expect(page.locator('.visit-save')).toContainText('새 변경이 없습니다');
+  await storageAction(page,'이 상담 저장');await expect(page.locator('.visit-save')).toContainText('새 변경이 없습니다');
 });
 
 test('유산소 상한 · 케이스에서 온 5분 상한을 넘는 8분 걷기는 수정 후 다시 합의해야 한다',async({page},info)=>{

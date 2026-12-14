@@ -1,3 +1,4 @@
+import { storageAction } from './vaultTask';
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { blankMember, generatePlan, finalizePlan, reviewPlan } from '../src/studio/model';
@@ -97,10 +98,11 @@ for(const width of [390,820,1320]) test(width+'px 암호화 다운로드 후 새
     const original=Storage.prototype.setItem;
     Storage.prototype.setItem=()=>{Storage.prototype.setItem=original;throw new DOMException('quota','QuotaExceededError');};
   });
-  await click('이 브라우저에 복원');await expect(dialog).toContainText('공간');
+  await storageAction(page,'이 브라우저에 복원');await expect(dialog).toContainText('공간');
   expect(await page.evaluate(()=>localStorage.length)).toBe(0);
-  await click('이 브라우저에 복원');await expect(dialog).toContainText('복원 완료');await click('닫기');
+  await storageAction(page,'이 브라우저에 복원');await expect(dialog).toContainText('복원 완료');await click('닫기');
   await expect(field).toHaveValue('46');
+  expect(await page.evaluate(()=>Object.values(localStorage).some(x=>x.startsWith('EPSL1.')))).toBe(true);
   await click(visit?'보관한 상담 열기':'저장한 작업 불러오기');
   if(visit) {
     await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();

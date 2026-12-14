@@ -1,3 +1,4 @@
+import type { VaultAccess } from './vault';
 import { useLayoutEffect, useRef } from 'react';
 import { createEntryId } from './entryId';
 import { loadWorkspace, WORKSPACE_STORAGE_KEY as legacy } from './storage';
@@ -7,19 +8,16 @@ export const newKey=()=>legacy+'.'+createEntryId();
 export const workNumber=(key:string)=>key===legacy?'이전 저장본':key.slice(-8).toUpperCase();
 export type WorkChoice={key:string; title:string; raw:string; invalid:boolean};
 
-export function savedChoices(storage:Storage) {
+export async function savedChoices(db:VaultAccess) {
   const choices:WorkChoice[]=[];
-  for(let i=0;i<storage.length;i++) {
-    const key=storage.key(i);
-    if (!key || !(key===legacy || key.startsWith(legacy+'.'))) continue;
-    const raw=storage.getItem(key);
-    if(raw===null)continue;
+  for(const key of db.planKeys()) {
     try {
-      const saved=loadWorkspace(storage,key);
-      if(saved)choices.push({key,raw,invalid:false,title:(saved.plan?.startDate??saved.setup.startDate)+
+      const {raw,token}=await db.read(key);
+      const saved=loadWorkspace({getItem:()=>raw},key);
+      if(saved&&token)choices.push({key,raw:token,invalid:false,title:(saved.plan?.startDate??saved.setup.startDate)+
         ' 시작 · '+(saved.plan?'확정 '+saved.finals.length+'건':'준비 중 · 확정 '+saved.finals.length+'건')});
     } catch {
-      choices.push({key,raw,invalid:true,title:'읽기 실패 · 저장 자료 확인 필요'});
+      choices.push({key,raw:'',invalid:true,title:'읽기 실패 · 저장 자료 확인 필요'});
     }
   }
   return choices.sort((a,b)=>b.title.localeCompare(a.title));

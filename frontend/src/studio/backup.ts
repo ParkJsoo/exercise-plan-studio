@@ -1,3 +1,4 @@
+import { derive } from './encryption';
 import { addDays, validDate } from './dates';
 import { decodeWorkspace, MAX_WORKSPACE_BYTES, storageSchema, WORKSPACE_STORAGE_KEY, type SavedWorkspace } from './storage';
 import { canonicalVisit, decodeVisit, uuid, visitPrefix, type VisitRecord } from './visitStorage';
@@ -56,11 +57,6 @@ function validate(source: BackupSource) {
   return {kind,key,data};
 }
 
-async function derive(password:string,salt:Uint8Array<ArrayBuffer>) {
-  const material=await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveKey']);
-  return crypto.subtle.deriveKey({name:'PBKDF2',salt,hash:'SHA-256',iterations:600000},material,
-    {name:'AES-GCM',length:256},false,['encrypt','decrypt']);
-}
 export async function createBackup(source:BackupSource,password:string) {
   if (password.trim().length < 12) throw new Error('비밀번호를 12자 이상 입력하세요.');
   const checked=validate(source);
@@ -93,10 +89,4 @@ export function checkTarget(storage:Pick<Storage,"getItem">,preview:Preview,curr
   const existing=storage.getItem(preview.key);
   if (existing===preview.raw) throw new Error('같은 백업이 이미 저장되어 있습니다. 중복 저장하지 않았습니다.');
   if (existing!==null || current===preview.key) throw new Error('같은 번호의 작업이 있습니다. 덮어쓰지 않았습니다. 다른 브라우저 프로필에서 복원하세요.');
-}
-export async function restoreBackup(preview:Preview,current:string) {
-  await navigator.locks.request('studio-backup',()=>{
-    checkTarget(localStorage,preview,current);
-    localStorage.setItem(preview.key,preview.raw);
-  });
 }

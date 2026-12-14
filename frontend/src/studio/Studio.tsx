@@ -1,3 +1,5 @@
+import { VaultProvider, useVault } from './VaultProvider';
+import type { VaultAccess } from './vault';
 import { BackupButton } from './BackupDialog';
 import {doseText as observedDoseText} from './resistanceDose';
 import { WorkspacePicker, savedChoices, newKey, workNumber, type WorkChoice } from './WorkspacePicker';
@@ -18,7 +20,7 @@ import { RehabChanges } from './RehabChanges';
 import { PlanEditor, type PlanFocusTarget } from './PlanEditor';
 import { BodyInput, type BodyMeasurement } from './BodyInput';
 import { readPlanText } from './importer';
-import { saveWorkspace, loadWorkspace } from './storage';
+import { serializeWorkspace, loadWorkspace } from './storage';
 import { VisitStudio } from './VisitStudio';
 import { HandoutActions, HandoutContent } from './Handout';
 import { projectPlan } from './handoutDocument';
@@ -32,6 +34,9 @@ const canonical = (value: unknown): string => JSON.stringify(value, (_key, item)
 
 type VisitContext = { member: Member; body: BodyMeasurement | null; bodyRevision: number };
 export function Studio({entry}:{entry?:Entry}) {
+  return <VaultProvider>{initial=><StudioSession entry={initial?entry:undefined}/>}</VaultProvider>;
+}
+function StudioSession({entry}:{entry?:Entry}) {
   const [generation,reset]=useState(0);
   const seed = useRef<VisitContext | null>(null);
   const [visiting, setVisiting] = useState(entry==='visit');
@@ -39,6 +44,7 @@ export function Studio({entry}:{entry?:Entry}) {
   return visiting ? <VisitStudio initialContext={seed.current ?? {}} onExit={()=>{reset(v=>v+1);setVisiting(false);}} /> : <PlanStudio entry={generation===0?entry:undefined} key={generation} onNew={()=>reset(v=>v+1)} onVisit={context => { seed.current = context; setVisiting(true); }} />;
 }
 function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onVisit: (context: VisitContext) => void }) {
+  const vault=useVault();
   const [workKey,setWorkKey]=useState(newKey);
   const baseline=useRef<string|null>(null);
   const [picker,setPicker]=useState<WorkChoice[]|null>(null);
@@ -318,30 +324,32 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
   }
   function saveLocal() {
     if(pendingChoice())return;
-    attempt(() => {
-      if(localStorage.getItem(workKey)!==baseline.current)
-        throw new Error('다른 창에서 저장 자료가 바뀌었습니다. 덮어쓰지 않았습니다. 현재 작업을 유지하고 저장본을 확인하세요.');
-      saveWorkspace(localStorage, workspace,workKey);
-      baseline.current=localStorage.getItem(workKey);
+    setError('');setMessage('');
+    void vault.run(async db=>{
+      baseline.current=await db.write(workKey,serializeWorkspace(workspace),baseline.current);
       setSavedText(workspaceText);
       setMessage('현재 초안·확정 이력·확인값을 이 브라우저에 저장했습니다. 작성 중인 TUG와 정정 이력도 포함합니다. 체성분 원본과 확인 전 체성분 입력은 제외합니다. 이후 수정은 다시 저장해야 합니다.');
-    });
+    },setError);
   }
   function restoreLocal() {
-    attempt(() => {
-      const choices=savedChoices(localStorage);
+    setError('');setMessage('');
+    void vault.run(async db=>{
+      const choices=await savedChoices(db);
       if(!choices.length)throw new Error('이 브라우저에 저장된 작업이 없습니다.');
       const [only]=choices;
-      if(choices.length===1 && !dirty) {
-        openWork(only);
-      } else setPicker(choices);
-    });
+      if(choices.length===1 && !dirty && !only.invalid)await loadChoice(db,only);
+      else setPicker(choices);
+    },setError);
   }
   function openWork(choice:WorkChoice) {
-    attempt(()=>{
+    setError('');setMessage('');
+    void vault.run(db=>loadChoice(db,choice),setError);
+  }
+  async function loadChoice(db:VaultAccess,choice:WorkChoice) {
       const {key,raw}=choice;
-      if(localStorage.getItem(key)!==raw)throw new Error('저장 자료가 변경되었습니다. 목록을 다시 열어 확인하세요.');
-      const saved = loadWorkspace(localStorage,key);
+      const stored=await db.read(key);
+      if(stored.token!==raw)throw new Error('저장 자료가 변경되었습니다. 목록을 다시 열어 확인하세요.');
+      const saved = loadWorkspace({getItem:()=>stored.raw},key);
       if (!saved) throw new Error('이 브라우저에 저장된 작업이 없습니다.');
       const retained = new Map(saved.finals.map(item => [item.snapshot.id, item]));
       for (const [index,item] of (key===workKey ? finals : []).entries()) {
@@ -367,7 +375,6 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
       setStep(saved.plan ? 'work' : 'setup'); setWorkPanel('plan'); setSetupPanel('member');
       setSavedText(canonical(saved));
       setMessage(reopen?'이전 초안에 현재 재활 지시와의 대조 기록이 없습니다. 원문을 다시 대조하고 검토하세요.':'저장한 초안과 이전 확정본을 불러왔습니다. 현재 초안은 다시 검토한 뒤 확정하세요.');
-    });
   }
   useEffect(()=>{
     if(entry==='restore')restoreLocal();
@@ -385,6 +392,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
     <StudioHeader count={finals.length} home={()=>{if(pendingChoice())return;setStep('start');setError('');}}
       show={()=>{if(pendingChoice())return;setShownFinal(finals.at(-1)!.snapshot.id);setStep('output');}}/>
     <div className="studio-content">
+    {vault.dialogs}
       {picker && <WorkspacePicker choices={picker} current={workKey} dirty={dirty} close={()=>setPicker(null)}
         choose={item=>{setPicker(null);if(item)openWork(item);else {window.scrollTo(0,0);onNew();}}}/>}
       {(step!=='start'||plan||dirty||baseline.current) && <div className="case-context no-print">
@@ -598,7 +606,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
       {step === 'output' && output && <><div className="saved-versions no-print">{finals.map((item, i) => <button key={item.snapshot.id} ref={item.snapshot.id===shownFinal?selectedVersion:null} aria-pressed={item.snapshot.id === shownFinal} onClick={() => setShownFinal(item.snapshot.id)}>확정본 {i + 1} · v{item.snapshot.plan.revision}</button>)}<button onClick={() => { setStep(plan ? 'work' : 'setup'); setWorkPanel('plan'); setSetupPanel('prepare'); setMessage('기존 확정본은 유지됩니다. 현재 초안을 수정하거나 새로 구성한 뒤 다시 검토·확정하세요.'); }}>{plan ? '초안 이어서 편집' : '새 초안 준비하기'}</button><HandoutActions key={output.snapshot.id} prepare={async signal=>(await import('./handoutPdf')).preparePlanPdf(output.snapshot,output.body,finals.indexOf(output)+1,signal)}/></div><article className="member-output"><HandoutContent document={projectPlan(output.snapshot,output.body,finals.indexOf(output)+1)} caption="회원용 운동계획서"/></article></>}
       {step !== 'start' && <div className="save-state no-print"><span>{bodyDraftDirty ? '체성분 자료에 확인 전 입력이 있습니다. 체성분 원본·확인 전 입력은 작업 저장에 포함되지 않습니다.' : dirty ? '저장하지 않은 변경이 있습니다' : '현재 초안·확인값은 저장 이후 변경 없음'}</span><button onClick={saveLocal}>작업 저장</button></div>}
       <StudioFooter save={step==="start"&&!plan&&!dirty&&!baseline.current ? undefined : saveLocal} restore={restoreLocal}
-        backup={<BackupButton initialOpen={entry==='backup'} source={{kind:"plan",key:workKey,data:workspace}} canExport={!choicePending && (step!=="start" || !!plan || dirty || !!baseline.current)}/>}/>
+        backup={<>{vault.control}<BackupButton initialOpen={entry==='backup'} source={{kind:"plan",key:workKey,data:workspace}} canExport={!choicePending && (step!=="start" || !!plan || dirty || !!baseline.current)}/></>}/>
     </div>
   </main>;
 }

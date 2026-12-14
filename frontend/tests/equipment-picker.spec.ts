@@ -1,3 +1,4 @@
+import { storageAction } from './vaultTask';
 import { test, expect } from '@playwright/test';
 
 for(const width of [390,768,1440])test(width+'px 장비 선택 · 범주와 전체 검색을 오가며 설정을 보존하고 장소별 등록으로 이어간다',async({page},info)=>{
@@ -81,10 +82,10 @@ test('저장본을 불러오면 이전 검색 조건은 지우고 저장된 장�
   await search.fill('힙 쓰러스트');
   const machine=page.getByRole('checkbox',{name:'힙 쓰러스트 머신'});
   await machine.check();
-  await click('작업 저장');
+  await storageAction(page,'작업 저장');
   await search.fill('다른 합성 사례의 검색어');
   await expect(machine).toHaveCount(0);
-  await click('저장한 작업 불러오기');
+  await storageAction(page,'저장한 작업 불러오기');
   await expect(search).toHaveValue('');
   await expect(machine).toBeChecked();
   await expect(page.locator('.picker-grid input').first()).toHaveAccessibleName('힙 쓰러스트 머신');

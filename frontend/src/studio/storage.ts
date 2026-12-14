@@ -253,10 +253,14 @@ function enforceSize(serialized: string): void {
     throw tooLarge();
   }
 }
-export function saveWorkspace(storage: Storage, value: SavedWorkspace, key=WORKSPACE_STORAGE_KEY): void {
+export function serializeWorkspace(value:SavedWorkspace) {
   // Validate and serialize before writing. Web Storage setItem is atomic if quota or access fails.
   const serialized = JSON.stringify(decodeWorkspace(value));
   enforceSize(serialized);
+  return serialized;
+}
+export function saveWorkspace(storage: Storage, value: SavedWorkspace, key=WORKSPACE_STORAGE_KEY): void {
+  const serialized=serializeWorkspace(value);
   try {
     storage.setItem(key, serialized);
   } catch (error) {
@@ -266,7 +270,7 @@ export function saveWorkspace(storage: Storage, value: SavedWorkspace, key=WORKS
     throw new Error("이 브라우저에서 로컬 저장을 사용할 수 없습니다. 현재 작업과 이전 저장 자료는 유지됩니다.");
   }
 }
-export function loadWorkspace(storage: Storage,key=WORKSPACE_STORAGE_KEY): SavedWorkspace | null {
+export function loadWorkspace(storage: Pick<Storage,"getItem">,key=WORKSPACE_STORAGE_KEY): SavedWorkspace | null {
   let serialized: string | null;
   try { serialized = storage.getItem(key); }
   catch { throw new Error("이 브라우저에서 저장 자료에 접근할 수 없습니다. 현재 작업은 그대로 유지됩니다."); }
