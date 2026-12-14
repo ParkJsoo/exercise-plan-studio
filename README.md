@@ -77,7 +77,7 @@ flowchart TD
 
 ## 테스트와 한계
 
-[검증한 버전 61bb1a3](https://github.com/ParkJsoo/exercise-plan-studio/commit/61bb1a3858f72c72ed376b20c73564c223f36195)에서 프로덕션 빌드와 pytest 199건, Playwright 904건을 통과했습니다. [테스트 명령과 범위](public-docs/ko/validation.md)
+[GitHub Actions 실행 기록](https://github.com/ParkJsoo/exercise-plan-studio/actions)에서 커밋별 pytest, 타입 검사, 프로덕션 빌드와 Playwright 결과를 확인할 수 있습니다. [자동 검증 설정](.github/workflows/ci.yml) · [테스트 명령과 범위](public-docs/ko/validation.md)
 
 - PC·태블릿·휴대폰 너비를 브라우저에서 모사했습니다. 실제 iOS·Android 기기의 인쇄와 PDF 전달은 검증하지 않았습니다.
 - [수기 작성과 앱 사용 비교](public-docs/ko/validation.md#수기-작성과-앱-사용-비교)에서 초안과 PDF 완성 시간, 수정 항목 수를 기록할 수 있습니다. 실제 전문가의 시간 절감 효과는 아직 측정하지 않았습니다.

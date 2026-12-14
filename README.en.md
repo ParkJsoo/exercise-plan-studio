@@ -77,7 +77,7 @@ When [shortening a session](public-docs/en/alternatives.md#fit-a-session-into-a-
 
 ## Testing and limitations
 
-[Revision 61bb1a3](https://github.com/ParkJsoo/exercise-plan-studio/commit/61bb1a3858f72c72ed376b20c73564c223f36195) passed the production build, 199 pytest tests and 904 Playwright tests. [Test commands and scope](public-docs/en/validation.md)
+See [GitHub Actions runs](https://github.com/ParkJsoo/exercise-plan-studio/actions) for pytest, type checks, production builds and Playwright results by commit. [CI workflow](.github/workflows/ci.yml) · [Test commands and scope](public-docs/en/validation.md)
 
 - Browser tests simulate desktop, tablet and phone widths. Printing and PDF sharing on physical iOS and Android devices remain unverified.
 - The [manual and app workflow comparison](public-docs/en/validation.md#compare-manual-and-app-workflows) records time to first draft, time to a reviewed PDF and items edited. Time savings for professionals have yet to be measured.
