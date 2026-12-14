@@ -23,6 +23,24 @@ function raiseLoad(text:string) {
   return false;
 }
 
+// The response agreement includes the method and equipment. Only direct
+// changes count here; a form cue or a numeric tempo alone has no baseline.
+function changeMethod(text:string) {
+  if (/(?:금지|제외|보류)(?:사항|항목|할동작)?:/.test(text))return false;
+  const change=/(?:다른|새로운)(?:수행|운동|장비)?(?:방법|방식|자세|장비|설정|속도|템포)(?:로|으로)|(?:방법|방식|자세|장비(?:설정)?|속도|템포)(?:을|를|는|은)?(?:다르게|바꿔서?|(?:변경|교체)해서?)|(?:속도|템포)(?:을|를|는|은)?(두|세|\d+(?:\.\d+)?)배(?:로|만큼)?/g;
+  for(const m of text.matchAll(change)) {
+    if(Number(m[1])===1)continue;
+    const tail=text.slice(m.index!+m[0].length)
+      .replace(/(?<=진행|수행|실시|변경|교체)(?:한?후|한뒤|하고|,)[,]?(?:몸|운동중)?(?:상태|반응|통증|증상|이상|불편).*(?:확인|중단|점검|기록)(?:하세요|하십시오|합니다)?$/,'')
+      .replace(/^(진행|실시|수행)하고$/,'$1');
+    if(prescribe.test(tail) || increase.test(tail) || /^(?:바꾸세요|바꾸십시오|바꿉니다|주세요|줄이세요|낮추세요)$/.test(tail))return true;
+    if(/^(?:진행|수행|실시|시행|반복|변경|늘리기|높이기|줄이기|낮추기)$/.test(tail) &&
+      !/(?:지난|이전|저번|어제|예전|과거|기록)/.test(text.slice(0,m.index).split(/[,，]|다음회차|오늘|이번주/).at(-1)!
+        .replace(/(?:지난(?:수행|번|주)|이전|직전)(?:수행)?(?:과|와|보다|대비)/g,'')))return true;
+  }
+  return /(?:방법|방식|자세|장비(?:설정)?|속도|템포)(?:을|를|는|은)?(?:바꾸세요|바꾸십시오|바꿉니다|(?:변경|교체)(?:하세요|하십시오|합니다))$/.test(text);
+}
+
 // Keep "2세트, 8회" together, but do not attribute another named
 // movement's amount to the first subject of a coordinated sentence.
 function separateSubjects(quote:string) {
@@ -48,9 +66,10 @@ function separateSubjects(quote:string) {
 }
 
 function instructions(text:string) {
-  const cue=/\d+세트|세트당\d+회|중량|무게|부하/;
+  const cue=/\d+세트|세트당\d+회|중량|무게|부하|방법|방식|자세|장비|설정|속도|템포/;
   if (!cue.test(compact(text))) return [];
-  return text.split(/[\r\n;。!]|\.(?!\d)|(?<=[?？]|진행하고|실시하고|수행하고|말고|대신)|(?<=세요|합니다|십시오)[,，]/)
+  const active=text.replace(/[“"'‘][^“”"'‘’\r\n]+[”"'’]\s*(?:라는|라고|는|의)?\s*(?:지시|문구|안내|말)?\s*(?:은|는|을|를)?\s*(?:취소|보류|따르지|무시)/g,'');
+  return active.split(/[\r\n;。!]|\.(?!\d)|(?<=[?？]|말고|대신)|(?<=진행하고|실시하고|수행하고)(?!\s*싶)|(?<=세요|합니다|십시오)[,，]/)
     .flatMap(separateSubjects)
     .filter(c=>!/[?？]|(?:세요|십시오|합니다)[”"’']?(?:라는|라고|는)(?:문구|지시|말|안내|기록|했)/.test(c.text) &&
       cue.test(c.text));
@@ -87,6 +106,8 @@ export function progressionConflict(member:Member,plan:Plan):string|undefined {
         const prefix=card.name+' · '+field+' “'+quote+'”';
         if(row.response?.sameLoad && raiseLoad(text))
           return prefix+' · 지난 수행과 같은 부하로 비교한 시작량입니다. 중량 변경 지시와 부하 조건을 다시 확인하세요.';
+        if(row.response?.sameLoad && changeMethod(text))
+          return prefix+' · 지난 수행과 같은 방법과 장비로 비교한 시작량입니다. 수행 조건 변경 지시와 분량을 다시 확인하세요.';
         for(const match of text.matchAll(amount)) {
           const tail=text.slice(match.index!+match[0].length);
           const after=tail.replace(/^더/,'');

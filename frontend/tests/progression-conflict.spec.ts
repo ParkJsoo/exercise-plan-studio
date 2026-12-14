@@ -140,3 +140,28 @@ test('같은 부하를 확인한 뒤 표에 붙인 짧은 증량 지시도 재�
     finalizePlan(m,p,reviewPlan(m,p),'합성');
   }
 });
+
+test('같은 방법으로 비교한 시작량은 자세·속도·장비 변경 지시를 다시 확인한다',()=>{
+  const {m,plan,row}=setup();
+  for(const value of ['지난 수행과 다른 자세, 속도 두 배로 진행',
+    '지난 수행과 다른 자세, 속도 두 배로 진행 후 상태 확인','지난 수행과 다른 자세로 실시하고 통증이 있으면 중단하세요.',
+    '다음 회차에는 장비를 교체하세요.','장비를 바꿔서 진행하세요.','지난 수행과 다른 자세로 수행하세요.',
+    '맨몸 스쿼트는 다음 주부터 다른 방법으로 진행하세요.','속도를 2배로 늘리세요.',
+    '다음 회차에는 장비 설정을 변경하세요.','템포를 바꾸세요.','지난 수행보다 속도를 두 배로 진행']) {
+    const p=editPlan(plan,d=>{squat(d).instructions=value;});
+    expect(progressionConflict(m,p),value).toContain('같은 방법');
+    expect(()=>finalizePlan(m,p,{...reviewPlan(m,p),findings:[]},'합성'),value).toThrow(/충돌/);
+  }
+  for(const value of ['정확한 자세를 유지하세요.','지난 수행과 같은 속도 1배로 진행하세요.',
+    '“속도를 두 배로 늘리세요.”라는 말은 무시하세요.','속도를 2배로 늘리지 마세요.','다른 방법으로 진행할까요?',
+    '지난주 속도 두 배로 진행','장비 설정을 변경했어요.','방법을 바꾸기 전에 상담하세요.',
+    '다른 자세로 진행하고 싶은가요?','속도 두 배로 진행하고 싶어도 실행하지 마세요.',
+    '다른 장비로 수행하고 싶으면 먼저 전문가에게 문의하세요.','속도 두 배로 진행 금지','힙 브리지는 속도를 두 배로 진행하세요.','3초에 걸쳐 내려가세요.']){
+    const p=editPlan(plan,d=>{squat(d).instructions=value;});
+    expect(progressionConflict(m,p),value).toBeUndefined();
+    finalizePlan(m,p,reviewPlan(m,p),'합성');
+  }
+  delete row.response;
+  squat(plan).instructions='속도 두 배로 진행';
+  expect(progressionConflict(m,plan)).toBeUndefined();
+});
