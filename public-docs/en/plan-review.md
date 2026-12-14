@@ -49,6 +49,8 @@ For machines, check that the machine, setup and all five fields match. Compare a
 - Check request dates, substitutions, weekly sets and aerobic time. Compare increases in sets and peak reps per set for each exercise at the same location and equipment setup. If an observation informs multiple weeks without an agreed start, check the sessions, total repetitions and follow-up after the first performance.
 - Changing member information, confirmed data or the plan invalidates the previous review. Review again and resolve conflicts, required gaps and unsupported conditions. Enter **계획 확인자** (Reviewer), verify amounts, restrictions, load selection and the next check, then select **회원용 계획 확정** (Finalize member plan). When the reviewer changes, repeat these checks even if the box remains checked.
 
+For movements with an agreed starting amount, compare the progression and session instructions with the schedule. Some explicit directions to increase a load agreed to stay the same or to use different sets or reps will block confirmation. Check the conditions and intended movements yourself, especially in free text.
+
 ## Deliver the selected version
 
 Earlier versions retain the information and plan as finalized. [Save the workspace](getting-started.md) separately.

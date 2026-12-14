@@ -23,9 +23,10 @@ import { validDate } from './dates';
 export { validDate } from './dates';
 import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory } from './inventory';
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
+import { progressionConflict } from './progressionConflict';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-14.70";
+export const POLICY_VERSION = "studio-2026-12-14.71";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -1301,6 +1302,10 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
   if (!plan.sourceConfirmed) add("unknown", true, "읽힌 계획 확인 대기", "원문과 항목·단위·강도를 대조하고 누락을 직접 수정한 뒤 확인하세요.", { planField: "source" });
   if (!plan.sessions.length) add("unknown", true, "실행할 세션이 없음", "세션과 운동 항목을 추가하세요.", { planField: "schedule" });
   const rehab = member.rehab;
+  if (!rehab && member.goal!=='rehab' && plan.goal!=='rehab' && plan.sourceConfirmed) {
+    const issue=progressionConflict(member,plan);
+    if (issue) add('conflict',true,'진행 지시와 실행량 대조',issue,{planField:'period'});
+  }
   if (rehab !== null || member.goal === "rehab") {
     const errors=rehab ? rehabIssues(rehab) : ['프로토콜과 담당자 허용표를 입력하세요.'];
     if(errors.length) add(rehab?.status==='conflict'?'conflict':'unknown',true,'필수 재활 정보 확인 필요',errors.join(' / '),{memberField:'rehab'});
