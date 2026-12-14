@@ -44,6 +44,18 @@ test('TUG · 거리·허용 보조기·관찰자·계시 대조를 하나라도 
   const without: TugRecord = { ...r, distance: '10 ft', aid: '사용하지 않음', aidAllowed: false };
   expect(recordTug([without], date)[0].distance).toBe('10 ft');
   expect(() => recordTug([{ ...without, signs: ['보조기 사용이 어려움'] }], date)).toThrow();
+  expect(() => recordTug([{ ...without, signs: ['보조기 사용'] }], date)).toThrow();
+});
+
+test('TUG · 과거 관찰 문구는 새 구간으로 변환하지 않고 정정 전 기록과 함께 보존한다',()=>{
+  const legacy: TugRecord = {...measured(), signs:['발을 끎','벽을 짚음']};
+  const [first]=recordTug([legacy],date);
+  const edit=startTug(first);
+  edit.signs.push('이동 중');
+  const history=recordTug([first,{...edit, verified:true}],date);
+  expect(history[0].signs).toEqual(['발을 끎','벽을 짚음']);
+  expect(history[1].signs).toEqual([...legacy.signs,'이동 중']);
+  expect(isAssessmentList(JSON.parse(JSON.stringify(history)))).toBe(true);
 });
 
 test('TUG · 중단·미완료는 사유를 남기고 시간을 측정값으로 인정하지 않는다', () => {

@@ -8,16 +8,23 @@ export const tugOutcomes = ['측정 완료', '검사 중단', '측정 미완료'
 export const tugAids = ['사용하지 않음', '지팡이', '보행기', '목발', '기타 보행 보조기'] as const;
 export const tugDistances = ['3 m', '10 ft'] as const;
 export const tugReasons = ['참여자 요청', '현장 판단', '환경·보조기 문제', '계시 누락', '검사 방법 불일치', '기록 부족', '기타'] as const;
+// These keys are also stored in earlier workspaces. They record which
+// conditions were checked against the referenced protocol, not instructions.
 export const tugChecks = {
-  chair: '표준 팔걸이 의자에 등을 기대어 앉은 상태에서 시작',
-  shoes: '평소 신는 신발 착용',
-  observed: '관찰자가 검사 내내 바로 곁에서 동행',
-  course: '평소 걸음으로 바닥 표시선까지 걷고 돌아서 의자로 복귀',
-  start: '출발 신호와 동시에 초시계 시작',
-  finish: '의자에 다시 앉은 뒤 계시 종료',
+  observed: '관찰자 위치와 동행 여부',
+  chair: '의자 종류와 시작 자세',
+  shoes: '착용한 신발',
+  course: '실제 이동 경로와 보행 속도 조건',
+  start: '계시 시작 시점',
+  finish: '계시 종료 시점',
 };
 type TugCheck = keyof typeof tugChecks;
-export const tugSigns = ['속도가 느리거나 주저함', '균형을 잃음', '보폭이 좁음', '팔 움직임이 적음', '벽을 짚음', '발을 끎', '몸 전체를 한꺼번에 돌림', '보조기 사용이 어려움'] as const;
+
+// Use our own review topics. Older observations are stored verbatim and
+// remain valid in drafts and corrections. Never map them to a new finding.
+export const tugSigns = ['일어서는 과정', '이동 중', '방향 전환', '다시 앉는 과정', '보조기 사용'] as const;
+const savedSigns = [...tugSigns, '균형을 잃음', '벽을 짚음', '보조기 사용이 어려움',
+  '팔 움직임이 적음', '속도가 느리거나 주저함', '몸 전체를 한꺼번에 돌림', '보폭이 좁음', '발을 끎'] as const;
 type Choice<T extends readonly string[]> = T[number] | '';
 
 export type TugRecord = {
@@ -31,7 +38,7 @@ export type TugRecord = {
   aid: Choice<typeof tugAids>;
   aidAllowed: boolean;
   checks: TugCheck[];
-  signs: (typeof tugSigns)[number][];
+  signs: (typeof savedSigns)[number][];
   seconds: string;
   reason: Choice<typeof tugReasons>;
   verified: boolean;
@@ -64,7 +71,7 @@ export function tugProblems(record: TugRecord, through?: string): string[] {
   } else if (record.outcome && !record.reason) {
     issues.push('중단 또는 미완료 사유를 선택하세요.');
   }
-  if (record.signs.includes('보조기 사용이 어려움') && record.aid === '사용하지 않음')
+  if (record.signs.some(s=>s==='보조기 사용이 어려움'||s==='보조기 사용') && record.aid === '사용하지 않음')
     issues.push('보조기 사용 여부와 보조기 관찰 항목이 다릅니다.');
   if (!record.verified) issues.push('검사 기록을 직접 대조한 뒤 확인해 주세요.');
   return issues;
@@ -99,7 +106,7 @@ export function isAssessmentList(value: unknown): value is TugRecord[] {
         r.protocol !== tugProtocol || typeof r.date !== 'string' || (r.date && !validDate(r.date)) ||
         !isChoice(r.outcome, tugOutcomes) || !isChoice(r.aid, tugAids) ||
         !isChoice(r.distance, tugDistances) || !isChoice(r.reason, tugReasons) ||
-        !uniqueSubset(r.checks, Object.keys(tugChecks)) || !uniqueSubset(r.signs, tugSigns) ||
+        !uniqueSubset(r.checks, Object.keys(tugChecks)) || !uniqueSubset(r.signs, savedSigns) ||
         typeof r.verified !== 'boolean' || typeof r.aidAllowed !== 'boolean' ||
         (r.aidAllowed && (!r.aid || r.aid === '사용하지 않음')) ||
         typeof r.seconds !== 'string' || tugInput(r.seconds) !== r.seconds ||

@@ -32,6 +32,8 @@ export function AssessmentEditor({ value = [], onChange, throughDate }: Props) {
   const last = value.at(-1);
   const draft = last?.state === 'draft' ? last : undefined;
   const history = draft ? value.slice(0, -1) : value;
+  const original = history.find(record => record.id === draft?.replaces);
+  const observations = new Set([...tugSigns, ...(original?.signs ?? []), ...(draft?.signs ?? [])]);
   const replaced = new Set(history.map(r => r.replaces));
   const maxDate = limit(throughDate);
   const problems = draft ? tugProblems(draft, maxDate) : [];
@@ -58,7 +60,7 @@ export function AssessmentEditor({ value = [], onChange, throughDate }: Props) {
     <summary>보행 검사 TUG · 선택{draft ? ' · 작성 중' : history.length ? ' · 기록 ' + history.length + '건' : ''}</summary>
     <h3 tabIndex={-1} ref={top}>일어나서 걷고 다시 앉기</h3>
     <p>전문가용 실측 기록입니다. 운동량, 낙상 위험 판정이나 운동 허가에 자동 반영하지 않습니다. 회원용 출력에는 포함되지 않습니다.</p>
-    <p>미국 질병통제예방센터(CDC)가 개발한 <a href={tugSource} target="_blank" rel="noopener noreferrer">{tugProtocol} 원문 PDF</a>는 CDC에서 무료로 제공합니다. 이 화면은 원문을 참고해 별도로 만든 기록 양식입니다.</p>
+    <p>미국 질병통제예방센터(CDC)가 개발한 <a href={tugSource} target="_blank" rel="noopener noreferrer">{tugProtocol} 원문 PDF</a>는 CDC에서 무료로 제공합니다. 검사 방법은 원문에서 확인하세요. 이 화면은 전문가가 실시한 검사를 기록하는 자체 양식입니다.</p>
     <p>자료와 링크를 사용한 것이 CDC, ATSDR, 미국 보건복지부(HHS) 또는 미국 정부의 승인·추천·보증을 뜻하지 않습니다.</p>
     {draft ? <div className="tug-form">
       <strong>{draft.replaces ? '기록 ' + (history.findIndex(r => r.id === draft.replaces) + 1) + ' 정정 · 이전 기록 유지' : '새 검사 기록'}</strong>
@@ -77,7 +79,8 @@ export function AssessmentEditor({ value = [], onChange, throughDate }: Props) {
         이 검사에서 해당 보조기 사용이 허용됨을 확인
       </label>}
       {draft.outcome === '측정 완료' && <>
-        <fieldset><legend>수행 조건과 계시</legend>
+        <fieldset><legend>원자료와 대조한 항목</legend>
+          <p>{tugProtocol}에 명시된 조건과 실제 수행이 일치할 때만 표시하세요. 다르거나 모르면 측정 미완료로 기록하세요.</p>
           {checks.map(k => <label key={k} className="tug-check">
             <input type="checkbox" checked={draft.checks.includes(k)} onChange={() => patch({ checks: toggle(draft.checks, k) })}/>
             {tugChecks[k]}
@@ -89,9 +92,14 @@ export function AssessmentEditor({ value = [], onChange, throughDate }: Props) {
         </label>
         <p>소수점은 점으로 입력하세요. 물음표가 표시되면 숫자를 다시 확인하세요. 계획상 왕복 시간은 옮기지 않습니다.</p>
       </>}
-      <details><summary>관찰한 움직임 · 선택 {draft.signs.length}개</summary>
-        {tugSigns.map(sign => <label key={sign} className="tug-check">
-          <input type="checkbox" checked={draft.signs.includes(sign)} onChange={() => patch({ signs: toggle(draft.signs, sign) })}/>
+      <details><summary>다시 확인할 구간과 관찰 기록 · 선택 {draft.signs.length}개</summary>
+        <p>추가로 살펴볼 구간을 선택하세요. 이전에 저장한 관찰 내용은 원래 문구로 표시됩니다.</p>
+        {[...observations].map(sign => <label key={sign} className="tug-check">
+          <input type="checkbox" checked={draft.signs.includes(sign)} onChange={() => {
+              const canRestore = tugSigns.some(item=>item===sign) || original?.signs.includes(sign);
+              if (!canRestore && !window.confirm('이전 초안의 관찰 기록 ‘'+sign+'’을 삭제할까요? 삭제하면 다시 선택할 수 없습니다.')) return;
+              patch({ signs: toggle(draft.signs, sign) });
+            }}/>
           {sign}
         </label>)}
       </details>
@@ -126,7 +134,7 @@ export function AssessmentEditor({ value = [], onChange, throughDate }: Props) {
           <p>표시선 {record.distance || '미확인'} · 보조기 {record.aid || '미확인'}
             {record.aid && record.aid !== '사용하지 않음' && (record.aidAllowed ? ' (허용 확인)' : ' (허용 미확인)')}</p>
           {record.checks.length > 0 && <ul>{record.checks.map(k => <li key={k}>{tugChecks[k]}</li>)}</ul>}
-          <p>관찰 항목 · {record.signs.join(', ') || '기록 없음'}</p>
+          <p>재확인 구간과 관찰 기록 · {record.signs.join(', ') || '기록 없음'}</p>
           <p>관찰자 대조 완료</p>
         </details>
         {!draft && !previous && value.length < maxTugRecords &&

@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {blankMember} from '../src/studio/model';
+import {startTug} from '../src/studio/assessment';
 import {newVisit} from '../src/studio/visitModel';
 import {visitPrefix} from '../src/studio/visitStorage';
 import {WORKSPACE_STORAGE_KEY as id} from '../src/studio/storage';
@@ -12,6 +13,31 @@ function legacy() {
   const draft={...newVisit('2026-12-14'),reason:'합성 상담'};
   return {[id]:JSON.stringify(plan),[visitPrefix+draft.id]:JSON.stringify({version:1,draft,entries:[],handoffAt:null})};
 }
+
+test('TUG · 이전 초안의 관찰 항목은 삭제 확인을 취소하면 저장·복원 후에도 남는다',async({page})=>{
+  const saved=JSON.parse(legacy()[id]);
+  saved.member.assessments=[{...startTug(), signs:['발을 끎']}];
+  await page.goto('/');
+  await page.evaluate(data=>Object.assign(localStorage,data),{[id]:JSON.stringify(saved)});
+  const open=async()=>{
+    await storageAction(page,'저장한 작업 불러오기');
+    await page.getByText(/보행 검사 TUG · 선택/).first().click();
+    await page.getByText(/다시 확인할 구간과 관찰 기록/).click();
+  };
+  await open();
+  const sign=page.getByLabel('발을 끎',{exact:true});
+  await expect(sign).toBeChecked();
+  page.once('dialog',dialog=>dialog.dismiss());
+  await sign.click();
+  await expect(sign).toBeChecked();
+  await storageAction(page,'작업 저장');
+  await page.reload();
+  await open();
+  await expect(sign).toBeChecked();
+  page.once('dialog',dialog=>dialog.accept());
+  await sign.click();
+  await expect(sign).toHaveCount(0);
+});
 
 test('기존 계획과 상담을 옮기다가 저장 공간이 부족해도 같은 암호로 재개한다',async()=>{
   const original=legacy(), visit=Object.keys(original)[1];

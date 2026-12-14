@@ -967,6 +967,11 @@ for (const width of [390,768,1440]) test(width+'px TUG · 별도 실측을 정�
   await f('TUG 검사일').fill('2026-12-11');await f('TUG 검사 상태').selectOption('측정 완료');
   await f('표시선까지 거리').selectOption('3 m');await f('검사에 사용한 보조기').selectOption('지팡이');
   const time=f('TUG 실측 시간 (초)');await time.fill('12,50');await expect(submit).toBeDisabled();
+  await expect(panel.getByText(/실제 수행이 일치할 때만/)).toBeVisible();
+  await panel.getByText(/다시 확인할 구간과 관찰 기록/).click();
+  await expect(panel.getByText('발을 끎')).toHaveCount(0);
+  await panel.getByLabel('이동 중',{exact:true}).check();
+  await panel.getByText(/다시 확인할 구간과 관찰 기록/).click();
   await time.fill('12.50');
   for(const c of await panel.locator('.tug-form .tug-check:visible input').all())await c.check();
   await submit.click();await expect(panel).toContainText('측정 완료 · 12.50초');
@@ -974,6 +979,7 @@ for (const width of [390,768,1440]) test(width+'px TUG · 별도 실측을 정�
   await page.getByLabel(/관찰자로서 검사일과/).check();await submit.click();
   await expect(panel).toContainText('정정 전');await expect(panel).toContainText('12.45초');
   await panel.locator('.tug-record').first().locator('summary').click();
+  await expect(panel.locator('.tug-record').first()).toContainText('재확인 구간과 관찰 기록 · 이동 중');
   await panel.locator('.tug-record').first().evaluate(el=>el.scrollIntoView({block:'center'}));
   await panel.locator('.tug-record').first().screenshot({path:info.outputPath('tug.png')});
   await start('합성 반복 연습');await exercise('squat','맨몸만 사용');
