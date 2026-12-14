@@ -42,6 +42,8 @@ export function responseProposal(member:Member,row:ResistanceRecord,period?:Pick
   if (!r || !hasResponse(row)) return check('수행 후 반응을 입력하세요.');
   const stop=currentSymptoms(member,row);
   if (stop) return stop;
+  if ((member.trainingProfile?.resistanceRecords??[]).filter(item=>item.cardId===row.cardId).length>1)
+    return check('같은 운동의 수행 기록이 겹칩니다. 각 기록과 보류 사유를 대조한 뒤 하나만 남기세요.');
   if (row.agreementOnly || member.rehab || member.goal==='rehab' || !(member.age && member.age>=18))
     return check('일반 성인의 실제 저항운동 수행 기록에서만 비교합니다.');
   const problem=recordProblem(member,{...row,start:null});

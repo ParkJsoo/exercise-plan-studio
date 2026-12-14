@@ -107,3 +107,33 @@ test('최근 주간 기록의 기준 기간과 여러 동작의 서로 다른 �
   expect(()=>generatePlan(m,p.startDate,1)).toThrow(/전체 운동 1회/);
   expect(reviewPlan(m,p).findings.some(f=>f.blocking && f.detail.includes('수행일 2일'))).toBe(true);
 });
+
+test('저장된 동일 운동 기록이 겹치면 하나를 선택해 증량하지 않고 보류 사유를 지킨다',()=>{
+  for(const pain of ['new','none'] as const) {
+    const {m,row}=exercise(person(2));
+    row.start=responseProposal(m,row,period).dose!;
+    const plan=generatePlan(m,period.startDate,1);
+    const original=finalizePlan(m,plan,reviewPlan(m,plan),'합성');
+    const other=structuredClone(row);
+    other.response!.pain=pain;
+    other.start=null;
+    m.trainingProfile!.resistanceRecords!.push(other);
+    let data='';
+    const storage={setItem:(_:string,v:string)=>{data=v;},getItem:()=>data || null} as unknown as Storage;
+    saveWorkspace(storage,{version:1,setup:{mode:'new',source:'',...period},member:m,plan,body:null,bodyRevision:0,
+      finals:[{snapshot:original,body:null}]});
+    const saved=loadWorkspace(storage)!;
+    const current=saved.member, rows=current.trainingProfile!.resistanceRecords!;
+    for(const record of rows){
+      const proposal=responseProposal(current,record,period);
+      expect(proposal.kind).toBe(record.response!.pain==='new'?'hold':'check');
+      expect(proposal.dose).toBeUndefined();
+    }
+    expect(()=>generatePlan(current,period.startDate,1)).toThrow();
+    expect(()=>finalizePlan(current,plan,reviewPlan(current,plan),'합성')).toThrow();
+    expect(saved.finals[0].snapshot.member.trainingProfile!.resistanceRecords).toHaveLength(1);
+    rows.splice(1);
+    expect(responseProposal(current,rows[0],period).kind).toBe('increase');
+    finalizePlan(current,plan,reviewPlan(current,plan),'합성');
+  }
+});
