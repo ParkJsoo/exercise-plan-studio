@@ -3,6 +3,7 @@ import { movementReasons, CARDS, GOAL_LABELS, confirmedResistanceDays, confirmed
 import { selectedRecords, matchesRecord, doseText, sameAmount, sameMovementName, priorRecords, recordProblem } from './resistanceDose';
 import { unresolved } from './tools';
 import { validWeekdays } from './weekdays';
+import { sharedPurpose } from './recoveryPurpose';
 
 const lifts=(s:Session)=>s.exercises.filter(e=>e.kind==='resistance');
 const compact=(value:string)=>value.normalize('NFKC').replace(/\s/g,'');
@@ -15,9 +16,9 @@ function adjacentWork(session:Session,other:Session) {
   if (!nearby.length) return '해당 회차에 저항운동 없음';
   const common=new Set<string>();
   for (const ex of current) {
-    const purpose=ex.purpose.trim();
+    const purpose=nearby.map(e=>sharedPurpose(ex,e)).find(Boolean);
     const card=matchingCard(ex);
-    if (!unresolved(purpose) && nearby.some(e=>compact(e.purpose)===compact(purpose))) common.add(purpose.normalize('NFKC'));
+    if (purpose) common.add(purpose);
     else if (!unresolved(ex.name) && nearby.some(e=>compact(e.name)===compact(ex.name) || (card && matchingCard(e)===card)))
       common.add(card?.name ?? ex.name.trim());
   }

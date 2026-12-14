@@ -3,6 +3,7 @@ import { goalDose } from './goalDose';
 import { restrictionIssue, walkingCue } from './restrictionNotes';
 import { invalidRpeIntensity } from './importIntensity';
 import { hasResponse, responseIssues } from './trainingResponse';
+import { sharedPurpose } from './recoveryPurpose';
 import { aerobicNotes, aerobicNoteIssue } from './aerobicNotes';
 import { scheduledDoses, scheduledDoseIssue } from './scheduledDose';
 import { memoChecks } from './memoDose';
@@ -28,7 +29,7 @@ import { scheduledDateIssues } from './scheduledDate';
 import { progressionConflict } from './progressionConflict';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-14.80";
+export const POLICY_VERSION = "studio-2026-12-14.81";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -1207,8 +1208,10 @@ function adjacentSessions(plan: Plan) {
     for (const ex of work(right)) {
       if (ex.name.trim() && before.some(prev=>exerciseIdentity(prev)===exerciseIdentity(ex)))
         common.add(ex.name.trim());
-      else if (ex.purpose.trim() && before.some(prev=>prev.purpose.trim()===ex.purpose.trim()))
-        common.add('목적 '+ex.purpose.trim());
+      else {
+        const shared=before.map(prev=>sharedPurpose(ex,prev)).find(Boolean);
+        if (shared) common.add('목적 '+shared);
+      }
     }
     const labels = [...common].slice(0,4).map(s=>s.length>48?s.slice(0,47)+'…':s);
     if (common.size>4) labels.push('외 '+(common.size-4)+'건');
@@ -1253,7 +1256,7 @@ function weekIncreases(before:Session[],after:Session[],inventory?:Inventory) {
     for (const s of rows) for (const ex of s.exercises) {
       if (ex.kind!=='resistance') continue;
       const place=inventory ? placeAt(inventory,s.placeId)?.id??s.placeId : s.placeId;
-      const key=JSON.stringify([exerciseIdentity(ex),place,ex.equipment,settingsFor(ex.equipment,ex.tools),
+      const key=JSON.stringify([resistanceLimitKey(ex),place,ex.equipment,settingsFor(ex.equipment,ex.tools),
         ex.allocation?.primary,ex.allocation?.support,ex.allocation?.other]);
       if (ex.sideDose || !wholePositive(ex.reps) || !wholePositive(ex.sets)) {
         separate.add(key);
@@ -1902,9 +1905,8 @@ function observationScheduleIssue(member:Member,plan:Plan,session:Session,replac
   return resistanceHistoryIssue(member,plan.startDate) || (recent!=null && week.length>recent) ||
       (resistance!=null && days.size>resistance) || plan.sessions.some(s=>s.id!==session.id &&
         Math.abs(daysBetween(session.date,s.date))<=1 && s.exercises.some(e=>
-          e.purpose===replacement.purpose || exerciseIdentity(e)===replacement.cardId ||
-          sameMovementName(e.name,replacement) || CARDS.some(c=>c.purpose===replacement.purpose &&
-            (e.cardId===c.id || sameMovementName(e.name,c)))));
+          sharedPurpose(e,replacement) || exerciseIdentity(e)===replacement.cardId ||
+          sameMovementName(e.name,replacement)));
 }
 
 // A previous performance can be compared for this one slot. It never becomes

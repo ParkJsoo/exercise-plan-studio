@@ -3,6 +3,7 @@ import { matchesMovementRestriction, sameMovementName, matchesRecord, recordProb
 import { validWeekdays, weekPatterns } from './weekdays';
 import { validDate } from './dates';
 import { normalizedExerciseName } from './sessionEquipment';
+import { sharedPurpose } from './recoveryPurpose';
 
 export type TrainingResponse = {
   rpe:number|null; targetRpe:number|null;
@@ -327,7 +328,7 @@ export function responseIssues(member:Member,plan:Plan):ResponseIssue[] {
         const planned=slots*start.sets!*start.reps!;
         const observed=row.observed.sets!*row.observed.reps!;
         const adjacent=plan.sessions.some(other=>other!==s && Math.abs(daysBetween(s.date,other.date))<=1 &&
-          other.exercises.some(e=>e.purpose===card.purpose || e.cardId===card.id || sameName(e)));
+          other.exercises.some(e=>e.cardId===card.id || sameName(e) || sharedPurpose(matches[0],e)));
         if ((moreDays || adjacent) && (start.sets!>1 || start.reps!>row.observed.reps!))
           issue('conflict',s.date+' · 최근보다 많아진 회차나 인접일의 같은 운동 목적을 확인하세요. 간격을 조정하거나 한 세트 이내로 반복을 늘리지 않는 시작량을 정하세요.');
         else if (!compatibleStart(row,proposal)) issue('conflict','선택한 시작량과 반응이 맞지 않거나 휴식이 짧습니다. 시작량과 합의를 다시 대조하세요.');
