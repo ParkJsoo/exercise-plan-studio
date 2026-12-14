@@ -91,11 +91,44 @@ def test_an_unrelated_weekly_alternative_does_not_hide_explicit_intensity():
     ("본운동은 심박수 64%.", "unspecified", 64, None),
     ("Borg RPE 6–20 척도에서 5로 적었다.", "rpe", 5, "Borg RPE 6–20"),
     ("본운동 강도는 Borg CR10 척도로 12다.", "rpe", 12, "Borg CR10"),
+    ("C.R.10 12점.", "rpe", 12, "C.R.10"),
+    ("CR-10에서 12.5점.", "rpe", 12.5, "CR-10"),
+    ("보그 RPE 6~20 중 12점.", "rpe", 12, "보그 RPE 6~20"),
+    ("RPE 6 - 20 중 15점.", "rpe", 15, "RPE 6 - 20"),
     ("운동 강도는 RPE 7.", "rpe", 7, None),
+    ("RPE 6∼20 중 12점", "rpe", 12, "RPE 6∼20"),
+    ("RPE 6～20 중 12점", "rpe", 12, "RPE 6～20"),
+    ("CR‑10 12점", "rpe", 12, "CR‑10"),
 ])
 def test_intensity_preserves_explicit_basis_and_number(phrase, kind, amount, scale):
     value = exact_intensity(phrase)["value"]
     assert (value["kind"], value["value"], value.get("scale_name")) == (kind, amount, scale)
+
+
+@pytest.mark.parametrize("phrase", ["RPE 6-20", "Borg RPE 6–20", "CR10 3회", "CR10 12분", "RPE 6~20 중 8-11"])
+def test_external_scale_requires_an_unambiguous_score(phrase):
+    assert exact_intensity(phrase) is None
+
+
+def test_partial_score_or_missing_score_does_not_hide_the_external_source():
+    path = ("plan", "session", "intensity")
+    text = "주 2회 달리기. 보그 척도 0-10 중 12점."
+    entry = explicit_fields("", text)[path]
+    assert entry["value"]["value"] == 12
+    assert any("보그 척도" in ref["quote"] for ref in entry["evidence"])
+    no_score = explicit_fields("", "주 2회 달리기. RPE 6–20.")[path]
+    assert no_score["status"] == "unknown" and no_score["value"] is None
+    assert no_score["evidence"][0]["quote"] == "RPE 6–20"
+
+
+@pytest.mark.parametrize("phrase", [
+    "CR10 3점~6점", "CR10 3점 이상", "Borg CR10 12 bpm", "CR10 30sec", "CR10 10kg",
+    "Borg CR10 3~4점, 가볍게 진행", "CR10 3점~6점, CR10 12", "CR10 3점, 90bpm",
+])
+def test_uncertain_external_source_never_defaults_to_a_point_or_a_qualitative_cue(phrase):
+    cue = explicit_fields("", phrase)[("plan", "session", "intensity")]
+    assert cue["status"] == "unknown" and cue["value"] is None
+    assert cue["evidence"][0]["quote"] == phrase
 
 
 def test_conflicting_duration_or_intensity_stays_unresolved():

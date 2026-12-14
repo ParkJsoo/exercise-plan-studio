@@ -9,7 +9,7 @@
     "plan_text": "주 2회 실내 자전거. 준비 3분, 본운동 12분, 정리 3분.",
     "origin": "synthetic_project_authored_with_ai",
     "review_status": "author_checked",
-    "dataset_version": "0.1.0",
+    "dataset_version": "0.1.1",
     "split": "development"
   },
   "fixture": {

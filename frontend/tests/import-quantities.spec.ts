@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readPlanText } from '../src/studio/importer';
-import { invalidRpeIntensity } from '../src/studio/importIntensity';
+import { externalIntensity, invalidRpeIntensity } from '../src/studio/importIntensity';
 import { blankMember, editPlan, finalizePlan, reviewPlan, type Member } from '../src/studio/model';
 import { projectPlan } from '../src/studio/handoutDocument';
 
@@ -73,7 +73,7 @@ test('운동 빈도·세트 곱셈·독립된 휴식·주의 문구는 운동 �
 test('척도와 목표 강도를 각각 읽어 확정판의 회원용 운동 행에도 함께 보존한다',()=>{
   for (const [description,expected] of [
     ['척도: RPE 0~10; 강도: 4','RPE 0~10 · 4'],
-    ['강도: 13 | 척도：RPE 6~20','13 · RPE 6~20'],
+    ['강도: 4 | 척도：RPE 0~10','4 · RPE 0~10'],
     ['강도: RPE 0~10 중 4','RPE 0~10 중 4'],
     ['강도: RPE 0~10 중 4, HRmax 60~70%','RPE 0~10 중 4, HRmax 60~70%'],
     ['강도: RPE 0~10 중 5, 1RM 60-70%','RPE 0~10 중 5, 1RM 60-70%'],
@@ -85,8 +85,30 @@ test('척도와 목표 강도를 각각 읽어 확정판의 회원용 운동 행
   }
 });
 
+test('외부 척도는 인용만 보존하고 다른 목표값을 자동으로 채우지 않는다',()=>{
+  for(const text of ['강도: Borg CR10 12','강도: 13 | 척도：RPE 6~20','강도: 보그 0~10 중 4',
+    '강도: 4점; Borg CR10','강도: 4점|척도 Borg CR10','강도: 4점; 기준: CR10',
+    '강도: 13/20 | 척도: 6~20','강도: 13점 (보통) | 척도: 6~20',
+    '강도: 13점 | 척도: 6~20점','강도: 13점 (6~20)','강도: C.R.10 13',
+    '강도: CR‑10 중 3','강도: RPE 6∼20 중 12','강도: RPE 6-20 중 20','강도: RPE 6~20 중 6']){
+    const {exercise,notices,finish}=reviewImported('걷기 10분',text);
+    expect(exercise.sourceQuote).toContain(text);
+    expect(exercise.intensity).toBe('');
+    expect(notices.join(' ')).toContain('외부 척도');
+    expect(finish).toThrow();
+  }
+});
+
+test('시간·부하 단위와 노력도 범위를 구분한다',()=>{
+  for(const value of ['6~20kg 중 10kg','6~20분간 대화 가능한 정도의 노력','HRR 6~20%'])
+    expect(externalIntensity(value),value).toBe(false);
+  expect(invalidRpeIntensity('자체 노력도 0∼10 중 4')).toBe(false);
+  for (const text of ['주의: CR10 사용 금지','Borg CR10은 제외','기존 분량: 6~20회'])
+    expect(reviewImported('걷기 10분','강도: 대화 가능한 속도; '+text).exercise.intensity).toBe('대화 가능한 속도');
+});
+
 test('척도 단독, 척도 범위 밖 수치와 중복 강도는 원문에서 재확인한다',()=>{
-  for (const value of ['RPE 0~10 중 14','RPE 6~20 중 3','RPE 10~10 중 4','RPE 0~10',
+  for (const value of ['4점','자체 노력도 0~10 중 8 bpm','자체 노력도 0~10 중 5sec','자체 노력도 11','노력도 0〜10 중 12','자체 노력도 0∼10 중 14','RPE 0~10 중 14','RPE 6~20 중 3','RPE 10~10 중 4','RPE 0~10',
     'RPE 0~10, HRmax 70%','RPE 6~20 중 18~21','자각적 노력 0~10 중 11',
     'RPE 0~10 중 −1','RPE 0~10 중 − 1','RPE 0~10 중 - 1','0~10 중 −1','0~10 중 −.5','RPE 0~10 중 −.5','RPE 0~10 중 − .5']) {
     expect(invalidRpeIntensity(value),value).toBe(true);
@@ -99,7 +121,7 @@ test('척도 단독, 척도 범위 밖 수치와 중복 강도는 원문에서 �
     expect(notices.join(' ')).toContain('강도와 척도');
     expect(finish,intensity).toThrow();
   }
-  for (const valid of ['RPE 0~10 중 0','RPE 10 (0–10)','RPE 6~20 중 6','RPE 6-20 중 20',
+  for (const valid of ['RPE 0~10 중 0','RPE 10 (0–10)',
     'RPE 0~10 중 3-4','RPE 0~10 중 4, HRmax 70%','자각적 노력은 가볍게','대화 가능한 속도','2회 여유']) {
     expect(invalidRpeIntensity(valid),valid).toBe(false);
   }

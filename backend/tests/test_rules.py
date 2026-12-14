@@ -2,7 +2,7 @@ import pytest
 
 from backend.app.evidence import extracted_provenance
 from backend.app.rules import audit
-from backend.app.schemas import Datum, Intensity
+from backend.app.schemas import RULESET_VERSION, Datum, Intensity
 
 from test_contract import CASES, fixture, read
 
@@ -16,7 +16,7 @@ def outcome(data, rule_id):
 
 
 def test_rule_book_matches_engine():
-    ruleset = read("../rulesets/0.1.0.json")
+    ruleset = read(f"../rulesets/{RULESET_VERSION}.json")
     actual = audit(fixture("demo-interval-01")).findings
     assert [(item.rule_id, item.rule_version, item.basis) for item in actual] == [
         (rule["id"], rule["version"], rule["basis"]) for rule in ruleset["rules"]
@@ -122,8 +122,8 @@ def test_explicit_exclusion_alias_vs_unresolved_label():
 
 @pytest.mark.parametrize(("intensity", "status"), [
     ({"kind": "rpe", "value": 12, "unit": "rpe", "scale_name": "0-10"}, "violation"),
-    ({"kind": "rpe", "value": 12, "unit": "rpe", "scale_name": "Borg CR10"}, "satisfied"),
-    ({"kind": "rpe", "value": 5, "unit": "rpe", "scale_name": "Borg RPE 6-20"}, "violation"),
+    ({"kind": "rpe", "value": 12, "unit": "rpe", "scale_name": "Borg CR10"}, "insufficient"),
+    ({"kind": "rpe", "value": 5, "unit": "rpe", "scale_name": "Borg RPE 6-20"}, "insufficient"),
     ({"kind": "rpe", "value": 7, "unit": "rpe", "scale_name": "Custom scale"}, "insufficient"),
     ({"kind": "rpe", "value": 7, "unit": "rpe", "scale_name": "Custom", "lower": 1, "upper": 5}, "violation"),
     ({"kind": "hrmax_percent", "value": 60, "unit": "bpm"}, "violation"),
@@ -157,6 +157,44 @@ def test_unnamed_rpe_can_still_have_an_explicit_contradiction(intensity):
     data.plan.session.intensity = known(Intensity.model_validate(intensity))
     assert outcome(data, "INT-01").status == "insufficient"
     assert outcome(data, "INT-02").status == "violation"
+
+
+@pytest.mark.parametrize("name,definition", [
+    ("CR10", None), ("C.R.10", None), ("Ｂｏｒｇ® ＣＲ１０", None), ("보그 척도", None),
+    ("RPE 6~20", None), ("0–10", "borg_cr10"), (None, "borg_rpe_6_20"),
+    ("CR‑10", None), ("RPE 6∼20", None), ("RPE 6～20", None),
+])
+def test_external_ranges_are_neither_applied_nor_inferred(name, definition):
+    data = fixture("demo-rpe-01")
+    data.plan.session.intensity = known(Intensity(
+        kind="rpe", value=12, unit="rpe", scale_name=name, scale_definition_id=definition,
+        lower=0, upper=10,
+    ))
+    check = outcome(data, "INT-02")
+    assert check.status == "insufficient" and check.severity == "needs_information"
+    assert check.facts == {"kind": "rpe", "value": 12, "unit": "rpe", "scale_name": name, "lower": 0, "upper": 10}
+    assert check.rule_version == "1.1.0"
+
+
+@pytest.mark.parametrize("kind,unit,value", [
+    ("heart_rate_bpm", "bpm", 10), ("hrr_percent", "%", 10), ("qualitative", None, "느리게"),
+])
+def test_external_scale_cannot_pass_under_another_kind(kind, unit, value):
+    data = fixture("demo-rpe-01")
+    data.plan.session.intensity = known(Intensity(kind=kind, unit=unit, value=value, scale_name="Borg CR10"))
+    check = outcome(data, "INT-02")
+    assert check.status == "insufficient"
+    assert check.facts["value"] == value and check.facts["unit"] == unit
+
+
+def test_external_score_with_conflicting_unit_does_not_use_a_range():
+    data = fixture("demo-rpe-01")
+    data.plan.session.intensity = known(Intensity(
+        kind="rpe", unit="bpm", value=12, scale_definition_id="borg_cr10", lower=0, upper=10,
+    ))
+    check = outcome(data, "INT-02")
+    assert check.status == "violation" and "단위" in check.message and "범위는 판정하지" in check.message
+    assert check.facts["unit"] == "bpm" and check.facts["value"] == 12
 
 
 def test_ambiguous_stage_structure_is_not_valid_data():

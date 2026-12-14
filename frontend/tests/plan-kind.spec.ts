@@ -39,7 +39,7 @@ test('산책은 걷기 제한에 포함하고 미니 루프 옆걸음은 구분�
 
 test('강도만 편집한 계획도 현재 척도 밖의 목표값을 확정할 수 없다',()=>{
   const p=plan();
-  for (const value of ['RPE 0~10 중 11','RPE 6~20 중 4','RPE 0~10']){
+  for (const value of ['Borg RPE 6~20 중 13','C.R.10 13','13/20 (6~20)','13점 (6~20)','자체 노력도 11','노력도 0〜10 중 12','CR10 12','RPE 0~10 중 11','RPE 6~20 중 4','RPE 0~10']){
     const q=editPlan(p,d=>{d.sessions[0].exercises[0].intensity=value;});
     const check=reviewPlan(m,q);
     expect(check.findings.some(f=>f.blocking&&f.title.includes('강도 척도')),value).toBe(true);

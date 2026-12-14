@@ -104,10 +104,10 @@ test('직접 입력한 산책도 걷기 시간 상한과 대조한다',()=>{
 
 test('직접 편집한 행동의 RPE도 척도와 목표 범위를 대조한다',()=>{
   const d=atWork();
-  for(const value of ['RPE 6~20 중 5','RPE 0~10','RPE 0~10 중 14']){
+  for(const value of ['C.R.10 13','13점 (6~20)','자체 노력도 11','노력도 0〜10 중 12','CR10 12','Borg CR10 0~10 중 4','RPE 6~20 중 12','RPE 6~20 중 5','RPE 0~10','RPE 0~10 중 14']){
     d.actions[0].intensity=value;
     expect(()=>finalizeVisit(d,reviewVisit(d)),value).toThrow();
   }
-  d.actions[0].intensity='RPE 6~20 중 12';
-  expect(finalizeVisit(d,reviewVisit(d)).selected[0].intensity).toBe('RPE 6~20 중 12');
+  d.actions[0].intensity='대화를 이어 갈 수 있는 속도';
+  expect(finalizeVisit(d,reviewVisit(d)).selected[0].intensity).toBe('대화를 이어 갈 수 있는 속도');
 });

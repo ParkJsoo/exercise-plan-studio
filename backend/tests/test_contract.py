@@ -41,6 +41,9 @@ def test_development_fixture(case):
     assert result.session_elapsed_ms.value == expected["session_elapsed_ms"]
     assert result.weekly_elapsed_ms.value == expected["weekly_elapsed_ms"]
     findings = {finding.rule_id: finding for finding in result.findings}
+    if "intensity" in expected:
+        facts = findings["INT-02"].facts
+        assert {key: facts[key] for key in expected["intensity"]} == expected["intensity"]
     assert {rule: findings[rule].status for rule in expected["findings"]} == expected["findings"]
     for finding in findings.values():
         for ref in finding.evidence:
@@ -48,7 +51,7 @@ def test_development_fixture(case):
 
 
 def test_family_split():
-    splits = read("splits/v0.1.0.json")
+    splits = read(f"splits/v{CASES[0].dataset_version}.json")
     families = [family for name in ("development", "validation", "holdout") for family in splits[name]]
     assert len(families) == len(set(families))
     assert set(MANIFEST) == set(GOLD) == {case.case_id for case in CASES}

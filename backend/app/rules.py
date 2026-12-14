@@ -1,5 +1,8 @@
 """Deterministic checks for the single-template aerobic plan."""
 
+import re
+from unicodedata import normalize
+
 from .evidence import fields, findings_evidence
 from .schemas import AuditInput, Derived, Finding, FixedStage, Provenance, RuleResult
 
@@ -33,16 +36,23 @@ ACTIVITY_TERMS = {
 RPE_SCALES = {
     "0–10": ("rpe_0_10", 0, 10),
     "0-10": ("rpe_0_10", 0, 10),
-    "borg rpe 6–20": ("borg_rpe_6_20", 6, 20),
-    "borg rpe 6-20": ("borg_rpe_6_20", 6, 20),
-    "borg cr10": ("borg_cr10", 0, None),
-    "cr10": ("borg_cr10", 0, None),
 }
+
+# Treat external scale references as source text, never as a scale definition.
+# Older structured inputs may carry only an identifier or an abbreviated name.
+SCALE_SEPARATOR = r"[-‐‑‒–—―−﹘﹣－~∼～〜⁓]"
+SCALE_CODE = rf"(?:C[.\s]*R(?:[\s._]|{SCALE_SEPARATOR})*10(?!\d)|RPE[\s_:(\[®-]*6\s*{SCALE_SEPARATOR}\s*20(?!\d))"
+EXTERNAL_SCALE = re.compile(rf"borg|보르?그|{SCALE_CODE}", re.IGNORECASE)
+
+
+def external_scale(text: str) -> bool:
+    return bool(EXTERNAL_SCALE.search(normalize("NFKC", text).replace("_", "-")))
 
 
 def finding(rule_id, status, paths, message, basis, **facts):
     return Finding(
-        rule_id=rule_id, status=status, field_paths=paths, message=message, facts=facts, basis=basis,
+        rule_id=rule_id, rule_version="1.1.0" if rule_id == "INT-02" else "1.0.0",
+        status=status, field_paths=paths, message=message, facts=facts, basis=basis,
         severity={"violation": "error", "insufficient": "needs_information"}.get(status, "info"),
     )
 
@@ -206,7 +216,7 @@ def intensity_consistency(data, identified):
     basis = "scale_definition"
     paths = [INTENSITY]
     intensity = data.plan.session.intensity.value
-    if identified.status == "not_applicable" or intensity is None:
+    if intensity is None or data.plan.occurrences_per_week.value == 0:
         return finding(rule, identified.status, identified.field_paths, identified.message, basis)
     value = intensity.value
     unit = intensity.unit
@@ -215,8 +225,25 @@ def intensity_consistency(data, identified):
     }
     expected = expected_units.get(intensity.kind)
     facts = {"kind": intensity.kind, "value": value, "unit": unit}
+    labels = (intensity.scale_name or "", intensity.scale_definition_id or "")
+    quotes = data.plan.session.intensity.evidence
+    external = any(external_scale(label) for label in labels) or any(external_scale(q.quote) for q in quotes)
+    if external:
+        facts.update(scale_name=intensity.scale_name, lower=intensity.lower, upper=intensity.upper)
     if expected is not None and unit is not None and unit != expected:
-        return finding(rule, "violation", paths, "수치 강도의 단위가 명시된 기준과 충돌합니다.", basis, **facts)
+        message = "수치 강도의 단위가 명시된 기준과 충돌합니다."
+        if external:
+            message += " 외부 척도의 범위는 판정하지 않습니다."
+        return finding(rule, "violation", paths, message, basis, **facts)
+    if external:
+        return finding(
+            rule, "insufficient", paths, "외부 척도는 범위를 자동 판정하지 않습니다. 강도 기준·단위·값을 원문과 대조하세요.",
+            basis, **facts,
+        )
+    if identified.status == "not_applicable":
+        return finding(rule, identified.status, identified.field_paths, identified.message, basis)
+    if intensity.kind == "rpe" and intensity.scale_name and intensity.scale_name.strip() not in RPE_SCALES:
+        facts["scale_name"] = intensity.scale_name
     lower, upper = intensity.lower, intensity.upper
     if lower is not None and upper is not None and lower > upper:
         return finding(rule, "insufficient", paths, "입력 범위의 하한이 상한을 초과합니다.", basis, **facts)

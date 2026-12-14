@@ -4,7 +4,7 @@ from collections.abc import Callable
 from decimal import Decimal
 import re
 
-from .rules import EQUIPMENT_TERMS
+from .rules import EQUIPMENT_TERMS, SCALE_CODE, SCALE_SEPARATOR, external_scale
 
 
 NUMBER = r"(?<![\d.,])([+\-−]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)"
@@ -134,7 +134,8 @@ INTENSITIES = (
     (re.compile(rf"(?P<basis>HRmax|HRR|심박수)(?:의)?\s*(?P<num>{NUMBER})\s*%", re.IGNORECASE),
      "percent"),
     (re.compile(
-        rf"(?P<scale>Borg\s*CR10|Borg\s*RPE\s*6[-–]20|0[-–]10)\s*(?:척도(?:에서|로)?)?\s*(?P<num>{NUMBER})",
+        rf"(?P<scale>(?:(?:Borg|보르?그)®?\s*)?{SCALE_CODE}|0[-–]10)"
+        rf"\s*(?:척도(?:에서|로)?|에서|중|[:：])?\s*(?P<num>{NUMBER})(?!\d|\.\d|\s*{SCALE_SEPARATOR}\s*\d)",
         re.IGNORECASE,
     ), "scale"),
     (re.compile(rf"\bRPE\s*(?P<num>{NUMBER})", re.IGNORECASE), "rpe"),
@@ -412,6 +413,11 @@ def exact_intensity(text: str) -> dict | None:
             left, right = statement(text, match, CLAUSE_END if kind == "qualitative" else SENTENCE_END)
             if not exact_value(left, right) or CONTRAST.search(left + right) or re.search(r"준비|정리", left + right):
                 continue
+            # Accept only standalone scores, never a range endpoint, limit or physical unit.
+            if kind in {"rpe", "scale"} and not re.match(
+                r"\s*(?:점\s*)?(?:$|[,·]|이다|입니다|다|임|으로|로|을|를)", right,
+            ):
+                continue
             if kind == "qualitative":
                 _, sentence_tail = statement(text, match)
                 if not re.search(r"강도|본운동|진행|걷는다|달린다|운동한다", left + right + match[0]):
@@ -436,6 +442,65 @@ def exact_intensity(text: str) -> dict | None:
     return None
 
 
+def conflicting_score(sentence: str, score_quote: str) -> bool:
+    # Even on one line a second scale, another score or a heart rate can
+    # accompany a perfectly parseable point. Never select one by position.
+    before, _, after = sentence.partition(score_quote)
+    rest = before + " " + re.sub(r"^\s*점(?=$|[\s,·])", "", after)
+    return (
+        external_scale(score_quote) and external_scale(rest)
+        or any(pattern.search(rest) for pattern, kind in INTENSITIES if kind in {"percent", "qualitative"})
+        or bool(re.search(rf"\d\s*(?:점|bpm|%|{SCALE_SEPARATOR}\s*\d)|[,·]\s*\d", rest, re.IGNORECASE))
+    )
+
+
+# Only omit an independent statement excluding the named scale. For
+# example, "점프 제외" does not cancel a score earlier in the sentence.
+EXCLUDED_SCALE = re.compile(
+    rf"\s*(?:(?:Borg|보르?그)®?\s*)?{SCALE_CODE}\s*(?:척도)?\s*(?:은|는|을|를)?\s*"
+    r"(?:제외|미사용|사용하지\s*않(?:음|습니다|는다))\s*", re.IGNORECASE,
+)
+
+
+def source_intensity(plan: str) -> dict | None:
+    intensity = exact_intensity(plan)
+    if not external_scale(plan):
+        return intensity
+
+    # Keep each relevant sentence, including competing mentions. An excluded
+    # scale in a different sentence must not override an explicit custom score.
+    references = []
+    offset = 0
+    external_count = 0
+    # Mask only punctuation within the scale code, preserving source offsets.
+    boundaries = re.sub(SCALE_CODE, lambda m: m[0].replace(".", " "), plan, flags=re.IGNORECASE)
+    for fragment in SENTENCE_END.split(boundaries):
+        part = plan[offset:offset + len(fragment)]
+        start = offset
+        offset += len(part) + 1
+        if external_scale(part):
+            if EXCLUDED_SCALE.fullmatch(part):
+                continue
+            external_count += 1
+        elif not any(pattern.search(part) for pattern, _ in INTENSITIES) and not re.search(
+            r"\d\s*(?:bpm|%)", part, re.IGNORECASE,
+        ):
+            continue
+        start += len(part) - len(part.lstrip())
+        references.extend(known(plan, (start, start + len(part.strip())), None)["evidence"])
+    if not external_count:
+        return intensity
+    if (intensity is None or intensity["value"]["kind"] != "rpe" or len(references) > 1
+            or conflicting_score(references[0]["quote"], intensity["evidence"][0]["quote"])):
+        return {
+            "status": "unknown", "value": None, "evidence": references,
+            "reason": "외부 척도의 대상 수치와 단위를 원문에서 직접 확인하세요.",
+        }
+    if not external_scale(intensity["evidence"][0]["quote"]):
+        intensity["evidence"] = references
+    return intensity
+
+
 def explicit_fields(constraint: str, plan: str) -> dict[tuple[str, ...], dict]:
     cap = unique_measure(constraint, CAP, time_value, "constraint_text", "before", "after", scope_check=session_cap)
     minimum = unique_measure(constraint, MINIMUM, number, "constraint_text", "before", "after", scope_check=weekly_limit)
@@ -448,7 +513,7 @@ def explicit_fields(constraint: str, plan: str) -> dict[tuple[str, ...], dict]:
     stages = exact_stages(plan)
     if session is None and stages is not None and not SESSION_TOTAL_HINT.search(TIME_QUOTE.sub("", plan)):
         session = missing()
-    intensity = exact_intensity(plan)
+    intensity = source_intensity(plan)
     facts = {
         ("constraints", "max_session_elapsed_ms"): cap,
         ("constraints", "min_occurrences_per_week"): minimum,

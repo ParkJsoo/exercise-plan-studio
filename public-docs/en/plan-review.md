@@ -18,7 +18,7 @@ If you already have a draft, start with **현재 계획 재검토** (Review curr
 
 Here the app reads two sets of eight squats and leaves the walking duration blank. It recognizes specific Korean notation for sets, repetitions, minutes and a single rest duration, converted to seconds. Check ranges, mixed durations, compound units and omissions against the source and fill them in yourself. Verify that weekly frequency, cautions and restrictions remain separate from volume. Use **직접 계획 작성** (Write a plan) for other formats.
 
-Check the original and enter the amount manually for rows combining sets or repetitions with activity time, or expressions such as `2 × 10분`. The app reads separate **강도** (intensity) and **척도** (scale) fields together. For RPE, include the scale and an in-range target, as in `RPE 0~10 중 4`.
+Check the original and enter the amount manually for rows combining sets or repetitions with activity time, or expressions such as `2 × 10분`. The app reads separate **강도** (intensity) and **척도** (scale) fields together. For the separate effort rating, provide a range and target, as in `노력 0~10 중 4`. If an intensity entry refers to Borg, CR10 or RPE 6–20, import retains the source and leaves the target blank. Before confirming a new plan or visit, agree on an independent target with the member. Do not convert the score or simply remove the name. Existing editions remain unchanged.
 
 If the exercise name and **운동 종류** (exercise type) disagree, the app may omit sets or minutes from the totals and blocks finalization. Correct the name, type and amount together. Recognized machine aliases count toward set limits and checks for pain or incomplete recovery. To use a previous performance record, verify the exact exercise name and equipment settings.
 

@@ -39,6 +39,33 @@ def test_list_health_and_rulesets():
     assert "gold" not in json.dumps(cases)
 
 
+def test_revised_demo_and_ruleset_are_not_silently_replayed_with_old_versions():
+    current, = call("GET", "rulesets").json()
+    assert current["version"] == "0.2.0"
+    assert not current["sources"]
+    assert not any("Borg" in item["plan_text"] or "CR10" in item["plan_text"] for item in call("GET", "cases").json())
+    request = seed_request("demo-interval-01")
+    stale = call("POST", "audits", json={**request, "ruleset_version": "0.1.0"}).json()
+    assert stale["pipeline_status"] == "unsupported_version" and stale["result"] is None
+    stale = call("POST", "audits", json={**request, "fixture_id": "demo-interval-01-parse-v1"}).json()
+    assert stale["pipeline_status"] == "fixture_unavailable" and stale["result"] is None
+
+
+def test_intensity_override_preserves_the_input_and_does_not_apply_an_external_scale():
+    request = seed_request("demo-interval-01")
+    value = {"kind": "rpe", "value": 12, "scale_name": "Borg CR10", "unit": "rpe"}
+    request["overrides"] = [{
+        "field_path": "plan.session.intensity", "new_value": value, "author": "test",
+        "reason": "원래 입력과 다른 척도", "input_sha256": source_hash(request["constraint_text"], request["plan_text"]),
+    }]
+    result = call("POST", "audits", json=request).json()
+    assert result["extracted_snapshot"]["structure"]["plan"]["session"]["intensity"]["value"]["value"] == 3
+    effective = result["effective_input"]["structure"]["plan"]["session"]["intensity"]["value"]
+    assert effective["scale_name"] == "Borg CR10" and effective["value"] == 12 and effective["upper"] is None
+    check = next(item for item in result["result"]["findings"] if item["rule_id"] == "INT-02")
+    assert check["status"] == "insufficient" and not check["evidence"]
+
+
 def test_replay_keeps_grounding_and_repeated_findings():
     request = seed_request()
     first = call("POST", "audits", json=request).json()

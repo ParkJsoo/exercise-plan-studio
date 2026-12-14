@@ -27,13 +27,13 @@
     "response_sha256": "886f4c22d73b8960cccdd49f28823079344e2f583ca686b9fe5b01c64085ccd2"
   },
   "demo-interval-01": {
-    "fixture_id": "demo-interval-01-parse-v1",
+    "fixture_id": "demo-interval-01-parse-v2",
     "input_hash_algorithm": "utf8-length-prefix-sha256-v1",
-    "input_sha256": "81814412fd38e66e1805c83cce36bee080f31418d8b31a38cc51ed45a6d1650f",
+    "input_sha256": "15ab7221e44196f2909b81fd1c5feb7229fd5e351b4b8adeebebdb4ed913c191",
     "scope": "adult_nonclinical_aerobic_v1",
     "schema_version": "1.0.0",
     "parser_version": "fixture-parser-0.1.0",
-    "response_sha256": "dd6bb10c4f8188cacc12a23c8d52f3a89a85863b7b20a9c8da81a285a059cb50"
+    "response_sha256": "9674f77d38d745fad35186a28704d98c663697c07eeffa68c5281d68a0afbe70"
   },
   "demo-rest-week-01": {
     "fixture_id": "demo-rest-week-01-parse-v1",

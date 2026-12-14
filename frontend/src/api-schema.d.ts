@@ -601,7 +601,7 @@ export interface components {
             parser_version?: string;
             /**
              * Ruleset Version
-             * @default 0.1.0
+             * @default 0.2.0
              */
             ruleset_version?: string;
             /** Overrides */
@@ -706,10 +706,10 @@ export interface components {
             schema_version?: "1.0.0";
             /**
              * Ruleset Version
-             * @default 0.1.0
+             * @default 0.2.0
              * @constant
              */
-            ruleset_version?: "0.1.0";
+            ruleset_version?: "0.2.0";
             /**
              * Synthetic
              * @default true

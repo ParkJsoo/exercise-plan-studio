@@ -162,7 +162,7 @@ const textAudit: Audit = {
   input_sha256: "test-input",
   schema_version: "1.0.0",
   parser_mode: "live",
-  ruleset_version: "0.1.0",
+  ruleset_version: "0.2.0",
   pipeline_status: "completed",
   plan_text: "🏃 주 3회 걷기. 본운동 20분.",
   constraint_text: "",
@@ -328,15 +328,18 @@ test("moves from read-only example evidence to the text form without losing a dr
   await expect(plan).toHaveValue("내 운동계획 입력 중");
 });
 
-test("identifies Borg references in the source without presenting the scale", async ({ page }, info) => {
+test("checks only the custom range stated by the interval example", async ({ page }) => {
   await page.goto("/?legacy=1");
   await page.getByRole("combobox", { name: "예제 선택" }).selectOption({ label: "인터벌 · 장비 및 주간 합계" });
   await page.getByRole("button", { name: "검사 실행" }).click();
   await page.getByRole("button", { name: /INT-02/ }).click();
   const detail = page.locator("#finding-INT-02");
-  await expect(detail.locator(".facts")).toContainText("Borg CR10");
-  await expect(detail.getByText(/BorgPerception AB/)).toBeVisible();
-  await detail.screenshot({path:info.outputPath("borg-notice.png")});
+  const facts = detail.locator(".facts");
+  for (const text of ["입력 척도자체 척도", "강도 값3", "하한1", "상한5"]) {
+    await expect(facts).toContainText(text);
+  }
+  await expect(detail.locator(".evidence-list")).toContainText("자체 척도 범위는 1~5점이며 본운동 강도는 3점");
+  await expect(page.getByText(/Borg|CR10/i)).toHaveCount(0);
 });
 
 test("keeps the original precision of a numeric violation in the UI", async ({ page }) => {
@@ -362,5 +365,4 @@ test("keeps the original precision of a numeric violation in the UI", async ({ p
   const facts = page.locator("#finding-INT-02 .facts");
   await expect(facts).toContainText("강도 값10.0001");
   await expect(facts).toContainText("상한10");
-  await expect(page.getByText(/BorgPerception AB/)).toHaveCount(0);
 });

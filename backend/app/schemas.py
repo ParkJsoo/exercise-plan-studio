@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 SCHEMA_VERSION = "1.0.0"
-RULESET_VERSION = "0.1.0"
+RULESET_VERSION = "0.2.0"
 SCOPE = "adult_nonclinical_aerobic_v1"
 PARSER_VERSION = "fixture-parser-0.1.0"
 

@@ -1,5 +1,5 @@
 import { contextual } from './doseLimits';
-import { readIntensity } from './importIntensity';
+import { externalIntensityNotice, readIntensity } from './importIntensity';
 import { tugSourceMention, tugNotice } from './assessment';
 import { facilityQuestions, facilitySource } from './facility';
 import { suspensionVariant, suspensionLimit, suspensionQuestions } from './suspension';
@@ -196,7 +196,8 @@ export function readPlanText(text: string, member: Member, startDate: string, we
     exercise.purpose = '';
     const effort = readIntensity(line);
     exercise.intensity = effort.value;
-    if (effort.ambiguous) notices.push(`“${exercise.name}” 강도와 척도를 원문에서 대조해 입력하세요. 중복된 값이나 척도에 맞지 않는 값은 비웠습니다.`);
+    if (effort.external) notices.push('“'+exercise.name+'” '+externalIntensityNotice);
+    else if (effort.ambiguous) notices.push(`“${exercise.name}” 강도와 척도를 원문에서 대조해 입력하세요. 중복된 값이나 척도에 맞지 않는 값은 비웠습니다.`);
     exercise.load = line.match(/부하\s*[:：]\s*([^;|]+)/)?.[1]?.trim() ?? '';
     exercise.instructions = line.match(/수행\s*[:：]\s*([^;|]+)/)?.[1]?.trim() ?? '';
     exercise.adjustment = line.match(/조절\s*[:：]\s*([^;|]+)/)?.[1]?.trim() ?? '';

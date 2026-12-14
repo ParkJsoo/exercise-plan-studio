@@ -17,6 +17,7 @@
   "demo-interval-01": {
     "session_elapsed_ms": 480000,
     "weekly_elapsed_ms": 960000,
+    "intensity": {"scale_name":"자체 척도","lower":1,"upper":5,"value":3},
     "findings": {"DATA-01":"satisfied","TIME-01":"satisfied","TIME-02":"not_applicable","TIME-03":"violation","FREQ-01":"not_applicable","EQUIP-01":"violation","TYPE-01":"satisfied","INT-01":"satisfied","INT-02":"satisfied","COMPLETE-01":"satisfied"}
   },
   "demo-rest-week-01": {

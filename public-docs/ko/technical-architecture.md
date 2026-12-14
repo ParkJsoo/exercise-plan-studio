@@ -65,3 +65,4 @@ PDF를 만들 때만 앱 서버에서 글꼴 처리 모듈과 두 개의 한글 
 
 - [체성분 입력](../../frontend/src/studio/BodyInput.tsx)에서 자동 읽기를 요청하면 [로컬 API](../../backend/app/body_input.py)가 `POST /api/v1/body-input/read`로 받은 원본을 [Swift 리더](../../backend/app/body_reader.swift)에 전달합니다. 반환값은 확인 전 후보입니다. [지원 형식과 수기 입력](body-input.md)을 참고하세요.
 - [앱 진입점](../../frontend/src/main.tsx)은 `?legacy=1`에서 [기존 유산소 검사기](../../frontend/src/app.tsx)를 엽니다. [FastAPI](../../backend/app/main.py)는 예제 재생과 선택적 [Ollama 원문 추출](../../backend/app/llm_parser.py)을 구분한 뒤 [기존 검사 규칙](../../backend/app/rules.py)을 적용합니다. 기간 계획과 상담은 이 모델을 호출하지 않습니다.
+- 유산소 검사기의 현재 [규칙집](../../rulesets/0.2.0.json)은 `0.2.0`입니다. 이전 버전을 지정한 요청은 거부됩니다. 구조화 요청은 `ruleset_version`을 생략하거나 현재 버전을 사용하세요. INT-02는 외부 척도의 범위 판정을 보류하며 명시된 단위 충돌은 따로 표시합니다.

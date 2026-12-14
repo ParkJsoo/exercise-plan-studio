@@ -70,7 +70,7 @@ class StructuredRequest(Model):
     case_id: Identifier
     scope: Literal["adult_nonclinical_aerobic_v1"] = SCOPE
     schema_version: Literal["1.0.0"] = SCHEMA_VERSION
-    ruleset_version: Literal["0.1.0"] = RULESET_VERSION
+    ruleset_version: Literal["0.2.0"] = RULESET_VERSION
     synthetic: Literal[True] = True
     input: AuditInput
 

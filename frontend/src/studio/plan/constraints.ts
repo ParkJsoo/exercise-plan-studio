@@ -115,8 +115,6 @@ export function selectionProblem(member: Member) {
 
 export function ambiguousIntensity(value: string): boolean {
   if (invalidRpeIntensity(value)) return true;
-  const range = /(?:0\s*[~–—-]\s*10|6\s*[~–—-]\s*20)/.test(value);
-  if (/\d/.test(value) && /RPE|자각적?\s*노력|노력\s*척도/i.test(value) && !range) return true;
   if (/%/.test(value) && !/HRmax|HRR|최대\s*심박|심박\s*예비|1\s*RM|최대\s*반복/i.test(value)) return true;
   return /^\s*\d+(?:\.\d+)?\s*$/.test(value);
 }

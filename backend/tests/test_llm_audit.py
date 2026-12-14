@@ -74,6 +74,49 @@ def test_inference_receives_original_sources_and_passes_grounded_data_to_rules()
     assert any(span["quote"] == "20분까지" for span in finding["evidence"])
 
 
+@pytest.mark.parametrize("quote", [
+    "C.R.10 12", "C. R. 10 0-10 중 12점", "C.R-10 0-10 중 12점",
+    "Borg CR10 척도로 12", "Borg CR10 0-10 중 12", "Borg CR10 0-10 중 12점, 점프 제외",
+])
+def test_external_score_and_quote_survive_extraction_without_a_range_judgment(quote):
+    raw = source_case()
+    case = raw.model_copy(update={"plan_text": raw.plan_text.replace("HRmax의 60%", quote)})
+    with client_for(lambda _: httpx.Response(200, json=model_response(without_cues(case, model_answer())))) as client:
+        record = score_case(client, "local-test", case)
+    check = next(item for item in record["result"]["findings"] if item["rule_id"] == "INT-02")
+    assert check["status"] == "insufficient" and check["facts"]["value"] == 12
+    assert check["facts"]["upper"] is None and "scale_definition_id" not in check["facts"]
+    assert any(quote in span["quote"] for span in check["evidence"])
+
+
+@pytest.mark.parametrize("phrases", [
+    ["Borg CR10 3", "보그 RPE 6-20 중 9점"],
+    ["Borg CR10 3~4점, 가볍게 진행"],
+    ["Borg CR10 3~4점", "강도는 HRmax 60%"],
+    ["CR10 3점", "CR10 3점"],
+])
+def test_conflicting_external_sources_keep_all_evidence_and_defer(phrases):
+    raw = source_case()
+    case = raw.model_copy(update={"plan_text": raw.plan_text.replace("강도는 HRmax의 60%", ". ".join(phrases))})
+    with client_for(lambda _: httpx.Response(200, json=model_response(without_cues(case, model_answer())))) as client:
+        record = score_case(client, "local-test", case)
+    check = next(item for item in record["result"]["findings"] if item["rule_id"] == "INT-02")
+    assert check["status"] == "insufficient"
+    assert [item["quote"] for item in check["evidence"]] == phrases
+
+
+@pytest.mark.parametrize("excluded", ["Borg CR10은 제외", "Borg CR10은 사용하지 않습니다"])
+def test_excluded_external_label_does_not_hide_a_custom_range_violation(excluded):
+    raw = source_case()
+    phrase = f"{excluded}. 실제는 자체 척도 범위는 1~5점이며 본운동 강도는 8점"
+    case = raw.model_copy(update={"plan_text": raw.plan_text.replace("강도는 HRmax의 60%", phrase)})
+    with client_for(lambda _: httpx.Response(200, json=model_response(without_cues(case, model_answer())))) as client:
+        record = score_case(client, "local-test", case)
+    check = next(item for item in record["result"]["findings"] if item["rule_id"] == "INT-02")
+    assert check["status"] == "violation" and check["facts"]["upper"] == 5
+    assert check["facts"]["value"] == 8 and check["facts"]["scale_name"] == "자체 척도"
+
+
 def test_session_total_cannot_be_reused_as_an_undeclared_weekly_total():
     case = source_case()
     answer = model_answer()

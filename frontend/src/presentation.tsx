@@ -54,6 +54,7 @@ const factNames: Record<string, string> = {
   unit: "강도 단위",
   lower: "하한",
   upper: "상한",
+  scale_name: "입력 척도",
   scale_definition_id: "척도",
 };
 
@@ -65,8 +66,6 @@ const factTerms: Record<string, string> = {
   qualitative: "정성 표현",
   unspecified: "기준 미기재",
   rpe_0_10: "RPE 0–10",
-  borg_rpe_6_20: "Borg RPE 6–20",
-  borg_cr10: "Borg CR10",
 };
 
 export function displayFact(key: string, value: NonNullable<Finding["facts"][string]>) {

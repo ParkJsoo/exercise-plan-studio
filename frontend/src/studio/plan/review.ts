@@ -1,3 +1,4 @@
+import { externalIntensity, externalIntensityNotice } from '../importIntensity';
 import { aerobicNoteIssue, aerobicNotes } from '../aerobicNotes';
 import { tugDoseFields, tugMention, tugNotice, tugSourceMention } from '../assessment';
 import { circuitFindings } from '../circuit';
@@ -48,7 +49,7 @@ import type { ExerciseField, Finding, Member, Plan, Review, Session } from './ty
 import { adjacentSessions, observationScheduleIssue, unusedPreferences, weekForMove, weekIncreases, weeklyResistance } from './weekly';
 
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-15.91";
+export const POLICY_VERSION = "studio-2026-12-15.92";
 
 export function reviewKey(member: Member, plan: Plan, bodyRevision = 0): string {
   // Compare the complete input as well as counters: caller mistakes cannot revive stale results.
@@ -354,7 +355,7 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
         ex.name+' · 운동 종류에 따라 시간과 세트 계산이 달라집니다. 운동 이름과 종류를 대조하고 실행량을 다시 확인하세요.',exLoc);
       const missingText = executionTextFields.filter(field => unresolved(ex[field]));
       if (missingText.length) add("unknown", true, "운동 실행 정보 부족", "", { ...exLoc, exerciseFields: missingText });
-      if (ambiguousIntensity(ex.intensity)) add("unknown", true, "강도 척도 확인 필요", "RPE는 사용 척도(0~10 또는 6~20)와 범위 안의 목표값을, 백분율은 HRmax·HRR·1RM 등 기준을 명시하세요. 숫자만으로 다른 척도로 변환하지 않습니다.", { ...exLoc, exerciseFields: ["intensity"] });
+      if (ambiguousIntensity(ex.intensity)) add("unknown", true, "강도 척도 확인 필요", externalIntensity(ex.intensity) ? externalIntensityNotice : "자체 노력도는 0~10 범위와 목표값을, 백분율은 HRmax·HRR·1RM 등 기준을 명시하세요. 숫자만으로 다른 척도로 변환하지 않습니다.", { ...exLoc, exerciseFields: ["intensity"] });
       const doseFields = ex.kind === "resistance"
         ? (["sets", "reps"] as const).filter(field => !wholePositive(ex[field]))
         : (["minutes"] as const).filter(field => !finitePositive(ex[field]));

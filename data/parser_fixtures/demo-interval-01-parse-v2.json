@@ -206,14 +206,17 @@
         "status": "known",
         "value": {
           "kind": "rpe",
-          "value": 12,
+          "value": 3,
           "unit": "rpe",
-          "scale_name": "Borg CR10"
+          "scale_name": "자체 척도",
+          "lower": 1,
+          "upper": 5
         },
         "evidence": [
           {
             "source_id": "plan_text",
-            "quote": "Borg CR10 척도로 12"
+            "quote": "자체 척도 범위는 1~5점이며 본운동 강도는 3점이다",
+            "occurrence": 0
           }
         ]
       }
