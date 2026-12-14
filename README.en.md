@@ -87,7 +87,7 @@ See [GitHub Actions runs](https://github.com/ParkJsoo/exercise-plan-studio/actio
 > **Checks may miss exercise restrictions depending on how health notes are worded.** Compare the plan with the source before finalizing. Software checks cannot establish clinical safety.
 
 - For clients under 18, the app blocks automatic plan generation, plan finalization and approval of specific exercise actions in a consultation. A professional must confirm the rehabilitation stage and permitted activities.
-- On first save, set a storage password of at least 12 characters for plans and consultations in this browser. Save and select **저장소 잠그기** (Lock storage) before stepping away. A lost password cannot be recovered.
+- On first save, set a storage password of at least 12 characters for plans and consultations in this browser. Save and select **저장소 잠그기** (Lock storage) before stepping away. After 15 minutes of inactivity, the app locks tabs with open storage on the same site in this browser. A lost password cannot be recovered.
 - Use [encrypted backup and restore](public-docs/en/getting-started.md#save-and-reopen) to move one editable record or all saved records. There is no automatic sync. Avoid entering real health information on a shared device.
 
 ## Documentation

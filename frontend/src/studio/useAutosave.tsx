@@ -18,13 +18,19 @@ export function useAutosave(id:string,text:string,dirty:boolean,blocked:boolean,
     return latest.current.vault.run(latest.current.save,setFailure,background);
   }
   useLayoutEffect(()=>{
+    const slot=vault.flush;
+    slot.current=enabled && dirty && !vault.locked?()=>blocked?Promise.resolve(false):write(true):null;
+    return ()=>{slot.current=null;};
+  },[enabled,dirty,blocked,vault.locked]);
+  useLayoutEffect(()=>{
+    if(vault.locked)return;
     if(!dirty && enabled)setFailure('');
     if(!enabled||!dirty||blocked)return;
     const timer=setTimeout(()=>void write(true),800);
     const flush=()=>{if(document.hidden){clearTimeout(timer);void write(true);}};
     document.addEventListener('visibilitychange',flush);
     return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',flush);};
-  },[id,enabled,text,dirty,blocked]);
+  },[id,enabled,text,dirty,blocked,vault.locked]);
   return <>
     <button disabled={!enabled&&blocked} onClick={async()=>{
       if(enabled){setTarget('');setFailure('');}

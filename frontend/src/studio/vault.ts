@@ -39,7 +39,7 @@ async function open(key:CryptoKey,id:string,raw:string) {
     return new TextDecoder('utf-8',{fatal:true}).decode(data);
   } catch {throw damaged();}
 }
-export type VaultSession={key:CryptoKey;header:string|null;pending:Map<string,string>};
+export type VaultSession={key:CryptoKey;header:string|null;proof:string;detached?:boolean;pending:Map<string,string>};
 export function vaultInfo(storage:Storage) {
   const header=storage.getItem(vaultKey);
   const all=keys(storage);
@@ -51,6 +51,48 @@ function put(storage:Storage,id:string,value:string) {
   try {storage.setItem(id,value);}
   catch {throw new Error('저장하지 못했습니다. 브라우저의 저장 공간·권한을 확인하세요. 이전 자료는 유지됩니다.');}
 }
+async function authenticate(header:string,password:string,extractable=false) {
+  try {
+    if(header.length>200||header.indexOf(':')!==24)throw damaged();
+    const salt=decode(header.slice(0,24));
+    if(salt.length!==16)throw damaged();
+    const key=await derive(password,salt,extractable);
+    const value=await open(key,vaultKey,header.slice(25));
+    if(value==='EPSL1')return key;
+    if(!value.startsWith('EPSL2:'))throw damaged();
+    const bytes=decode(value.slice(6));
+    if(bytes.length!==32)throw damaged();
+    return await crypto.subtle.importKey('raw',bytes,'AES-GCM',extractable,['encrypt','decrypt']);
+  } catch {throw new Error('저장소 비밀번호가 틀리거나 잠금 정보가 손상되었습니다.');}
+}
+
+// Replace only the authenticated key envelope. A failed write leaves every
+// record and the old password intact, even when the storage quota is tight.
+export async function changePassword(storage:Storage,session:VaultSession,password:string,next:string) {
+  if(!session.header||vaultInfo(storage).legacy.length)throw new Error('평문 자료를 먼저 이전하세요.');
+  if(next.trim().length<12||next===password)throw new Error('현재와 다른 비밀번호를 12자 이상 입력하세요.');
+  const old=await authenticate(session.header,password,true);
+  const bytes=new Uint8Array(await crypto.subtle.exportKey('raw',old));
+  const salt=random(16);
+  const header=base64(salt)+':'+await seal(await derive(next,salt),vaultKey,'EPSL2:'+base64(bytes));
+  bytes.fill(0);
+  const key=await authenticate(header,next);
+  if(await open(key,vaultKey,session.proof)!=='session'||storage.getItem(vaultKey)!==session.header)throw changed();
+  put(storage,vaultKey,header);
+  return {...session,key,header};
+}
+
+export async function resume(storage:Storage,password:string,proof:string,readonly:boolean) {
+  const header=vaultInfo(storage).header;
+  if(readonly) {
+    const key=await authenticate(proof,password);
+    if(header)return {key,header:null,proof,detached:true,pending:new Map<string,string>()};
+  } else if(!header)throw changed();
+  const current=await unlock(storage,password,header);
+  if(!readonly && await open(current.key,vaultKey,proof)!=='session')throw changed();
+  return current;
+}
+
 export async function unlock(storage:Storage,password:string,expected:string|null):Promise<VaultSession> {
   const {header,legacy}=vaultInfo(storage);
   if(header!==expected)throw changed();
@@ -61,24 +103,19 @@ export async function unlock(storage:Storage,password:string,expected:string|nul
     const salt=random(16);
     const key=await derive(password,salt);
     const value=base64(salt)+':'+await seal(key,vaultKey,'EPSL1');
+    const proof=await seal(key,vaultKey,'session');
     if(storage.getItem(vaultKey)!==null)throw changed();
     try {
       put(storage,vaultKey,value);
-      session={key,header:value,pending};
+      session={key,header:value,proof,pending};
     } catch(e) {
       if(!legacy.length)throw e;
       // No room even for the header. Only allow recovery of validated originals.
-      session={key,header:null,pending};
+      session={key,header:null,proof:value,pending};
     }
   } else {
-    try {
-      if(header.length>200||header.indexOf(':')!==24)throw damaged();
-      const salt=decode(header.slice(0,24));
-      if(salt.length!==16)throw damaged();
-      const key=await derive(password,salt);
-      if(await open(key,vaultKey,header.slice(25))!=='EPSL1')throw damaged();
-      session={key,header,pending};
-    } catch {throw new Error('저장소 비밀번호가 틀리거나 잠금 정보가 손상되었습니다.');}
+    const key=await authenticate(header,password);
+    session={key,header,proof:await seal(key,vaultKey,'session'),pending};
   }
   // Replace each validated record atomically. A retry skips already encrypted entries.
   for(const id of legacy) {
@@ -111,6 +148,14 @@ export function vaultAccess(storage:Storage,session:VaultSession) {
   async function write(id:string,value:string,previous:string|null) {
     if(session.header===null)throw new Error('저장소를 설정하지 못했습니다. 파일로 백업한 뒤 공간·권한을 확인하고 다시 여세요.');
     const token=await seal(session.key,id,value);
+    check();
+    // A retry can encrypt the very plaintext record that is open for editing.
+    // Accept only that exact original after authenticated decryption.
+    if(previous!==null && !previous.startsWith(prefix) && storage.getItem(id)!==previous) {
+      const migrated=await read(id);
+      if(migrated.raw!==previous)throw changed();
+      previous=migrated.token;
+    }
     check();
     if(storage.getItem(id)!==previous)throw changed();
     put(storage,id,token);

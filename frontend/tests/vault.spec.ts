@@ -3,7 +3,7 @@ import {blankMember} from '../src/studio/model';
 import {newVisit} from '../src/studio/visitModel';
 import {visitPrefix} from '../src/studio/visitStorage';
 import {WORKSPACE_STORAGE_KEY as id} from '../src/studio/storage';
-import {unlock,vaultAccess,vaultInfo,vaultKey} from '../src/studio/vault';
+import {resume,unlock,vaultAccess,vaultInfo,vaultKey} from '../src/studio/vault';
 import {storageAction,submitPassword,vaultPassword} from './vaultTask';
 
 function legacy() {
@@ -38,6 +38,8 @@ test('기존 계획과 상담을 옮기다가 저장 공간이 부족해도 같�
   expect(store.get(id)).toBe(encrypted);
   expect(store.get('unrelated')).toBe('다른 자료');
   for(const [k,value] of Object.entries(original))expect((await db.read(k)).raw).toBe(value);
+  await db.write(visit,original[visit],original[visit]);
+  await expect(db.write(visit,original[visit],original[visit]+' ')).rejects.toThrow('덮어쓰지');
   store.set(visit,encrypted);
   await expect(db.read(visit)).rejects.toThrow('암호화');
   store.delete(vaultKey);
@@ -132,4 +134,141 @@ test('상담 전환 중 암호 창에 키보드로 접근하고 다른 탭의 �
   await expect(page.getByRole('status').first()).toContainText('저장했습니다');
   await click('현재 상담 유지');
   await expect(page.getByLabel('방문 이유',{exact:true})).toHaveValue('합성 방문자');
+});
+
+test('비밀번호 변경은 다른 탭의 미저장 입력을 가리고 새 암호로만 이어갈 수 있다',async({page,context})=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'케이스로 계획 만들기'}).click();
+  const age=page.getByLabel('실제 나이',{exact:true});
+  await age.fill('44');
+  await storageAction(page,'작업 저장');
+  const other=await context.newPage();
+  await other.goto('/');
+  await storageAction(other,'저장한 작업 불러오기');
+  const draft=other.getByLabel('실제 나이',{exact:true});
+  await draft.fill('48');
+  await page.getByRole('button',{name:'저장소 관리'}).click();
+  await expect(page.getByRole('dialog')).toContainText('평문 0건');
+  const next='새 합성 비밀번호 246810';
+  await page.getByLabel('현재 비밀번호').fill(vaultPassword);
+  await page.getByLabel('새 비밀번호',{exact:true}).fill(next);
+  await page.getByLabel('새 비밀번호 확인').fill(next);
+  await page.getByRole('button',{name:'비밀번호 변경'}).click();
+  await expect(other.getByRole('dialog')).toContainText('작업 화면이 잠겼습니다');
+  await expect(draft).toBeHidden();
+  await submitPassword(other);
+  await expect(other.getByRole('alert')).toContainText('틀리거나');
+  await submitPassword(other,next);
+  await expect(draft).toBeVisible();
+  await expect(draft).toHaveValue('48');
+  await age.fill('45');
+  await storageAction(page,'작업 저장');
+  await expect(page.getByRole('status').first()).toContainText('저장했습니다');
+  await storageAction(other,'작업 저장');
+  await expect(other.getByRole('alert')).toContainText('덮어쓰지');
+  await page.getByRole('button',{name:'저장소 잠그기'}).click();
+  await page.getByRole('button',{name:'화면 닫고 잠그기'}).click();
+  await expect(draft).toBeHidden();
+  await submitPassword(other,next);
+  await expect(draft).toBeVisible();
+  await expect(draft).toHaveValue('48');
+  await page.getByRole('button',{name:'저장한 작업 불러오기'}).click();
+  await submitPassword(page,next);
+  await expect(age).toHaveValue('45');
+});
+
+test('미사용 15분 후 저장 공간 오류가 나도 상담을 가리고 다시 열어 저장한다',async({page})=>{
+  await page.clock.install();
+  await page.goto('/');
+  await page.getByRole('button',{name:'1회 상담·실천 안내'}).click();
+  await storageAction(page,'이 작업 자동 저장 켜기');
+  await page.evaluate(()=>{
+    const set=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(k,v){
+      if(v.startsWith('EPSL1.'))throw new DOMException('quota','QuotaExceededError');
+      return set.call(this,k,v);
+    };
+    document.addEventListener('restore-test-quota',()=>Storage.prototype.setItem=set);
+  });
+  const reason=page.getByLabel('방문 이유',{exact:true});
+  await reason.fill('비공개 합성 초안');
+  await page.clock.fastForward(901000);
+  await expect(reason).toBeHidden();
+  await expect(page.getByRole('dialog')).toContainText('자동 저장 실패');
+  await page.evaluate(()=>document.dispatchEvent(new Event('restore-test-quota')));
+  await submitPassword(page);
+  await expect(reason).toHaveValue('비공개 합성 초안');
+  await expect(page.getByText('자동 저장 완료',{exact:true})).toBeVisible();
+});
+
+test('평문 이전을 재시도한 직후 열린 상담을 저장하고 백업 창을 가린다',async({page})=>{
+  await page.goto('/');
+  await page.evaluate(data=>{
+    Object.assign(localStorage,data);
+    const original=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){
+      if(value.startsWith('EPSL1.') && key.includes('.visit.')){
+        Storage.prototype.setItem=original;
+        throw new DOMException('quota','QuotaExceededError');
+      }
+      original.call(this,key,value);
+    };
+  },legacy());
+  const hit=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  await hit('1회 상담·실천 안내');
+  await storageAction(page,'보관한 상담 열기');
+  await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();
+  await hit('현재 화면 닫고 전환');
+  await hit('저장소 관리');
+  await expect(page.getByRole('dialog')).toContainText('평문 1건');
+  await page.getByLabel('현재 비밀번호').fill(vaultPassword);
+  await hit('평문 이전 재시도');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByLabel('방문 이유',{exact:true}).fill('이전 후 변경');
+  await storageAction(page,'이 상담 저장');
+  await expect(page.getByRole('status').first()).toContainText('저장했습니다');
+  await hit('백업·복원');
+  await page.evaluate(key=>{localStorage.setItem(key+'.lock','test');window.dispatchEvent(new Event('storage'));},vaultKey);
+  await expect(page.getByLabel(/백업 비밀번호/)).toBeHidden();
+  await expect(page.getByRole('dialog')).toContainText('작업 화면이 잠겼습니다');
+  await submitPassword(page);
+  await expect(page.getByLabel(/백업 비밀번호/)).toBeVisible();
+});
+
+test('읽기 전용 탭은 다른 탭이 다른 암호로 설정해도 원래 임시 암호로 입력을 구출한다',async()=>{
+  const map=new Map(Object.entries(legacy()));
+  let full=true;
+  const store={get length(){return map.size;},key:(i:number)=>[...map.keys()][i],
+    getItem:(id:string)=>map.get(id)??null,setItem:(id:string,value:string)=>{
+      if(full)throw Error();
+      map.set(id,value);
+    }} as Storage;
+  const first=await unlock(store,vaultPassword,null);
+  full=false;
+  const second=await unlock(store,'다른 탭의 합성 비밀번호',null);
+  const rescued=await resume(store,vaultPassword,first.proof,true);
+  expect(rescued.detached).toBe(true);
+  expect(map.get(vaultKey)).toBe(second.header);
+  await expect(vaultAccess(store,rescued).read(id)).rejects.toThrow();
+});
+
+test('암호 확인 중 새 잠금 신호가 오면 뒤늦은 결과로 화면을 열지 않는다',async({page})=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'케이스로 계획 만들기'}).click();
+  await storageAction(page,'작업 저장');
+  await page.getByRole('button',{name:'저장소 잠그기'}).click();
+  await page.getByRole('button',{name:'입력 유지하고 잠그기'}).click();
+  await page.evaluate(key=>{
+    const derive=crypto.subtle.deriveKey.bind(crypto.subtle);
+    crypto.subtle.deriveKey=(...args)=>{
+      crypto.subtle.deriveKey=derive;
+      localStorage.setItem(key+'.lock','new-lock');
+      return derive(...args);
+    };
+  },vaultKey);
+  await submitPassword(page);
+  await expect(page.getByRole('alert')).toContainText('다른 탭에서 잠갔습니다');
+  await expect(page.getByLabel('실제 나이',{exact:true})).toBeHidden();
+  await submitPassword(page);
+  await expect(page.getByLabel('실제 나이',{exact:true})).toBeVisible();
 });
