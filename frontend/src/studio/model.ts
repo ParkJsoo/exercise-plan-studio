@@ -5,7 +5,7 @@ import { hasResponse, responseIssues } from './trainingResponse';
 import { aerobicNotes, aerobicNoteIssue } from './aerobicNotes';
 import { memoChecks } from './memoDose';
 import { mentionsDose, writtenLimit } from './doseLimits';
-import { sameMovementName, doseText, sameAmount, matchesRecord, priorRecords, recordProblem, selectedRecords, type ResistanceRecord } from './resistanceDose';
+import { matchesMovementRestriction, sameMovementName, doseText, sameAmount, matchesRecord, priorRecords, recordProblem, selectedRecords, type ResistanceRecord } from './resistanceDose';
 import { isoWeekday, validWeekdays, weekdayNames, weekPatterns } from "./weekdays";
 import { tugDoseFields, tugMention, tugNotice, tugSourceMention, type TugRecord } from './assessment';
 import { circuitFindings, type Circuit } from './circuit';
@@ -24,7 +24,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-14.66";
+export const POLICY_VERSION = "studio-2026-12-14.67";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -332,13 +332,22 @@ function rehabLimitProblem(member: Member) {
   if (invalid.length) return invalid.join(" · ") + " 값을 확인하세요.";
 }
 
+// A manual alias counts towards a ceiling, but must not authorize a load or a substitution.
+function resistanceLimitKey(ex: Exercise) {
+  if (ex.cardId==='custom' || !ex.cardId) {
+    const machine=CARDS.find(card=>card.id.startsWith('machine-') && matchesMovementRestriction(ex.name,card,ex.equipment));
+    if (machine) return machine.id;
+  }
+  return exerciseIdentity(ex);
+}
+
 function resistanceTotals(exercises: Exercise[]) {
   const counts = new Map<string,number>();
   for (const ex of exercises) {
     if (ex.kind !== "resistance") continue;
     const sets = executionSets(ex);
     if (!wholePositive(sets)) continue;
-    const id = exerciseIdentity(ex);
+    const id = resistanceLimitKey(ex);
     counts.set(id, (counts.get(id) ?? 0) + sets);
   }
   return counts;
@@ -376,7 +385,7 @@ function boundedOrders(session: Session, groups: Exercise[][], member: Member, p
         for (const ex of required) if (ex.kind === "aerobic") excess.push(ex.name + " " + ex.minutes + "분");
       }
       for (const [id,count] of resistanceTotals(required)) {
-        if (count > sets) excess.push(required.find(ex=>exerciseIdentity(ex)===id)!.name + " " + count + "세트");
+        if (count > sets) excess.push(required.find(ex=>resistanceLimitKey(ex)===id)!.name + " " + count + "세트");
       }
       const conflict = excess.length ? "필수 지시 " + excess.join(", ") + ". " : "";
       throw new Error(session.date + " · " + conflict + "재활 지시의 실행량과 휴식을 유지하면서 확인한 상한(" + caps +
@@ -1043,8 +1052,17 @@ function wholePositive(value: number | null | undefined): value is number { retu
 function blockTimeReady(ex: Exercise) {
   return finitePositive(ex.blockMinutes) && ex.blockMinutes * 60 > Math.max(0,(ex.sets ?? 0)-1) * (ex.restSeconds ?? 0);
 }
+// Keep the user's quantities intact. A known activity with a different kind
+// would otherwise switch the time formula and drop its minutes or sets.
+function kindConflict(ex:Exercise) {
+  const card=CARDS.find(c=>c.id===ex.cardId);
+  if (card) return card.kind!==ex.kind;
+  const name=ex.name.normalize('NFKC').replace(/\s/g,'');
+  if (/^(?:실내|실외|평지|고정식)?(?:걷기|산책|보행|자전거|사이클)$/.test(name)) return ex.kind!=='aerobic';
+  return CARDS.some(c=>c.kind!==ex.kind && matchesMovementRestriction(name,c,ex.equipment));
+}
 export function sessionTimingReady(session: Session, rehab?:Rehab|null): boolean {
-  if (rehab && pendingComparison(rehab,session)) return false;
+  if ((rehab && pendingComparison(rehab,session)) || session.exercises.some(kindConflict)) return false;
   return session.exercises.length > 0 && session.exercises.every(exercise =>
     sideOf(exercise) ? sideInfo(exercise)?.seconds != null :
     (!everyday(exercise.cardId,exercise.name) || blockTimeReady(exercise)) &&
@@ -1388,7 +1406,7 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
       }
       if (limits.maxResistanceSets != null) for (const [key,count] of resistanceTotals(session.exercises)) {
         if (count <= limits.maxResistanceSets) continue;
-        const exercise = session.exercises.find(ex=>ex.kind==="resistance" && exerciseIdentity(ex)===key)!;
+        const exercise = session.exercises.find(ex=>ex.kind==="resistance" && resistanceLimitKey(ex)===key)!;
         add("conflict", true, "확인한 운동당 세트 상한 초과",
           `${exercise.name} ${count}세트 / 확인한 상한 ${limits.maxResistanceSets}세트.` + (rehab ? " " + action : ""),
           { ...loc, exerciseId: exercise.id });
@@ -1480,6 +1498,8 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
         if (!measured && !blockTimeReady(ex)) add(ex.blockMinutes==null?"unknown":"conflict",true,"동작 총시간 확인",
           "이 운동으로 전환하는 시간과 준비·수행·세트 사이 휴식을 합쳐 입력하세요. 총시간은 휴식 합계보다 길어야 합니다.",{...exLoc,exerciseFields:["blockMinutes"]});
       }
+      if (!movement && kindConflict(ex)) add('conflict',true,'운동 종류와 동작 불일치',
+        ex.name+' · 운동 종류에 따라 시간과 세트 계산이 달라집니다. 운동 이름과 종류를 대조하고 실행량을 다시 확인하세요.',exLoc);
       const missingText = executionTextFields.filter(field => unresolved(ex[field]));
       if (missingText.length) add("unknown", true, "운동 실행 정보 부족", "", { ...exLoc, exerciseFields: missingText });
       if (ambiguousIntensity(ex.intensity)) add("unknown", true, "강도 척도 확인 필요", "RPE는 0~10 또는 6~20 등 사용 척도, 백분율은 HRmax·HRR·1RM 등 기준을 명시하세요. 숫자만으로 다른 척도로 변환하지 않습니다.", { ...exLoc, exerciseFields: ["intensity"] });
@@ -1951,6 +1971,7 @@ export function alternativeObstacle(member: Member, plan: Plan, request: Alterna
     const issue=aerobicNoteIssue(notes,session);
     if (issue) return issue.detail;
     for (const ex of session.exercises) {
+      if (kindConflict(ex)) return ex.name+' · 운동 이름과 종류를 대조하고 실행량을 다시 확인하세요.';
       const block=exerciseRestriction(member,ex);
       if(block) return block.detail;
     }
@@ -2028,7 +2049,8 @@ export function proposeAlternatives(member: Member, plan: Plan, request: Alterna
 }
 
 function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bodyRevision:number,reasons?:string[]):Alternative[] {
-  if (choiceProblem(member) || (member.exerciseChoices?.length && !confirmedTraining(member)))return [];
+  if (choiceProblem(member) || (member.exerciseChoices?.length && !confirmedTraining(member)) ||
+      plan.sessions.some(s=>s.exercises.some(kindConflict))) return [];
   if (!request.reason.trim() || !request.goal.trim()) return [];
   const expectedObjective: Record<AlternativeRequest["scope"], AlternativeObjective> = { exercise: "replace_exercise", session: "shorten_session", week: "reschedule_week" };
   const objective = request.objective ?? expectedObjective[request.scope];

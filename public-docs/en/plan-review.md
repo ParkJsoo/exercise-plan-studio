@@ -18,6 +18,8 @@ If you already have a draft, start with **현재 계획 재검토** (Review curr
 
 Here the app reads two sets of eight squats and leaves the walking duration blank. It recognizes specific Korean notation for sets, repetitions, minutes and a single rest duration, converted to seconds. Check ranges, mixed durations, compound units and omissions against the source and fill them in yourself. Verify that weekly frequency, cautions and restrictions remain separate from volume. Use **직접 계획 작성** (Write a plan) for other formats.
 
+If the exercise name and **운동 종류** (exercise type) disagree, the app may omit sets or minutes from the totals and blocks finalization. Correct the name, type and amount together. Recognized machine aliases count toward set limits and checks for pain or incomplete recovery. To use a previous performance record, verify the exact exercise name and equipment settings.
+
 ## Edit and review sessions
 
 Select a session in **계획 작업실** (Plan workspace). Day, week, month and full-period views share one plan. Calendar weeks run Monday through Sunday. Frequency limits and weekly alternatives use seven-day blocks from the plan start date.

@@ -90,3 +90,14 @@ test('금지 운동은 방법·대안에서 대조하고 같은 맨몸 장비의
     expect(reviewVisit(manual).findings.some(f=>f.blocking && f.detail.includes('금지'))).toBe(true);
   }
 });
+
+test('직접 입력한 산책도 걷기 시간 상한과 대조한다',()=>{
+  for(const [note,title] of [['걷기 최대 3분','실내 산책'],['산책 최대 3분','평지 보행']]){
+    const d=atWork();
+    d.member.health.value=note;
+    Object.assign(d.actions[0],{cardId:'',title,method:'평지에서 이동합니다.',alternative:'여건이 안 되면 보류합니다.'});
+    expect(()=>finalizeVisit(d,reviewVisit(d))).toThrow();
+    d.member.health.value=note.replace('3분','8분');
+    expect(finalizeVisit(d,reviewVisit(d)).selected).toHaveLength(1);
+  }
+});

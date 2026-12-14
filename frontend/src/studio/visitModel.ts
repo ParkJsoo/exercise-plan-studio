@@ -20,7 +20,7 @@ import { createEntryId } from './entryId';
 import { ambiguousIntensity, blankMember, CARDS, GOAL_LABELS, seoulDate, validDate, factReady, type Member } from './model';
 import type { BodyMeasurement } from './BodyInput';
 
-export const VISIT_POLICY = 'single-visit-2026-12-14.30';
+export const VISIT_POLICY = 'single-visit-2026-12-14.31';
 export type VisitCheckType = 'question' | 'measurement' | 'environment';
 export type VisitAction = {
   sideDose?:SideDose;
@@ -411,7 +411,7 @@ function exerciseIssues(draft: VisitDraft, action: VisitAction, today: string): 
   const issues: Issue[] = [], gate = exerciseGate(draft,today); if (gate) issues.push(gate);
   const restriction=actionRestriction(draft,action);
   if (restriction) issues.push(restriction);
-  const stop=responseHold(draft.member,action.cardId,action.title);
+  const stop=responseHold(draft.member,action.cardId,action.title,action.equipment);
   if (stop) issues.push(issue('conflict',stop));
   const type=everyday(action.cardId,action.title)?.sideType;
   if([action.title,action.purpose,action.when,action.where,action.method,action.amount,action.alternative,

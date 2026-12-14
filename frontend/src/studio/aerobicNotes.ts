@@ -59,7 +59,7 @@ type TimedActivity=Activity & Pick<Exercise,'id'|'minutes'|'sideDose'>;
 
 export function matchesAerobicScope(scope:Scope,ex:Activity) {
   const name=ex.name.replace(/(\d)\s+(?=\d)/g,'$1?').replace(/\s/g,'');
-  const walk=ex.cardId==='walk' || /걷기|보행/.test(name);
+  const walk=ex.cardId==='walk' || /걷기|보행|산책/.test(name);
   const cycle=ex.cardId==='cycle' || /자전거|사이클/.test(name) || ex.equipment==='자전거';
   return scope==='walk'?walk:scope==='cycle'?cycle:ex.kind==='aerobic' || walk || cycle;
 }

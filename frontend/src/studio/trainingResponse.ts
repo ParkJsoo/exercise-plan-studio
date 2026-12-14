@@ -1,5 +1,5 @@
 import { CARDS, daysBetween, resistanceHistoryIssue, confirmedResistanceDays, resistanceFrequency, confirmedRecentSessions, confirmedTraining, factReady, seoulDate, type Member, type Plan } from './model';
-import { sameMovementName, matchesRecord, recordProblem, sameAmount, type Dose, type ResistanceRecord } from './resistanceDose';
+import { matchesMovementRestriction, sameMovementName, matchesRecord, recordProblem, sameAmount, type Dose, type ResistanceRecord } from './resistanceDose';
 import { validWeekdays, weekPatterns } from './weekdays';
 import { validDate } from './dates';
 import { normalizedExerciseName } from './sessionEquipment';
@@ -183,11 +183,11 @@ function currentSymptoms(member:Member,row:ResistanceRecord) {
 }
 
 const compactName=(name:string)=>normalizedExerciseName(name).replace(/ /g,'');
-export function responseHold(member:Member,cardId:string,name:string) {
+export function responseHold(member:Member,cardId:string,name:string,equipment='') {
   for (const row of member.trainingProfile?.resistanceRecords??[]) {
     if (!hasResponse(row) && row.agreementOnly) continue;
     const card=CARDS.find(c=>c.id===row.cardId);
-    if (card && (cardId===row.cardId || sameMovementName(name,card))) {
+    if (card && (cardId===row.cardId || matchesMovementRestriction(name,card,equipment))) {
       const stop=currentSymptoms(member,row);
       if (stop) return stop.reason;
     }
@@ -217,12 +217,19 @@ export function responseIssues(member:Member,plan:Plan):ResponseIssue[] {
       problems.push({status,cardId:row.cardId,detail:card.name+' · '+text});
     };
     const stop=currentSymptoms(member,row);
-    const sameName=(name:string)=>sameMovementName(name,card);
-    const present=plan.sessions.some(s=>s.exercises.some(e=>e.cardId===row.cardId || sameName(e.name)));
+    const sameName=(ex:{name:string;equipment:string})=>matchesMovementRestriction(ex.name,card,ex.equipment);
+    const present=plan.sessions.some(s=>s.exercises.some(e=>e.cardId===row.cardId || sameName(e)));
     if (stop && present) {issue('conflict',stop.reason);continue;}
     if (!hasResponse(row) || rehab || !present) continue;
     const proposal=responseProposal(member,row,plan);
     for (const s of plan.sessions) {
+      // A renamed row on the same machine must not silently lose the response
+      // check or inherit an agreed start. Ask for a precise name first.
+      if (s.exercises.some(ex=>sameName(ex) && !sameMovementName(ex.name,card) &&
+          matchesRecord(row,s,{...ex,name:card.name}))) {
+        issue('unknown',s.date+' · 수행 반응을 대조하려면 운동명과 사용한 머신을 확인하고 목록의 정확한 이름을 입력하세요.');
+        break;
+      }
       const matches=s.exercises.filter(ex=>matchesRecord(row,s,ex));
       if (!matches.length) continue;
       if (!confirmedTraining(member) || r.checkedOn>member.information.confirmedAt || r.checkedOn>plan.startDate || r.checkedOn>s.date) {
@@ -244,7 +251,7 @@ export function responseIssues(member:Member,plan:Plan):ResponseIssue[] {
         const planned=slots*start.sets!*start.reps!;
         const observed=row.observed.sets!*row.observed.reps!;
         const adjacent=plan.sessions.some(other=>other!==s && Math.abs(daysBetween(s.date,other.date))<=1 &&
-          other.exercises.some(e=>e.purpose===card.purpose || e.cardId===card.id || sameName(e.name)));
+          other.exercises.some(e=>e.purpose===card.purpose || e.cardId===card.id || sameName(e)));
         if ((moreDays || adjacent) && (start.sets!>1 || start.reps!>row.observed.reps!))
           issue('conflict',s.date+' · 최근보다 많아진 회차나 인접일의 같은 운동 목적을 확인하세요. 간격을 조정하거나 한 세트 이내로 반복을 늘리지 않는 시작량을 정하세요.');
         else if (!compatibleStart(row,proposal)) issue('conflict','선택한 시작량과 반응이 맞지 않거나 휴식이 짧습니다. 시작량과 합의를 다시 대조하세요.');

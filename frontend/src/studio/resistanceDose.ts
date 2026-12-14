@@ -87,6 +87,19 @@ export function sameMovementName(name:string,card:{name:string;equipment:string}
   return label===movement || label===movement+'('+compact(card.equipment)+')' ||
     (movement==='벽밀기' && label==='벽밀기(벽)');
 }
+
+// Use machine aliases only for holds and aggregate limits. An alias cannot
+// establish that a previous load, dose or equipment setup still applies.
+export function matchesMovementRestriction(name:string,card:{id:string;name:string;equipment:string},selectedEquipment='') {
+  if (sameMovementName(name,card)) return true;
+  if (!card.id.startsWith('machine-')) return false;
+  const label=compact(name);
+  const equipment=compact(card.equipment);
+  const bare=equipment.replace(/머신$/,'');
+  return label===equipment || label===bare+'(머신)' || label===bare+'('+equipment+')' ||
+    (label===bare && (compact(selectedEquipment)===equipment || card.id==='machine-leg-press' || card.id==='machine-chest-press'));
+}
+
 export function matchesRecord(row:Binding,session:Session,ex:Exercise) {
   const card=CARDS.find(c=>c.id===row.cardId);
   if (!card || (ex.cardId!==card.id && ex.cardId!=='custom') || !sameMovementName(ex.name,card) ||
