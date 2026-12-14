@@ -630,3 +630,46 @@ test('교체 후보의 최근 실제 기록은 회차 한정 선택지이며 동
   p.sessions[1].date='2026-12-15';
   expect(option()?.observation?.plan).toBeUndefined();
 });
+
+test('시작량 근거로 쓴 실제 수행일은 기본 확인일과 계획 시작일을 넘을 수 없다',()=>{
+  const {m,row}=example();
+  const p=generatePlan(m,start,1);
+  const request={scope:'week' as const,week:0,reason:'일정',goal:'요일 조정',targetFirstDate:'2026-12-15'};
+  for(const [confirmedOn,begins] of [['2026-12-10',start],[start,'2026-12-10']]){
+    m.information.confirmedAt=confirmedOn;
+    row.performedOn='2026-12-12';
+    expect(()=>generatePlan(m,begins,1)).toThrow(/수행일/);
+    const changed={...p,startDate:begins};
+    const r=reviewPlan(m,changed);
+    expect(r.findings.some(f=>f.blocking && f.memberField==='resistanceRecords' && f.detail.includes('수행일'))).toBe(true);
+    expect(()=>finalizePlan(m,changed,{...r,findings:[]},'합성')).toThrow();
+    expect(proposeAlternatives(m,changed,request)).toEqual([]);
+  }
+  row.performedOn=start;
+  finalizePlan(m,p,reviewPlan(m,p),'합성');
+  row.start=null;
+  m.information.confirmedAt='2026-12-10';
+  const q=generatePlan(m,start,1);
+  expect(reviewPlan(m,q).findings.filter(f=>f.blocking)).toEqual([]);
+});
+
+test('메모에 연결한 운동을 모두 지우면 다른 운동에 합의량을 넘기지 않고 다시 대조한다',()=>{
+  const {m,row}=example('squat');
+  m.equipment=['맨몸','의자'];
+  m.daysPerWeek=1;
+  m.trainingProfile!.familiarOnly=false;
+  m.information.value='이번 합의 · 맨몸 스쿼트 1세트 × 5회, 휴식 90초.';
+  const p=generatePlan(m,start,2);
+  const remove=(n:number)=>editPlan(p,d=>{
+    for(const s of d.sessions.slice(0,n))s.exercises=s.exercises.filter(e=>e.cardId!==row.cardId);
+  });
+  const missing=remove(2);
+  const r=reviewPlan(m,missing);
+  expect(r.findings.some(f=>f.blocking && f.memberField==='memoDose' && f.detail.includes('맨몸 스쿼트'))).toBe(true);
+  expect(()=>finalizePlan(m,missing,{...r,findings:[]},'합성')).toThrow();
+  const one=remove(1);
+  finalizePlan(m,one,reviewPlan(m,one),'합성');
+  m.information.value='실내 장소 확인';
+  expect(reviewPlan(m,missing).findings.some(f=>!f.blocking && f.title.includes('시작량 미배치'))).toBe(true);
+  finalizePlan(m,missing,reviewPlan(m,missing),'합성');
+});

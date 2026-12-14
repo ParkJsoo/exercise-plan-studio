@@ -31,7 +31,7 @@ function RecordEditor({ member, row, period, onChange, onRemove, onConfirm }: {
   const name = CARDS.find(card => card.id === row.cardId)?.name ?? '동작 미확인';
   const options = doseOptions(member, row.cardId);
   const equipment = options.find(option => option.key === row.equipmentKey);
-  const problem = recordProblem(member, row);
+  const problem = recordProblem(member, row, period?.startDate);
   const stale = !member.trainingProfile?.familiarResistanceIds.includes(row.cardId) || (!!row.equipmentKey && !equipment);
   const correct = (patch: Partial<ResistanceRecord>) => {
     if (row.start && Object.values(row.start).some(value => value != null)) setReselect(true);

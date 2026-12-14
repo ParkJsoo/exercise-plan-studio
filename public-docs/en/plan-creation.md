@@ -48,6 +48,8 @@ In a general multi-week or single-week plan, choose a verified movement under **
 | **실제 수행량을 시작량으로 선택** (Use observed amounts as the starting point) | Adjust to the agreed amounts and reconfirm the basic information and environment. The new draft applies them to every matching movement and setup. Time or volume conflicts require another check. The app does not silently reduce the agreement. |
 | **시작량 직접 입력** (Enter a starting amount directly) | When performance is verified but past figures are unavailable, record only the current agreement. This uses the source and date of the basic information and environment. |
 
+An observation used for a starting amount must be dated on or before both the information confirmation date and the plan start. If a movement agreed in a note is missing from every session, restore the movement and equipment or revisit the agreement.
+
 ### Link an agreement from notes
 
 In the basic information, activity or experience fields, put past performance and current instructions in separate sentences. This synthetic example shows the supported Korean format.

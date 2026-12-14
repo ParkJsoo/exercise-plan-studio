@@ -25,7 +25,7 @@ import { allocationLabel, placeAt, placeIssue, type Allocation, type Inventory }
 import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, TOOL_LABELS, unresolved, type ToolSettings } from './tools';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-14.68";
+export const POLICY_VERSION = "studio-2026-12-14.69";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -495,7 +495,7 @@ function draftRequestIssues(member: Member,startDate?:string) {
   for (const row of profile?.resistanceRecords??[]) {
     if (!row.start && !row.agreementOnly && !(row.historyOnly && row.response)) continue;
     const name=CARDS.find(c=>c.id===row.cardId)?.name ?? '운동 확인 필요';
-    const problem=recordProblem(member,row);
+    const problem=recordProblem(member,row,startDate);
     if (problem) issues.push({status:row.start?.sets && row.start.sets>(profile?.maxResistanceSets??Infinity)?'conflict':'unknown',
       detail:name+' · '+problem,memberField:'resistanceRecords'});
     else if (profile!.resistanceRecords!.filter(r=>r.cardId===row.cardId).length>1)
@@ -1312,6 +1312,16 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
   if (weekdayIssue) add("conflict", true, "운동 가능 요일 확인", weekdayIssue, {memberField:"availableWeekdays"});
   const days = validWeekdays(member.availableWeekdays) ? member.availableWeekdays : null;
   const agreements=memoChecks(member).flatMap(c=>c.status==='linked' && c.agreement ? [c.agreement] : []);
+  // A memo binds the named movement and setup. A renaming or substitution
+  // must not silently discharge that agreement. Optional starts may be omitted.
+  if (plan.sourceConfirmed && plan.goal!=='rehab') for (const row of selectedRecords(member)) {
+    if (recordProblem(member,row,plan.startDate) ||
+        plan.sessions.some(s=>s.exercises.some(ex=>matchesRecord(row,s,ex)))) continue;
+    const name=CARDS.find(c=>c.id===row.cardId)!.name;
+    if (agreements.some(a=>a.cardId===row.cardId))
+      add('conflict',true,'메모에 합의한 운동 미배치',name+' · 합의한 동작과 장비가 일치하는 회차가 없습니다. 운동을 복원하거나 회원과 합의를 다시 대조하세요.',{memberField:'memoDose'});
+    else add('option',false,'선택한 시작량 미배치',name+' · 해당 동작과 장비를 이번 계획에서 뺀 것이 맞는지 확인하세요.',{memberField:'resistanceRecords'});
+  }
   for (const issue of responseIssues(member,plan))
     add(issue.status,true,'수행 반응과 시작량 확인',issue.detail,issue.mismatch ?? {memberField:'resistanceRecords'});
   if (needsResistanceDays(member) && plan.sessions.some(s=>s.exercises.some(e=>e.kind==='resistance'))) {
@@ -1993,6 +2003,8 @@ export function alternativeObstacle(member: Member, plan: Plan, request: Alterna
   const pending=choiceProblem(member);
   if(pending)return pending;
   if (memoChecks(member).some(c=>c.status!=='linked')) return '회원 정보의 메모에서 읽지 못한 합의나 시작량을 먼저 대조하세요.';
+  const recordIssue=draftRequestIssues(member,plan.startDate).find(i=>i.memberField==='resistanceRecords');
+  if(recordIssue)return recordIssue.detail;
   const notes=aerobicNotes(member);
   const progressionIssue=planDirectionIssue(member,'진행 조건',plan.progression);
   if(progressionIssue)return progressionIssue.detail;
@@ -2098,7 +2110,7 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
   const restricted = member.rehab !== null || member.goal === "rehab";
   if (restricted && (!member.rehab || rehabIssues(member.rehab).length)) return [];
   if (selectionProblem(member) || rehabLimitProblem(member)) return [];
-  if (draftRequestIssues(member).some(issue=>issue.memberField==='memoDose' || selectedRecords(member).length>0)) return [];
+  if (draftRequestIssues(member,plan.startDate).some(issue=>issue.memberField==='memoDose' || selectedRecords(member).length>0)) return [];
   const only = !restricted && member.trainingProfile?.familiarOnly ? member.trainingProfile.familiarResistanceIds : undefined;
   const outsideSelection = (slot: Session) => only && (
     slot.exercises.some(ex=>resistanceMismatch(ex,only) ||

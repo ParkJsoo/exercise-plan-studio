@@ -49,7 +49,7 @@ export function recordedStock(member:Member,place:Place,date:string,equipment:st
   }
 }
 
-export function recordProblem(member:Member,row:ResistanceRecord) {
+export function recordProblem(member:Member,row:ResistanceRecord,startDate?:string) {
   if(row.historyOnly && (row.start || row.agreementOnly || row.response))return '보관 기록과 합의 또는 수행 반응이 겹칩니다. 사용 범위를 확인하세요.';
   if (!member.trainingProfile?.familiarResistanceIds.includes(row.cardId)) return '수행을 확인한 저항운동 목록을 다시 확인하세요.';
   if (!doseOptions(member,row.cardId).some(o=>o.key===row.equipmentKey)) return '기록과 일치하는 수행 장비·설정을 확인하세요.';
@@ -59,6 +59,9 @@ export function recordProblem(member:Member,row:ResistanceRecord) {
     if (!row.start) return '직접 합의한 시작 세트·반복·휴식을 모두 입력하세요.';
   } else {
     if (!validDate(row.performedOn) || row.performedOn>seoulDate()) return '수행일을 오늘까지의 날짜로 입력하세요.';
+    if (row.start && ((validDate(member.information.confirmedAt) && row.performedOn>member.information.confirmedAt) ||
+        (startDate && validDate(startDate) && row.performedOn>startDate)))
+      return '시작량에 연결한 실제 수행일을 기본 정보 확인일과 계획 시작일 이전 또는 당일로 대조하세요.';
     if (unresolved(row.source)) return '실제 수행을 확인한 출처를 입력하세요.';
   }
   const valid=(d:Dose)=>Number.isSafeInteger(d.sets) && d.sets!>0 && Number.isSafeInteger(d.reps) && d.reps!>0 &&
