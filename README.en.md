@@ -12,15 +12,31 @@ Shortening the walk from 25 min to 17 min 6 sec brings the estimated session tim
 
 ![A longer walk pushes the session over its time limit. The trainer compares an alternative, applies it and checks the full plan again.](public-docs/assets/demo/session-review.gif)
 
-[Over the time limit](public-docs/assets/screenshots/conflict.png) · [After applying the alternative](public-docs/assets/screenshots/reviewed.png) · [How the comparison works](public-docs/en/alternatives.md#fit-a-session-into-a-time-limit) · [Final plan PDF](public-docs/assets/sample-outputs/plan.pdf)
+[Follow the demo](public-docs/en/getting-started.md#first-exercise) · [Phone view](public-docs/assets/screenshots/mobile.png) · [Final plan PDF](public-docs/assets/sample-outputs/plan.pdf)
+
+## Quick start
+
+With Node.js 22.12 or later and npm installed, run these commands from the repository root.
+
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
+
+[Open the workspace](http://127.0.0.1:5174) · [First exercise · from draft to PDF](public-docs/en/getting-started.md#first-exercise) · [Set up the optional API](public-docs/en/getting-started.md#optional-api-setup)
 
 ## Key features
 
 - **Edit one plan across four views.** Changes to a session carry over to the day, week, month and full-plan views.
+- **Review the whole plan.** In general auto-generated drafts, check for movement goals missing throughout the plan and reasons preferred exercises were left out.
 - **Check an imported plan against the source.** When the text says “걷기 15~20분” (walk for 15–20 minutes), the app leaves the duration blank for the trainer to confirm.
 - **Compare alternatives.** Preview session times and weekly totals before swapping an exercise, shortening a session or rescheduling a week.
 - **Keep finalized versions intact.** Editing a draft preserves earlier versions. Finalizing does not save your work automatically. [Save before closing the tab](public-docs/en/getting-started.md#save-and-reopen).
 - **Wrap up a single visit.** Send the client home with agreed actions or, if none were chosen, a summary and points to clarify.
+
+**Compare alternatives at phone width**
+
+![Phone-width comparison with six resistance sets and unchanged rests. Walking drops to 17 min 6 sec.](public-docs/assets/screenshots/mobile.png)
 
 ## Screenshots and sample PDFs
 
@@ -47,6 +63,8 @@ The [plan model](frontend/src/studio/model.ts) combines the client record, the e
 
 [Consultations](frontend/src/studio/visitModel.ts) track reviews separately with `visitKey`. Both workflows convert the selected final version into a [shared document format](frontend/src/studio/handoutDocument.ts) for the preview and [PDF export](frontend/src/studio/handoutPdf.ts).
 
+When [shortening a session](public-docs/en/alternatives.md#fit-a-session-into-a-time-limit), the estimate includes exercise, rest and transition time. The comparison shows what stays fixed and what changes. Applying it triggers a fresh review of the entire plan.
+
 ## Tech stack
 
 | Role | Technology |
@@ -57,20 +75,12 @@ The [plan model](frontend/src/studio/model.ts) combines the client record, the e
 | Report OCR | Swift · Vision · PDFKit on the same Mac |
 | Testing | Playwright · pytest |
 
-## Quick start
-
-With Node.js 22.12 or later and npm installed, run these commands from the repository root.
-
-```sh
-npm --prefix frontend ci
-npm --prefix frontend run dev
-```
-
-[Open the workspace](http://127.0.0.1:5174) · [Try a synthetic plan](public-docs/en/getting-started.md#first-exercise) · [Set up the optional API](public-docs/en/getting-started.md#optional-api-setup)
-
 ## Testing and limitations
 
-[App revision f68c2db](https://github.com/ParkJsoo/exercise-plan-studio/commit/f68c2db53e232f0755bc06ce78169dba445ac7a1) passed 199 pytest tests, 755 Playwright tests and the production build. Tests include simulated widths of 360, 390, 768 and 1024 px. Printing and PDF sharing on physical iOS and Android devices remain unverified. [Test commands and scope](public-docs/en/validation.md)
+[Revision 61bb1a3](https://github.com/ParkJsoo/exercise-plan-studio/commit/61bb1a3858f72c72ed376b20c73564c223f36195) passed the production build, 199 pytest tests and 904 Playwright tests. [Test commands and scope](public-docs/en/validation.md)
+
+- Browser tests simulate desktop, tablet and phone widths. Printing and PDF sharing on physical iOS and Android devices remain unverified.
+- The [manual and app workflow comparison](public-docs/en/validation.md#compare-manual-and-app-workflows) records time to first draft, time to a reviewed PDF and items edited. Time savings for professionals have yet to be measured.
 
 > **Checks may miss exercise restrictions depending on how health notes are worded.** Compare the plan with the source before finalizing. Software checks cannot establish clinical safety.
 

@@ -34,6 +34,44 @@ Check for `"status":"ok"` in the [health response](http://127.0.0.1:8002/api/v1/
 
 ## First exercise
 
+**Shorten a walk to keep the first session within 30 minutes, then download the PDF.** Start in a blank workspace in a new tab. The example uses synthetic data. The app and PDF are in Korean.
+
+### 1. Create a two-week plan
+
+Choose **케이스로 계획 만들기** (Create from a case). Under **회원 정보** (Client information), enter the following values and leave other options at their defaults.
+
+| Field | Value |
+|---|---|
+| 우선 목표 / 케이스 · 실제 나이 (goal and age) | 체력 증진 (fitness) · 35 |
+| 주당 가능 횟수 · 회당 가능 시간 (schedule) | 2 sessions per week · 30 minutes each |
+| 운동 경험·수행 가능한 동작 (experience) | 걷기와 맨몸 스쿼트 경험 |
+| 현재 활동·확인한 기능 (current activity) | 출퇴근 걷기 주 3회 20분 |
+| 사용 가능한 장비 (equipment) | 맨몸 (bodyweight) only |
+
+For each of the three records below, enter `교육용 합성 사례` as 출처 (source) and `2026-12-14` as 확인일 (date checked).
+
+- **기본 정보·환경** (Basic information and environment) — select **확인됨** (Confirmed) and enter `실내 맨몸 운동 가능` in 내용 (details).
+- **현재 증상·건강 확인** (Symptoms and health) — select **확인됨** and enter `현재 증상 없음`.
+- **운동 제한** (Restrictions) — select **운동 제한 없음 확인** (No restrictions confirmed). For real cases, check the source and the scope of any restrictions.
+
+In **계획 준비** (Plan setup), set the start date to `2026-12-14` and the length to `2` weeks. Select **초안 구성하기** (Generate draft). On narrow screens, use the tabs at the top to switch panels.
+
+### 2. Exceed the limit and compare alternatives
+
+1. In **계획·대안** (Plan and alternatives), find the first session on December 14. Change exercise 5, 걷기 (walking), from `17` to `25` minutes.
+2. Select **검토·확정 → 현재 계획 재검토** (Review and finalize → Review current plan). Look for the [time limit warning](../assets/screenshots/conflict.png).
+3. Return to **계획·대안** and open **세션 대안** (Session alternatives) for that session. Choose **저항운동 세트 유지** (Keep resistance sets). Change **단축 후 목표 시간** (Target duration) to `30` minutes. Select **운동 시간 부족 → 대안 찾기** (Too little time → Find alternatives).
+4. In the [comparison](../assets/screenshots/mobile.png), check that the estimate falls **from 37 min 54 sec to 30 min** and the walk **from 25 min to 17 min 6 sec**. All six resistance sets and rest intervals stay the same.
+5. Choose **적용하고 검토로 이동** (Apply and review). The app checks the entire plan again. Compare the [review result](../assets/screenshots/reviewed.png) with the first session. The field value `17.1` minutes means 17 min 6 sec. **상체 당기기는 현재 초안에 없음** flags missing upper-body pulling for optional review. Check whether the omission is intentional.
+
+### 3. Finalize and check the PDF
+
+In **검토·확정**, resolve any required items. Enter `교육용 합성 사례` under **계획 확인자** (Reviewer). Check the dose, restrictions, loading method and next review date, then tick the confirmation box. Select **회원용 계획 확정 → PDF 파일 받기** (Finalize client plan → Download PDF).
+
+Check the [sample plan](../assets/sample-outputs/plan.pdf) for four dates on page 1 and a 17 min 6 sec walk on December 14 on page 2. [Save separately](#save-and-reopen) to keep editing.
+
+## Import an existing plan
+
 Try importing a fictional plan. You can leave member information and body measurements blank for this exercise.
 
 1. Select **기존 계획 검토하기** (Review an existing plan). In **계획 준비** (Plan setup), set the start date to `2026-12-14` and the duration to one week.

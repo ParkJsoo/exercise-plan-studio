@@ -12,15 +12,31 @@
 
 ![걷기 시간을 늘리자 한도 초과가 표시되고, 세션 대안을 비교해 적용한 뒤 전체 계획을 재검토하는 과정](public-docs/assets/demo/session-review.gif)
 
-[시간 초과 화면](public-docs/assets/screenshots/conflict.png) · [대안 적용 후 화면](public-docs/assets/screenshots/reviewed.png) · [대안 비교 과정](public-docs/ko/alternatives.md#회차를-시간-안에-맞추기) · [완성된 계획서 PDF](public-docs/assets/sample-outputs/plan.pdf)
+[데모 따라 하기](public-docs/ko/getting-started.md#첫-실습) · [휴대폰 비교 화면](public-docs/assets/screenshots/mobile.png) · [완성된 계획서 PDF](public-docs/assets/sample-outputs/plan.pdf)
+
+## 빠른 시작
+
+Node.js 22.12 이상과 npm을 준비하고 저장소 루트에서 실행하세요.
+
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
+
+[작업실 열기](http://127.0.0.1:5174) · [첫 실습 · 계획 생성부터 PDF까지](public-docs/ko/getting-started.md#첫-실습) · [선택 API 설치](public-docs/ko/getting-started.md#선택-api-설치)
 
 ## 주요 기능
 
 - **일정 편집** — 일·주·월·기간 보기에서 같은 계획을 편집합니다. 한 곳에서 바꾼 운동량은 다른 보기에도 반영됩니다.
+- **기간 전체 검토** — 자동으로 만든 일반 계획에서 한 번도 다루지 않은 운동 목적과 선호 운동이 빠진 이유를 확인합니다.
 - **원문 대조** — 가져온 계획에 ‘걷기 15~20분’이라고 적혀 있으면 시간을 비워 둡니다. 전문가가 원문과 대조해 실제 운동 시간을 정합니다.
 - **대안 비교** — 운동 교체, 회차 단축, 주간 일정 이동을 적용하기 전에 소요 시간과 주간 합계를 비교합니다.
 - **확정본 보존** — 초안을 수정해도 이전 확정본은 유지됩니다. 확정해도 자동 저장되지 않으므로 탭을 닫기 전에 [직접 저장](public-docs/ko/getting-started.md#저장하고-다시-열기)하세요.
 - **1회 상담** — 함께 정한 행동이 있으면 실천 안내문을, 없으면 설명과 추가 확인 사항을 담은 안내문을 만듭니다.
+
+**휴대폰 화면에서 대안 비교하기**
+
+![저항운동 6세트와 휴식을 유지하고 걷기를 17분 6초로 줄이는 휴대폰 너비의 비교 화면](public-docs/assets/screenshots/mobile.png)
 
 ## 화면과 결과물
 
@@ -47,6 +63,8 @@ flowchart TD
 
 [상담](frontend/src/studio/visitModel.ts)은 별도의 `visitKey`로 검토 상태를 관리합니다. 두 경로 모두 선택한 확정본을 [공통 문서 형식](frontend/src/studio/handoutDocument.ts)으로 변환해 미리보기와 [PDF 생성](frontend/src/studio/handoutPdf.ts)에 사용합니다.
 
+[회차 단축](public-docs/ko/alternatives.md#회차를-시간-안에-맞추기)에서는 운동량과 휴식, 전환 시간을 합산합니다. 적용 전에 유지한 조건과 바뀐 분량을 보여 주고, 적용 후에는 다른 회차를 포함한 전체 계획을 다시 검사합니다.
+
 ## 기술 스택
 
 | 역할 | 기술 |
@@ -57,20 +75,12 @@ flowchart TD
 | 체성분 OCR | 같은 Mac에서 Swift · Vision · PDFKit |
 | 테스트 | Playwright · pytest |
 
-## 빠른 시작
-
-Node.js 22.12 이상과 npm을 준비하고 저장소 루트에서 실행하세요.
-
-```sh
-npm --prefix frontend ci
-npm --prefix frontend run dev
-```
-
-[작업실 열기](http://127.0.0.1:5174) · [합성 계획으로 첫 실습](public-docs/ko/getting-started.md#첫-실습) · [선택 API 설치](public-docs/ko/getting-started.md#선택-api-설치)
-
 ## 테스트와 한계
 
-[앱 코드 f68c2db](https://github.com/ParkJsoo/exercise-plan-studio/commit/f68c2db53e232f0755bc06ce78169dba445ac7a1)에서 pytest 199건, Playwright 755건과 프로덕션 빌드를 통과했습니다. 360·390·768·1024px 등에서 화면을 모사했습니다. 실제 iOS·Android 기기에서 인쇄와 PDF 전달은 검증하지 않았습니다. [테스트 명령과 범위](public-docs/ko/validation.md)
+[검증한 버전 61bb1a3](https://github.com/ParkJsoo/exercise-plan-studio/commit/61bb1a3858f72c72ed376b20c73564c223f36195)에서 프로덕션 빌드와 pytest 199건, Playwright 904건을 통과했습니다. [테스트 명령과 범위](public-docs/ko/validation.md)
+
+- PC·태블릿·휴대폰 너비를 브라우저에서 모사했습니다. 실제 iOS·Android 기기의 인쇄와 PDF 전달은 검증하지 않았습니다.
+- [수기 작성과 앱 사용 비교](public-docs/ko/validation.md#수기-작성과-앱-사용-비교)에서 초안과 PDF 완성 시간, 수정 항목 수를 기록할 수 있습니다. 실제 전문가의 시간 절감 효과는 아직 측정하지 않았습니다.
 
 > **건강 메모의 표현에 따라 운동 제한을 놓칠 수 있습니다.** 확정 전 원문과 계획을 직접 대조하세요. 소프트웨어 검사는 임상적 안전성을 보증하지 않습니다.
 
