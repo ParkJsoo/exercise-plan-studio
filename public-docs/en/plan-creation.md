@@ -73,6 +73,8 @@ Choose **수행 반응으로 시작량 비교** (Compare starting amounts by res
 
 Reconfirm the basic information and environment, compare observed and proposed amounts, then select a starting amount. If only one response changed after verification, you can recheck the source and notes from the comparison. This comparison does not determine rehabilitation permissions.
 
+After removing a movement on hold for pain or recovery, check the progression notes, session titles and other movements’ instructions. Review flags recognized directions that still tell the member to perform that movement.
+
 ## Understand the draft
 
 In the session rationale, compare the verified aerobic movement with the scheduled one and check for overlapping resistance movements and purposes on neighboring days. With recent activity data, you can compare the open week with the frequency that would be used for a new draft.

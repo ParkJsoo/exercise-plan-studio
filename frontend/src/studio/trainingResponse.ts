@@ -212,6 +212,66 @@ export function compatibleStart(row:ResistanceRecord,proposal:ResponseProposal) 
 }
 
 type ResponseIssue={status:'unknown'|'conflict';detail:string;cardId:string; mismatch?:{sessionId:string;exerciseId:string}};
+
+// A held movement can still be prescribed in another row after its own
+// row is removed. Inspect only text delivered to the member, not source notes.
+function heldDirection(plan:Plan,card:(typeof CARDS)[number]) {
+  const name=compactName(card.name);
+  const aliases=[name];
+  if (card.id==='squat') aliases.push('스쿼트');
+  if (card.id==='push-up') aliases.push('푸시업','팔굽혀펴기');
+  if (card.id==='chair-squat') aliases.push('의자스쿼트');
+  if (card.id.startsWith('machine-')) {
+    const bare=name.replace(/^머신/,'');
+    aliases.push(bare,compactName(card.equipment),bare+'(머신)',bare+'('+compactName(card.equipment)+')');
+  }
+  const longer=CARDS.filter(c=>c.id!==card.id).map(c=>compactName(c.name))
+    .filter(n=>aliases.some(alias=>n.includes(alias)));
+  if (card.id==='squat') longer.push('의자스쿼트','고블릿스쿼트');
+  function check(value:string) {
+    // Resolve an explicitly withdrawn quotation before splitting sentences.
+    // Its own punctuation must not turn it into an independent imperative.
+    const prose=value.normalize('NFKC').replace(/[“"‘'][^“”"‘’'\r\n]+[”"’'](?=\s*(?:라는|라고|는)?\s*(?:지시|안내|문구|말)?[는은을를]?\s*(?:보류|금지|취소|제외|철회|무시|따르지|실행하지))/g,'');
+    for(const quote of prose.split(/[\r\n;。!,]|\.(?!\d)|(?<=\?|말고|대신|(?:제외|보류|금지|중단|중지)(?:하고|하되))/)) {
+      let text=compactName(quote);
+      if (text.endsWith('?') || !aliases.some(a=>text.includes(a))) continue;
+      for (const n of longer) text=text.replaceAll(n,'#');
+      for (const alias of aliases) {
+        const index=text.indexOf(alias);
+        if (index<0) continue;
+        const tail=text.slice(index+alias.length);
+        if (/(?:세요|합니다|십시오)[”"’']?(?:라는|라고|는)(?:문구|지시|말|안내)?(?:했|들었|기록)/.test(tail)) continue;
+        const order=/^(?:[은는을를]|으로|로)?(?:가볍게|천천히|다시|매일)?(?:시행|수행|진행|실시|시작|반복|추가|연습|교체|변경)?(?:하세요|하십시오|하시오|해보세요|해주세요|할것|합니다|합시다)/;
+        // A later conditional stop does not negate an earlier imperative.
+        const prescribed=tail.replace(/^[은는을를]?(?:매일|매주|매회|오늘|내일|다음주|[월화수목금토일]요일)?(?:\d+(?:\.\d+)?(?:세트|회|분|초)씩?[×xX*]?)+/,'');
+        if (order.test(prescribed)) return quote.trim();
+        const dose=/\d+(?:\.\d+)?(?:세트|회(?!차)|분|초)/.test(tail);
+        const scheduled=/내일|부터|매일|매주|요일|다음주/.test(text) && /(?:실시|수행|시행|진행|시작)(?:예정)?$/.test(tail);
+        if (!dose && !scheduled) continue;
+        if (/지난|과거|어제|기존|이전/.test(text.slice(0,index)) && !/하세요|하십시오|합니다|해주세요/.test(tail)) continue;
+        if (/하지마|하지말|하지않|제외|금지|보류|말고|대신|가능|문의|미실시|피(?:하세요|하십시오|해주|하기)|삼가|건너뛰|(?:했|하였)(?:음|습니다|어요|으며|으나|지만|고|다)/.test(tail)) continue;
+        // Read the connector after the complete dose, including any particle.
+        // A request to record symptoms after performing differs from a log.
+        if (/(?:실시|수행|시행|진행|반복)함$|(?:있|없|생겼|발생했|악화됐)(?:었다|습니다|어요|다)$/.test(tail)) continue;
+        const followup=/^(?:[은는을를]|으로|로)?(?:실시|수행|시행|진행|반복)?(?:한?(?:후|뒤)에?|하고|하시고|한다음)(?:통증|불편|이상|증상|상태|반응)/.test(prescribed);
+        if (followup && /확인|점검|기록(?:하세요|하십시오|해주|합니다|할것)|(?:시|있으면|생기면|발생하면|심해지면)(?:즉시)?(?:운동)?(?:중단|중지)/.test(tail)) return quote.trim();
+        if (!/중단|중지|확인|검토|멈추|기록|관찰/.test(tail))
+          return quote.trim();
+      }
+    }
+  }
+  const progression=check(plan.progression);
+  if (progression) return '진행 조건 · '+progression;
+  for (const s of plan.sessions) {
+    const title=check(s.title);
+    if (title) return s.date+' 회차명 · '+title;
+    for (const e of s.exercises) for (const value of [e.name,e.purpose,e.instructions,e.load,e.intensity,e.adjustment]) {
+      const direction=check(value);
+      if (direction) return s.date+' '+e.name+' · '+direction;
+    }
+  }
+}
+
 export function responseIssues(member:Member,plan:Plan):ResponseIssue[] {
   const problems:ResponseIssue[]=[];
   const rehab=member.rehab || member.goal==='rehab' || plan.goal==='rehab';
@@ -226,7 +286,14 @@ export function responseIssues(member:Member,plan:Plan):ResponseIssue[] {
     const stop=currentSymptoms(member,row);
     const sameName=(ex:{name:string;equipment:string})=>matchesMovementRestriction(ex.name,card,ex.equipment);
     const present=plan.sessions.some(s=>s.exercises.some(e=>e.cardId===row.cardId || sameName(e)));
-    if (stop && present) {issue('conflict',stop.reason);continue;}
+    if (stop) {
+      if (present) issue('conflict',stop.reason);
+      else {
+        const direction=heldDirection(plan,card);
+        if (direction) issue('conflict',stop.reason+' 보류한 동작의 실행 지시를 확인하세요. '+direction);
+      }
+      continue;
+    }
     if (!hasResponse(row) || rehab || !present) continue;
     const proposal=responseProposal(member,row,plan);
     for (const s of plan.sessions) {
