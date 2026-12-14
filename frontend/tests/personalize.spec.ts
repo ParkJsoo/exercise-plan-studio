@@ -160,3 +160,23 @@ test('최근 주간 구성 · 관찰 0회, 미확인, 희망과 가능 횟수를
   expect(reviewPlan(m,generatePlan(m,day,1)).findings.some(f=>f.detail.includes('가능한 횟수보다 적게'))).toBe(false);
   expect(reviewIsCurrent(review,{...m,recentSessions:3},p)).toBe(false);
 });
+
+test('교체 대상의 이름과 목적이 어긋나면 다른 부위의 운동을 같은 목적이라고 제시하지 않는다',()=>{
+  const m=example();
+  const plan=generatePlan(m,day,2);
+  const session=plan.sessions[0],ex=session.exercises.find(e=>e.cardId==='chair-squat')!;
+  const request={scope:'exercise' as const,sessionId:session.id,exerciseId:ex.id,reason:'장비 변경',goal:'목적 유지'};
+  const offers=()=>proposeAlternatives(m,plan,request);
+  expect(offers().length).toBeGreaterThan(0);
+  ex.purpose='상체 밀기';
+  expect(offers()).toHaveLength(0);
+  expect(alternativeObstacle(m,plan,request)).toContain('운동 이름·종류·목적');
+  ex.cardId='custom';ex.name='의자 스쿼트';
+  expect(offers()).toHaveLength(0);
+  ex.purpose='하체 밀기';
+  expect(offers().some(a=>a.title.includes('→ 의자 앉았다 일어나기'))).toBe(false);
+  expect(offers().length).toBeGreaterThan(0);
+  const other=session.exercises.find(e=>e.cardId==='wall-push')!;
+  Object.assign(other,{name:'맨몸 스쿼트',purpose:'하체 밀기'});
+  expect(offers().some(a=>a.title.includes('맨몸 스쿼트'))).toBe(false);
+});

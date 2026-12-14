@@ -179,3 +179,34 @@ test('직접 편집한 하체 저항운동도 기간 전체 목적에 포함한�
   plan.sessions[0].exercises=[makeExercise('bird-dog')];
   expect(gaps()).toContain('하체 운동');
 });
+
+for(const goal of ['fitness','body_composition'] as const) {
+  test(goal+' · 8주간 선호 동작과 장비 이용일을 대조하고 유산소 순서와 상한을 유지한다',()=>{
+    const m=twoPlaces(goal);
+    Object.assign(m.trainingProfile!,{aerobicCardId:'walk',maxAerobicMinutes:8,maxResistanceSets:1});
+    m.minutes=18;
+    m.exerciseChoices=[{...prefer('machine-hip-thrust'),kind:'exclude',from:start,to:'2026-12-20'},
+      {...prefer('machine-hip-thrust'),from:'2026-12-21',to:'2027-02-07'}];
+    for (const weekly of [['gym','home'],['home','gym']]) {
+      m.inventory!.weekly=weekly;
+      const rows=sessions(m);
+      for(const s of rows) {
+        const expected=s.placeId==='gym' && s.date>='2026-12-21';
+        expect(lifts(s).some(e=>e.cardId==='machine-hip-thrust')).toBe(expected);
+        expect(lifts(s).every(e=>e.sets===1)).toBe(true);
+        expect(s.exercises.at(goal==='body_composition'?1:-2)).toMatchObject({cardId:'walk',minutes:8});
+      }
+    }
+  });
+}
+
+test('제외 기간 종료 뒤 같은 횟수로 시연한 동작은 최근에 쓰지 않은 쪽부터 순환한다',()=>{
+  for(const goal of ['strength','hypertrophy','fitness','body_composition'] as const){
+    const m=oneDay(goal);
+    m.equipment.push('의자');
+    Object.assign(m.trainingProfile!,{familiarOnly:true,familiarResistanceIds:['squat','chair-squat']});
+    m.exerciseChoices=[{...prefer('squat'),kind:'exclude',from:start,to:start}];
+    const ids=sessions(m).map(s=>lifts(s)[0].cardId);
+    expect(ids).toEqual(goal==='strength'?['chair-squat',...Array(7).fill('squat')]:Array(4).fill(['chair-squat','squat']).flat());
+  }
+});

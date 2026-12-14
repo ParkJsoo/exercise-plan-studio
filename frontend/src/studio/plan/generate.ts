@@ -251,7 +251,7 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
   const notes=aerobicNotes(member);
   const flexible=!rehab && startAerobic==null && profile && !profile.familiarOnly && !profile.resistanceRecords?.length;
   for (let week = onlyWeek ?? 0; week < (onlyWeek==null ? weeks : onlyWeek+1); week++) {
-    const swapLower=strength && flexible && hingeFirst(owner,profile,addDays(startDate,week*7),offsets);
+    const swapLower=flexible && hingeFirst(owner,profile,addDays(startDate,week*7),offsets);
     for (let day = 0; day < frequency; day++) {
       const session: Session = { id: createEntryId(), date: addDays(startDate, week * 7 + offsets[day]), title: `${week + 1}주 · ${day + 1}회`, exercises: [] };
       if (owner.inventory) {

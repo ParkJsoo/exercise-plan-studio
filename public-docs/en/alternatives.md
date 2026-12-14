@@ -32,6 +32,8 @@ For custom execution or progression conditions, verify health, restrictions and 
 
 ## Replace an exercise
 
+In a general plan, resolve mismatches between the exercise card and the current name, type or purpose first. The app excludes alternatives with a different purpose from the recognized movement, as well as duplicates within the session. Custom exercise names may go unrecognized.
+
 Use **바꿀 장비** (Replacement equipment) to narrow the options. If the reason is **장비 변경** (Change equipment), select equipment different from the current one. Check member requests, applicable dates, [equipment setup](equipment.md) at the location and the movement range.
 
 - An [agreed starting amount](plan-creation.md) matching the new movement and equipment setup takes priority. Avoid copying the original movement’s numbers.

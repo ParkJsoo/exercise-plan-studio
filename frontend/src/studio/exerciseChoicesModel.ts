@@ -20,6 +20,10 @@ function aliases(c:Card) {
   if(c.id==='chair-squat')names.push('의자스쿼트');
   return names;
 }
+// Exact aliases may veto a swap, never authorize carrying over a dose.
+export function matchesChoiceName(name:string,card:Card) {
+  return aliases(card).includes(compact(name));
+}
 function subjects(s:string) {
   return CARDS.filter(c=>(c.kind==='resistance'||c.kind==='aerobic') && aliases(c).some(a=>s.includes(a)));
 }

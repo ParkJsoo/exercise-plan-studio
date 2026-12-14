@@ -1,9 +1,9 @@
 import { daysBetween } from '../dates';
 import { mentionsDose, writtenLimit } from '../doseLimits';
-import { linkedChoiceLine } from '../exerciseChoicesModel';
+import { linkedChoiceLine, matchesChoiceName } from '../exerciseChoicesModel';
 import { goalDose } from '../goalDose';
 import {
-  doseText, matchesRecord, priorRecords, recordProblem, type ResistanceRecord, selectedRecords,
+  doseText, matchesMovementRestriction, matchesRecord, priorRecords, recordProblem, type ResistanceRecord, selectedRecords,
 } from '../resistanceDose';
 import { equipmentIssues } from '../sessionEquipment';
 import { sideOf } from '../sideMovement';
@@ -18,11 +18,20 @@ import { observationScheduleIssue } from './weekly';
 import { reviewPlan } from './review';
 import { finitePositive, sessionMinutes, sessionTimingReady } from './timing';
 import {
-  type AlternativeRequest, type Exercise, EXERCISE_FIELD_LABELS, type Member, type ObservedOption,
+  type AlternativeRequest, type Card, type Exercise, EXERCISE_FIELD_LABELS, type Member, type ObservedOption,
   type Plan, type Session,
 } from './types';
 
+export function namedMovement(ex:Exercise,card:Card) {
+  return matchesChoiceName(ex.name,card) || matchesMovementRestriction(ex.name,card,ex.equipment);
+}
+
 export function replacementLimit(member:Member, plan:Plan, session:Session, ex:Exercise) {
+  const named=CARDS.find(card=>namedMovement(ex,card));
+  const original=CARDS.find(card=>card.id===ex.cardId);
+  if ([named,original].some(card=>card && (card.kind!==ex.kind || card.purpose!==ex.purpose)) ||
+      (named && original && named.id!==original.id))
+    return ex.name+' · 운동 이름·종류·목적이 운동 카드와 일치하는지 확인하고 교체하세요.';
   const residual=member.information.value.split(/\.(?!\d)|[。!！\r\n;；]/)
     .filter(line=>!linkedChoiceLine(member,'information',line.trim())).join(' ');
   const values=[residual,member.health.value,member.restrictions.value,

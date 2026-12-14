@@ -21,7 +21,7 @@ import {
 } from './constraints';
 import { editPlan } from './edit';
 import { confirmedTraining, factReady, weekdayProblem } from './member';
-import { compareObservation, replacementLimit, startChange } from './replace';
+import { compareObservation, namedMovement, replacementLimit, startChange } from './replace';
 import { exerciseIdentity } from './resistance';
 import { reviewKey, reviewPlan } from './review';
 import { usableResistance } from './selection';
@@ -202,7 +202,8 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
     if (restricted && from?.role!=='choice') return [];
     const candidates = restricted ? member.rehab!.allowed.filter(row=>row.role==='choice' &&
       row.group?.trim()===from!.group?.trim() && row.sideDose?.mode===from!.sideDose?.mode).map(allowedExercise)
-      : CARDS.filter(card => card.purpose === exercise.purpose && comparable(exerciseIdentity(exercise),card.id)).map(card => ({
+      : CARDS.filter(card => card.kind === exercise.kind && card.purpose === exercise.purpose &&
+        !session.exercises.some(e=>namedMovement(e,card)) && comparable(exerciseIdentity(exercise),card.id)).map(card => ({
         ...makeExercise(card.id, env.tools), sets: exercise.sets, reps: exercise.reps, minutes: exercise.minutes, restSeconds: exercise.restSeconds,
       }));
     for (const raw of candidates) {

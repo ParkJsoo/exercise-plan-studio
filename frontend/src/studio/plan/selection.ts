@@ -91,7 +91,9 @@ export function chooseResistance(cards:Card[], counts:Map<string,number>, goal:G
         (goal==='strength'?0:count(other.id)-count(card.id)) ||
         score(card)-score(other) ||
         // Only break ties within a purpose. Preserve agreements and rotation.
-        Number(recorded(card))-Number(recorded(other)))>0) byPurpose.set(card.purpose,card);
+        Number(recorded(card))-Number(recorded(other)) ||
+        // After a dated exclusion, equal totals can hide a back-to-back repeat.
+        (goal==='strength'?0:count('used:'+other.id)-count('used:'+card.id)))>0) byPurpose.set(card.purpose,card);
   }
   const options=[...byPurpose.values()];
   const fresh=options.filter(c=>!previous(c));
@@ -108,6 +110,7 @@ export function chooseResistance(cards:Card[], counts:Map<string,number>, goal:G
   const chosen=ranked.slice(0,slots);
   for(const card of chosen) {
     counts.set('last:'+card.purpose,index);
+    counts.set('used:'+card.id,index+1);
     for(const key of [card.purpose,card.id]) counts.set(key,count(key)+1);
   }
   return chosen;
