@@ -26,7 +26,7 @@ import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, 
 import { progressionConflict } from './progressionConflict';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-14.72";
+export const POLICY_VERSION = "studio-2026-12-14.73";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -1225,6 +1225,19 @@ function changedIntervals(plan:Plan, moved:Map<string,string>) {
 
 // Keep measures in their own units. Match movements by location and
 // equipment so a redistribution isn't mistaken for a weekly volume increase.
+function weeklyResistance(rows:Session[]) {
+  const lifts=rows.flatMap(s=>s.exercises.filter(e=>e.kind==='resistance'));
+  const purposes=new Set(lifts.map(e=>{
+    // A coach can refine the purpose without replacing the movement.
+    const card=CARDS.find(c=>c.kind==='resistance' && sameMovementName(e.name,c));
+    return (card?.purpose??e.purpose).normalize('NFKC').replace(/\s/g,'');
+  }));
+  // Rotating between a knee and hip movement is not a loss of lower-body work.
+  const patterns=['상체 당기기','상체 밀기'].filter(p=>purposes.has(p.replace(/\s/g,'')));
+  if (purposes.has('하체밀기') || purposes.has('엉덩관절펴기') || purposes.has('하체운동')) patterns.push('하체 운동');
+  return {any:lifts.length>0,patterns};
+}
+
 function weekIncreases(before:Session[],after:Session[],inventory?:Inventory) {
   if (!before.length || !after.length || ![...before,...after].every(s=>sessionTimingReady(s))) return;
   const a=totals(before), b=totals(after), changes:string[]=[], sets:string[]=[];
@@ -1233,13 +1246,19 @@ function weekIncreases(before:Session[],after:Session[],inventory?:Inventory) {
   if (minutes(b.aerobicMinutes)>minutes(a.aerobicMinutes))
     changes.push('유산소 '+minutes(a.aerobicMinutes)+' → '+minutes(b.aerobicMinutes)+'분');
   function movements(rows:Session[]) {
-    const result=new Map<string,{name:string;reps:number;sets:number;sessionId:string}>();
+    const result=new Map<string,{name:string;reps:number;sets:number;total:number;sessionId:string}>();
+    const separate=new Set<string>();
     for (const s of rows) for (const ex of s.exercises) {
-      if (ex.kind!=='resistance' || ex.sideDose || !wholePositive(ex.reps) || !wholePositive(ex.sets)) continue;
+      if (ex.kind!=='resistance') continue;
       const place=inventory ? placeAt(inventory,s.placeId)?.id??s.placeId : s.placeId;
       const key=JSON.stringify([exerciseIdentity(ex),place,ex.equipment,settingsFor(ex.equipment,ex.tools),
         ex.allocation?.primary,ex.allocation?.support,ex.allocation?.other]);
-      const row=result.get(key)??{name:ex.name,reps:0,sets:0,sessionId:s.id};
+      if (ex.sideDose || !wholePositive(ex.reps) || !wholePositive(ex.sets)) {
+        separate.add(key);
+        continue;
+      }
+      const row=result.get(key)??{name:ex.name,reps:0,sets:0,total:0,sessionId:s.id};
+      row.total+=ex.sets*ex.reps;
       row.sets+=ex.sets;
       if (ex.reps>row.reps) {
         row.reps=ex.reps;
@@ -1247,6 +1266,7 @@ function weekIncreases(before:Session[],after:Session[],inventory?:Inventory) {
       }
       result.set(key,row);
     }
+    for(const key of separate) result.delete(key);
     return result;
   }
   const prior=movements(before);
@@ -1256,7 +1276,11 @@ function weekIncreases(before:Session[],after:Session[],inventory?:Inventory) {
     if (!old) continue;
     if (row.reps>old.reps) changes.push(row.name+' 세트당 최대 '+old.reps+' → '+row.reps+'회');
     if (row.sets>old.sets) sets.push(row.name+' '+old.sets+' → '+row.sets+'세트');
-    if (row.reps>old.reps || row.sets>old.sets) target??=row.sessionId;
+    // A higher weekly sum can be hidden by an unchanged peak and set count.
+    const moreReps=row.sets<=old.sets && row.reps<=old.reps && row.total>old.total &&
+      Number.isSafeInteger(row.total) && Number.isSafeInteger(old.total);
+    if (moreReps) changes.push(row.name+' 총반복 '+old.total+' → '+row.total+'회');
+    if (row.reps>old.reps || row.sets>old.sets || moreReps) target??=row.sessionId;
   }
   if (!changes.length && !sets.length) return;
   const title=changes.length?'주 운동량 증가 확인':'주 종목별 세트 분배 확인';
@@ -1643,6 +1667,13 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
       if (changes) add('option',false,(week+1)+changes.title,
         changes.detail+'\n전주 수행 여부·노력도·회복·불편을 확인한 뒤 유지하거나 조정하세요.',
         {sessionId:changes.sessionId});
+      if (sessions.length && (plan.goal==='strength' || plan.goal==='hypertrophy')) {
+        const current=weeklyResistance(sessions);
+        const missing=weeklyResistance(priorWeek).patterns.filter(p=>!current.patterns.includes(p));
+        if (!current.any || missing.length) add('option',false,(week+1)+'주 저항운동 구성 확인',
+          (current.any?'전주에 있던 목적이 이번 주에 없습니다 · '+missing.join(', ')+'.':'이번 주 회차에 저항운동이 없습니다.')+
+          ' 목표와 회복 계획에 따른 구성인지 확인하세요.',{sessionId:sessions[0].id});
+      }
       priorWeek=sessions;
     }
     if (wholePositive(member.daysPerWeek) && sessions.length > member.daysPerWeek) add("conflict", true, `${week + 1}주 횟수 제한 초과`, `${sessions.length}회 / 확인한 상한 ${member.daysPerWeek}회. 같은 날 여러 세션도 각각 계산합니다.`, {sessionId:sessions[0]?.id});
@@ -1679,7 +1710,7 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
     } else if (recent==null && !rehab && member.goal!=='rehab' && sessions.length && sessions.length < Math.min(member.daysPerWeek ?? 0, days?.length ?? 7)) add("option", false, `${week + 1}주 활동 횟수 확인`, "가능한 횟수보다 적게 구성했습니다. 목표와 지속 가능성을 검토하세요.");
   }
   if (!rehab && plan.origin === "generated" && (plan.goal === "strength" || plan.goal === "hypertrophy") &&
-    plan.sessions.length > 0 && !plan.sessions.some(session => session.exercises.some(exercise => exercise.purpose === "상체 당기기"))) {
+    plan.sessions.length > 0 && !weeklyResistance(plan.sessions).patterns.includes('상체 당기기')) {
     add("option", false, "상체 당기기는 현재 초안에 없음", "이 계획에 해당 움직임이 필요한지 확인하세요. 추가한다면 사용 가능한 장비, 동작과 남은 시간을 먼저 확인하세요.");
   }
   if (member.goal === "body_composition") add("option", false, "체성분 재확인", "확인된 측정일·조건이 있는 수치만 비교합니다. 체성분만으로 부하·통증 원인·기능·재활 단계를 정하지 않습니다.");

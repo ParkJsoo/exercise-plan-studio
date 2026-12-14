@@ -419,3 +419,45 @@ for(const only of [false,true])test('같은 목적에서 최근 수행 기록 �
     agreementOnly:true,performedOn:'',source:'',observed:{sets:null,reps:null,restSeconds:null},start:{sets:1,reps:5,restSeconds:81}}];
   expect(names()).toEqual(Array(3).fill('push-up'));
 });
+
+test('세트 수와 세트당 최대 반복이 같아도 한 종목의 주간 총반복 증가를 표시한다',()=>{
+  const m=setup([2,5],['squat']);
+  const p=generatePlan(m,start,2);
+  for(const [i,s] of p.sessions.entries()) Object.assign(lifts(s)[0],{sets:2,reps:i===1?3:6});
+  const finding=()=>reviewPlan(m,p).findings.find(f=>f.title==='2주 운동량 증가 확인');
+  expect(finding()?.detail).toContain('맨몸 스쿼트 총반복 18 → 24회');
+  expect(finding()?.blocking).toBe(false);
+  expect(p.sessions.slice(2).some(s=>s.id===finding()?.sessionId)).toBe(true);
+  p.sourceConfirmed=false;
+  expect(finding()).toBeUndefined();
+  p.sourceConfirmed=true;
+  p.sessions[3].placeId='다른 장소';
+  expect(finding()).toBeUndefined();
+  p.sessions[3].placeId=p.sessions[1].placeId;
+  lifts(p.sessions[3])[0].reps=3;
+  expect(finding()).toBeUndefined();
+});
+
+test('주별 저항운동과 이전 주에 있던 목적 누락을 휴식 주와 구분한다',()=>{
+  for(const goal of ['strength','hypertrophy'] as const) {
+    const m={...setup([2,5],['squat','push-up','band-row']),goal};
+    const p=generatePlan(m,start,2);
+    const findings=()=>reviewPlan(m,p).findings.filter(f=>f.title==='2주 저항운동 구성 확인');
+    expect(findings()).toEqual([]);
+    for(const s of p.sessions.slice(2)) for(const e of lifts(s))
+      e.purpose=e.cardId==='squat'?'하체 밀기(자세 확인)':'자세 확인';
+    expect(findings()).toEqual([]);
+    for(const s of p.sessions.slice(2)) s.exercises=s.exercises.filter(e=>e.cardId!=='dumbbell-row');
+    expect(findings()[0]?.detail).toContain('상체 당기기');
+    expect(findings()[0]?.blocking).toBe(false);
+    expect(findings()[0]?.sessionId).toBe(p.sessions[2].id);
+    for(const s of p.sessions.slice(2)) s.exercises=s.exercises.filter(e=>e.kind!=='resistance');
+    expect(findings()[0]?.detail).toContain('저항운동이 없습니다');
+    p.sourceConfirmed=false;
+    expect(findings()).toEqual([]);
+    p.sourceConfirmed=true;
+    p.sessions.splice(2);
+    expect(findings()).toEqual([]);
+    expect(reviewPlan(m,p).findings.some(f=>f.title==='2주는 휴식 주')).toBe(true);
+  }
+});

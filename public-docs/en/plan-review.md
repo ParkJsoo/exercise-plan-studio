@@ -51,6 +51,8 @@ For machines, check that the machine, setup and all five fields match. Compare a
 
 For movements with an agreed starting amount, compare the progression and session instructions with the schedule. Some explicit directions to increase a load agreed to stay the same or to use different sets or reps will block confirmation. Check the conditions and intended movements yourself, especially in free text.
 
+Weekly repetitions can rise even when sets and peak reps per set stay constant. Compare the same movement, location and equipment settings, keeping separate left/right prescriptions out of this comparison. In strength or hypertrophy plans, check whether a week without resistance work, or a missing push, pull or lower-body pattern from the previous week, is intentional.
+
 ## Deliver the selected version
 
 Earlier versions retain the information and plan as finalized. [Save the workspace](getting-started.md) separately.
