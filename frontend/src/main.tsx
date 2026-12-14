@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 import './studio/studio.css';
@@ -8,20 +8,50 @@ import './studio/intake.css';
 import './studio/system.css';
 
 const loadStudio=()=>import('./studio/Studio');
+let ready:typeof import('./studio/Studio')|undefined;
+let pending:ReturnType<typeof loadStudio>|undefined;
+function warm() {
+  pending??=loadStudio().then(module=>ready=module).catch(error=>{
+    pending=undefined;
+    throw error;
+  });
+  return pending;
+}
+function prefetch() {
+  const {connection}=navigator as Navigator & {connection?:{saveData?:boolean;effectiveType?:string}};
+  if(document.hidden||!navigator.onLine||connection?.saveData||['slow-2g','2g','3g'].includes(connection?.effectiveType??''))return;
+  void warm().catch(()=>{});
+}
 function prepare(event:React.SyntheticEvent) {
-  if(event.target instanceof Element && event.target.closest('button'))void loadStudio().catch(()=>{});
+  if(event.target instanceof Element && event.target.closest('button'))prefetch();
 }
 
 function Start() {
   const [screen,setScreen]=useState<ReactNode>();
   const [loading,setLoading]=useState(false);
   const [error,setError]=useState(false);
+  useEffect(()=>{
+    if(screen||loading||error)return;
+    let idle:number|undefined;
+    const frame=requestAnimationFrame(()=>{
+      if(window.requestIdleCallback)idle=window.requestIdleCallback(prefetch,{timeout:800});
+      else idle=window.setTimeout(prefetch,0);
+    });
+    return ()=>{
+      cancelAnimationFrame(frame);
+      if(idle!==undefined) {
+        if(window.cancelIdleCallback)window.cancelIdleCallback(idle);
+        else clearTimeout(idle);
+      }
+    };
+  },[screen,loading,error]);
   async function open(entry:Entry) {
     if(loading)return;
+    if(ready){setScreen(<ready.Studio entry={entry}/>);return;}
     setLoading(true);
     setError(false);
     try {
-      const {Studio}=await loadStudio();
+      const {Studio}=await warm();
       setScreen(<Studio entry={entry}/>);
     } catch {
       setError(true);
