@@ -359,3 +359,32 @@ test('개인 목표와 1점 차이인 소수 노력도, 휴식 정수와 최근 
   response.priorOn='2026-12-05';m.recentSessions=m.recentResistanceDays=1;
   expect(responseProposal(m,row).kind).toBe('check');
 });
+
+test('8주간 네 목표의 합의량과 회복 정보 변경을 회차별로 다시 대조한다',()=>{
+  for(const goal of ['fitness','body_composition','strength','hypertrophy'] as const) {
+    for(const [patch,kind] of [[{},'maintain'],[{rpe:9,rir:1},'reduce'],[{rpe:3,rir:6,priorOn:'2026-12-01'},'increase']] as const) {
+      const {m,row,response}=setup(patch);
+      Object.assign(m,{age:47,minutes:42,goal});
+      m.trainingProfile!.familiarResistanceIds=['chair-squat','wall-push'];
+      row.observed={sets:2,reps:10,restSeconds:87};
+      const proposal=responseProposal(m,row);
+      expect(proposal.kind).toBe(kind);
+      row.start=proposal.dose!;
+      const plan=generatePlan(m,'2026-12-18',8);
+      const review=reviewPlan(m,plan);
+      const final=finalizePlan(m,plan,review,'합성 대조',0,review);
+      expect(final.plan.sessions).toHaveLength(16);
+      for(const session of final.plan.sessions) {
+        const movement=session.exercises.find(ex=>ex.cardId===row.cardId);
+        expect(movement).toMatchObject(row.start);
+        if(goal==='fitness'||goal==='body_composition')expect(session.exercises.some(ex=>ex.kind==='aerobic')).toBe(true);
+        else expect(session.exercises.find(ex=>ex.cardId==='wall-push')!.intensity).toContain(goal==='strength'?'근력':'근비대');
+        expect(movement!.intensity).toContain('마지막 세트의 노력도');
+      }
+      response.recovery='not_ready';
+      expect(reviewIsCurrent(review,m,plan)).toBe(false);
+      expect(()=>finalizePlan(m,plan,review,'합성 대조',0,review)).toThrow();
+      expect(()=>generatePlan(m,'2026-12-18',8)).toThrow(/수행 반응/);
+    }
+  }
+});

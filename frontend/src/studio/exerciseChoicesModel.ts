@@ -43,6 +43,10 @@ const medicalRefusal=/불가|금지|보류|중지/;
 const amount=/세트|\d+\s*(?:회(?!차)|개|분|초|kg|[×x])|반복|시작량|휴식|증량|감량|부하|중량/;
 const fragments=/[。!！\r\n;；]|\.(?!\d)/;
 const value=(m:Member,f:Field)=>f==='information'?m.information.value:m[f];
+// A standalone rest interval or instruction to keep an exercise is not a refusal.
+// Do not exempt adjacent clauses or turn an omission request into permission.
+export const keepActivity=(s:string)=>/^(?:걷기|산책|보행|(?:실내|고정식)?자전거|사이클|(?:맨몸)?스쿼트)(?:은|는|을|를)?(?:생략(?:하지(?:마세요|말아주세요|않음|않습니다)|할필요(?:가)?없(?:음|습니다))|(?:후|뒤)\d+(?:분|초)(?:간)?(?:쉬세요|쉽니다|쉬어주세요))$/.test(s);
+
 export function onlyHistoryOrRelease(text:string) {
   const s=compact(text);
   if(!/제외|빼지|안함|안했/.test(s))return false;
@@ -101,10 +105,13 @@ export function linkedChoiceLine(m:Member,field:Field,quote:string) {
   return onlyHistoryOrRelease(compact(quote)) || !!m.exerciseChoices?.some(c=>c.memo?.field===field && c.memo.raw===value(m,field) &&
     c.memo.quote===quote && !amount.test(compact(quote)));
 }
+// Leave an explicit second activity to the per-exercise restriction check.
+// Free-form requests still require a separate confirmation.
+const separateOmission=/^(?:걷기|산책|보행|(?:실내|고정식)?자전거|사이클)(?:은|는)?(?:허용|가능)(?:하되|하지만|하나)(?:걷기|산책|보행|(?:실내|고정식)?자전거|사이클)(?:은|는)?생략$/;
 export function choiceProblem(m:Member):string|undefined {
   const choices=m.exerciseChoices??[];
   for(const fact of [m.health,m.restrictions]) {
-    if(fact.value.split(fragments).some(part=>decline(compact(part)) && subjects(compact(part)).length && !onlyHistoryOrRelease(part)))
+    if(fact.value.split(fragments).some(part=>!separateOmission.test(compact(part)) && !keepActivity(compact(part)) && decline(compact(part)) && subjects(compact(part)).length && !onlyHistoryOrRelease(part)))
       return '건강·운동 제한에 적힌 요청을 확인하고 금지 운동과 허용 범위를 명확히 기록하세요.';
   }
   const all=prompts(m);

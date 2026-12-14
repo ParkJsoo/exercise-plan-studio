@@ -1,4 +1,4 @@
-import {onlyHistoryOrRelease} from './exerciseChoicesModel';
+import {keepActivity,onlyHistoryOrRelease} from './exerciseChoicesModel';
 import { CARDS } from './plan/catalog';
 import type { Member } from './plan/types';
 
@@ -6,19 +6,23 @@ type Activity={cardId?:string;name:string;kind?:string;equipment?:string;instruc
 const compact=(s:string)=>s.normalize('NFKC').toLowerCase().replace(/\s/g,'');
 // Match explicit denials like "불허" in both restriction and duration checks.
 // Only normalize the comparison text. Findings must quote the original clause.
-const denial=/허용\s*(?:(?:하|되)지\s*않(?:음|습니다|는다|아요)?|안\s*(?:됨|돼요?|됩니다|된다|함|해요?|합니다|한다))/g;
+const denial=/(?:허용|허가|승인)\s*(?:(?:하|되)지\s*않(?:았)?(?:음|습니다|는다|아요)?|안\s*(?:됨|돼요?|됩니다|된다|함|해요?|합니다|한다))/g;
 export function normalizeDenial(text:string) {
   return text.replace(denial,'불허');
 }
+const pendingPermission=/(?:허가|승인|허용)(?:을|이|여부가?|은|는)?(?:모두|둘다|전부)?(?:아직|현재|당분간|잠시)?(?:전(?!체|달)|미확인|대기|보류)|미(?:허가|승인|허용)|(?:허가|승인|허용)(?:를|을)?받지(?:않|못)/;
 const prohibition=/금지|중지|중단|보류|불허|불가|하지마|지말|걷지마|걷지않도록|피할것|피하세요|금합니다|금함|금한다|해선안|해서는안|하면안|면안(?:됩|돼|되|됨)|삼가|자제(?:요망|하세요|할것|바람|$)/;
 // Requests to pause need clarification. A rest interval during an exercise
 // is not a request to omit that exercise.
-const holdRequest=/제외|빼주|빼세|피해주|피해야|피하기|(?<!발생|악화|증가|지속|동반|재발|호소)하지않(?:기로|음|습니다|도록|을것)|할수없|(?<!편|불)안(?:됩니다|돼요?|됨|되요|함|하기로|할것)|못(?:함|합니다)|(?<!내|들이|한숨|숨을)(?:쉬세요|쉬어주|쉬어야|쉬기로)/;
+const holdRequest=/생략|제외|빼주|빼세|피해주|피해야|피하기|(?<!발생|악화|증가|지속|동반|재발|호소)하지않(?:기로|음|습니다|도록|을것)|할수없|(?<!편|불)안(?:됩니다|돼요?|됨|되요|함|하기로|할것)|못(?:함|합니다)|(?<!내|들이|한숨|숨을)(?:쉬세요|쉬어주|쉬어야|쉬기로|쉬도록|쉬는것으로|쉽니다)/;
 function requestsHold(text:string) {
+  if (pendingPermission.test(text))return true;
   if (!holdRequest.test(text)) return false;
   const remaining=text
+    .replace(/생략(?:하지(?:마세요|말아주세요|않음|않습니다)|할필요(?:가)?없(?:음|습니다))/g,'')
+    .replace(/숨(?:을)?(?:깊게|편하게|천천히)?(?:쉽니다|쉬도록|쉬는것으로)/g,'')
     .replace(/숨(?:을)?(?:깊게|편하게|천천히)?쉬(?:세요|어주|어야|기로)/g,'')
-    .replace(/(?:사이(?:에|에는)?|중간에|\d+(?:분|초)(?:간|만|씩만?)?|(?<!오)후|뒤|하면|으면|발생시)(?:잠시|즉시)?(?:쉬세요|쉬어주|쉬어야|쉬기로)/g,'');
+    .replace(/(?:사이(?:에|에는)?|중간에|\d+(?:분|초)(?:간|만|씩만?)?|(?<!오)후|뒤|하면|으면|발생시)(?:잠시|즉시)?(?:쉬세요|쉬어주|쉬어야|쉬기로|쉽니다|쉬도록|쉬는것으로)/g,'');
   return holdRequest.test(remaining);
 }
 const historical=/지난주|지난달|과거|이전에|종전|예전|당시|어제까지/;
@@ -41,8 +45,8 @@ const conditionalStop=/^(?:(?:운동|걷기|보행|산책|(?:고정식|실내)?�
 // Keep shared predicates intact ("걷기 / 자전거 금지"). Only split when
 // the preceding activity has its own predicate and a new subject follows.
 const changeOfSubject=new RegExp(
-  '('+denial.source+'|금지|허용|가능|불허|불가|보류|해제|제외|피해\\s*주세요|쉬세요|안\\s*됩니다)'+
-  /\s*(?:하고|하지만|및|[/／])\s*(?=걷기|보행|(?:고정식\s*|실내\s*)?자전거|사이클|근력|유산소|스쿼트)/.source,'g');
+  '('+denial.source+'|금지|중지|중단|허용|허가|승인|가능|불허|불가|보류|해제|제외|생략|피해\\s*주세요|쉬세요|안\\s*됩니다)'+
+  /\s*(?:하고|하지만|하되|하나|지만|및|[/／])\s*(?=걷기|보행|산책|(?:고정식\s*|실내\s*)?자전거|사이클|근력|유산소|스쿼트)/.source,'g');
 
 // Leave the original quote intact. An isolated negation is not a prohibition.
 // A historical instruction alone does not establish what applies today.
@@ -52,6 +56,11 @@ export function restrictionClauses(value:string) {
     // A condition at either end can govern every release in the sentence.
     // Do not turn a fragment into an independent clearance.
     const text=compact(sentence);
+    // A shared result governs every named activity, including the first one.
+    if(/(?:모두|둘다|전부)(?:아직|현재|당분간|잠시)?(?:보류|금지|중지|중단|불가|불허|미확인|대기|생략|제외|미승인|미허가)/.test(text)) {
+      fragments.push(...sentence.split(/(?<=(?:가능|허용|허가|승인)(?:하나|하지만|하되|지만))\s*(?=걷기|보행|산책|자전거|사이클|스쿼트|실내|고정식)/));
+      continue;
+    }
     const conditions=text.replace(/(?:걷기|보행|(?:고정식|실내)?자전거|사이클|유산소|근력운동)(?:은|는)?(?:보류|(?:최대)?\d+(?:\.\d+)?분(?:이내|이하|미만|까지)?)/g,'');
     if (/해제|금지(?:가|는)?아님/.test(text) &&
         (historical.test(text) || /재검|검사|진료|후|일자|내일|다음|부터|까지|경우|조건|따라|면|미확인|확인필요|여부|예정|보류|아님$|해제전|승인전|미정|아직|불명|모름|[?0-9]/.test(conditions))) {
@@ -60,14 +69,15 @@ export function restrictionClauses(value:string) {
     }
     let part='';
     for(const fragment of sentence.replace(changeOfSubject,'$1\n').split(/[,，\n]/)) {
-      if(prohibition.test(compact(part)) || requestsHold(compact(part)) || /허용|가능|해제/.test(part)) {fragments.push(part);part='';}
+      if(prohibition.test(compact(part)) || requestsHold(compact(part)) || /허용|허가|승인|가능|해제/.test(part)) {fragments.push(part);part='';}
       part+=(part?',':'')+fragment;
     }
     fragments.push(part);
   }
   return fragments.map(raw=>raw.trim()).filter(Boolean).map(source=>{
-    const text=normalizeDenial(compact(source));
-    const nonBan=onlyHistoryOrRelease(text) || isolatedRelease(text) || conditionalStop.test(text) ||
+    // Preserve the word boundary in “보행이 미허가” versus “이미 허가”.
+    const text=normalizeDenial(compact(source.replace(/이미\s*(?=허가|승인|허용)/g,'벌써')));
+    const nonBan=keepActivity(text) || onlyHistoryOrRelease(text) || isolatedRelease(text) || conditionalStop.test(text) ||
       (/중단|중지/.test(text) && CARDS.some(card=>{
         const name=compact(card.name);
         return text.startsWith(name) && conditionalStop.test(text.slice(name.length).replace(/^(중|시|후)/,''));
@@ -124,7 +134,7 @@ export function restrictionIssue(member:Member,activity:Activity,preference='',q
       const blanket=[...text.matchAll(general)].some(m=>{
         const after=text.slice(m.index!+m[0].length);
         return /^(?:금지|금합|금함|금한|중단|중지|보류|불가|하지|해선|해서는|하면안|불허|삼가|자제)/.test(after)
-          || (hold && holdRequest.exec(after)?.index===0);
+          || (hold && (holdRequest.exec(after)?.index===0 || pendingPermission.exec(after)?.index===0));
       });
       let match=applies(text,activity);
       let location=activity.name;
