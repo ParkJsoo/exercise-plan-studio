@@ -55,7 +55,7 @@ flowchart TD
 | 상담 | [VisitStudio.tsx](../../frontend/src/studio/VisitStudio.tsx)와 [visitModel.ts](../../frontend/src/studio/visitModel.ts)가 상담 초안과 검토 상태를 관리합니다. 검토를 마친 뒤 선택한 행동이 있으면 실천 안내, 없으면 설명·추가 확인 안내로 확정합니다. |
 | 저장 | [storage.ts](../../frontend/src/studio/storage.ts)와 [visitStorage.ts](../../frontend/src/studio/visitStorage.ts)는 기간 계획과 상담을 별도 키로 `localStorage`에 저장하고 읽을 때 형식을 검사합니다. 다시 연 초안은 새로 검토해야 합니다. |
 | 출력 | [handoutDocument.ts](../../frontend/src/studio/handoutDocument.ts)가 선택한 판을 화면과 PDF에 쓰는 문서로 변환합니다. [handoutPdf.ts](../../frontend/src/studio/handoutPdf.ts)와 [handoutRender.ts](../../frontend/src/studio/handoutRender.ts)가 필요할 때 한글 글꼴과 pdf-lib로 파일을 만듭니다. 상담의 전달 여부는 별도로 기록합니다. |
-| 파일 이동 | [backup.ts](../../frontend/src/studio/backup.ts)는 한 작업을 암호화하고 복원 전에 형식과 버전, 이력, 기존 키와의 충돌을 검사합니다. [저장소](../../frontend/src/studio/vault.ts)는 별도 비밀번호에서 PBKDF2로 키를 유도하고 AES-GCM으로 작업 번호와 내용을 묶어 암호화합니다. 작업 종류와 식별자는 남고, 앱은 키를 열려 있는 탭의 메모리에만 둡니다. |
+| 파일 이동 | [backup.ts](../../frontend/src/studio/backup.ts)는 현재 작업 또는 저장본 전체를 암호화하고 복원 전에 형식과 버전, 이력, 기존 키와의 충돌을 검사합니다. [저장소](../../frontend/src/studio/vault.ts)는 별도 비밀번호에서 PBKDF2로 키를 유도하고 AES-GCM으로 작업 번호와 내용을 묶어 암호화합니다. 작업 종류와 식별자는 남고, 앱은 키를 열려 있는 탭의 메모리에만 둡니다. |
 
 [시작 화면](../../frontend/src/main.tsx)을 표시한 뒤 브라우저의 유휴 시간이나 작업 버튼에 포인터·초점이 닿는 시점에 편집기를 요청합니다. 데이터 절약 모드나 3G 이하의 느린 연결이 감지되면 실제 선택까지 기다립니다. 요청 중에 작업을 선택해도 한 번만 불러옵니다. 첫 진입 때 연결이 끊기면 새로고침 후 다시 선택하세요. 기존 검사기는 별도로 불러옵니다.
 

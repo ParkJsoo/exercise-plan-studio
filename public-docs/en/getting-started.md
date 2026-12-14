@@ -102,6 +102,12 @@ Before starting a [new plan](plan-creation.md) or [consultation](consultation.md
 | Keep a consultation | Use **이 상담 저장** (Save this consultation) and **보관한 상담 열기** (Open a saved consultation). The app stores each visit separately from period plans. |
 | Keep a handout | Before closing, choose the edition and select **PDF 파일 받기** (Download PDF) or **인쇄** (Print). A PDF cannot restore an editable workspace. |
 
+### Autosave and recovery
+
+Select **이 작업 자동 저장 켜기** in the footer to encrypt and save immediately and update the same record after about 0.8 seconds of inactivity. Autosave starts off for each new workspace or visit. Pending exercise choices, original reports and unconfirmed measurements are excluded. After an unexpected closure, reopen the last saved draft from the list above. Pending or failed edits may be lost.
+
+**백업·복원 → 전체 백업** exports all saved plans and visits together (EPSB2, 16 MB per file). Unsaved edits are excluded. Export stops if any record fails validation. Use **가져오기** in either workflow and check the counts before restoring. Different content under the same identifier stops the entire restore. Identical copies are skipped so you can retry after interruption. Single-record EPSB1 files remain supported as described below.
+
 ### Lock this browser’s storage
 
 - Editing requires no storage password. Saving, reopening and restoring require Web Crypto and Web Locks on HTTPS or localhost. Set a password of at least 12 characters for this browser’s plans and consultations. Keep it separate from the backup file password. Lost passwords cannot be recovered.

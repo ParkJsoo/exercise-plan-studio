@@ -1,3 +1,4 @@
+import { useAutosave } from './useAutosave';
 import { useVault } from './VaultProvider';
 import { BackupButton } from './BackupDialog';
 import { useEffect, useRef, useState } from 'react';
@@ -31,9 +32,10 @@ export function VisitStudio({ initialContext,onExit }:{initialContext:Context;on
   const [message,setMessage] = useState('');
   const [pending,setPending] = useState<Transition|null>(null);
   const [archive,setArchive] = useState<string[]|null>(null);
-  const [token,setToken] = useState<string|null>(null);
+  const token=useRef<string|null>(null);
   const [saved,setSaved] = useState(()=>draft.member.assessments?.length ? '' : canonicalVisit(record));
-  const unsaved = saved !== canonicalVisit(record) || bodyDirty;
+  const text=canonicalVisit(record);
+  const unsaved = saved !== text || bodyDirty;
   const index = entries.findIndex(e=>e.final.id===shown), entry = entries[index];
   const undelivered = entries.filter(e=>!e.receipt).length;
   const current = visitReviewCurrent(review,draft);
@@ -43,15 +45,24 @@ export function VisitStudio({ initialContext,onExit }:{initialContext:Context;on
   useEffect(()=>{heading.current?.focus({preventScroll:true}); window.scrollTo(0,0);},[view,epoch]);
   useEffect(()=>{if(error || message) statusBox.current?.scrollIntoView({block:'nearest'});},[error,message]);
   function act(fn:()=>void){setError('');setMessage('');try{fn();}catch(e){setError(errorText(e));}}
+  async function persist(db:import('./vault').VaultAccess){
+    const before=token.current;
+    const written=await db.write(visitPrefix+draft.id,serializeVisit(record),before);
+    if(visitor.current!==draft.id)return;
+    token.current=written;
+    setSaved(text);
+  }
+  const visitor=useRef(draft.id);
+  const automatic=useAutosave(draft.id,text,saved!==text,false,persist);
   function save(){
     setError('');setMessage('');
     void vault.run(async db=>{
-      const next=await db.write(visitPrefix+draft.id,serializeVisit(record),token);
-      setToken(next);setSaved(canonicalVisit(record));setMessage('이 방문자의 상담·확정 이력·전달 기록을 이 브라우저에 저장했습니다. 작성 중인 TUG와 정정 이력도 저장했습니다. 체성분 원본과 확인 전 체성분 입력은 제외했습니다.');
+      await persist(db);if(visitor.current===draft.id)setMessage('이 방문자의 상담·확정 이력·전달 기록을 이 브라우저에 저장했습니다. 작성 중인 TUG와 정정 이력도 저장했습니다. 체성분 원본과 확인 전 체성분 입력은 제외했습니다.');
     },setError);
   }
   function resetState(next:VisitRecord, nextToken:string|null){
-    setRecord(next);setToken(nextToken);setSaved(canonicalVisit(next));setView('edit');setReview(null);setAck(false);setShown('');setBodyDirty(false);setEpoch(v=>v+1);setMethod('');setReceivedBy('');setPending(null);setArchive(null);
+    visitor.current=next.draft.id;
+    setRecord(next);token.current=nextToken;setSaved(canonicalVisit(next));setView('edit');setReview(null);setAck(false);setShown('');setBodyDirty(false);setEpoch(v=>v+1);setMethod('');setReceivedBy('');setPending(null);setArchive(null);
   }
   function validateTransition(t:Transition){
     if(draft.handoff.active && !handoffAt) throw new Error('현장 대응 중입니다. 기관 절차와 인계 내용을 기록하고 인계를 확인하세요.');
@@ -104,8 +115,8 @@ export function VisitStudio({ initialContext,onExit }:{initialContext:Context;on
       <button className="primary" disabled={!ack||!current||!!handoffAt||review.findings.some(f=>f.blocking)} onClick={finish}>방문자 안내문 확정</button></section>}
     {entries.length>0 && !draft.handoff.active && <div className="guide-selector no-print"><b>이 방문자의 확정 이력</b><div className="visit-control-row">{entries.map((e,i)=><button key={e.final.id} aria-pressed={view==='guide' && entry?.final.id===e.final.id} onClick={()=>openGuide(e.final.id)}>안내문 {i+1}판 · {e.receipt?'전달 확인':'미전달'}</button>)}</div></div>}
     {view==='guide' && entry && !draft.handoff.active && <><VisitGuide final={entry.final} version={index+1}/><section className="visit-panel no-print"><h2>전달 기록</h2><p>PDF를 받거나 인쇄해도 전달 기록은 바뀌지 않습니다. 실제로 전달한 뒤 아래에 기록하세요.</p><div className="visit-control-row"><HandoutActions key={entry.final.id} prepare={async signal=>(await import('./handoutPdf')).prepareVisitPdf(entry.final,index+1,signal)}/><button onClick={()=>{setView('edit');setAck(false);setReview(null);}}>현재 상담 초안 수정</button></div>{entry.receipt?<p>전달 확인 · {methods[entry.receipt.method]} · {entry.receipt.by} · {new Date(entry.receipt.at).toLocaleString('ko-KR')}</p>:<><label>실제 전달 방식<select aria-label="실제 전달 방식" value={method} onChange={e=>setMethod(e.target.value as Receipt['method'])}><option value="">선택하세요</option>{Object.entries(methods).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><label>전달 확인자<input value={receivedBy} onChange={e=>setReceivedBy(e.target.value)}/></label><button disabled={!method || !receivedBy.trim()} onClick={delivered}>실제 전달 확인 기록</button></>}</section></>}
-    <footer className="visit-save no-print"><p>{bodyDirty?'확인 전 체성분 자료는 메모리에만 있으며 저장되지 않습니다.':unsaved?'저장하지 않은 상담 변경이 있습니다.':'현재 화면에 새 변경이 없습니다.'} 기본은 메모리 작업입니다. 이 브라우저에 직접 저장하지 않은 작업은 재시작 시 복구되지 않습니다. 암호화해 저장하면 확인한 회원 정보·측정값, 작성 중인 TUG와 정정 이력, 상담 초안·확정본·전달 기록이 사이트 데이터를 삭제할 때까지 이 기기에 남습니다. 공용 기기에서는 저장하지 마세요.</p>
-      <div className="visit-control-row"><button onClick={save}>이 상담 저장</button><button onClick={()=>act(()=>{if(archive)setArchive(null);else void vault.run(()=>setArchive(listVisits(localStorage)),setError);})}>보관한 상담 열기</button><button onClick={()=>transition({kind:'next'})}>다음 방문자 시작</button>{vault.control}<BackupButton source={{kind:"visit",key:visitPrefix+draft.id,data:record}} canExport restored={()=>setArchive(null)}/></div>
+    <footer className="visit-save no-print"><p>{bodyDirty?'확인 전 체성분 자료는 메모리에만 있으며 저장되지 않습니다.':unsaved?'저장하지 않은 상담 변경이 있습니다.':'현재 화면에 새 변경이 없습니다.'} 기본은 메모리 작업입니다. 이 브라우저에 저장하지 않은 작업은 재시작 시 복구되지 않습니다. 암호화해 저장하면 확인한 회원 정보·측정값, 작성 중인 TUG와 정정 이력, 상담 초안·확정본·전달 기록이 사이트 데이터를 삭제할 때까지 이 기기에 남습니다. 공용 기기에서는 저장하지 마세요.</p>
+      <div className="visit-control-row"><button onClick={save}>이 상담 저장</button><button onClick={()=>act(()=>{if(archive)setArchive(null);else void vault.run(()=>setArchive(listVisits(localStorage)),setError);})}>보관한 상담 열기</button><button onClick={()=>transition({kind:'next'})}>다음 방문자 시작</button>{automatic}{vault.control}<BackupButton source={{kind:"visit",key:visitPrefix+draft.id,data:record}} canExport restored={()=>setArchive(null)}/></div>
       {archive && <section><h3>이 브라우저에 보관한 상담</h3><p>보관 번호로 대상을 확인하세요. 다른 방문자를 열면 현재 자료와 합치지 않습니다. 현재 번호: {draft.id.slice(0,8)}</p><ul className="visit-records">{archive.map(id=><li key={id}><button onClick={()=>transition({kind:'load',id})}>보관 번호 {id.slice(0,8)} 열기</button></li>)}</ul>{archive.length===0 && <p>보관한 상담이 없습니다.</p>}</section>}
     </footer></div>
   </div></main>;

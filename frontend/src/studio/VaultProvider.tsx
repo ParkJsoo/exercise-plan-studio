@@ -3,7 +3,7 @@ import { unlock, vaultAccess, vaultInfo, type VaultAccess, type VaultSession } f
 
 type Task=(db:VaultAccess)=>Promise<void>|void;
 type Request={task:Task; fail:(message:string)=>void; finish:(ok:boolean)=>void; info:ReturnType<typeof vaultInfo>};
-type Controls={run:(task:Task,fail:(message:string)=>void)=>Promise<boolean>; control:ReactNode;dialogs:ReactNode};
+type Controls={run:(task:Task,fail:(message:string)=>void,background?:boolean)=>Promise<boolean>; control:ReactNode;dialogs:ReactNode};
 const Context=createContext<Controls|null>(null);
 export const useVault=()=>useContext(Context)!;
 const message=(e:unknown)=>e instanceof Error&&e.constructor===Error?e.message:'저장소를 열 수 없습니다. 이 브라우저의 권한을 확인하세요.';
@@ -57,14 +57,14 @@ export function VaultProvider({children}:{children:(initial:boolean)=>ReactNode}
       }
     }
   }
-  function run(task:Task,fail:(text:string)=>void) {
+  function run(task:Task,fail:(text:string)=>void,background=false) {
     return new Promise<boolean>(finish=>{
-      if(active.current){finish(false);return;}
+      if(active.current || (background && !session)){fail('저장소가 사용 중이거나 잠겨 있습니다. 다시 시도하세요.');finish(false);return;}
       try {
         if(!crypto.subtle||!navigator.locks)throw new Error('암호화 저장은 HTTPS 또는 localhost에서 지원하는 브라우저로 이용하세요.');
         const req={task,fail,finish,info:vaultInfo(localStorage)};
         active.current=true;
-        setRequest(req);
+        if(!background)setRequest(req);
         if(session)void execute(req);
       } catch(e){fail(message(e));finish(false);}
     });

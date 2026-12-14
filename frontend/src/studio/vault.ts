@@ -1,6 +1,6 @@
 import { derive } from './encryption';
 import { loadWorkspace, MAX_WORKSPACE_BYTES, WORKSPACE_STORAGE_KEY as planKey } from './storage';
-import { readVisit, uuid, visitPrefix } from './visitStorage';
+import { canonicalVisit, readVisit, uuid, visitPrefix } from './visitStorage';
 
 export const vaultKey='exercise-plan-studio.vault.v1';
 const prefix='EPSL1.';
@@ -117,6 +117,36 @@ export function vaultAccess(storage:Storage,session:VaultSession) {
     session.pending.delete(id);
     return token;
   }
-  return {read,write,planKeys:()=>keys(storage).filter(isPlan)};
+  // Encrypt and recheck every target before the first insertion. Never replace a record.
+  function sameRecord(left:string,right:string) {
+    if(left===right)return true;
+    try {return canonicalVisit(JSON.parse(left))===canonicalVisit(JSON.parse(right));}
+    catch {return false;}
+  }
+  async function insertAll(rows:{key:string;raw:string}[]) {
+    if(!session.header)throw new Error('읽기 전용입니다. 공간과 권한을 확인하세요.');
+    const additions=new Map<string,string>();
+    const originals=new Map<string,string|null>();
+    for(const row of rows) {
+      const {raw,token}=await read(row.key);
+      if(originals.has(row.key) || (raw!==null && !sameRecord(raw,row.raw)))throw changed();
+      originals.set(row.key,token);
+      if(raw===null)additions.set(row.key,await seal(session.key,row.key,row.raw));
+    }
+    check();
+    for(const [id,token] of originals)if(storage.getItem(id)!==token)throw changed();
+    const inserted:string[]=[];
+    try {
+      for(const [id,token] of additions) {
+        put(storage,id,token);
+        inserted.push(id);
+      }
+    } catch(e) {
+      for(const id of inserted)if(storage.getItem(id)===additions.get(id))storage.removeItem(id);
+      throw e;
+    }
+    return inserted.length;
+  }
+  return {read,write,insertAll,allKeys:()=>keys(storage),planKeys:()=>keys(storage).filter(isPlan)};
 }
 export type VaultAccess=ReturnType<typeof vaultAccess>;

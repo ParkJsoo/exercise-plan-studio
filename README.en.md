@@ -31,7 +31,7 @@ npm --prefix frontend run dev
 - **Review the whole plan.** In general auto-generated drafts, check for movement goals missing throughout the plan and reasons preferred exercises were left out.
 - **Check an imported plan against the source.** When the text says “걷기 15~20분” (walk for 15–20 minutes), the app leaves the duration blank for the trainer to confirm.
 - **Compare alternatives.** Preview session times and weekly totals before swapping an exercise, shortening a session or rescheduling a week. For general plans, check any mismatch between the exercise card and the entered movement purpose before swapping.
-- **Keep finalized versions intact.** Editing a draft preserves earlier versions. Finalizing does not save your work automatically. [Save before closing the tab](public-docs/en/getting-started.md#save-and-reopen).
+- **Keep finalized versions intact.** Editing a draft preserves earlier versions. [Save manually or enable autosave for the current record](public-docs/en/getting-started.md#save-and-reopen). Check that saving finished before closing the tab.
 - **Wrap up a single visit.** Send the client home with agreed actions or, if none were chosen, a summary and points to clarify.
 
 **Compare alternatives at phone width**
@@ -88,7 +88,7 @@ See [GitHub Actions runs](https://github.com/ParkJsoo/exercise-plan-studio/actio
 
 - For clients under 18, the app blocks automatic plan generation, plan finalization and approval of specific exercise actions in a consultation. A professional must confirm the rehabilitation stage and permitted activities.
 - On first save, set a storage password of at least 12 characters for plans and consultations in this browser. Save and select **저장소 잠그기** (Lock storage) before stepping away. A lost password cannot be recovered.
-- Use [encrypted backup and restore](public-docs/en/getting-started.md#save-and-reopen) to move one editable record at a time. There is no automatic sync. Avoid entering real health information on a shared device.
+- Use [encrypted backup and restore](public-docs/en/getting-started.md#save-and-reopen) to move one editable record or all saved records. There is no automatic sync. Avoid entering real health information on a shared device.
 
 ## Documentation
 

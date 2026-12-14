@@ -40,6 +40,6 @@ In **검토 준비 → 현장 대응·인계** (on-site response and handoff), s
 
 ## Start the next visit
 
-Choose **이 상담 저장** to save the visit in this browser only. Save again after edits or delivery. Original body composition reports and unconfirmed measurements are excluded. In-progress walking tests and their correction history are included. Avoid entering or saving real health information on shared devices.
+Choose **이 상담 저장** to save manually or **이 작업 자동 저장 켜기** to autosave this visit in this browser. Check that saving finished after edits or delivery. Original body composition reports and unconfirmed measurements are excluded. In-progress walking tests and their correction history are included. Avoid entering or saving real health information on shared devices.
 
 Choose **다음 방문자 시작** and check for unsaved changes and undelivered guides before opening a blank visit. Use **보관한 상담 열기** and the storage number to reopen a specific visit. Consultation records are separate from plan records. Visits do not automatically become longer plans or sync to another device.
