@@ -10,6 +10,18 @@
 - Adjust the load and volume in general drafts using a professionally confirmed method and observed responses. Text alone cannot establish that a restriction has been lifted.
 - Professional workflow efficiency, recommendation quality, clinical outcomes, and recognition accuracy on real body composition reports each need separate evaluation.
 
+## Compare manual and app workflows
+
+Download the repository and open the [observer sheet](../../evals/workflow/index.html) in a browser. Keep the CSS and JS files alongside it. The sheet is in Korean and sends no records to a server. The [tests](../../frontend/tests/workflow-evaluation.spec.ts) use a simulated clock to check recording and calculations.
+
+1. **Prepare.** Separate practice runs from observations of consenting professionals. Keep the device, app version, manual tool and practice time constant. Save different conditions separately and note the version and tools alongside the files. Assign consecutive numbers starting at 1. Omit names and real client data.
+2. **Run two tasks.** Each person writes one two-week plan in a blank document and another in the app. Cases A and B differ in age and dates with matching time limits, equipment and goals. The starting tool and case rotate over four participants. Do not copy the first result into the second task.
+3. **Time the work.** Start when the case appears. Mark the first draft when all four sessions are present, immediately after generation in the app. Keep the clock running through review and opening the client PDF. Retain interruptions and 20-minute timeouts.
+4. **Score the PDF.** Check dates, time limits, equipment, exercise order, dose, intensity, rest and adjustment rules. Flag omissions. After the first draft, changing a walk’s duration and intensity in one session counts twice. Editing the same duration twice counts once. Count each addition, deletion or substitution once without recounting its fields. Include changes made through alternatives.
+5. **Keep the records.** Download JSON, check the saved file, then confirm the save before closing the tab. Load files of the same mode with distinct participant numbers together. To resume after one task, select the same number. Each export includes previous records.
+
+Read completions alongside attempts and the number of completed app plans with zero edits. For participants who completed both tasks, the sheet reports median paired differences in seconds and edits (manual minus app). Positive values indicate a reduction with the app. Consider sample size, order effects and observer judgment. Zero edits alone cannot establish appropriateness or client comprehension.
+
 ## Software regression tests
 
 After [installing both the web app and optional API dependencies](getting-started.md), run these commands from the repository root. Browser tests use the **built app**. Rebuild after frontend changes.

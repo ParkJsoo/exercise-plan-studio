@@ -1,0 +1,18 @@
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; font: 1rem/1.65 system-ui, sans-serif; background: #eff4f5; color: #152c3d; word-break: keep-all }
+main { max-width: 46rem; padding: 2rem 1rem; margin: auto }
+header, strong, .clock { color: #00695d; font-weight: 700 }
+header { font-size: .8rem; letter-spacing: .06em }
+h1, h2, p { margin: 0 0 .8rem }
+h1 { font-size: clamp(1.6rem, 6vw, 2.25rem) }
+h2 { font-size: 1.25rem }
+section { padding: clamp(1rem, 4vw, 2rem); margin: 1rem 0; background: white; border-radius: 1rem; border: 1px solid #d2dfe1 }
+label { display: block; font-weight: 600; margin: .8rem 0 }
+input, select, button { display: block; padding: .7rem; border: 1px solid #8fa4ae; border-radius: .55rem; background: white; color: inherit; font: inherit; width: 100%; margin: .4rem 0 }
+button { background: #00695d; border: 0; color: white; cursor: pointer; font-weight: 700 }
+button:disabled, .quiet { background: #e6eef0; color: #294351 }
+button:disabled { opacity: .65; cursor: default }
+.clock { font: bold 2rem/1.4 monospace }
+footer, #results { font-size: .94rem; color: #385067 }
+#notice { color: #a22d10 }

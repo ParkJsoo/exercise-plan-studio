@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+<title>운동계획 작성 비교 · 관찰 기록지</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="record.js"></script>
+<main>
+  <header>EXERCISE PLAN STUDIO　/　관찰 기록지</header>
+  <h1>운동계획 작성 비교</h1>
+  <p>관찰자가 같은 전문가의 수기 작성과 앱 사용을 한 번씩 기록합니다. 각 과제는 최대 20분입니다. 합성 사례만 사용하세요.</p>
+  <section id="setup">
+    <h2>측정 준비</h2>
+    <label>기록 구분
+      <select id="mode">
+        <option value="practice">연습 · 실측과 별도 집계</option>
+        <option value="observed">동의한 운동전문가의 실제 수행</option>
+      </select>
+    </label>
+    <p>참가자마다 다른 일련번호를 사용하세요. 순번에 따라 작성 순서와 사례가 바뀝니다. 같은 버전과 환경으로 진행하세요.</p>
+    <label>참가 순번 (1~999)
+      <input type="number" id="number" min="1" max="999" value="1" required>
+    </label>
+    <button id="prepare">순서 확인</button>
+  </section>
+  <section id="task" hidden>
+    <strong id="identity"></strong>
+    <h2 id="title"></h2>
+    <p id="instructions">빈 문서나 앱의 시작 화면을 준비하세요. 사례를 공개하면 시계가 시작됩니다. 첫 초안은 네 회차를 모두 작성했을 때 기록하세요.</p>
+    <button id="start">사례 공개 및 시작</button>
+    <button class="quiet" id="cancel">시작 전으로 돌아가기</button>
+    <div id="case" hidden>
+      <p><b id="date"></b>부터 2주간 월·목, 회당 30분 이내에 실내 맨몸 운동과 걷기를 포함한 체력 증진 계획을 작성하세요.</p>
+      <p><span id="age"></span>세. 출퇴근 걷기 주 3회 20분. 걷기와 맨몸 스쿼트 경험. 현재 증상과 운동 제한 없음 확인. 출처는 ‘교육용 합성 사례’, 확인일은 시작일입니다.</p>
+      <p>날짜, 운동 순서, 실행량, 강도, 휴식과 조절 조건을 검토한 뒤 회원용 PDF를 열어 확인하세요.</p>
+      <div class="clock" id="elapsed"></div>
+      <p id="checkpoint"></p>
+      <div id="controls">
+        <button id="draft">첫 초안 기록</button>
+        <button id="finish" disabled>PDF 확인 완료</button>
+        <button id="stop" class="quiet">중단</button>
+      </div>
+      <form id="score" hidden>
+        <label>결과
+          <select id="outcome" required>
+            <option value="">결과물 확인 후 선택</option>
+            <option value="complete">네 회차와 위 조건 모두 확인</option>
+            <option value="missing">조건 누락 또는 불일치</option>
+          </select>
+        </label>
+        <label id="editLabel">첫 초안 이후 수정한 항목 수
+          <input type="number" min="0" max="9999" id="edits" required>
+        </label>
+        <p>회차별 날짜, 운동별 종목·순서·분량·강도·휴식·조절 조건을 각각 한 항목으로 셉니다. 같은 항목을 여러 번 고쳐도 한 번입니다.</p>
+        <button>결과 기록</button>
+      </form>
+    </div>
+  </section>
+  <section>
+    <h2>비교 결과</h2>
+    <div id="results"></div>
+    <button id="save" disabled>기록한 과제 파일 받기</button>
+    <button id="saved" class="quiet" hidden>파일이 저장된 것을 확인했습니다</button>
+    <label>같은 구분의 기록 불러오기 (JSON, 여러 파일 가능)
+      <input id="load" type="file" multiple accept=".json">
+    </label>
+    <p id="notice" role="alert"></p>
+  </section>
+  <footer>기록은 이 탭 안에만 남습니다. 닫기 전에 파일을 받으세요. 이름이나 회원 자료는 기록하지 않습니다.</footer>
+</main>
+</html>
