@@ -36,3 +36,19 @@ test('서로 다른 종목의 금지와 허용 문장을 나누어 검토한다'
   expect(ids.length).toBeGreaterThan(0);
   for(const id of ids) expect(plan.sessions.flatMap(s=>s.exercises).find(e=>e.id===id)?.name).toContain('체스트 프레스');
 });
+
+test('운동 후 증상 악화 부정과 조건부 중지는 운동 거절이 아니며 별도 금지는 보존한다',()=>{
+  for(const note of ['맨몸 스쿼트 후 통증이 악화되지 않음','맨몸 스쿼트 후 통증이 생기면 중지',
+    '맨몸 스쿼트 후 통증이 어제보다 심해지지는 않았습니다']) {
+    const m=member(note);
+    m.equipment=['맨몸'];
+    const p=generatePlan(m,'2026-12-14',1);
+    expect(p.sessions.flatMap(s=>s.exercises).some(e=>e.cardId==='squat')).toBe(true);
+    finalizePlan(m,p,reviewPlan(m,p),'합성');
+    for (const ban of ['맨몸 스쿼트 금지','맨몸 스쿼트는 하지 않음']) {
+      m.health.value=note+'. '+ban;
+      expect(()=>generatePlan(m,p.startDate,1),m.health.value).toThrow();
+      expect(()=>finalizePlan(m,p,reviewPlan(m,p),'합성')).toThrow();
+    }
+  }
+});

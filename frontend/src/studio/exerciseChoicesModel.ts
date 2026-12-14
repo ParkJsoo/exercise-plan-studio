@@ -27,7 +27,11 @@ const timed=/이번만|이번엔|이번주|다음주|금주|한주|주차|당분
 // A broad negative may require clarification even when no card is recognised.
 const refusal=/제외|할수없|수행불가|쉬겠|쉬어|쉬기|쉼|쉽니다|생략|빼[주줘고면는자기달세]|뺄|싫|기피|꺼려|안[하함합할했해될돼되됩넣쓰씀쓸사용]|못[하함할했해합쓰씀쓸]|지않|지말|지마|말고|대신|거부|피하|피할|피해|제거|넣지|건너뛰|쉬고싶|패스|생략|스킵|미실시/;
 const limited=(s:string)=>/제한(?!없|이없|사항없|사항이없|해제|하지않|아님)/.test(s) && !/^(?:걷기|자전거|고정식자전거|유산소)(?:는|은)?(?:최대)?\d+분(?:으로|이내로)?제한$/.test(s);
-const decline=(s:string)=>limited(s) || refusal.test(s.replace(/(?:금지|보류|중단)(?:하|되)지않(?:았)?(?:음|습니다)/g,''));
+// A negated symptom change is not a request to omit the movement.
+// Strip only the report, so a separate refusal still prompts for review.
+const decline=(s:string)=>limited(s) || refusal.test(s
+  .replace(/(?:악화되|심해지|증가하)지(?:는)?않(?:았)?(?:음|습니다)/g,'')
+  .replace(/(?:금지|보류|중단)(?:하|되)지않(?:았)?(?:음|습니다)/g,''));
 const cue=/선호|좋아해|좋아함|비선호|별로|하고싶|원해|원함/;
 const medicalRefusal=/불가|금지|보류|중지/;
 const amount=/세트|\d+\s*(?:회(?!차)|개|분|초|kg|[×x])|반복|시작량|휴식|증량|감량|부하|중량/;

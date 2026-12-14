@@ -59,7 +59,7 @@ export function restrictionClauses(value:string) {
     const nonBan=isolatedRelease(text) || conditionalStop.test(text) ||
       (/중단|중지/.test(text) && CARDS.some(card=>{
         const name=compact(card.name);
-        return text.startsWith(name) && conditionalStop.test(text.slice(name.length).replace(/^(중|시)/,''));
+        return text.startsWith(name) && conditionalStop.test(text.slice(name.length).replace(/^(중|시|후)/,''));
       }));
     return {source,text,nonBan,past:historical.test(text)};
   });

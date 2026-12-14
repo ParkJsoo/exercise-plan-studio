@@ -167,16 +167,23 @@ function currentSymptoms(member:Member,row:ResistanceRecord) {
       const names=CARDS.filter(c=>subject.includes(compactName(c.name)));
       if (card && names.length && !names.some(c=>c.id===card.id)) continue;
       const rest=text.slice(match.index!+2).split('통증')[0];
-      const signal=rest.replace(/^(?:은|이|도|을)?(?:다시|새롭게|새로이?|이전보다|전보다|평소보다|더)*/,'');
+      const report=rest.replace(/^(?:은|이|도|을)?(?:다시|새롭게|새로이?|이전보다|전보다|평소보다|더)*/,'');
+      // A comparison or degree alone is not a symptom change. Require a
+      // worsening verb, or an explicit report of new pain at a named site.
+      const signal=report.replace(/^(?:(?:어제|전날|지난번|지난주|직전|이전|평소)보다|점점|많이|더|훨씬|조금씩|부쩍|한층|계속|다시)+(?=심해|악화|증가)/,'');
+      const newReport=signal.startsWith('호소') && /(?:새로(?:운|생긴)?(?:(?!기존|운동|수행)[가-힣]){0,6}|새)$/.test(subject);
+      // “지난주부터” marks an onset, not a past-only observation.
+      if ((signal!==report || newReport) &&
+          /(?:지난달|지난주|과거|예전|당시)(?!보다)(?:(?!오늘|현재|지금|부터|이후|이래).)*$/.test(subject)) continue;
       if (/^(?:없|전혀없)/.test(signal)) continue;
-      const change=signal.match(/^(?:악화|심해|증가|생|발생|나타|시작|재발|심하|지속|있|느껴|느끼|느꼈)/);
+      const change=newReport ? '호소' : signal.match(/^(?:악화|심해|증가|생|발생|나타|시작|재발|심하|지속|있|느껴|느끼|느꼈)/)?.[0];
       const fresh=/^(?:은|이|도|을)?새로/.test(rest) || /(?:새로운|새로생긴|새로|새|악화된)$/.test(subject);
       if (!change && !fresh) continue;
       if (!fresh && /^(?:있음|있다|지속|지속됨|지속된다)$/.test(signal) && (row.response?.pain==='stable' || row.response?.pain==='better')) continue;
-      const tail=signal.slice(change?.[0].length??0);
-      const negative=/^(?:은|는|이|가|소견|짐|기지|지지|되지|하지|되지도|된적|된일|되지는|나지|지진|지)?(?:없|않)/;
-      const condition=/^(?:시(?!작)|지면|기면|되면|하면|나면|으면|을경우|날경우|질경우|길경우|할경우|될경우|여부확인)/;
-      if (negative.test(tail) || condition.test(tail) || (change?.[0]==='느끼' && tail.startsWith('면'))) continue;
+      const tail=signal.slice(change?.length??0);
+      const negative=/^(?:은|는|이|가|소견|짐|(?:기지|지지|되지|하지|나지)(?:는|도)?|(?:된|진|한)적(?:이|은|도)?|된일|지진|지)?(?:없|않)/;
+      const condition=/^(?:시(?!작)|지면|기면|되면|하면|나면|으면|을경우|날경우|질경우|길경우|할경우|될경우|여부확인|(?:진|된|한)다면|(?:지|되|하)는(?:지|경우|다면)|(?:졌|됐|했)(?:는지|다면|을경우))/;
+      if (negative.test(tail) || condition.test(tail) || (change==='느끼' && tail.startsWith('면'))) continue;
       return hold('건강 확인에 통증 변화가 기록돼 있습니다. 현재 증상과 수행 반응을 다시 대조하세요.');
     }
   }
