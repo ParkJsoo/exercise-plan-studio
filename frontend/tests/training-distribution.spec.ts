@@ -461,3 +461,20 @@ test('주별 저항운동과 이전 주에 있던 목적 누락을 휴식 주와
     expect(reviewPlan(m,p).findings.some(f=>f.title==='2주는 휴식 주')).toBe(true);
   }
 });
+
+test('다음 확인일이 시작일보다 이르면 사전 확인인지 검토하고 임의로 날짜를 옮기지 않는다',()=>{
+  const m=setup([2,5],['squat']);
+  const p=generatePlan(m,start,2);
+  const finding=()=>reviewPlan(m,p).findings.find(f=>f.title==='다음 확인일이 계획 시작 전입니다');
+  p.checkpoint='2024-01-01';
+  expect(finding()).toMatchObject({blocking:false,planField:'period'});
+  expect(finding()?.detail).toContain('2024-01-01');
+  expect(p.checkpoint).toBe('2024-01-01');
+  p.checkpoint=start;
+  expect(finding()).toBeUndefined();
+  p.checkpoint='2026-12-30';
+  expect(finding()).toBeUndefined();
+  p.checkpoint='';
+  expect(finding()).toBeUndefined();
+  expect(reviewPlan(m,p).findings.some(f=>f.blocking && f.planField==='period')).toBe(true);
+});

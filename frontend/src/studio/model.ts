@@ -26,7 +26,7 @@ import { differentSettings, missingSettings, settingsFor, setupLabel, toolKeys, 
 import { progressionConflict } from './progressionConflict';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-14.73";
+export const POLICY_VERSION = "studio-2026-12-14.74";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -1347,6 +1347,9 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
   if (plan.goal !== member.goal) add("conflict", true, "회원 목표와 계획 목표가 다름", "목표에 맞게 계획을 수정하거나 새 초안을 구성하세요.", { planField: "setup" });
   if (!validDate(plan.startDate) || !Number.isInteger(plan.weeks) || plan.weeks < 1 || plan.weeks > 8) add("unknown", true, "계획 기간 확인 필요", "유효한 시작일과 1~8주 범위를 사용하세요.", { planField: "setup" });
   if (!validDate(plan.checkpoint) || unresolved(plan.progression)) add("unknown", true, "재확인 시점·진행 조건 필요", "일정만으로 증량하지 않고 반응과 조건을 확인할 시점을 정하세요.", { planField: "period" });
+  if (validDate(plan.startDate) && validDate(plan.checkpoint) && plan.checkpoint<plan.startDate)
+    add('option',false,'다음 확인일이 계획 시작 전입니다',
+      '다음 확인일 '+plan.checkpoint+' · 계획 시작일 '+plan.startDate+'. 사전 확인 일정인지, 이미 지난 날짜인지 대조하세요.',{planField:'period'});
   if (!plan.sourceConfirmed) add("unknown", true, "읽힌 계획 확인 대기", "원문과 항목·단위·강도를 대조하고 누락을 직접 수정한 뒤 확인하세요.", { planField: "source" });
   if (!plan.sessions.length) add("unknown", true, "실행할 세션이 없음", "세션과 운동 항목을 추가하세요.", { planField: "schedule" });
   const rehab = member.rehab;
