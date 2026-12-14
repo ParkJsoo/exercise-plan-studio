@@ -1,5 +1,7 @@
 import { validDate } from './dates';
 import { visitLoan } from './visitEquipment';
+import { datedStart } from './visitDirections';
+import { isoWeekday, weekdayNames } from './weekdays';
 import { aerobicNoteIssue, aerobicNotes, matchesAerobicScope } from './aerobicNotes';
 import type { VisitAction, VisitDraft, VisitFinding } from './visitModel';
 
@@ -35,8 +37,25 @@ function loanWindow(draft:VisitDraft, action:VisitAction) {
   return {from:Date.parse(from),until:Date.parse(until)};
 }
 
-// The set of simultaneous actions can grow only at the first eligible day
-// of a loan. Check those boundaries instead of enumerating the entire loan.
+// An explicit start establishes one occurrence, not future repeat dates.
+function actionSlot(draft:VisitDraft,action:VisitAction) {
+  const window=loanWindow(draft,action);
+  const start=datedStart(action.when,draft.date);
+  if (start?.suffix) {
+    const day=Date.parse(start.date);
+    return {days:[weekdayNames[isoWeekday(start.date)-1]],time:timeKey(start.suffix),
+      firstDay:undefined,window:{from:Math.max(day,window?.from??day),until:Math.min(day,window?.until??day)}};
+  }
+  const slot=schedule(action.when);
+  // A separate loan start and a time specify one known occurrence.
+  // Keep the original undated match too, without inventing a weekly repeat.
+  const firstDay=window && action.useFrom && !slot.days[0] &&
+    datedStart(action.useFrom+' '+action.when,draft.date)?.suffix
+      ? weekdayNames[isoWeekday(action.useFrom)-1] : undefined;
+  return {...slot,window,firstDay};
+}
+
+// A simultaneous group can grow only on the first eligible day of a window.
 function simultaneous(windows: Windowed[]) {
   const starts = new Set(windows.map(w=>w.start));
   const groups = [...starts].map(t=>windows.filter(w=>w.start<=t && t<=w.end).map(w=>w.row));
@@ -48,14 +67,13 @@ function sharedSlots(draft: VisitDraft, entries: SlotEntry[], findings:VisitFind
   const groups = new Map<string, {day:string; windows:Windowed[]}>();
   for (const row of entries) {
     const {action, location} = row;
-    const {days, time} = schedule(action.when);
+    const {days,time,window,firstDay}=actionSlot(draft,action);
     const place = location.normalize('NFKC').replace(/\s/g,'').replace(/[.。!]+$/, '').replace(/에서$/, '');
-    const loan = loanWindow(draft,action);
     let possible = false;
-    for (const day of days) {
-      const offset = loan && day ? ('일월화수목금토'.indexOf(day) - new Date(loan.from).getUTCDay() + 7) % 7 : 0;
-      const start = loan ? loan.from+offset*86400000 : -Infinity;
-      const end = loan?.until ?? Infinity;
+    for (const day of firstDay ? [...days,firstDay] : days) {
+      const offset = window && day ? ('일월화수목금토'.indexOf(day) - new Date(window.from).getUTCDay() + 7) % 7 : 0;
+      const start = window ? window.from+offset*86400000 : -Infinity;
+      const end = window && firstDay ? window.from : window?.until ?? Infinity;
       if (start>end) continue;
       possible = true;
       const key = JSON.stringify([day, time, place]);
