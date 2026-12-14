@@ -1,5 +1,5 @@
 import {choiceProblem,choiceIssue,writtenChoiceIssue} from './exerciseChoicesModel';
-import { excludedDirections } from './visitDirections';
+import { excludedDirections, actionPeriod } from './visitDirections';
 import { visitSlotFindings, type SlotEntry } from './visitSlots';
 import { restrictionIssue, walkingCue } from './restrictionNotes';
 import { responseHold } from './trainingResponse';
@@ -20,7 +20,7 @@ import { createEntryId } from './entryId';
 import { ambiguousIntensity, blankMember, CARDS, GOAL_LABELS, seoulDate, validDate, factReady, type Member } from './model';
 import type { BodyMeasurement } from './BodyInput';
 
-export const VISIT_POLICY = 'single-visit-2026-12-14.29';
+export const VISIT_POLICY = 'single-visit-2026-12-14.30';
 export type VisitCheckType = 'question' | 'measurement' | 'environment';
 export type VisitAction = {
   sideDose?:SideDose;
@@ -138,13 +138,15 @@ export function actionRestriction(draft:VisitDraft,action:VisitAction) {
   const card=CARDS.find(c=>c.id===action.cardId) ?? CARDS.find(c=>movementName(c.name)===movementName(action.title));
   const request=choiceProblem(draft.member);
   if(request)return {status:'unknown' as const,memberField:'information',detail:request};
-  const date=action.useFrom || draft.date;
-  // A repeating action with no end must also respect future exclusions.
-  const until=action.useUntil || (action.recurrence==='once'?date:'9999-12-31');
-  const dates=[date,...(draft.member.exerciseChoices??[]).map(c=>c.from).filter(d=>d>date && d<=until)];
+  const {date,until,needsDate,loanMismatch}=actionPeriod(draft,action);
+  if (loanMismatch)
+    return {status:'unknown' as const,memberField:'information',detail:'시작 시점의 날짜와 대여 장비 실천 시작일을 대조하세요. 날짜는 YYYY-MM-DD 형식으로 적어 주세요.'};
+  const dates=[date,...(draft.member.exerciseChoices??[]).map(c=>c.from).filter(d=>d>date && (!until || d<=until))];
   for(const day of dates){
     const conflict=choiceIssue(draft.member,day,{...action,name:action.title,instructions:action.method,load:action.amount}) ||
       writtenChoiceIssue(draft.member,day,action.alternative,action.when,action.where,action.rest);
+    if(conflict && needsDate && day>date)
+      return {status:'unknown' as const,memberField:'information',detail:conflict+' · 실천일을 확인하세요. 언제 시작할지에 날짜를 한 번만 적으세요 (YYYY-MM-DD).'};
     if(conflict)return {status:'conflict' as const,memberField:'information',detail:conflict};
   }
   return restrictionIssue(draft.member,{cardId:action.cardId || card?.id,name:action.title,kind:card?.kind,equipment:action.equipment,instructions:[action.method,action.amount].join('\n'),alternative:action.alternative},draft.preference,draft.question,draft.reason);

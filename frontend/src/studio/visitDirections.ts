@@ -1,4 +1,7 @@
 import {CARDS} from './model';
+import { validDate } from './dates';
+import { visitLoan } from './visitEquipment';
+import { isoWeekday, weekdayNames } from './weekdays';
 import {activeChoices,positiveMention} from './exerciseChoicesModel';
 import { walkingCue } from './restrictionNotes';
 import type { VisitAction, VisitDraft } from './visitModel';
@@ -12,6 +15,32 @@ function named(text:string,a:VisitAction) {
     ((a.cardId==='cycle'||/자전거|사이클/.test(name)) && /자전거|사이클/.test(text));
 }
 
+// Only an unambiguous single date can rule out a future exclusion. A weekday
+// or a relative date alone does not establish when a one-off action occurs.
+function oneOffDate(when:string,visitDate:string) {
+  const text=when.normalize('NFKC').replace(/\s/g,'').replace(/[.。]$/,'');
+  const match=/^(\d{4}-\d{2}-\d{2})(?:\(?([일월화수목금토])(?:요일)?\)?)?(.*)$/.exec(text);
+  if (!match) return;
+  const [,date,weekday,suffix]=match;
+  if (!validDate(date) || date<visitDate || weekday && weekday!==weekdayNames[isoWeekday(date)-1]) return;
+  const clock=/^(?:오전|오후)?(?:[01]?\d|2[0-3])(?::[0-5]\d|시(?:반|[0-5]?\d분)?)에?$/;
+  const event=/^(?:(?:아침|점심|저녁)(?:식사)?|식사|기상|출근|퇴근|취침)(?:직전|직후|전|뒤|후)?에?$/;
+  if (!suffix || clock.test(suffix) || event.test(suffix)) return date;
+}
+
+// Both review and handout checks must use the date of the same action.
+// A previous repeat end date is hidden in the editor for one-off actions.
+export function actionPeriod(draft:VisitDraft,action:VisitAction) {
+  const borrowed=visitLoan(draft,action);
+  const once=action.recurrence==='once';
+  const explicit=once ? oneOffDate(action.when,draft.date) : undefined;
+  const start=borrowed ? action.useFrom : explicit;
+  const until=once ? start : borrowed ? action.useUntil : undefined;
+  const mentionsDate=/\d(?:년|월|일|[-./‐‑–—]\d)|\d{6}|오늘|내일|모레|익일|당일|다음주|이번주/.test(compact(action.when));
+  const loanMismatch=borrowed && once && mentionsDate && (!explicit || explicit!==action.useFrom);
+  return {date:start || draft.date,until,needsDate:once && !start,loanMismatch};
+}
+
 // Reconcile visitor-facing instructions, not the visitor's original question.
 // Leave past observations and explicit hold/stop instructions in the handout.
 export function excludedDirections(draft:VisitDraft) {
@@ -19,13 +48,16 @@ export function excludedDirections(draft:VisitDraft) {
   const excluded=exercises.filter(a=>a.status!=='selected');
   const selected=exercises.filter(a=>a.status==='selected');
   const messages:string[]=[];
-  const fields:[string,string,boolean?][]=[['오늘 상담의 요점',draft.summary],['확인 사실·출처',draft.publicFacts??''],['먼저 확인할 내용',draft.nextCheck]];
+  const fields:[string,string,string?][]=[['오늘 상담의 요점',draft.summary],['확인 사실·출처',draft.publicFacts??''],['먼저 확인할 내용',draft.nextCheck]];
   for(const action of draft.actions.filter(a=>a.status==='selected')){
+    const date=action.kind==='exercise' ? actionPeriod(draft,action).date : draft.date;
     for(const [label,field] of [['시작 방법',action.method],['대안',action.alternative],['조절 안내',action.adjustment],
         ['강도',action.intensity],['휴식',action.rest],['실행량',action.amount]])
-      fields.push([action.title+' · '+label,field,true]);
+      fields.push([action.title+' · '+label,field,date]);
   }
-  for(const [label,field,inAction] of fields) {
+  for(const [label,field,date] of fields) {
+    const inAction=date!==undefined;
+    const conflicts=activeChoices(draft.member,date ?? draft.date).filter(c=>c.kind==='exclude'||c.kind==='unable');
     for(const quote of field.split(/[\r\n;。!]|\.(?!\d)/).map(s=>s.trim()).filter(Boolean)) {
       // A conditional stop appended to an instruction does not cancel it.
       const text=compact(quote).replace(/[,，·]?(?:통증|불편|증상|어지럼)(?:이|을)?(?:시|발생시|있으면|생기면|심해지면|하면)(?:즉시)?(?:운동)?(?:중단|중지)(?:하세요|합니다)?$/,'');
@@ -33,7 +65,6 @@ export function excludedDirections(draft:VisitDraft) {
           /(?:보류|금지|중단|제외)(?:합니다|했습니다|입니다|함)?$/.test(text)) continue;
       // Even without a selected action an instruction can reach the handout.
       // Keep isolated historical facts, questions and hold instructions.
-      const conflicts=activeChoices(draft.member,draft.date).filter(c=>c.kind==='exclude'||c.kind==='unable');
       for(const c of conflicts){
         const card=CARDS.find(item=>item.id===c.cardId);
         if(card && quote.split(/[,，]/).some(part=>positiveMention(card,part,true)))

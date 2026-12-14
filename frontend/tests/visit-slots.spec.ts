@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { finalizeVisit, newVisit, reviewVisit, suggestVisitActions } from '../src/studio/visitModel';
+import { finalizeVisit, newVisit, proposeVisitAlternatives, reviewVisit, suggestVisitActions } from '../src/studio/visitModel';
 
 function walking(...times:string[]) {
   const d = newVisit('2026-06-01');
@@ -15,6 +15,57 @@ function walking(...times:string[]) {
   return d;
 }
 const blocks = (d:ReturnType<typeof walking>) => reviewVisit(d).findings.filter(f=>f.blocking);
+
+test('비대여 단발은 상담일 대신 실천일을 제외·수행 불가 기간의 양 끝 날짜와 대조한다',()=>{
+  const d=walking('2026-06-02 화요일 점심 뒤');
+  const action=d.actions[0];
+  action.recurrence='once';
+  for(const kind of ['exclude','unable'] as const) {
+    d.member.exerciseChoices=[{cardId:'walk',kind,from:'2026-06-02',to:'2026-06-03'}];
+    for(const when of ['2026-06-02 화요일 점심 뒤','2026-06-03 09:00']) {
+      action.when=when;
+      expect(blocks(d)[0]).toMatchObject({status:'conflict',actionId:action.id});
+      expect(()=>finalizeVisit(d,reviewVisit(d))).toThrow();
+      expect(proposeVisitAlternatives(d,action.id,{objective:'time',targetMinutes:2})).toEqual([]);
+    }
+    for(const when of ['2026-06-01 월요일 점심 뒤','2026-06-04 (목) 09:00']) {
+      action.when=when;
+      expect(finalizeVisit(d,reviewVisit(d)).selected[0].when).toBe(when);
+      expect(proposeVisitAlternatives(d,action.id,{objective:'time',targetMinutes:2})).toHaveLength(1);
+    }
+  }
+});
+
+test('단발 실천일이 모호하면 관련 운동의 향후 제외를 해제하지 않는다',()=>{
+  const d=walking('점심 뒤');
+  const action=d.actions[0];
+  action.recurrence='once';
+  d.member.exerciseChoices=[{cardId:'walk',kind:'exclude',from:'2026-06-02',to:'2026-06-02'}];
+  for(const when of ['점심 뒤','2026-06-31','2026-05-31','2026-06-01 또는 2026-06-02','2026-06-01 화요일 점심 뒤']) {
+    action.when=when;
+    expect(blocks(d)[0]).toMatchObject({status:'unknown',actionId:action.id});
+    expect(()=>finalizeVisit(d,reviewVisit(d))).toThrow();
+  }
+  action.when='점심 뒤';
+  d.member.exerciseChoices[0].cardId='cycle';
+  expect(blocks(d)).toEqual([]);
+  action.alternative='고정식 자전거를 타세요.';
+  expect(blocks(d).some(f=>f.actionId===action.id && f.detail.includes('실천일'))).toBe(true);
+});
+
+test('선택한 행동 지시는 실천일에 대조하고 상담 요점과 확인 문구는 상담일에 대조한다',()=>{
+  const d=walking('2026-06-04 목요일 점심 뒤');
+  d.summary='실천 시점 확인';
+  d.member.exerciseChoices=[{cardId:'walk',kind:'exclude',from:'2026-06-01',to:'2026-06-02'}];
+  Object.assign(d.actions[0],{recurrence:'once',method:'평지에서 걷기를 하세요'});
+  expect(finalizeVisit(d,reviewVisit(d)).selected).toHaveLength(1);
+  for (const field of ['summary','publicFacts','nextCheck'] as const) {
+    const next={...d,[field]:'평지에서 걷기를 하세요'};
+    expect(blocks(next).some(f=>f.detail.includes('제외 기간'))).toBe(true);
+  }
+  d.actions[0].when='2026-06-02 화요일 점심 뒤';
+  expect(()=>finalizeVisit(d,reviewVisit(d))).toThrow();
+});
 
 test('상담 시간 합산 · 일정이 겹치는 요일에만 걷기와 총시간을 합해 한 번 알린다', () => {
   for (const times of [['월·목 점심 식사 후','목요일 점심 뒤'], ['매주 월요일과 목요일 점심 뒤에','목, 월 점심 후'],
@@ -111,6 +162,19 @@ test('상담 시간 합산 · 대여 기간 안에서 같은 요일에 실제로
   expect(reviewVisit(d,today).findings.some(f=>f.detail.includes('유산소 합계 8분'))).toBe(true);
   d.actions[0].recurrence='once';
   expect(finalizeVisit(d,reviewVisit(d,today),today).selected).toHaveLength(2);
+  // Switching from repeat to once hides the previous end date.
+  d.member.exerciseChoices=[{cardId:'cycle',kind:'exclude',from:'2026-06-02',to:'2026-06-02'}];
+  expect(finalizeVisit(d,reviewVisit(d,today),today).selected).toHaveLength(2);
+  for(const when of ['2026-06-02 화요일 점심 뒤','2026년 6월 2일 점심 뒤','2026-6-2 화요일 점심 뒤','6/2 점심 뒤','내일 점심 뒤']) {
+    d.actions[0].when=when;
+    const review=reviewVisit(d,today);
+    expect(review.findings.some(f=>f.blocking && f.detail.includes('실천 시작일')),when).toBe(true);
+    expect(()=>finalizeVisit(d,review,today)).toThrow();
+  }
+  d.actions[0].when='2026-06-01 월요일 점심 뒤';
+  expect(finalizeVisit(d,reviewVisit(d,today),today).selected).toHaveLength(2);
+  d.actions[0].when='매주 월요일 점심 뒤';
+  d.member.exerciseChoices=[];
   d.actions[0].useFrom='2026-06-02';
   expect(reviewVisit(d,today).findings.filter(f=>f.blocking)).toMatchObject([{title:'실천일과 요일 불일치'}]);
   expect(()=>finalizeVisit(d,reviewVisit(d,today),today)).toThrow();
