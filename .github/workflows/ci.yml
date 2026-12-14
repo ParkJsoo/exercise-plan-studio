@@ -43,6 +43,10 @@ jobs:
         run: npm --prefix frontend ci
       - name: Type-check and build
         run: npm --prefix frontend run build
+      - name: Verify dependency licenses and notices
+        run: |
+          .venv/bin/python -m pytest -q tools/test_licenses.py
+          .venv/bin/python tools/check_licenses.py
       - name: Install Chromium and Korean fonts
         working-directory: frontend
         run: |

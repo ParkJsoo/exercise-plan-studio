@@ -7,6 +7,10 @@ export default defineConfig({
     license: {fileName: "licenses/dependencies.md"},
     rolldownOptions: {
       output: {
+        comments: { legal: true },
+        banner: chunk => chunk.moduleIds.some(id => id.includes("@pdf-lib/standard-fonts/"))
+          ? "/*! Modified Adobe Core 14 AFM data converted to compressed JSON and bundled here. See /licenses/MustRead.html and /licenses/pdf-components.txt. */"
+          : "",
         codeSplitting: {
           groups: [
             { name: "plan-model", test: /src[\\/]studio[\\/]plan[\\/]/ },
