@@ -2582,6 +2582,23 @@ test('계획 준비 · 확인 출처와 최근 기록이 유효한 경우에만 
   await expect(q).toHaveCount(0);
 });
 
+test('기록 수정 직후 다른 입력을 먼저 선택하면 예약된 이동이 포커스를 빼앗지 않는다', async ({ page }) => {
+  await recentStrength(page, 390);
+  const question = page.getByRole('region', { name: '근력운동 일정 확인' });
+  await question.getByRole('button', { name: '2일', exact: true }).click();
+  const total = page.getByLabel('최근 7일 운동 횟수', { exact: true });
+  const edit = question.getByRole('button', { name: '기록 수정' });
+  // Select the neighbouring field in the same frame, before the panel's deferred focus.
+  await edit.evaluate(async (button, input) => {
+    (button as HTMLButtonElement).click();
+    await Promise.resolve();
+    input.focus();
+    await new Promise(requestAnimationFrame);
+  }, await total.elementHandle());
+  await expect(total).toBeFocused({ timeout: 1000 });
+  await expect(page.getByLabel('이 중 근력운동을 한 날 (일)', { exact: true })).toHaveValue('2');
+});
+
 test('전체 운동을 0회로 정정하면 남은 근력 일수를 확인한 뒤 주당 희망을 유지한다',async({page})=>{
   await recentStrength(page,390);
   const q=page.getByRole('region',{name:'근력운동 일정 확인'});
@@ -2589,7 +2606,10 @@ test('전체 운동을 0회로 정정하면 남은 근력 일수를 확인한 �
   await pick('2일').click();
   await pick('기록 수정').click();
   const f=(name:string)=>page.getByLabel(name,{exact:true});
+  await expect(f('이 중 근력운동을 한 날 (일)')).toBeFocused();
   await f('최근 7일 운동 횟수').fill('0');
+  await expect(f('최근 7일 운동 횟수')).toHaveValue('0');
+  await expect(f('이 중 근력운동을 한 날 (일)')).toHaveValue('2');
   await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
   await panel(page,'setup','계획 준비');
   await pick('2회').click();

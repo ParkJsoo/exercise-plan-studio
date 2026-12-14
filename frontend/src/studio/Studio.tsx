@@ -99,10 +99,11 @@ function PlanStudio({ onVisit,onNew }: { onNew:()=>void; onVisit: (context: Visi
     if (kind === 'setup') setSetupPanel(next); else setWorkPanel(next);
     requestAnimationFrame(() => {
       if (kind === 'work' && next === 'member') { const details = document.querySelector<HTMLDetailsElement>('#work-member details'); if (details) details.open = true; }
-      const element = document.querySelector<HTMLElement>(target ?? `#${kind}-${next}`);
-      // Do not steal focus from a field the user has already started editing.
-      if (document.activeElement!==trigger && element?.contains(document.activeElement) &&
-          document.activeElement?.matches('input,textarea,select')) return;
+      const panel = document.getElementById(`${kind}-${next}`);
+      const element = target ? document.querySelector<HTMLElement>(target) : panel;
+      // A user may have focused a sibling of the intended field before this frame.
+      const active = document.activeElement;
+      if (active !== trigger && active?.matches('input,textarea,select') && panel?.contains(active)) return;
       const settings=element?.closest<HTMLDetailsElement>('details.resistance-settings,details.recent-sessions');
       if (settings) settings.open=true;
       if (element instanceof HTMLDetailsElement) element.open = true;
