@@ -1,11 +1,11 @@
 import { type ExerciseChoice, writtenChoiceIssue, choiceIssue, choiceProblem, forbidden, preference, activeChoices, linkedChoiceLine } from './exerciseChoicesModel';
-import { goalDose } from './goalDose';
+import { goalDose, reserveConflict } from './goalDose';
 import { restrictionIssue, walkingCue } from './restrictionNotes';
 import { invalidRpeIntensity } from './importIntensity';
 import { hasResponse, responseIssues } from './trainingResponse';
 import { sharedPurpose } from './recoveryPurpose';
 import { aerobicNotes, aerobicNoteIssue } from './aerobicNotes';
-import { scheduledDoses, scheduledDoseIssue } from './scheduledDose';
+import { inScope, scheduledDoses, scheduledDoseIssue } from './scheduledDose';
 import { memoChecks } from './memoDose';
 import { mentionsDose, writtenLimit } from './doseLimits';
 import { matchesMovementRestriction, sameMovementName, doseText, sameAmount, matchesRecord, priorRecords, recordProblem, selectedRecords, type ResistanceRecord } from './resistanceDose';
@@ -29,7 +29,7 @@ import { scheduledDateIssues } from './scheduledDate';
 import { progressionConflict } from './progressionConflict';
 import { createEntryId } from './entryId';
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-14.84";
+export const POLICY_VERSION = "studio-2026-12-14.85";
 export type FactStatus = "confirmed" | "unknown" | "not_applicable" | "conflict";
 export type Fact = { status: FactStatus; value: string; source: string; confirmedAt: string };
 export type Goal = "fitness" | "body_composition" | "strength" | "hypertrophy" | "rehab";
@@ -1567,6 +1567,10 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
            !!member.restrictions.value.trim() || !factReady(member.restrictions,true) ||
            weekForMove(plan,Math.floor(daysBetween(plan.startDate,session.date)/7)).selected.length>verifiedDays))
         add('unknown',true,'이전 반복 여유 안내 재확인',ex.name+' · 근력운동 일수 또는 수행 조건이 달라졌습니다. 강도를 직접 정하거나 현재 회원 정보로 초안을 다시 구성하세요.',{...exLoc,exerciseFields:['intensity']});
+      if (!rehab && member.goal!=='rehab' && plan.goal!=='rehab' && plan.sourceConfirmed) {
+        const conflict=reserveConflict(ex,plan.progression,session,scope=>inScope(scope,plan,session));
+        if (conflict) add('conflict',true,'반복 여유 지시 대조',session.date+' · '+conflict,exLoc);
+      }
       const start=compareRequest && plan.sourceConfirmed && differentStart(member,session,ex);
       const agreement=agreements.find(a=>selectedRecords(member).some(row=>row.cardId===a.cardId && matchesRecord(row,session,ex)));
       if (agreement && !sameAmount(ex,agreement.dose)) {
