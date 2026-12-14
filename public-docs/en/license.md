@@ -15,4 +15,4 @@ Installation examples and PDF generation do not grant permission to redistribute
 
 ## Names and external content
 
-Names such as BOSU, TRX and InBody identify equipment, materials or input terms. Trademarks belong to their respective owners. No affiliation, certification or endorsement is implied. No rights are granted to manufacturer logos, manuals, videos, report designs or data services. Check the terms of each source before reproducing or translating third-party text, figures, protocols or databases for distribution in exercise descriptions.
+Exercise cards use generic names. Equipment searches, model checks and older records may contain names such as BOSU, TRX and InBody. Handouts retain the supported model where equipment identification matters. Trademarks belong to their respective owners. No affiliation, certification or endorsement is implied. No rights are granted to manufacturer logos, manuals, videos, report designs or data services. Check the terms of each source before reproducing or translating third-party text, figures, protocols or databases for distribution in exercise descriptions.

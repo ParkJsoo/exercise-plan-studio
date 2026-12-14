@@ -1,9 +1,10 @@
+import { domeMentions } from './facility';
 import { daysBetween } from './dates';
 import { CARDS } from './plan/catalog';
 import type { Exercise, Member, Plan, Session } from './plan/types';
 import { matchesRecord, selectedRecords } from './resistanceDose';
 
-const compact=(text:string)=>text.normalize('NFKC').replace(/\s/g,'');
+const compact=(text:string)=>domeMentions(text.normalize('NFKC').replace(/\s/g,''));
 // Require a direction attached to the quantity. A past observation, question
 // or instruction to review a change does not prescribe it.
 const amount=/(?<![\d.])(?:(\d+)세트(?:씩)?(?:[×xX*·,]|세트당)?(\d+)회|(\d+)세트|세트당(\d+)회)(?:씩)?(?:로|까지|만|을|를)?/g;

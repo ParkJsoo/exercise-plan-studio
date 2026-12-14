@@ -1,3 +1,4 @@
+import { domeMentions } from '../facility';
 import { daysBetween, seoulDate, validDate } from '../dates';
 import { everyday } from '../everyday';
 import { invalidRpeIntensity } from '../importIntensity';
@@ -178,7 +179,7 @@ const directionCards=CARDS.map(card=>({kind:card.kind,name:card.name.replace(/\s
 export function planDirectionIssue(member:Member,label:string,value:string) {
   const clauses=value.split(/[\r\n;。!，,]|\.(?!\d)|(?<=말고|대신|(?:제외|보류|금지|중단|중지)(?:하고|하되))/);
   for(const quote of clauses) {
-    const text=quote.normalize('NFKC').replace(/\s/g,'');
+    const text=domeMentions(quote.normalize('NFKC').replace(/\s/g,''));
     const command=/(?:을|를|은|는|회|분|초|세트|씩|기|로|시행|수행|실시|시작|반복|진행|추가|연습|교체)(?:하세요|하십시오|해보세요|해주세요|할것|합니다)|걸으세요|걸어보세요|타세요|합시다|권장합니다/.test(text)
       || /\s(?:하세요|하십시오|해\s*보세요|해\s*주세요|할\s*것)/.test(quote);
     // A stop or symptom check after a prescribed dose does not cancel it.

@@ -1,5 +1,6 @@
 import { daysBetween, seoulDate } from './dates';
 import { CARDS } from './plan/catalog';
+import { domeMentions } from './facility';
 import {
   confirmedRecentSessions, confirmedResistanceDays, confirmedTraining, factReady, resistanceFrequency,
   resistanceHistoryIssue,
@@ -172,7 +173,7 @@ function currentSymptoms(member:Member,row:ResistanceRecord) {
     // Reconcile each mention separately. A negative or a contingency in one
     // clause must not cancel a later report in the same sentence.
     for (const match of text.matchAll(/통증/g)) {
-      const subject=text.slice(0,match.index);
+      const subject=domeMentions(text.slice(0,match.index));
       const names=CARDS.filter(c=>subject.includes(compactName(c.name)));
       if (card && names.length && !names.some(c=>c.id===card.id)) continue;
       const rest=text.slice(match.index!+2).split('통증')[0];

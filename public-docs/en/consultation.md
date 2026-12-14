@@ -2,7 +2,7 @@
 
 [Exercise Plan Studio](../../README.en.md) · [한국어](../ko/consultation.md) · [Sample guide with synthetic data (PDF, Korean)](../assets/sample-outputs/consultation.pdf)
 
-Choose **1회 상담·실천 안내** on the start screen. You can finish a visit without an account, a return appointment, an exercise log, a plan duration or an InBody report.
+Choose **1회 상담·실천 안내** on the start screen. You can finish a visit without an account, a return appointment, an exercise log, a plan duration or a body composition report.
 
 | Decision made with the visitor | Guide to finalize |
 |---|---|

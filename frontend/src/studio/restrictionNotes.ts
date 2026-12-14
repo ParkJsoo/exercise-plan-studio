@@ -1,9 +1,10 @@
+import { domeMentions, facilities } from './facility';
 import {keepActivity,onlyHistoryOrRelease} from './exerciseChoicesModel';
 import { CARDS } from './plan/catalog';
 import type { Member } from './plan/types';
 
 type Activity={cardId?:string;name:string;kind?:string;equipment?:string;instructions?:string;alternative?:string};
-const compact=(s:string)=>s.normalize('NFKC').toLowerCase().replace(/\s/g,'');
+const compact=(s:string)=>domeMentions(s.normalize('NFKC').toLowerCase().replace(/\s/g,''));
 // Match explicit denials like "불허" in both restriction and duration checks.
 // Only normalize the comparison text. Findings must quote the original clause.
 const denial=/(?:허용|허가|승인)\s*(?:(?:하|되)지\s*않(?:았)?(?:음|습니다|는다|아요)?|안\s*(?:됨|돼요?|됩니다|된다|함|해요?|합니다|한다))/g;
@@ -101,10 +102,16 @@ function applies(subject:string,activity:Activity) {
   if(/유산소/.test(subject) && (kind==='aerobic'||isWalk)) return true;
   if(/근력운동|저항운동|웨이트/.test(subject) && resistance) return true;
   if(/자전거|사이클/.test(subject) && (activity.cardId==='cycle'||names.some(n=>/자전거|사이클/.test(n)))) return true;
+  // A restriction can name the tool instead of the movement, including
+  // a shared prohibition such as “걷기 및 BOSU 금지”.
+  const dome=facilities.dome;
+  if (dome.match.test(subject) && (activity.cardId===dome.id ||
+      names.some(n=>dome.match.test(n)) || dome.match.test(compact(activity.equipment??'')))) return true;
   const matches=aliases.filter(c=>c.name && subject.includes(c.name));
   if(matches.some(c=>c.id===activity.cardId || names.some(n=>n.includes(c.name)))) return true;
   if (names.some(name=>name && subject.includes(name))) return true;
   if(!kind && !mentioned.length && /근력운동|저항운동|웨이트|유산소/.test(subject)) return undefined;
+  if(/^(?:bosu(?:probalancetrainer|pro)?|보수볼|보수돔|균형돔|밸런스돔|반구형균형기구)(?:의|은|는|을|를)?(?:사용|이용)?(?:금지|보류|불허|불가|중지|중단)[!]*$/.test(subject)) return false;
   if(matches.length || walkingCue(subject) || /자전거|사이클|유산소|근력운동|저항운동|웨이트/.test(subject)) return false;
   if([activity.equipment,card?.equipment].some(n=>n && subject.includes(compact(n)))) return true;
   // Unknown targets need confirmation rather than a guessed match.

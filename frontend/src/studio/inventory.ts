@@ -73,7 +73,7 @@ export function availability(item: Stock, period: Window, cardId = ''): StockIss
     issues.push(conflict('전 구간에 난간이 있는 시설 풀의 지정 구간을 확인하세요.'));
   if (item.equipment===dome && (item.tools?.domeModel && item.tools.domeModel!==facilityChoices.domeModel[0] ||
       item.tools?.surface && item.tools.surface!==facilityChoices.surface[0]))
-    issues.push(conflict('BOSU Pro의 돔이 위로 향한 경우만 서기를 지원합니다.'));
+    issues.push(conflict('목록에 적힌 모델의 돔이 위로 향한 경우만 서기를 지원합니다. 기타 모델은 사용할 수 없습니다.'));
   if (suspensionGear(item.equipment)) {
     const settings=item.tools;
     const excluded=[item.detail,settings?.trainerModel,settings?.anchorSite,settings?.anchorRecord]

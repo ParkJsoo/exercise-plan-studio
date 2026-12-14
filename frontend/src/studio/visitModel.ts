@@ -5,7 +5,7 @@ import { restrictionIssue, walkingCue } from './restrictionNotes';
 import { responseHold } from './trainingResponse';
 import { visitNoteIssue } from './aerobicNotes';
 import { tugDoseFields, tugMention, tugNotice } from './assessment';
-import { assistanceConflict, assistanceMessage, caneConflict, facilityAlternative, outsideDepth, facilityConflict, facilityLimit } from './facility';
+import { assistanceConflict, assistanceMessage, caneConflict, facilityAlternative, outsideDepth, facilityConflict, facilityLimit, unsupportedDomeModel } from './facility';
 import { ambiguousVariant, sideMovement } from './sideMovement';
 import { impactVariant, impactCorrection, impactLimit, impactMismatch } from './impact';
 import { excludedMount, suspension, suspensionLimit, suspensionMismatch, suspensionMention } from './suspension';
@@ -20,7 +20,7 @@ import { createEntryId } from './entryId';
 import { ambiguousIntensity, blankMember, CARDS, GOAL_LABELS, seoulDate, validDate, factReady, type Member } from './model';
 import type { BodyMeasurement } from './BodyInput';
 
-export const VISIT_POLICY = 'single-visit-2026-12-14.37';
+export const VISIT_POLICY = 'single-visit-2026-12-15.38';
 export type VisitCheckType = 'question' | 'measurement' | 'environment';
 export type VisitAction = {
   sideDose?:SideDose;
@@ -427,6 +427,8 @@ function exerciseIssues(draft: VisitDraft, action: VisitAction, today: string): 
   const values=[type==='water'||type==='cane'?action.where:'',action.method,action.amount,action.equipment,action.sideDose?.position,action.sideDose?.accessPlan,action.sideDose?.gait,action.sideDose?.companion];
   const mismatch=values.map(value=>facilityConflict(type,value)).find(Boolean) || caneConflict(type,action.allocation?.primary?.tools?.caneHand,[...values,action.alternative]);
   if(mismatch) issues.push(issue('unsupported',mismatch));
+  if(type==='dome' && [action.intensity,action.purpose,action.adjustment,action.where,action.rest,action.fieldCheck,action.when].some(unsupportedDomeModel))
+    issues.push(issue('unsupported','이 기종은 지원하지 않습니다. 등록한 모델과 안내 문구를 대조하세요.'));
   if(facilityAlternative(type,action.alternative)) issues.push(issue('unsupported','현장 확인이 필요한 운동은 대안 문구 대신 별도 운동 행동으로 추가하세요.'));
   if (suspension(type) && excludedMount(action.where)) issues.push(issue('unsupported',suspensionLimit));
   if (suspensionMention(action.alternative) || suspensionMention(action.backup?.equipment??''))

@@ -128,6 +128,8 @@ test('확인 전 체성분 입력은 패널 간 보존하고 저장 제외·이�
   await page.goto('/');
   await page.getByRole('button', { name: /케이스로 계획 만들기/ }).click();
   await panel(page, 'setup', '선택 자료');
+  await expect(page.getByRole('heading',{name:'선택 · 체성분 자료'})).toBeVisible();
+  await expect(page.locator('.body-input')).toContainText('측정 대상자의 동의와 사용 권한');
   await page.getByLabel('체중 값', { exact: true }).fill('70.5');
   await expect(page.locator('.save-state')).toContainText('확인 전 입력은 작업 저장에 포함되지 않습니다');
   expect(await page.evaluate(() => { const event = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(event); return event.defaultPrevented; })).toBe(true);
@@ -894,7 +896,7 @@ for (const width of [390,768,1440]) test(width+'px 반구 균형 · 돔과 지�
   await expect(guard).toHaveValue('unknown');await confirmConditions(root);await guard.selectOption('no');await review();
   await page.getByRole('button',{name:/돔 양발 서기 수행 조건 수정/}).click();
   await expect(guard).toBeFocused();await confirmConditions(root);
-  await finish(['돔이 위','고정 난간','발 사이 12 cm','39초','매회 8초 유지'],info.outputPath('dome.pdf'));
+  await finish(['균형 돔 양발 서기','BOSU Pro Balance Trainer','돔이 위','고정 난간','발 사이 12 cm','39초','매회 8초 유지'],info.outputPath('dome.pdf'));
 });
 
 for (const width of [390,768,1440]) test(width+'px 수중 구간 · 개인 허용 범위를 벗어난 풀을 다시 선택한다',async({page},info)=>{

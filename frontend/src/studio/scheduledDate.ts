@@ -1,3 +1,4 @@
+import { domeMentions } from './facility';
 import { validDate } from './dates';
 import { CARDS } from './plan/catalog';
 import type { Plan, Session } from './plan/types';
@@ -10,7 +11,8 @@ const action=/(?:실시|시행|진행|수행|반복|연습|시작|실천|유지|
 // A check or conditional stop after the workout still requires doing it.
 // A report that the member already checked or stopped does not.
 const followup=/(?<=실시|시행|진행|수행|반복|연습|시작|실천|유지|고정)(?:한?(?:후|뒤)에?|하고|하시고|한다음)[,·]?(?:몸|운동중|운동후|신체)?(?:상태|반응|통증|불편|증상|이상|피로|회복)/;
-function workout(text:string) {
+function workout(clause:string) {
+  let text=domeMentions(clause);
   const boundary=text.search(followup);
   if (boundary>=0 && /(?:확인|점검|(?:시|면)(?:즉시)?(?:운동)?(?:중단|중지))$|(?:확인|점검|기록|중단|중지)(?:하세요|하십시오|하시오|해주세요|합니다)$/.test(text))
     text=text.slice(0,boundary);

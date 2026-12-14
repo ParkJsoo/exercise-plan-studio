@@ -1301,7 +1301,7 @@ test('투척과 착지 · 스쿼트 수행 설명을 연속 점프로 바꿔도 
   }
 });
 
-for (const name of ['제자리 양발 점프 후 멈추기','서스펜션 양손 로우']) test(name+' · 같은 이름을 쓰던 수기 확정판에 새 동작의 현장 조건을 끼워 넣지 않는다',async()=>{
+for (const name of ['제자리 양발 점프 후 멈추기','서스펜션 양손 로우','균형 돔 양발 서기']) test(name+' · 같은 이름을 쓰던 수기 확정판에 새 동작의 현장 조건을 끼워 넣지 않는다',async()=>{
   const {projectPlan,projectVisit}=await import('../src/studio/handoutDocument');
   const {newVisit,createVisitAction}=await import('../src/studio/visitModel');
   const {startInventory}=await import('../src/studio/inventory');
@@ -1407,6 +1407,42 @@ test('서스펜션 · 직접 입력한 지지물과 상담 대안으로 전용 �
   expect(reviewVisit(draft).findings.some(i=>i.blocking && i.detail.includes('서스펜션은 별도'))).toBe(true);
 });
 
+test('운동 카드 설명은 일반명을 쓰고 제품 별칭은 장비 검색에서 인식한다',async()=>{
+  const {CARDS}=await import('../src/studio/plan/catalog');
+  const {matchesTool}=await import('../src/studio/communityTools');
+  for(const card of CARDS) expect(JSON.stringify(card),card.id).not.toMatch(/BOSU|TRX|InBody|인바디|보수볼|티알엑스/i);
+  for(const query of ['BOSU','보수볼','균형 돔']) expect(matchesTool('반구형 균형기구',query)).toBe(true);
+  expect(matchesTool('서스펜션 트레이너','TRX')).toBe(true);
+});
+
+test('균형 돔 · 이전 이름과 새 이름의 금지·일정·보류를 대조하고 원문을 유지한다',async()=>{
+  const {planDirectionIssue}=await import('../src/studio/plan/constraints');
+  const {scheduledDateIssues}=await import('../src/studio/scheduledDate');
+  const {newVisit,createVisitAction,actionRestriction}=await import('../src/studio/visitModel');
+  const {excludedDirections}=await import('../src/studio/visitDirections');
+  const {choiceProblem}=await import('../src/studio/exerciseChoicesModel');
+  const current=makeExercise('dome-stand').name;
+  const legacy='BOSU 돔 양발 서기';
+  expect(current).toBe('균형 돔 양발 서기');
+  for(const [title,other] of [[current,legacy],[legacy,current]]) {
+    expect(choiceProblem({...member(),activity:'지난주 '+other+' 제외했음'})).toBeUndefined();
+    const note='걷기 및 '+other+' 금지';
+    const user={...member(),health:confirmed(note)};
+    const draft=newVisit('2026-12-12',{member:user});
+    const action={...createVisitAction('exercise'),cardId:'dome-stand',title};
+    expect(actionRestriction(draft,action)?.detail).toContain(note);
+    expect(planDirectionIssue(user,'진행 안내',title+' 10초 실시하세요.')?.detail).toContain(note);
+    draft.member.health=confirmed(other+' 보류');
+    expect(actionRestriction(draft,action)?.status).toBe('conflict');
+    draft.actions=[action];
+    draft.summary=other+' 10초 실시하세요.';
+    expect(excludedDirections(draft)[0]).toContain(other);
+    const plan=emptyPlan(user,'2026-12-30',1);
+    plan.progression='2026-12-31 '+other+' 10초 실시하세요.';
+    expect(scheduledDateIssues(plan)[0].detail).toContain(other);
+  }
+});
+
 test('반구 균형 · 장비와 지지 방식 충돌 및 원문 보류를 구분한다',async()=>{
   const {stock,availability,requirement,stockIssues}=await import('../src/studio/inventory');
   const {dome,facilityChoices,facilityConflict}=await import('../src/studio/facility');
@@ -1428,19 +1464,49 @@ test('반구 균형 · 장비와 지지 방식 충돌 및 원문 보류를 구�
   e.allocation!.conditions={site:{id:'a',name:'균형실',date:s.date},cardId:e.cardId,checks:everyday(e.cardId)!.checks.map(()=>'yes')};
   expect(blockers(user,plan)).toEqual([]);
   expect(blockers({...user,rehab:rehabMember().rehab},plan).some(i=>i.status==='unsupported')).toBe(true);
+  const {restrictionIssue}=await import('../src/studio/restrictionNotes');
+  const {newVisit,createVisitAction,actionRestriction,reviewVisit}=await import('../src/studio/visitModel');
+  for(const note of ['균형 돔 사용 보류','BOSU Pro Balance Trainer 사용 금지','보수볼 사용 보류',
+    '걷기 및 BOSU 금지','걷기 및 반구형 균형기구 금지']) {
+    const restricted={...user,health:confirmed(note)};
+    expect(blockers(restricted,plan).some(i=>i.detail.includes(note)),note).toBe(true);
+    const visit=newVisit('2026-12-12',{member:restricted});
+    expect(actionRestriction(visit,{...createVisitAction('exercise'),cardId:e.cardId,title:e.name})?.status,note).toBe('conflict');
+    expect(restrictionIssue(restricted,makeExercise('cycle')),note).toBeNull();
+    expect(!!restrictionIssue(restricted,makeExercise('walk')),note).toBe(note.includes('걷기'));
+  }
+  const legacy=structuredClone(plan);
+  const old=legacy.sessions[0].exercises[0];
+  old.name='BOSU 돔 양발 서기';
+  const saved=finalizePlan(user,legacy,reviewPlan(user,legacy),'합성 확인자');
+  const row=projectPlan(saved,null,1).plan!.sessions[0].rows[0];
+  expect(row.name).toBe(old.name);
+  expect(row.setup).toContain('BOSU Pro Balance Trainer');
+  expect(row.site).toContain('고정 난간');
+  old.name='BOSU Home 돔 양발 서기';
+  expect(blockers(user,legacy).some(i=>i.title==='동작 구분 확인')).toBe(true);
   expect(stockIssues(place,s,dome,{...e.allocation,support:undefined},e.cardId).some(i=>i.target==='support')).toBe(true);
   expect(stockIssues(place,s,'맨몸',{support:requirement(item,1)},'squat').some(i=>i.target==='support')).toBe(true);
   expect(facilityConflict('dome','확인한 발 간격 유지')).toBeUndefined();
   for(const text of ['돔이 아래로 향하도록','난간을 잡지 않고','지도자 없이 혼자','이동식 난간','BOSU Home','눈을 감고 서기','한발 서기','난간 없이','뒤집어서 서기','폼 패드 위에서 서기'])
     expect(facilityConflict('dome',text)).toBeTruthy();
   const parse=(text:string)=>readPlanText(text,user,s.date,1).plan.sessions[0].exercises[0];
-  expect(ambiguousVariant(parse('BOSU 양발 서기 3회').name)).toBe('dome-stand');
+  for(const text of ['BOSU 양발 서기 3회','BOSU 돔 양발 서기','균형 돔 양발 서기']){
+    const parsed=parse(text);
+    expect(parsed.sourceQuote).toBe(text);
+    expect(ambiguousVariant(parsed.name)).toBe('dome-stand');
+  }
   for(const text of ['보수볼 점프','BOSU Home 양발 서기','BOSU 한발 서기','BOSU 플랫폼 위 서기']) {
     const a=parse(text);expect(a.sourceQuote).toBe(text);expect(ambiguousVariant(a.name)).toMatch(/^unsupported/);
   }
-  const {newVisit,createVisitAction,reviewVisit}=await import('../src/studio/visitModel');
   const draft=newVisit('2026-12-12',{member:user});
   draft.actions=[{...createVisitAction('exercise'),status:'selected',cardId:e.cardId,title:e.name,method:e.instructions}];
+  for(const field of ['adjustment','intensity','purpose'] as const) {
+    const wrong=structuredClone(plan),visit=structuredClone(draft);
+    wrong.sessions[0].exercises[0][field]=visit.actions[0][field]='BOSU Home을 사용하세요';
+    expect(blockers(user,wrong).some(i=>i.detail.includes('이 기종은 지원하지 않습니다'))).toBe(true);
+    expect(reviewVisit(visit).findings.some(i=>i.blocking && i.detail.includes('이 기종은 지원하지 않습니다'))).toBe(true);
+  }
   for(const alternative of ['난간 없이 한발로 서기','평평한 판 위에 섭니다','폼 패드 위에서 서기','BOSU 없이 쉬세요']){
     draft.actions[0].alternative=alternative;
     expect(reviewVisit(draft).findings.some(i=>i.blocking && i.detail.includes('대안 문구'))).toBe(!alternative.startsWith('BOSU 없이'));

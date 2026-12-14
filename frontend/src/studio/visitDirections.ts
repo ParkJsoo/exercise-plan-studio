@@ -1,3 +1,4 @@
+import { domeMentions } from './facility';
 import {CARDS} from './model';
 import { validDate } from './dates';
 import { visitLoan } from './visitEquipment';
@@ -6,7 +7,7 @@ import {activeChoices,positiveMention} from './exerciseChoicesModel';
 import { restrictionIssue, walkingCue } from './restrictionNotes';
 import type { VisitAction, VisitDraft } from './visitModel';
 
-const compact=(value:string)=>value.normalize('NFKC').replace(/\s/g,'');
+const compact=(value:string)=>domeMentions(value.normalize('NFKC').replace(/\s/g,''));
 const exerciseName=(value:string)=>compact(value).replace(/^(맨몸|머신|고정식)/,'');
 const movements=CARDS.map(card=>({name:exerciseName(card.name),kind:card.kind}));
 // Match an instruction to act, not a request to confirm, stop, or hold.

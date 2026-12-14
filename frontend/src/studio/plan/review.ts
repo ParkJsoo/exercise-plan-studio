@@ -5,7 +5,7 @@ import { daysBetween, validDate } from '../dates';
 import { everyday, movementName, sideTimingHint, timingHint } from '../everyday';
 import { choiceIssue, choiceProblem, forbidden, writtenChoiceIssue } from '../exerciseChoicesModel';
 import {
-  assistanceConflict, assistanceMessage, caneConflict, facility, facilityConflict, facilityLimit,
+  assistanceConflict, assistanceMessage, caneConflict, facility, facilityConflict, facilityLimit, unsupportedDomeModel,
   outsideDepth,
 } from '../facility';
 import { goalDose, reserveConflict } from '../goalDose';
@@ -48,7 +48,7 @@ import type { ExerciseField, Finding, Member, Plan, Review, Session } from './ty
 import { adjacentSessions, observationScheduleIssue, unusedPreferences, weekForMove, weekIncreases, weeklyResistance } from './weekly';
 
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-14.90";
+export const POLICY_VERSION = "studio-2026-12-15.91";
 
 export function reviewKey(member: Member, plan: Plan, bodyRevision = 0): string {
   // Compare the complete input as well as counters: caller mistakes cannot revive stale results.
@@ -322,6 +322,10 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
         const value=field==='instructions'||field==='load'||field==='equipment'?ex[field]:ex.sideDose?.[field];
         const problem=facilityConflict(movement?.sideType,value) || caneConflict(movement?.sideType,ex.allocation?.primary?.tools?.caneHand,[value]);
         if(problem) add('unsupported',true,'현장 동작 조건 확인',problem,{...exLoc,exerciseFields:[field]});
+      }
+      if(movement?.sideType==='dome') {
+        const fields=(['purpose','intensity','adjustment'] as const).filter(k=>unsupportedDomeModel(ex[k]));
+        if(fields.length) add('unsupported',true,'현장 동작 조건 확인','이 기종은 지원하지 않습니다. 등록한 모델과 안내 문구를 대조하세요.',{...exLoc,exerciseFields:fields});
       }
       const strapFields=(['instructions','load','equipment','position','strapMark','reach'] as const).filter(field=>{
         const value=field==='position'||field==='strapMark'||field==='reach'?ex.sideDose?.[field]:ex[field];

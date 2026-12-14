@@ -2,7 +2,7 @@
 
 [Project overview](../../README.en.md) · [한국어](../ko/body-input.md)
 
-Body composition input is optional. Plans can be composed without it. Confirmed measurements are used only as references for goal discussions and later measurement comparisons. They do not determine strength, pain causes, rehabilitation stages, or exercise clearance.
+Body composition input is optional. Confirm the person’s consent and your right to use the material before entering it. Plans can be composed without it. Confirmed measurements are used only as references for goal discussions and later measurement comparisons. They do not determine strength, pain causes, rehabilitation stages, or exercise clearance.
 
 ## Input and confirmation
 
@@ -26,11 +26,11 @@ Body composition input is optional. Plans can be composed without it. Confirmed 
 | HEIC/HEIF | Unsupported-format guidance. Existing input retained | Convert on your device to PNG/JPEG/PDF before selecting |
 | Manual entry | Date, value, unit, and reviewer recording | The user must verify the source |
 
-Automatic candidates are limited to height, weight, skeletal muscle mass, body fat mass, and body fat percentage. The reader handles a limited notation with an explicit metric, number, and unit on the same line. Separate table cells, segmental metrics, unsupported numeric formats, ranges, and conflicting units require manual confirmation. It does not convert units or reconstruct decimal points. Verification with synthetic notation does not establish accuracy for actual InBody reports or all device models.
+Automatic candidates are limited to height, weight, skeletal muscle mass, body fat mass, and body fat percentage. The reader handles a limited notation with an explicit metric, number, and unit on the same line. Separate table cells, segmental metrics, unsupported numeric formats, ranges, and conflicting units require manual confirmation. It does not convert units or reconstruct decimal points. Verification with synthetic notation does not establish accuracy for actual reports or all device models.
 
 ## Runtime and data handling
 
-Automatic reading uses Swift, Vision, and PDFKit in the local server on the same Mac. It does not run OCR inside mobile browsers or automatically connect to another PC. Use manual comparison on Windows/Linux, phones, and tablets. Use manual confirmation when Swift tools are unavailable. PDF/image originals are processed in browser memory and through the local reader's standard input. They are not sent to external AI services or the InBody API, and are not saved as server files or in ordinary logs.
+Automatic reading uses Swift, Vision, and PDFKit in the local server on the same Mac. It does not run OCR inside mobile browsers or automatically connect to another PC. Use manual comparison on Windows/Linux, phones, and tablets. Use manual confirmation when Swift tools are unavailable. PDF/image originals are processed in browser memory and through the local reader's standard input. They are not sent to external AI services or device manufacturers’ APIs, and are not saved as server files or in ordinary logs.
 
 Small screens provide original/value switching, image zoom from 100% to 400%, and scrolling within the image. PDF display depends on the browser; a separate original-viewer link is available. Close any separately opened original tab after comparison. HEIC and actual mobile camera/OS PDF delivery are not validated.
 

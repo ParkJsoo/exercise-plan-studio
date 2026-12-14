@@ -1,4 +1,4 @@
-import { facilities } from './facility';
+import { domeStance, domeTitle, facilities } from './facility';
 import { anchor, trainer } from './suspension';
 import type { SideType } from './sideDose';
 import type { Card } from './model';
@@ -133,7 +133,7 @@ export const facilityCards: EverydayCard[] = [
       '머리를 물 밖에 두고 발을 바닥에 딛고 정지 가능','수중 활동 지도자가 매회 곁에서 보조',
       '시설의 구조 인력과 비상 대응 절차 확인','멈출 위치와 다음 출발점까지 이동 방법 확인']},
 
-  {id:facilities.dome.id,name:'BOSU 돔 양발 서기',english:'Supported dome stance',purpose:'양발 균형 유지',
+  {id:facilities.dome.id,name:domeStance,english:'Supported dome stance',purpose:'양발 균형 유지',
     kind:'mobility',sideType:'dome',equipment:facilities.dome.equipment,support:'난간',units:1,compare:[],
     instructions:'지도자가 곁에 있을 때 난간을 잡고 돔에 오릅니다. 정한 간격으로 서서 유지한 뒤 난간을 잡은 채 내려옵니다.',
     checks:['매회 지도자가 곁에서 직접 보조','제품 설명서와 회원의 사용·하중 조건 대조','돔이 위로 향하고 공기 주입 상태와 손상 여부 점검',
@@ -163,9 +163,9 @@ export const manualCards: EverydayCard[] = [
     checks:['벽을 마주 보고 설 공간과 손이 닿는 벽면','선택한 팔과 도달 범위 확인'] },
 ];
 export const supportFor = (id:string) => everyday(id)?.support ?? (everyday(id)?.seat ? '의자' : id==='bench-row' ? '벤치' : undefined);
-export const movementName = (name:string) => name.normalize('NFC').replace(/\s+/g,'')
+export const movementName = (name:string) => domeTitle(name.normalize('NFC').replace(/\s+/g,'')
   .replace(/^(?:[-•·*①-⑳]|\d+[.)、]|\(\d+\)|\[\d+\])+/,'')
-  .replace('앉아무릎펴기','앉은무릎펴기').replace('정면벽에팔올리기','정면벽팔올리기');
+  .replace('앉아무릎펴기','앉은무릎펴기').replace('정면벽에팔올리기','정면벽팔올리기'));
 export function everyday(id: string, name = '') {
   const key = movementName(name);
   return manualCards.find(c => c.id === id) ?? (key ? manualCards.find(c => movementName(c.name) === key) : undefined);

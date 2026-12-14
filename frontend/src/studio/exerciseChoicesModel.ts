@@ -1,4 +1,5 @@
 import { validDate } from './dates';
+import { domeMentions } from './facility';
 import { CARDS } from './plan/catalog';
 import type { Card, Exercise, Member } from './plan/types';
 
@@ -10,7 +11,7 @@ export type ExerciseChoice={
   from:string;to:string;memo?:Origin;
 };
 type Prompt={memo:Origin;cardId:string;kind:ExerciseChoice['kind'];timed:boolean;medical:boolean};
-const compact=(s:string)=>s.normalize('NFKC').toLowerCase().replace(/[\s·_()\[\]–-]/g,'');
+const compact=(s:string)=>domeMentions(s.normalize('NFKC').toLowerCase().replace(/[\s·_()\[\]–-]/g,''));
 function aliases(c:Card) {
   const names=[compact(c.name)];
   if(c.id.startsWith('machine-'))names.push(compact(c.equipment));

@@ -534,7 +534,7 @@ for (const width of [390,768,1440]) test(width+'px 반구 균형 · 같은 장�
   await f('언제 시작할지').fill('토요일 오전');await f('강도와 척도').fill('노력 0~10 중 2');
   await f('장소별 장비 선택').selectOption({index:1});await f('함께 필요한 지지물 · 난간').selectOption({index:1});
   await confirmConditions(root);
-  await finishToolVisit(page,['돔이 위','고정 난간','골반 너비','39초'],info.outputPath('dome-guide.pdf'),
+  await finishToolVisit(page,['균형 돔 양발 서기','BOSU Pro Balance Trainer','돔이 위','고정 난간','골반 너비','39초'],info.outputPath('dome-guide.pdf'),
     '센터에서 지도자와 함께 연습합니다.','지도자나 난간이 없으면 생략');
 });
 

@@ -4,7 +4,7 @@ type Tool = { english: string; aliases?: string[]; note:string };
 export const communityTools: Record<string,Tool> = {
   [cane]:{english:'Single-point walking stick',aliases:['한 점 지팡이','cane','지팡이'],note:'전문가가 맞춘 개인용 한 개만 등록합니다. 사용자 이름 대신 기구 표식과 손잡이 높이, 사용할 손을 입력하세요.'},
   [pool]:{english:'Pool walking lane with handrail',aliases:['수영장','수중 걷기','아쿠아워킹'],note:'수심이 일정하고 전 구간에 고정 난간이 있는 실내 풀 구간을 하나씩 등록하세요. 실제 수심과 개별 허용 범위를 대조합니다.'},
-  [dome]:{english:'Dome balance trainer',aliases:['BOSU','보수볼','밸런스 돔'],note:'시설용 BOSU Pro의 돔 위에서만 서기를 지원합니다. 같은 장소에 고정 난간을 등록하세요.'},
+  [dome]:{english:'Dome balance trainer',aliases:['BOSU','보수볼','밸런스 돔','균형 돔'],note:'제품의 모델명이 목록과 일치하는지 확인하세요. 돔이 위로 향한 상태에서만 서기를 지원합니다. 같은 장소에 고정 난간을 등록하세요.'},
   '서스펜션 트레이너': {english:'Suspension trainer', aliases:['TRX','티알엑스','서스펜션 스트랩'], note:'실내 시설에서 사용할 수 있는 모델을 등록하고 같은 장소에 전용 고정점을 추가하세요.'},
   '서스펜션 전용 고정점': {english:'Suspension anchor', aliases:['TRX 앵커','서스펜션 앵커'], note:'시설에서 서스펜션용으로 확인한 고정점 한 곳씩 등록하세요. 문·임시 고정과 일반 밴드 고정점은 제외합니다.'},
   '무반발 슬램볼': {english:'No-bounce slam ball', aliases:['슬램볼','슬램 볼','무반동 슬램볼','Dead ball'], note:'바닥 슬램용 무반발 제품만 등록하세요. 일반 메디슨볼의 무게만으로는 용도를 알 수 없습니다.'},

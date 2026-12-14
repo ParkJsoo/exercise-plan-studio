@@ -3,6 +3,13 @@ import type { SideDose, SideType } from './sideDose';
 export const cane='개인용 한점 지팡이';
 export const pool='난간 수중 보행 구간';
 export const dome='반구형 균형기구';
+export const domeStance='균형 돔 양발 서기';
+// Compare earlier card titles and instructions without rewriting saved text.
+// This alias does not validate the equipment model or the support conditions.
+const stanceKey=domeStance.replaceAll(' ','');
+export const domeMentions=(compact:string)=>compact.replace(/BOSU돔양발서기/gi,stanceKey);
+export const domeTitle=(compact:string)=>compact==='BOSU돔양발서기' ? stanceKey : compact;
+
 export const facilityChoices={
   caneHand:['왼손','오른손'],
   domeModel:['BOSU Pro Balance Trainer','기타 모델'],
@@ -31,7 +38,7 @@ export const facilities={
     match:/bosu|보수볼|보수돔|보수프로|보수밸런스|보수위|반구형균형|밸런스돔|균형돔/,
     allowed:/서기|서서|스탠딩|stance|stand/,
     outside:/평(?:평한)?판|평평한면|플랫폼|뒤집|도립|돔이?아래|돔이?밑|보수홈|bosuhome|이동식난간|이동난간|가변난간|난간을?잡지(?:않|말)|지도자없이|혼자서|혼자실시|무감독|한발|외발|한쪽발|한손|한쪽손|한팔|덤벨|바벨|추가중량|눈을?감|눈감|패드|점프|뛰|스쿼트|손을?떼|난간(?:을)?(?:놓|없이)|지지없이|맨손|platform|inverted|jump|singleleg|eyesclosed|squat|homebalance/,
-    limit:'BOSU Pro의 돔을 위로 두고 양손으로 고정 난간을 잡는 양발 서기만 지원합니다.',
+    limit:'등록 목록에서 모델명이 일치하는 기구만 사용하세요. 돔을 위로 두고 양손으로 고정 난간을 잡는 양발 서기만 지원합니다.',
   },
 };
 export type Facility=keyof typeof facilities;
@@ -62,6 +69,8 @@ export function facilityLimit(variant?:string) {
   const type=types.find(t=>variant==='unsupported-'+t+'Outside');
   return type && facilities[type].limit;
 }
+export const unsupportedDomeModel=(value:string)=>/(?:보수홈|bosuhome|homebalance)/.test(key(value));
+
 // Free text can flag conflicts. It never satisfies the structured site checks.
 export function facilityConflict(type:SideType|undefined,value?:string) {
   if (!value) return;
