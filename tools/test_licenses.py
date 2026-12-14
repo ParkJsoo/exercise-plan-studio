@@ -70,3 +70,16 @@ def test_production_catches_missing_notices_and_changed_fonts(tmp_path):
     write("dist/licenses/MustRead.html", "changed")
     with pytest.raises(ValueError, match="Stale notice"):
         audit.production(tmp_path)
+
+
+def test_native_license_expression_and_scope_are_preserved():
+    component = {"name": "example", "version": "1.1", "scope": "excluded",
+                 "licenses": [{"expression": "(MIT OR Apache-2.0) AND Unicode-DFS-2016"}],
+                 "hashes": [{"alg": "SHA-256", "content": "a" * 64}]}
+    bom = {"bomFormat": "CycloneDX", "components": [component]}
+    assert list(audit.cargo_components(bom)) == [
+        ("cargo", "example", "1.1", "(MIT OR Apache-2.0) AND Unicode-DFS-2016",
+         "transitive", "excluded", "a" * 64)]
+    component["licenses"] = []
+    with pytest.raises(ValueError, match="Review native"):
+        list(audit.cargo_components(bom))

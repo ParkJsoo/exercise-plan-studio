@@ -22,6 +22,12 @@ The [Python installation list](../../requirements.lock) includes 17 server and f
 
 The 81 development npm entries include Lightning CSS and its platform packages under MPL-2.0. They are absent from the current web bundle, as is pako 0.2.9 nested under unicode-trie. Review any separate distribution of developer environments, browser binaries or build tools.
 
+### Components inside packages
+
+The 101 `cargo` rows come from the CycloneDX inventory shipped by pydantic-core 2.50.5. The 97 `required` and four `excluded` entries reflect upstream classifications. They do not establish exactly which code was linked into a binary. The r-efi alternatives permit a choice of MIT, Apache-2.0 or LGPL. For unicode-ident, review [Unicode-DFS-2016](https://spdx.org/licenses/Unicode-DFS-2016.html) together with the chosen MIT or Apache-2.0 terms. Prepare the applicable license texts and notices for the actual build you distribute.
+
+The checker also tracks changes to separate Vite, TypeScript and Playwright notices and the certificate bundle. Playwright includes CC BY 4.0 material from caniuse-lite. Its entry for proxy-agent-negotiate 1.1.0 contains only an MIT declaration. Before distributing development tools, verify the copyright notice and full terms and check [Rolldown’s additional notices](https://github.com/rolldown/rolldown/blob/v1.4.0/THIRD-PARTY-LICENSE).
+
 ## Change detection
 
 Install dependencies and run these commands from the repository root.

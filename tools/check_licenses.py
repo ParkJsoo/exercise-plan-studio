@@ -29,6 +29,37 @@ def checked(condition, message):
         raise ValueError(message)
 
 
+def cargo_components(bom):
+    checked(bom["bomFormat"] == "CycloneDX" and bom["components"], "Missing native component list")
+    for component in sorted(bom["components"], key=lambda c: (c["name"], c["version"])):
+        licenses = component["licenses"]
+        hashes = [h["content"] for h in component["hashes"] if h["alg"] == "SHA-256"]
+        checked(len(licenses) == len(hashes) == 1 and licenses[0].get("expression"),
+                f"Review native package: {component['name']}")
+        yield ("cargo", component["name"], component["version"], licenses[0]["expression"],
+               "transitive", component["scope"], hashes[0])
+
+
+def nested_notices():
+    core = metadata.distribution("pydantic-core")
+    boms = [f for f in core.files if ".dist-info/sboms/" in str(f)]
+    checked(len(boms) == 1, "Review pydantic-core SBOMs")
+    yield from cargo_components(json.loads(boms[0].read_text(encoding="utf8")))
+    cert = metadata.distribution("certifi").locate_file("certifi/cacert.pem")
+    yield ("data", "certifi/cacert.pem", "-", "MPL-2.0", "transitive", "server",
+           hashlib.sha256(cert.read_bytes()).hexdigest())
+
+    # Playwright's compiled JS and WebP codec carry separate notices.
+    modules = WEB / "node_modules"
+    for package in ("playwright", "playwright-core", "vite", "typescript"):
+        package_dir = modules / package
+        files = [f for f in package_dir.iterdir()
+                 if f.is_file() and re.match(r"^(license|notice|thirdpartynotice)", f.name, re.I)]
+        files.extend((package_dir / "lib").rglob("*.LICENSE"))
+        for file in sorted(files):
+            yield ("notice", file.relative_to(modules).as_posix(), "-", "-", "-", "dev", digest(file.read_text()))
+
+
 def backend(lock):
     packages = {}
     for line in lock.splitlines():
@@ -134,6 +165,7 @@ def inventory():
     npm_lock = (WEB / "package-lock.json").read_text()
     yield from frontend(manifest, json.loads(npm_lock), notices)
     yield from backend(lock)
+    yield from nested_notices()
     yield ("lock", "package-lock.json", "-", "-", "-", "npm", digest(npm_lock))
     yield ("lock", "requirements.lock", "-", "-", "-", "pypi", digest(lock))
     for file in sorted((WEB / "dist/licenses").iterdir()):

@@ -22,6 +22,12 @@
 
 npm 개발용 81개에는 Lightning CSS와 플랫폼별 MPL-2.0 패키지가 있습니다. 현재 웹 번들에는 포함되지 않습니다. unicode-trie 아래의 pako 0.2.9도 현재 번들에서 제외됩니다. 개발 환경이나 브라우저 바이너리, 빌드 도구를 별도 제공할 때는 그 배포본을 다시 확인하세요.
 
+### 패키지 내부 구성요소
+
+목록의 `cargo` 101행은 pydantic-core 2.50.5가 제공한 CycloneDX 명세에서 가져왔습니다. `required` 97개와 `excluded` 4개는 명세의 분류입니다. 실제 바이너리에 연결된 코드의 별도 증명으로 사용할 수 없습니다. r-efi의 MIT, Apache-2.0, LGPL 선택지 중 하나를 충족할 수 있고, unicode-ident는 선택한 MIT 또는 Apache-2.0 조건과 [Unicode-DFS-2016](https://spdx.org/licenses/Unicode-DFS-2016.html)을 함께 검토해야 합니다. 배포할 때는 선택한 조건의 원문과 고지를 실제 빌드에 맞춰 준비하세요.
+
+개발용 Vite·TypeScript·Playwright의 별도 고지와 인증서 번들의 변경도 검사합니다. Playwright의 번들에는 caniuse-lite의 CC BY 4.0 자료가 있으며, proxy-agent-negotiate 1.1.0의 고지는 MIT 선언만 담고 있습니다. 개발 도구까지 배포하려면 해당 저작권 표시와 전문을 확인하고 [Rolldown 추가 고지](https://github.com/rolldown/rolldown/blob/v1.4.0/THIRD-PARTY-LICENSE)도 대조하세요.
+
 ## 변경 검사
 
 저장소 루트에서 의존성을 설치하고 다음을 실행하세요.
