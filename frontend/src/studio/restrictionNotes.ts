@@ -35,7 +35,7 @@ function requestsHold(text:string) {
   return holdRequest.test(remaining);
 }
 const historical=/지난주|지난달|과거|이전에|종전|예전|당시|어제까지/;
-const negative=/(?:금지|중단|중지|보류)(?:가|는|를|이)?(?:할필요(?:는|가)?없(?:음|습니다)|(?:사항)?(?:이|은)?없(?:음|습니다)|하지않(?:음|습니다)|되지않(?:음|았습니다|습니다)|아님|아닙니다|해제(?:됨|함|완료|확인|했습니다|되었습니다|됐습니다|(?:되었음|됐음|됨)을확인(?:했습니다|함|했다))?)[!。]*$/;
+const negative=/(?:금지|중단|중지|보류)(?:가|는|를|이)?(?:할필요(?:는|가)?없(?:음|습니다)|(?:사항|항목)?(?:이|은)?없(?:음|습니다|다고확인(?:함|했습니다|했다))|하지않(?:음|습니다)|되지않(?:음|았습니다|습니다)|아님|아닙니다|해제(?:됨|함|완료|확인|했습니다|되었습니다|됐습니다|(?:되었음|됐음|됨)을확인(?:했습니다|함|했다))?)[!。]*$/;
 
 // A release applies only to its own subject. A trailing release cannot cancel a
 // preceding instruction, a pending condition or a date we cannot establish.
@@ -46,7 +46,7 @@ function isolatedRelease(text:string) {
   // preceding a negation. Earlier bans and conditional releases still apply.
   const subject=text.slice(0,end.index)
     .replace(/^(?:(?:오늘|금일)?(?:면담|상담|문진)(?:결과|에서)[:：,]?)/,'')
-    .replace(/^(?:현재는?|오늘부터)/,'').replace(/(?:은|는|을|를|에대한|에관한|의)$/,'');
+    .replace(/^(?:현재는?|오늘부터)/,'').replace(/(?:은|는|을|를|에대한|에관한|에대해(?:서)?(?:는)?|에관해(?:서)?(?:는)?|의)$/,'');
   if (!subject) return true;
   return subject.split(/및|[,·/]/).every(name=>/^(?:모든운동|운동(?:전면)?|유산소(?:운동)?|근력운동|저항운동|웨이트|보행|산책|사이클|(?:실내|고정식)?자전거)$/.test(name)
     || CARDS.some(card=>compact(card.name)===name || compact(card.name).replace(/^(머신|맨몸|고정식)/,'')===name));
@@ -58,17 +58,17 @@ export function healthLimitText({health}:Member) {
   if(!value || !factReady(health)) return value;
   const clauses=restrictionClauses(value);
   return clauses.length===1 && clauses[0].nonBan && isolatedRelease(clauses[0].text) &&
-    /금지(?:(?:가|는|를|이)?해제|사항(?:이|은)?없(?:음|습니다))/.test(clauses[0].text) ? '' : value;
+    /금지(?:(?:가|는|를|이)?해제|(?:사항|항목)(?:이|은)?없(?:음|습니다|다고확인))/.test(clauses[0].text) ? '' : value;
 }
 
 // A prospective stop instruction is distinct from an order to stop now.
-const conditionalStop=/^(?:(?:운동|걷기|보행|산책|(?:고정식|실내)?자전거|유산소운동)(?:중|도중|시))?(?:(?:통증|증상|불편|이상|어지럼)(?:이|을)?(?:있으면|생기면|심해지면|악화될경우|악화되면|악화시|발생시|발현시|시|하면|할때)|어지러우면|어지러울때)(?:그때)?(?:즉시)?(?:(?:해당)?(?:운동|걷기|보행|자전거)(?:을|를)?)?(?:즉시)?(?:중단|중지)(?:하세요|하십시오|합니다|한다)?[!]*$/;
+const conditionalStop=/^(?:(?:운동|걷기|보행|산책|(?:고정식|실내)?자전거|유산소운동)(?:중|도중|시))?(?:(?:통증|증상|불편|이상|어지럼)(?:이|을)?(?:있으면|생기면|심해지면|악화될경우|악화되면|악화시|발생시|발생하면|발생할경우|발현시|시|하면|할때)|어지러우면|어지러울때)(?:그때)?(?:즉시)?(?:(?:해당)?(?:활동|운동|걷기|보행|자전거)(?:을|를)?)?(?:즉시)?(?:중단|중지)(?:하세요|하십시오|합니다|한다|하도록(?:안내|설명)(?:함|했습니다|했다))?[!]*$/;
 
 // Keep shared predicates intact ("걷기 / 자전거 금지"). Only split when
 // the preceding activity has its own predicate and a new subject follows.
 const changeOfSubject=new RegExp(
   '('+denial.source+'|접수됐|접수되었|접수됨|대기중|대기|금물|금지|중지|중단|허용|허가|허락|승인|가능|(?:해|어|셔|아)도\\s*되|불허|불가|보류|해제|제외|생략|피해\\s*주세요|쉬세요|안\\s*됩니다)'+
-  /\s*(?:하고|하지만|하되|하나|지만|(?<=접수됐|접수되었)고|되고|됩니다만|이며|이고|입니다만|이나|인반면|필요\s*없지만|및|[/／])\s*(?=걷기|보행|산책|(?:고정식\s*|실내\s*)?자전거|사이클|근력|유산소|스쿼트)/.source,'g');
+  /\s*(?:하고|하지만|하되|하나|지만|(?<=접수됐|접수되었)고|되고|되며|받았고|받았으며|됐고|되었고|되었으며|됩니다만|이며|이고|입니다만|이나|인반면|필요\s*없지만|및|[/／])\s*(?=걷기|보행|산책|(?:고정식\s*|실내\s*)?자전거|사이클|근력|유산소|스쿼트)/.source,'g');
 
 // Leave the original quote intact. An isolated negation is not a prohibition.
 // A historical instruction alone does not establish what applies today.

@@ -3,6 +3,16 @@ import { member, start, checkPlan, type Decision } from './scenario';
 
 // The flags are independent expectations for walking and cycling respectively.
 export const forms:[string,boolean,boolean][]=[
+  ['걷기 허용 여부는 현재 담당자 답변을 기다리는 중입니다',false,true],['걷기 승인 결과는 아직 의료진의 회신 대기 중',false,true],
+  ['사이클 허가는 만료되지 않았습니다',true,true],['사이클 허가 기간이 만료됐습니다',true,false],
+  ['걷기 허가 유효기간이 만료되지 않았습니다',true,true],['걷기 허가 만료 예정일 미확인',false,true],
+  ['자전거 허가 만료되지 않았습니다. 자전거 중단',true,false],['산책 허가 만료되지 않았습니다. 걷기 승인 전',false,true],
+  ['걷기 허용 여부는 담당자 답변을 기다리는 중입니다.',false,true],['걷기 금지 항목은 없다고 확인했습니다.',true,true],
+  ['보행에 대해서는 금지 사항이 없습니다.',true,true],['산책은 허용되며 사이클은 보류합니다.',true,false],
+  ['보행은 허락받았고 근력운동은 승인 대기 중입니다.',true,true],['걷기 중 불편이 발생하면 활동을 중단하도록 안내했습니다.',true,true],
+  ['걷기 승인 결과는 의료진의 회신 대기 중',false,true],['사이클 허가는 만료됐습니다.',true,false],
+  ['걷기 중 불편이 발생하면 활동을 중단하도록 안내했습니다. 현재 걷기 금지',false,true],
+  ['걷기 금지 항목은 없다고 확인하지 못했습니다.',false,true],['자전거는 승인받았으며 걷기는 허가 전입니다.',false,true],
   ['걷기 허가 신청은 접수됐고 자전거는 승인 완료',false,true],['걷기 허가 신청은 접수됐고 최종 승인 완료',true,true],
   ['걷기 허가 신청은 접수됐지만 자전거는 승인 완료',false,true],['걷기 허가 신청이 접수된 뒤 최종 승인되었습니다',true,true],
   ['자전거 승인 신청이 접수되었지만 걷기는 승인됨',true,false],['걷기 허가 신청이 접수된 뒤 승인 완료',true,true],
