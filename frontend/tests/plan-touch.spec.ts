@@ -46,8 +46,14 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await expect(sheet).toContainText('17분 6초');
     await expect(button('PDF 파일 받기')).toBeInViewport();
     const text=await sheet.innerText();
+    const notice=page.getByRole('complementary',{name:'확정 후 작업 보관'});
+    await expect(notice).toBeInViewport();
+    await expect(notice).toContainText('저장하지 않은 변경');
+    await notice.screenshot({path:info.outputPath('save-notice.png')});
     await output(page,info,'plan',5);
-    await storageAction(page,'작업 저장');
+    await expect(notice).toContainText('저장하지 않은 변경');
+    await storageAction(page,'이 브라우저에 저장');
+    await expect(notice).toContainText('마지막 저장 이후 작업 변경 없음');
     await page.reload();
     await storageAction(page,'저장한 작업 불러오기');
     await hit('4 회원용 확정본');

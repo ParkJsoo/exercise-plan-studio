@@ -18,3 +18,17 @@ export function StudioFooter({save,restore,backup}:{save?:()=>void;restore:()=>v
       </div><div className="button-row"><button disabled={!save} onClick={save}>이 기기에 작업 저장</button><button onClick={restore}>저장한 작업 불러오기</button>{backup}</div></footer>
   );
 }
+
+// A downloaded edition and a restorable workspace have different lifetimes.
+export function OutputSaveNotice({changed,bodyPending,save}:{
+  changed:boolean; bodyPending:boolean; save:()=>void;
+}) {
+  return <aside className="output-save no-print" aria-label="확정 후 작업 보관">
+    <div>
+      <strong role="status">{changed ? '저장하지 않은 변경이 있습니다' : '마지막 저장 이후 작업 변경 없음'}</strong>
+      {changed && <p>PDF를 받아도 초안과 확정 이력은 저장되지 않습니다. 공용 기기에서는 저장하지 마세요.</p>}
+      {bodyPending && <p>체성분 원본과 확인 전 입력은 저장에서 제외됩니다.</p>}
+    </div>
+    {changed && <button type="button" onClick={save}>이 브라우저에 저장</button>}
+  </aside>;
+}

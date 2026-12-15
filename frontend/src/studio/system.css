@@ -301,3 +301,24 @@
     outline-offset:-3px;
   }
 }
+
+.studio .output-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 12px auto;
+  max-width: 950px;
+  padding: 12px 16px;
+  border: 1px solid #ceddef;
+  border-radius: 10px;
+  background: #f4f8fd;
+  color: #294661;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.studio.visit-shell .output-save { max-width: 900px; }
+.studio .output-save div { flex: 1 1 300px; }
+.studio .output-save p { margin: 3px 0 0; }
+.studio .output-save button { min-height: 44px; }
+@media print { .studio .output-save { display: none !important; } }

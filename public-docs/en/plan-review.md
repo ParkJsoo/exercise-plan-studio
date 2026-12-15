@@ -69,7 +69,7 @@ In automatically generated general plans, check whether missing upper-body pushi
 
 ## Deliver the selected version
 
-Earlier versions retain the information and plan as finalized. [Save the workspace](getting-started.md) separately.
+Earlier versions retain the information and plan as finalized. [Save the workspace](getting-started.md) separately. Downloading a PDF does not save your editable workspace. On a private device, choose **이 브라우저에 저장** (Save in this browser) above the finalized plan to keep your work.
 
 1. Select a version at the top of the finalized view and choose **PDF 파일 받기** (Download PDF) for the A4 plan. Find workout days on the first-page calendar and use the session index to locate each page. Long names wrap within a row. For a split exercise, match the session and exercise numbers and check the shared load guidance below the table.
 2. Check exercise order, amounts, intensity, rest, equipment and instructions. Shared load and adjustment notes identify the exercise numbers. A single set has no between-set break. The configured rest value is shown separately.
