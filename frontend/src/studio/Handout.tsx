@@ -7,7 +7,7 @@ function scheduleLine(line:string) {
 }
 
 export function HandoutContent({document, caption}:{document:Handout; caption:string}) {
-  return <><header className="handout-heading"><span className="eyebrow">{caption}</span><h1>{document.title}</h1><p>{document.meta}</p></header>{document.sections.map((s,i)=><section key={i} className={['handout-section',s.newPage?'handout-break':'',s.role==='action'?'guide-action':'',s.role==='exercise'?'output-exercise':''].join(' ')}><h2>{s.title}</h2>{s.lines.map((line,j)=><p key={j}>{s.title==='주간 일정'?scheduleLine(line):line}</p>)}</section>)}</>;
+  return <><header className="handout-heading"><span className="eyebrow">{caption}</span><h1>{document.title}</h1><p>{document.meta}</p></header>{document.sections.map((s,i)=><section key={i} className={['handout-section',s.newPage?'handout-break':'',s.role==='action'?'guide-action':'',s.role==='exercise'?'output-exercise':''].join(' ')}><h2 data-plan-session={s.role==='session'?'':undefined} tabIndex={s.role==='session'?-1:undefined}>{s.title}</h2>{s.lines.map((line,j)=><p key={j}>{s.title==='주간 일정'?scheduleLine(line):line}</p>)}</section>)}</>;
 }
 
 type PdfFile = {blob:Blob; filename:string};

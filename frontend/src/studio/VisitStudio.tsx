@@ -48,6 +48,7 @@ export function VisitStudio({ initialContext,onExit }:{initialContext:Context;on
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(()=>{ const leave = (e:BeforeUnloadEvent)=>{if(unsaved) e.preventDefault();}; window.addEventListener('beforeunload',leave); return ()=>window.removeEventListener('beforeunload',leave); },[unsaved]);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
+  const delivery = useRef<HTMLHeadingElement>(null);
   const edition = useRef<HTMLButtonElement>(null);
   useLayoutEffect(()=>{
     const target = view === 'review' ? reviewHeading.current : view === 'guide' ? edition.current : heading.current;
@@ -133,7 +134,18 @@ export function VisitStudio({ initialContext,onExit }:{initialContext:Context;on
     {entries.length>0 && !draft.handoff.active && <div className="guide-selector no-print"><b>이 방문자의 확정 이력</b><div className="visit-control-row">{entries.map((e,i)=><button key={e.final.id} ref={e.final.id===shown?edition:null} aria-pressed={view==='guide' && entry?.final.id===e.final.id} onClick={()=>openGuide(e.final.id)}>안내문 {i+1}판 · {e.receipt?'전달 확인':'미전달'}</button>)}</div></div>}
     {view==='guide' && entry && !draft.handoff.active && <>
       <OutputSaveNotice changed={text!==saved} bodyPending={bodyDirty} save={save}/>
-      <VisitGuide final={entry.final} version={index+1}/><section className="visit-panel no-print"><h2>전달 기록</h2><p>PDF를 받거나 인쇄해도 전달 기록은 바뀌지 않습니다. 실제로 전달한 뒤 아래에 기록하세요.</p><div className="visit-control-row"><HandoutActions key={entry.final.id} prepare={async signal=>(await import('./handoutPdf')).prepareVisitPdf(entry.final,index+1,signal)}/><button onClick={()=>{setView('edit');setAck(false);setReview(null);}}>현재 상담 초안 수정</button></div>{entry.receipt?<p>전달 확인 · {methods[entry.receipt.method]} · {entry.receipt.by} · {new Date(entry.receipt.at).toLocaleString('ko-KR')}</p>:<>
+      <div className="visit-control-row no-print">
+        <HandoutActions key={entry.final.id} prepare={async signal=>(await import('./handoutPdf')).prepareVisitPdf(entry.final,index+1,signal)}/>
+        <button type="button" onClick={()=>{
+          delivery.current?.focus({preventScroll:true});
+          delivery.current?.scrollIntoView({block:'start'});
+        }}>전달 기록으로 이동</button>
+      </div>
+      <VisitGuide final={entry.final} version={index+1}/>
+      <section className="visit-panel no-print">
+        <h2 ref={delivery} className="visit-delivery-heading" tabIndex={-1}>전달 기록</h2>
+        <p>PDF를 받거나 인쇄해도 전달 기록은 바뀌지 않습니다. 실제로 전달한 뒤 아래에 기록하세요.</p>
+        <div className="visit-control-row"><button onClick={()=>{setView('edit');setAck(false);setReview(null);}}>현재 상담 초안 수정</button></div>{entry.receipt?<p>전달 확인 · {methods[entry.receipt.method]} · {entry.receipt.by} · {new Date(entry.receipt.at).toLocaleString('ko-KR')}</p>:<>
       {!method && !receivedBy && entry.final.draft.professional.trim() && <div>
         <p>선택한 판의 상담자와 PDF 전달 방식을 입력합니다. 아래에서 확인해야 기록됩니다.</p>
         <button type="button" onClick={()=>{setMethod('pdf');setReceivedBy(entry.final.draft.professional);}}>상담자가 PDF 전달</button>

@@ -24,7 +24,8 @@ import { readPlanText } from './importer';
 import { canonical, restoreDraft } from './restoreDraft';
 import { serializeWorkspace, loadWorkspace } from './storage';
 import { VisitStudio } from './VisitStudio';
-import { HandoutActions, HandoutContent } from './Handout';
+import { PlanOutput } from './PlanOutput';
+import { HandoutActions } from './Handout';
 import { projectPlan } from './handoutDocument';
 import { OutputSaveNotice, StudioHeader, StudioFooter, type Entry } from './StudioFrame';
 import { StartChoices } from './StartChoices';
@@ -493,7 +494,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
         </aside></div>}
       {step === 'output' && output && <><div className="saved-versions no-print">{finals.map((item, i) => <button key={item.snapshot.id} ref={item.snapshot.id===shownFinal?selectedVersion:null} aria-pressed={item.snapshot.id === shownFinal} onClick={() => setShownFinal(item.snapshot.id)}>확정본 {i + 1} · v{item.snapshot.plan.revision}</button>)}<button onClick={() => { setStep(plan ? 'work' : 'setup'); setWorkPanel('plan'); setSetupPanel('prepare'); setMessage('기존 확정본은 유지됩니다. 현재 초안을 수정하거나 새로 구성한 뒤 다시 검토·확정하세요.'); }}>{plan ? '초안 이어서 편집' : '새 초안 준비하기'}</button><HandoutActions key={output.snapshot.id} prepare={async signal=>(await import('./handoutPdf')).preparePlanPdf(output.snapshot,output.body,finals.indexOf(output)+1,signal)}/></div>
         <OutputSaveNotice changed={workspaceText!==savedText} bodyPending={bodyDraftDirty} save={saveLocal}/>
-        <article className="member-output"><HandoutContent document={projectPlan(output.snapshot,output.body,finals.indexOf(output)+1)} caption="회원용 운동계획서"/></article></>}
+        <PlanOutput key={output.snapshot.id} document={projectPlan(output.snapshot,output.body,finals.indexOf(output)+1)}/></>}
       {step !== 'start' && <div className="save-state no-print"><span>{bodyDraftDirty ? '체성분 자료에 확인 전 입력이 있습니다. 체성분 원본·확인 전 입력은 작업 저장에 포함되지 않습니다.' : dirty ? '저장하지 않은 변경이 있습니다' : '현재 초안·확인값은 저장 이후 변경 없음'}</span><button onClick={saveLocal}>작업 저장</button></div>}
       <StudioFooter save={step==="start"&&!plan&&!dirty&&!baseline.current ? undefined : saveLocal} restore={()=>restoreLocal()}
         backup={<><button onClick={()=>restoreLocal(true)}>계획 저장본 관리</button>

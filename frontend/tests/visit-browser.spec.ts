@@ -69,6 +69,11 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await expect(button('안내문 1판 · 미전달')).toBeVisible();
     await storageAction(page,'이 브라우저에 저장');
     await expect(notice).toContainText('마지막 저장 이후 작업 변경 없음');
+    await hit('전달 기록으로 이동');
+    const receipt=page.getByRole('heading',{name:'전달 기록',exact:true});
+    await expect(receipt).toBeFocused();
+    await expect(receipt).toBeInViewport();
+    await expect(field('실제 전달 방식')).toHaveValue('');
     await hit('상담자가 PDF 전달');
     await expect(field('실제 전달 방식')).toHaveValue('pdf');
     await expect(field('전달 확인자')).toHaveValue('합성 상담자');

@@ -41,6 +41,8 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await fill('계획 확인자','교육용 합성 사례');
     const ack=page.getByRole('checkbox',{name:/실행량·제한·부하/});
     if(width<1000)await ack.tap();else await ack.check();
+    // In Seoul the UTC evening is already the following day.
+    await page.clock.setFixedTime(new Date(width===390?'2026-12-13T16:00:00Z':width===820?'2026-12-15T00:00:00Z':'2027-01-01T00:00:00Z'));
     await hit('회원용 계획 확정');
     const sheet=page.locator('.member-output');
     await expect(sheet).toContainText('17분 6초');
@@ -51,6 +53,15 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await expect(notice).toContainText('저장하지 않은 변경');
     await notice.screenshot({path:info.outputPath('save-notice.png')});
     await output(page,info,'plan',5);
+    const jump=field('확정본 회차 선택');
+    await expect(jump.locator('option:checked')).toContainText(width===390?'오늘 · 1회차':width===820?'다음 · 2회차':'1회차');
+    await jump.selectOption('3');
+    await hit('회차 보기');
+    const fourth=sheet.getByRole('heading',{name:/^4회차 ·/});
+    await expect(fourth).toBeFocused();
+    await expect(fourth).toBeInViewport();
+    await fits();
+    await page.screenshot({path:info.outputPath('jump.png')});
     await expect(notice).toContainText('저장하지 않은 변경');
     await storageAction(page,'이 브라우저에 저장');
     await expect(notice).toContainText('마지막 저장 이후 작업 변경 없음');

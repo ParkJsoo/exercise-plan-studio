@@ -173,7 +173,11 @@ test('새 케이스: 대안 적용·되돌리기·stale 차단·월 경계·이�
   await expect(page.getByRole('status')).toContainText('불러왔습니다');
   await expect(page.getByRole('button', { name: '회원용 계획 확정', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: '확정본 2', exact: true }).click();
+  const pick=page.getByLabel('확정본 회차 선택');
+  const initial=await pick.inputValue();
+  await pick.selectOption(initial==='0'?'1':'0');
   await page.locator('.saved-versions button').filter({ hasText: '확정본 1 ·' }).click();
+  await expect(pick).toHaveValue(initial);
   expect(await page.locator('.member-output').innerText()).toBe(before);
 });
 

@@ -49,3 +49,5 @@ The PDF delivery shortcut fills the delivery method and the professional’s nam
 Choose **이 상담 저장** to save manually or **이 작업 자동 저장 켜기** to autosave this visit in this browser. Check that saving finished after edits or delivery. The **이 브라우저에 저장** (Save in this browser) button above the final guide saves the same visit. Downloading a PDF does not save the visit. Original body composition reports and unconfirmed measurements are excluded. In-progress walking tests and their correction history are included. Avoid entering or saving real health information on shared devices.
 
 Choose **다음 방문자 시작** and check for unsaved changes and undelivered guides before opening a blank visit. Use **보관한 상담 열기** and the storage number to reopen a specific visit. Consultation records are separate from plan records. Visits do not automatically become longer plans or sync to another device.
+
+Select an edition to find its PDF and print controls above the guide. **전달 기록으로 이동** jumps to its delivery record. Downloading, printing or navigating leaves delivery status unchanged. After actual delivery, verify the person confirming it and the method before recording it.
