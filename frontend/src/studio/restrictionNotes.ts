@@ -1,3 +1,4 @@
+import { factReady } from './plan/member';
 import { domeMentions, facilities } from './facility';
 import {keepActivity,onlyHistoryOrRelease,withoutRoutineRest} from './exerciseChoicesModel';
 import { CARDS } from './plan/catalog';
@@ -51,10 +52,12 @@ function isolatedRelease(text:string) {
 }
 
 // A single recorded release is distinct from a conditional or mixed restriction.
-export function confirmedRelease(value:string) {
+export function healthLimitText({health}:Member) {
+  const value=health.value;
+  if(!value || !factReady(health)) return value;
   const clauses=restrictionClauses(value);
   return clauses.length===1 && clauses[0].nonBan && isolatedRelease(clauses[0].text) &&
-    /금지(?:(?:가|는|를|이)?해제|사항(?:이)?없(?:음|습니다))/.test(clauses[0].text);
+    /금지(?:(?:가|는|를|이)?해제|사항(?:이)?없(?:음|습니다))/.test(clauses[0].text) ? '' : value;
 }
 
 // A prospective stop instruction is distinct from an order to stop now.

@@ -1,3 +1,4 @@
+import { healthLimitText } from '../restrictionNotes';
 import { mentionsDose, writtenLimit } from '../doseLimits';
 import { createEntryId } from '../entryId';
 import { sessionEnvironment } from '../sessionEquipment';
@@ -45,7 +46,7 @@ function initialAerobicObstacle(member:Member,plan:Plan,session:Session,ex:Exerc
   if (unresolved(plan.progression) || executionTextFields.some(field=>unresolved(ex[field])))
     return '진행 조건과 유산소 수행 지시의 미확인 내용을 먼저 보완하세요.';
   const progression=standardProgression(plan)?'':plan.progression;
-  const fields=[progression,session.title,member.information.value,member.health.value,
+  const fields=[progression,session.title,member.information.value,healthLimitText(member),
     ...session.exercises.flatMap(e=>[e.sourceQuote,...executionTextFields.map(k=>e[k])])];
   // An observed duration in the history is not itself a limit on the new session.
   const historyLimit=[member.experience,member.activity].some(text=>
@@ -74,7 +75,7 @@ function aerobicRange(member:Member,plan:Plan,session:Session,request:Alternativ
     return '회원 정보와 건강·제한 기록에서 상충하는 내용을 먼저 확인하세요.';
   if (member.restrictions.status==='confirmed' || member.restrictions.value.trim())
     return '운동 제한에 적힌 조건을 직접 대조하세요. 시간을 자동으로 늘리지 않습니다.';
-  if ([member.health.value,member.information.value,member.activity,member.experience,session.title,
+  if ([healthLimitText(member),member.information.value,member.activity,member.experience,session.title,
       ...session.exercises.flatMap(ex=>[ex.sourceQuote,...executionTextFields.map(k=>ex[k])])].some(
       text=>writtenLimit(text) || extensionProhibited(text)))
     return '회원 정보나 회차에 적힌 분량 제한을 직접 대조하세요. 시간을 자동으로 늘리지 않습니다.';

@@ -1,4 +1,4 @@
-import { confirmedRelease } from '../restrictionNotes';
+import { healthLimitText } from '../restrictionNotes';
 import { daysBetween } from '../dates';
 import { mentionsDose, writtenLimit } from '../doseLimits';
 import { linkedChoiceLine, matchesChoiceName } from '../exerciseChoicesModel';
@@ -35,7 +35,7 @@ export function replacementLimit(member:Member, plan:Plan, session:Session, ex:E
     return ex.name+' · 운동 이름·종류·목적이 운동 카드와 일치하는지 확인하고 교체하세요.';
   const residual=member.information.value.split(/\.(?!\d)|[。!！\r\n;；]/)
     .filter(line=>!linkedChoiceLine(member,'information',line.trim())).join(' ');
-  const values=[residual,confirmedRelease(member.health.value)?'':member.health.value,member.restrictions.value,
+  const values=[residual,healthLimitText(member),member.restrictions.value,
     session.title,standardProgression(plan)?'':plan.progression,plan.sourceText,ex.sourceQuote,
     ...executionTextFields.map(k=>k==='instructions' && CARDS.some(card=>card.id===ex.cardId && card.instructions===ex[k])?'':ex[k])];
   const prohibited=(text:string)=>/금지|제외|불가|하지\s*않|피하|보류|제한/.test(
