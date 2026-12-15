@@ -30,7 +30,7 @@ Read completions alongside attempts and the number of completed app plans with z
 
 ## Software regression tests
 
-[GitHub Actions](../../.github/workflows/ci.yml) installs dependencies with Python 3.12 and Node.js 24 on pushes and pull requests targeting `main`, then runs pytest, type checks, the production build and the full Playwright suite. Chromium on Ubuntu simulates viewport sizes. Physical mobile devices and macOS Vision OCR are outside this check.
+[GitHub Actions](../../.github/workflows/ci.yml) installs dependencies with Python 3.12 and Node.js 24 on pushes and pull requests targeting `main`, then runs pytest, type checks, the production build and the full Playwright suite. On Ubuntu, Chromium runs the full suite while Firefox and WebKit run the compatibility tests below in parallel. All three simulate viewport sizes. Physical mobile devices and macOS Vision OCR are outside this check.
 
 After [installing both the web app and optional API dependencies](getting-started.md), run these commands from the repository root. Browser tests use the **built app**. Rebuild after frontend changes.
 
