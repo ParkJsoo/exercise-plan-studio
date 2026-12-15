@@ -1,10 +1,14 @@
 import { domeMentions, facilities } from './facility';
-import {keepActivity,onlyHistoryOrRelease} from './exerciseChoicesModel';
+import {keepActivity,onlyHistoryOrRelease,withoutRoutineRest} from './exerciseChoicesModel';
 import { CARDS } from './plan/catalog';
 import type { Member } from './plan/types';
 
 type Activity={cardId?:string;name:string;kind?:string;equipment?:string;instructions?:string;alternative?:string};
-const compact=(s:string)=>domeMentions(s.normalize('NFKC').toLowerCase().replace(/\s/g,''));
+// Normalize before dropping spaces so “조금 물” never becomes “금물”.
+export function restrictionText(source:string) {
+  return source.replace(/금물/g,'금지').replace(/중\s+지금/g,'중·지금').replace(/\s/g,'');
+}
+const compact=(s:string)=>domeMentions(restrictionText(s.normalize('NFKC').toLowerCase()));
 // Match explicit denials like "불허" in both restriction and duration checks.
 // Only normalize the comparison text. Findings must quote the original clause.
 const denial=/(?:허용|허가|승인)\s*(?:(?:하|되)지\s*않(?:았)?(?:음|습니다|는다|아요)?|안\s*(?:됨|돼요?|됩니다|된다|함|해요?|합니다|한다))/g;
@@ -15,12 +19,12 @@ const pendingPermission=/(?:허가|승인|허용)(?:을|이|여부가?|은|는)?
 const prohibition=/금지|중지|중단|보류|불허|불가|하지마|지말|걷지마|걷지않도록|피할것|피하세요|금합니다|금함|금한다|해선안|해서는안|하면안|면안(?:됩|돼|되|됨)|삼가|자제(?:요망|하세요|할것|바람|$)/;
 // Requests to pause need clarification. A rest interval during an exercise
 // is not a request to omit that exercise.
-const holdRequest=/생략|제외|빼주|빼세|피해주|피해야|피하기|(?<!발생|악화|증가|지속|동반|재발|호소)하지않(?:기로|음|습니다|도록|을것)|할수없|(?<!편|불)안(?:됩니다|돼요?|됨|되요|함|하기로|할것)|못(?:함|합니다)|(?<!내|들이|한숨|숨을)(?:쉬세요|쉬어주|쉬어야|쉬기로|쉬도록|쉬는것으로|쉽니다)/;
+const holdRequest=/생략|제외|빼주|빼세|피해주|피해야|피하기|(?<!발생|악화|증가|지속|동반|재발|호소)하지않(?:기|음|습니다|도록|을것)|할수없|(?<!편|불|분동|초동|시간동|일동|주동|개월동)안(?:됩니다|돼요?|됨|되요|함|하기|하는걸로|하는것으로|할것)|못(?:함|합니다)|쉬기|(?<!내|들이|한숨|숨을)(?:쉬세요|쉬어주|쉬어야|쉬도록|쉬는것으로|쉽니다)/;
 function requestsHold(text:string) {
   if (pendingPermission.test(text))return true;
   if (!holdRequest.test(text)) return false;
-  const remaining=text
-    .replace(/생략(?:하지(?:마세요|말아주세요|않음|않습니다)|할필요(?:가)?없(?:음|습니다))/g,'')
+  const remaining=withoutRoutineRest(text)
+    .replace(/생략(?:하지(?:마세요|말아주세요|않음|않습니다|않기)|할필요(?:가)?없(?:음|습니다))/g,'')
     .replace(/숨(?:을)?(?:깊게|편하게|천천히)?(?:쉽니다|쉬도록|쉬는것으로)/g,'')
     .replace(/숨(?:을)?(?:깊게|편하게|천천히)?쉬(?:세요|어주|어야|기로)/g,'')
     .replace(/(?:사이(?:에|에는)?|중간에|\d+(?:분|초)(?:간|만|씩만?)?|(?<!오)후|뒤|하면|으면|발생시)(?:잠시|즉시)?(?:쉬세요|쉬어주|쉬어야|쉬기로|쉽니다|쉬도록|쉬는것으로)/g,'');
@@ -46,7 +50,7 @@ const conditionalStop=/^(?:(?:운동|걷기|보행|산책|(?:고정식|실내)?�
 // Keep shared predicates intact ("걷기 / 자전거 금지"). Only split when
 // the preceding activity has its own predicate and a new subject follows.
 const changeOfSubject=new RegExp(
-  '('+denial.source+'|금지|중지|중단|허용|허가|승인|가능|불허|불가|보류|해제|제외|생략|피해\\s*주세요|쉬세요|안\\s*됩니다)'+
+  '('+denial.source+'|금물|금지|중지|중단|허용|허가|승인|가능|불허|불가|보류|해제|제외|생략|피해\\s*주세요|쉬세요|안\\s*됩니다)'+
   /\s*(?:하고|하지만|하되|하나|지만|및|[/／])\s*(?=걷기|보행|산책|(?:고정식\s*|실내\s*)?자전거|사이클|근력|유산소|스쿼트)/.source,'g');
 
 // Leave the original quote intact. An isolated negation is not a prohibition.

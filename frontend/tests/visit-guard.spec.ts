@@ -17,7 +17,7 @@ function atWork(){
 }
 
 test('상담 중 금지 기록을 추가하면 선택·현장 확인을 풀고 재선택·단축·확정도 차단한다',()=>{
-  for (const value of ['모든 운동 금지','걷지 말 것']){
+  for (const value of ['모든 운동 금지','걷지 말 것','걷기는 당분간 금물','걷기 이번 달까지 쉬기']){
     const d=atWork();
     const old=reviewVisit(d);
     const previous=finalizeVisit(d,old);
@@ -25,7 +25,7 @@ test('상담 중 금지 기록을 추가하면 선택·현장 확인을 풀고 �
     expect(edited.actions[0]).toMatchObject({status:'candidate',fieldCheck:''});
     expect(visitReviewCurrent(old,edited)).toBe(false);
     const excluded=reviewVisit(edited);
-    expect(excluded.findings.some(f=>!f.blocking && f.actionId===edited.actions[0].id && f.detail.includes(value))).toBe(true);
+    expect(excluded.findings.some(f=>!f.blocking && f.actionId===edited.actions[0].id && f.detail.includes(value)),value).toBe(true);
     expect(finalizeVisit(edited,excluded)).toMatchObject({kind:'explanation',selected:[]});
     expect(suggestVisitActions(edited).some(a=>a.cardId==='walk')).toBe(false);
     expect(proposeVisitAlternatives(edited,edited.actions[0].id,{objective:'time',targetMinutes:4})).toEqual([]);

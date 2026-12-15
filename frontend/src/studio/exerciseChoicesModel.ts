@@ -32,11 +32,13 @@ const physical=/통증|아파|아프|아픔|부상|질환|손상|수술|재활|�
 const timed=/이번만|이번엔|이번주|다음주|금주|한주|주차|당분간|오늘|내일|모레|첫날|첫주|이번달|저번주|지난주|주말|이번회|다음회|요일|부터|까지|동안|일간|\d+[월일주회]|\d{4}/;
 // Catch requests before trying to infer a particular exercise or duration.
 // A broad negative may require clarification even when no card is recognised.
-const refusal=/제외|할수없|수행불가|쉬겠|쉬어|쉬기|쉼|쉽니다|생략|빼[주줘고면는자기달세]|뺄|싫|기피|꺼려|안[하함합할했해될돼되됩넣쓰씀쓸사용]|못[하함할했해합쓰씀쓸]|지않|지말|지마|말고|대신|거부|피하|피할|피해|제거|넣지|건너뛰|쉬고싶|패스|생략|스킵|미실시/;
+const refusal=/제외|할수없|수행불가|쉬겠|쉬어|쉬기|쉼|쉽니다|생략|빼[주줘고면는자기달세]|뺄|싫|기피|꺼려|(?<!분동|초동|시간동|일동|주동|개월동)안[하함합할했해될돼되됩넣쓰씀쓸사용]|못[하함할했해합쓰씀쓸]|지않|지말|지마|말고|대신|거부|피하|피할|피해|제거|넣지|건너뛰|쉬고싶|패스|생략|스킵|미실시/;
 const limited=(s:string)=>/제한(?!없|이없|사항없|사항이없|해제|하지않|아님)/.test(s) && !/^(?:걷기|자전거|고정식자전거|유산소)(?:는|은)?(?:최대)?\d+분(?:으로|이내로)?제한$/.test(s);
-// A negated symptom change is not a request to omit the movement.
-// Strip only the report, so a separate refusal still prompts for review.
-const decline=(s:string)=>limited(s) || refusal.test(s
+// Exclude only the local rest cue. A separate refusal in the same sentence still applies.
+export function withoutRoutineRest(text:string) {
+  return text.replace(/(?:세트사이(?:에|에는)?|사이에|중간에|\d+(?:분|초)(?:간|만|씩만?)?|(?:운동|세트|스쿼트|걷기|보행|산책|자전거)(?:후|뒤)|(?:불편|아프|증상이있|통증이있)(?:하면|면|으면)|숨(?:을)?(?:깊게|편하게|천천히)?(?:내|들이)?)(?:잠시|즉시)?쉬기(?!로)/g,'');
+}
+const decline=(s:string)=>limited(s) || refusal.test(withoutRoutineRest(s)
   .replace(/(?:악화되|심해지|증가하)지(?:는)?않(?:았)?(?:음|습니다)/g,'')
   .replace(/(?:금지|보류|중단)(?:하|되)지않(?:았)?(?:음|습니다)/g,''));
 const cue=/선호|좋아해|좋아함|비선호|별로|하고싶|원해|원함/;
@@ -46,7 +48,7 @@ const fragments=/[。!！\r\n;；]|\.(?!\d)/;
 const value=(m:Member,f:Field)=>f==='information'?m.information.value:m[f];
 // A standalone rest interval or instruction to keep an exercise is not a refusal.
 // Do not exempt adjacent clauses or turn an omission request into permission.
-export const keepActivity=(s:string)=>/^(?:걷기|산책|보행|(?:실내|고정식)?자전거|사이클|(?:맨몸)?스쿼트)(?:은|는|을|를)?(?:생략(?:하지(?:마세요|말아주세요|않음|않습니다)|할필요(?:가)?없(?:음|습니다))|(?:후|뒤)\d+(?:분|초)(?:간)?(?:쉬세요|쉽니다|쉬어주세요))$/.test(s);
+export const keepActivity=(s:string)=>/^(?:걷기|산책|보행|(?:실내|고정식)?자전거|사이클|(?:맨몸)?스쿼트)(?:은|는|을|를)?(?:생략(?:하지(?:마세요|말아주세요|않음|않습니다|않기)|할필요(?:가)?없(?:음|습니다))|(?:후|뒤)\d+(?:분|초)(?:간)?(?:쉬세요|쉽니다|쉬어주세요))$/.test(s);
 
 export function onlyHistoryOrRelease(text:string) {
   const s=compact(text);
@@ -112,8 +114,8 @@ const separateOmission=/^(?:걷기|산책|보행|(?:실내|고정식)?자전거|
 export function choiceProblem(m:Member):string|undefined {
   const choices=m.exerciseChoices??[];
   for(const fact of [m.health,m.restrictions]) {
-    if(fact.value.split(fragments).some(part=>!separateOmission.test(compact(part)) && !keepActivity(compact(part)) && decline(compact(part)) && subjects(compact(part)).length && !onlyHistoryOrRelease(part)))
-      return '건강·운동 제한에 적힌 요청을 확인하고 금지 운동과 허용 범위를 명확히 기록하세요.';
+    const request=fact.value.split(fragments).find(part=>!separateOmission.test(compact(part)) && !keepActivity(compact(part)) && decline(compact(part)) && subjects(compact(part)).length && !onlyHistoryOrRelease(part));
+    if(request) return '건강·운동 제한에 적힌 요청 “'+request.trim()+'”을 확인하고 금지 운동과 허용 범위를 명확히 기록하세요.';
   }
   const all=prompts(m);
   const pending=all.find(p=>!choices.some(c=>binds(c,p)));

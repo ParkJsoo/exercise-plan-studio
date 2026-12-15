@@ -1,4 +1,4 @@
-import { normalizeDenial, restrictionClauses, walkingCue } from './restrictionNotes';
+import { normalizeDenial, restrictionText, restrictionClauses, walkingCue } from './restrictionNotes';
 import type { Exercise, Member } from './model';
 
 type Scope='walk'|'cycle'|'all';
@@ -29,7 +29,7 @@ export function aerobicNotes(member:Member):Note[] {
   for (const [field,value] of fields) {
     for (const {source,nonBan,past} of restrictionClauses(value)) {
       if (nonBan) continue;
-      const text=normalizeDenial(source.replace(/[０-９]/g,d=>String(d.charCodeAt(0)-0xff10)).replace(/(\d)\s+(?=\d)/g,'$1?').replace(/\s/g,'').replaceAll('：',':'));
+      const text=normalizeDenial(restrictionText(source.replace(/[０-９]/g,d=>String(d.charCodeAt(0)-0xff10)).replace(/(\d)\s+(?=\d)/g,'$1?').replaceAll('：',':')));
       const names=[...text.matchAll(/걷기|보행|걷는|걸을때|산책|(?:고정식|실내)?자전거|사이클|유산소/g)];
       // A shared predicate can refer to several activities or their combined duration.
       // Do not grant each activity a separate allowance.

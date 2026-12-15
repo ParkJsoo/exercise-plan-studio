@@ -52,3 +52,27 @@ test('운동 후 증상 악화 부정과 조건부 중지는 운동 거절이 �
     }
   }
 });
+
+test('짧게 적은 운동 보류도 원문과 대조하고 이전 초안과 대안의 확정을 막는다',()=>{
+  const m=member('현재 증상 없음');
+  m.equipment=['맨몸'];
+  const plan=generatePlan(m,'2026-12-14',2);
+  const original=reviewPlan(m,plan);
+  for (const note of ['당분간 스쿼트 하지 않기','스쿼트는 이번 달까지 쉬기','스쿼트는 안 하는 걸로 합의',
+    '걷기는 당분간 금물','운동은 금물','운동 안 됨','당분간 운동 안 하기로 함','근력운동 안 함','걷기 운동 안 하기로 함','걷기 승인, 자전거 승인 모두 금물','걷기는 이번 주 내내 쉬기','맨몸 스쿼트 이번 달 내내 쉬기',
+    '걷기 수술 후 쉬기','스쿼트 수술 뒤 쉬기','스쿼트 하지 않기, 걷기 가능']) {
+    m.health.value=note;
+    expect(()=>generatePlan(m,plan.startDate,2),note).toThrow();
+    const review=reviewPlan(m,plan);
+    expect(review.findings.some(f=>f.blocking && f.detail.includes(note.split(',')[0])),note).toBe(true);
+    expect(()=>finalizePlan(m,plan,original,'합성 확인자')).toThrow();
+    expect(()=>finalizePlan(m,plan,review,'합성 확인자')).toThrow();
+    expect(proposeAlternatives(m,plan,{scope:'week',week:0,goal:'간격 유지',reason:'휴무',targetFirstDate:'2026-12-15'})).toEqual([]);
+  }
+  for (const note of ['스쿼트 후 60초 쉬기','스쿼트 세트 사이 쉬기','걷기 중 숨 쉬기','걷기 후 잠시 쉬기',
+    '걷기 중 불편하면 쉬기','스쿼트 2분 동안 하기','걷기 중 지금 물 마시기','걷기 중 조금 물 마시기',
+    '스쿼트 생략하지 않기','스쿼트 금지 해제','스쿼트 후 통증이 발생하지 않음']) {
+    m.health.value=note;
+    expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성 확인자'),note).not.toThrow();
+  }
+});
