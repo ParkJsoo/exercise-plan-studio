@@ -23,6 +23,7 @@ import {
   applyResponseGuidance, draftResistanceDose, exerciseIdentity, resistanceLimitKey, resistanceTotals,
   weekConditions,
 } from './resistance';
+import { responseRotation } from './responseRotation';
 import { chooseResistance, hingeFirst, resistanceSelection, usableResistance } from './selection';
 import { exerciseMinutes, sessionMinutes, totals } from './timing';
 import type { Card, Exercise, Member, Plan, Rehab, Session, TrainingProfile } from './types';
@@ -245,6 +246,7 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
   const notes=aerobicNotes(member);
   const flexible=!rehab && startAerobic==null && profile && !profile.familiarOnly && !profile.resistanceRecords?.length;
   for (let week = onlyWeek ?? 0; week < (onlyWeek==null ? weeks : onlyWeek+1); week++) {
+    const rotation=profile?.familiarOnly && responseRotation(owner,addDays(startDate,week*7),offsets);
     const swapLower=flexible && hingeFirst(owner,profile,addDays(startDate,week*7),offsets);
     for (let day = 0; day < frequency; day++) {
       const session: Session = { id: createEntryId(), date: addDays(startDate, week * 7 + offsets[day]), title: `${week + 1}주 · ${day + 1}회`, exercises: [] };
@@ -335,7 +337,7 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
           ? machine : CARDS.find(c=>c.id===id)!);
         // If another day already covers a lower-body pattern, keep its slot.
         // With a single day, both patterns and explicit starts must be considered.
-        const options=selection?.available ?? [
+        const options=selection?.available.filter(c=>!rotation || rotation(day,c.id,plan.sessions)) ?? [
           ...defaults.flatMap(base=>{
             const known=available.filter(c=>c.purpose===base.purpose);
             const usable=(c:Card)=>usableResistance(member,c) && !blocked(c);
