@@ -23,8 +23,17 @@ export function standardProgression(plan:Plan) {
     (plan.origin==='generated' && plan.goal!=='rehab' && plan.progression===weeklyCheck(plan.goal));
 }
 
+export class PlanInputError extends Error {
+  constructor(readonly field: 'source' | 'startDate' | 'weeks', message: string) {
+    super(message);
+  }
+}
+
 export function emptyPlan(member: Member, startDate: string, weeks = 4): Plan {
-  if (!validDate(startDate) || !Number.isInteger(weeks) || weeks < 1 || weeks > 8) throw new Error("시작일과 1~8주 기간을 확인하세요.");
+  const dateOK = validDate(startDate);
+  if (!dateOK || !Number.isInteger(weeks) || weeks < 1 || weeks > 8) {
+    throw new PlanInputError(dateOK ? 'weeks' : 'startDate', "시작일과 1~8주 기간을 확인하세요.");
+  }
   return { id: createEntryId(), revision: 1, startDate, weeks, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Seoul",
     goal: member.goal, sessions: [], checkpoint: addDays(startDate, 6),
     progression: member.rehab?.progression || defaultProgression,

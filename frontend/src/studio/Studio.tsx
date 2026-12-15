@@ -22,6 +22,7 @@ import { MemberEditor, Field, goals } from './MemberEditor';
 import { RehabChanges } from './RehabChanges';
 import { PlanEditor, type PlanFocusTarget } from './PlanEditor';
 import { BodyInput, type BodyMeasurement } from './BodyInput';
+import { PlanInputError } from './plan/edit';
 import { readPlanText } from './importer';
 import { serializeWorkspace, loadWorkspace } from './storage';
 import { VisitStudio } from './VisitStudio';
@@ -67,7 +68,16 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
   const [selectedId, setSelectedId] = useState('');
   const [focusTarget, setFocusTarget] = useState<PlanFocusTarget | null>(null);
   const [notices, setNotices] = useState<string[]>([]);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<string | PlanInputError>('');
+  const inputError = error instanceof PlanInputError ? error : null;
+  const sourceError = inputError?.field === 'source' ? inputError : null;
+  const periodError = inputError && !sourceError ? inputError : null;
+  useLayoutEffect(() => {
+    if (!inputError) return;
+    const input = document.getElementById('setup-' + inputError.field);
+    input?.focus({preventScroll:true});
+    input?.scrollIntoView({block:'center'});
+  }, [inputError]);
   const [message, setMessage] = useState('');
   const editedGoal=useRef(false);
   const [alternativeRequest, setAlternativeRequest] = useState<AlternativeRequest | null>(null);
@@ -178,7 +188,14 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
     setMember(next); closeComparison(); setProfessionalChecked(false);
   };
   const modifyBody = (next: BodyMeasurement | null) => { setBody(next); closeComparison(); setBodyRevision(v => v + 1); setProfessionalChecked(false); };
-  const attempt = (action: () => void) => { setError(''); setMessage(''); try { action(); } catch (e) { setError(e instanceof Error ? e.message : '작업을 완료하지 못했습니다. 입력을 유지했으니 다시 시도하세요.'); } };
+  const attempt = (action: () => void) => {
+    setError(''); setMessage('');
+    try { action(); }
+    catch (e) {
+      if (e instanceof PlanInputError) setError(e);
+      else setError(e instanceof Error ? e.message : '작업을 완료하지 못했습니다. 입력을 유지했으니 다시 시도하세요.');
+    }
+  };
   function changePlan(update: (draft: Plan) => void) { if (plan) { setPlan(editPlan(plan, draft=>{
     update(draft);
     if (draft.origin==='imported' && (
@@ -447,7 +464,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
       </div>}
       {(step !== 'start' || dirty || plan || finals.length>0) &&
       <nav className="flow-steps" aria-label="계획 작성 단계">{([['start', '시작'], ['setup', '케이스·정보 확인'], ['work', '계획·대안·검토'], ['output', '회원용 확정본']] as const).map(([key, label], index) => <button key={key} aria-label={`${index+1} ${label}`} aria-current={step === key ? 'step' : undefined} disabled={(key === 'work' && !plan) || (key === 'output' && !finals.length)} onClick={() => { if(pendingChoice())return;setStep(key); setError(''); }}><span className="step-number">{index + 1}</span><span className="step-long">{label}</span><span className="step-short">{['시작','정보','계획','확정본'][index]}</span></button>)}</nav>}
-      {error && <p role="alert" className="studio-notice error">{error}</p>}{message && <p role="status" className="studio-notice">{message}</p>}
+      {typeof error === 'string' && error && <p role="alert" className="studio-notice error">{error}</p>}{message && <p role="status" className="studio-notice">{message}</p>}
       {step === 'start' && <><StartChoices begin={begin} chooseVisit={chooseVisit}/>{switching && <section {...transition.panelProps} className="studio-panel" aria-label="상담 전환 확인" aria-describedby="plan-transition"><h2>현재 방문자의 상담으로 전환</h2><p id="plan-transition">현재 회원 정보·건강 제한과 확인된 측정값을 상담에 가져옵니다. 현재 계획 화면을 닫으므로 보관하려는 계획과 확정본은 먼저 저장하세요. 작성 중인 TUG와 정정 이력도 가져옵니다. 체성분 원본과 확인 전 체성분 입력은 제외합니다. 저장한 기간 계획은 유지됩니다.</p><div className="button-row"><button onClick={transition.cancel}>계획 화면 유지</button><button onClick={saveLocal}>현재 계획 먼저 저장</button><button onClick={enterVisit}>같은 방문자의 상담 시작</button></div></section>}</>}
       {step === 'setup' && <PanelNavigation kind="setup" active={setupPanel} onChange={next => movePanel('setup', next)} items={[["member", "회원 정보"], ["prepare", "계획 준비"], ["body", "선택 자료"]]} />}
       <div hidden={step !== 'setup'} className="setup-grid"><section id="setup-member" aria-labelledby="member-heading" tabIndex={-1} data-active={setupPanel === 'member'} className="studio-panel setup-task"><h1 id="member-heading" className={mode}>{mode==='new'?'회원 정보':'기존 계획 검토 · 회원 정보'}</h1>
@@ -465,9 +482,22 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
           <p>걷기만 했다면 0일입니다. 모르면 미확인으로 두고 초안을 검토하세요.</p>
           <button type="button" onClick={()=>movePanel('setup','member','#setup-member .recent-sessions .quick-number input')}>근력운동 일수 입력</button>
         </div>}
-        <div className="field-pair"><Field label="계획 시작일" type="date" value={startDate} onChange={setStartDate} /><Field label="계획 기간 (주)" type="number" min={1} max={8} value={weeks} onChange={v => setWeeks(Number(v))} /></div>
+        <div className="field-pair">
+          <Field label="계획 시작일" type="date" value={startDate} inputId="setup-startDate"
+            errorId={periodError?.field==='startDate' ? 'period-error' : undefined}
+            onChange={v=>{ setStartDate(v); if(periodError?.field==='startDate') setError(''); }} />
+          <Field label="계획 기간 (주)" type="number" min={1} max={8} value={weeks} inputId="setup-weeks"
+            errorId={periodError?.field==='weeks' ? 'period-error' : undefined}
+            onChange={v=>{ setWeeks(Number(v)); if(periodError?.field==='weeks') setError(''); }} />
+        </div>
+        {periodError && <p id="period-error" role="alert" className="studio-notice error">{periodError.message}</p>}
         <p className="muted">1~8주까지 작성할 수 있습니다. 수행 반응에 따라 다음 회차를 조절하세요.</p>
-        {mode === 'import' && <><label className="studio-field"><span>기존 계획 원문</span><textarea aria-label="기존 계획 원문" value={source} maxLength={12000} onChange={e => setSource(e.target.value)} placeholder={'2026-12-14\n맨몸 스쿼트 2세트 8회; 휴식 60초\n걷기 15분; 휴식 0초'} /></label><p className="muted">날짜는 YYYY-MM-DD, 운동은 한 줄씩 읽습니다. 세트·회·분·휴식 초 등 명시 표기를 읽는 로컬 도구이며 AI 추출이 아닙니다. 주당 반복이나 모호한 강도는 추정하지 않습니다. 다른 형식은 직접 편집으로 복구할 수 있습니다.</p></>}
+        {mode === 'import' && <><label className="studio-field"><span>기존 계획 원문</span><textarea
+          id="setup-source" aria-label="기존 계획 원문" value={source} maxLength={12000}
+          aria-invalid={sourceError ? true : undefined} aria-describedby={sourceError ? 'source-error' : undefined}
+          onChange={e => { setSource(e.target.value); if(sourceError) setError(''); }} placeholder={'2026-12-14\n맨몸 스쿼트 2세트 8회; 휴식 60초\n걷기 15분; 휴식 0초'} /></label>
+          {sourceError && <p id="source-error" role="alert" className="studio-notice error">{sourceError.message}</p>}
+          <p className="muted">날짜는 YYYY-MM-DD, 운동은 한 줄씩 읽습니다. 세트·회·분·휴식 초 등 명시 표기를 읽는 로컬 도구이며 AI 추출이 아닙니다. 주당 반복이나 모호한 강도는 추정하지 않습니다. 다른 형식은 직접 편집으로 복구할 수 있습니다.</p></>}
         <div className="setup-footer"><button onClick={() => compose('manual')}>직접 계획 작성</button><button className="primary" onClick={() => compose(mode === 'new' ? 'generate' : 'read')}>{mode === 'new' ? '초안 구성하기' : '원문 읽고 확인하기'}</button></div>{plan && <p className="muted">새로 구성하면 현재 초안을 교체합니다. 이전 확정본은 유지됩니다.</p>}
         <div className="scope-note">미확인 항목은 초안에서 검토할 수 있습니다. 필수 확인을 마쳐야 회원용으로 확정할 수 있습니다.</div></section>
         <section id="setup-body" aria-label="체성분 자료" tabIndex={-1} data-active={setupPanel === 'body'} className="studio-panel setup-task body-panel"><div className="body-heading">
@@ -734,7 +764,7 @@ function ReviewFindings({ findings, plan, onNavigate, onShorten, ...props }: Qui
       {fields.length > 0 ? <div className={'finding-fields'+(quickFields?' quick-review-fields':'')}>{fields.map(field => {
         const target=quickFields?.get(field);
         const jump=<button key={field} type="button" onClick={() => onNavigate(finding, field)}
-          aria-label={context+' '+fieldLabel(field)+' 수정'}>
+          aria-label={(target?'이동 · ':'')+context+' '+fieldLabel(field)+' 수정'}>
           {target?'이동':fieldLabel(field)}
         </button>;
         return target?<div key={field} className="quick-review-pair" onFocus={()=>props.onFocusSession(target.session.id)}>
@@ -742,7 +772,7 @@ function ReviewFindings({ findings, plan, onNavigate, onShorten, ...props }: Qui
           {jump}
         </div>:jump;
       })}</div> : (session || (!finding.sessionId && (finding.blocking || finding.memberField==='recentResistanceDays'))) && <button onClick={() => onNavigate(finding)}>
-        {finding.planField==='schedule' && session ? date+' 날짜 수정' : finding.planField==='circuit' ? '그룹 순환표 수정' : exercise ? '해당 운동 보기' : session ? '해당 세션 보기' : finding.memberField==='recentResistanceDays'?'근력운동 일수 입력':finding.memberField==='restrictions'?'운동 제한 확인하기':finding.memberField==='activity'?'최근 활동 확인하기':finding.memberField==='experience'?'운동 경험 확인하기': finding.memberField ? '회원 조건 확인하기' : '계획 항목 확인하기'}
+        {finding.planField==='schedule' && session ? date+' 날짜 수정' : finding.planField==='circuit' ? '그룹 순환표 수정' : exercise ? '해당 운동 보기' : session ? '해당 세션 보기' : finding.memberField==='recentResistanceDays'?'근력운동 일수 입력':finding.memberField==='restrictions'?'운동 제한 확인하기':finding.memberField==='activity'?'최근 활동 확인하기':finding.memberField==='experience'?'운동 경험 확인하기': finding.memberField ? <>회원 조건 확인하기<span className="visually-hidden"> · {finding.title}</span></> : '계획 항목 확인하기'}
       </button>}
       {props.current && finding.blocking && finding.title==='회당 시간 제한 초과' &&
         entry && plan.origin==='generated' && plan.goal!=='rehab' && !props.member.rehab &&

@@ -92,6 +92,8 @@ Try importing a fictional plan. You can leave member information and body measur
 3. Select **원문 읽고 확인하기** (Read and check). The squat shows two sets of eight reps. The walking duration stays blank because the source gives a range.
 4. On narrow screens, open **검토·확정** (Review and finalize). Select **현재 계획 재검토** (Review current plan) and locate the missing walking duration. For this example, assume the agreed duration was 15 minutes. Enter `15` in the walking time field and run the review again. Other gaps, including member details and intensity, remain open.
 
+If the app cannot read the source or the start date or duration is invalid, focus moves to the affected field. Your entries stay in place. Correct the error and select **원문 읽고 확인하기** (Read and check) again.
+
 To continue through finalization, see [Plan review](plan-review.md).
 
 Before starting a [new plan](plan-creation.md) or [consultation](consultation.md) for someone else, select **새 회원 시작** (start new member). Choose **변경을 버리고 새 회원 시작** (discard changes and start a new member) only if you have nothing to keep from the exercise. To keep your work, choose **현재 작업 유지** (stay here), save first, then select **새 회원 시작 → 빈 작업 열기** (open a blank workspace).

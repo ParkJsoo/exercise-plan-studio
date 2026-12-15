@@ -1,3 +1,4 @@
+import { PlanInputError } from './plan/edit';
 import { contextual } from './doseLimits';
 import { externalIntensityNotice, readIntensity } from './importIntensity';
 import { tugSourceMention, tugNotice } from './assessment';
@@ -139,8 +140,8 @@ export function simpleMachineLine(line:string) {
 export type ImportResult = { plan: Plan; notices: string[] };
 /** Deliberately bounded notation reader. Never fills absent doses from card defaults. */
 export function readPlanText(text: string, member: Member, startDate: string, weeks: number): ImportResult {
-  if (!text.trim()) throw new Error('기존 계획 원문을 입력하세요.');
-  if (text.length > 12000) throw new Error('원문은 12,000자까지 읽을 수 있습니다. 구간을 나누거나 직접 입력하세요.');
+  if (!text.trim()) throw new PlanInputError('source', '기존 계획 원문을 입력하세요.');
+  if (text.length > 12000) throw new PlanInputError('source', '원문은 12,000자까지 읽을 수 있습니다. 구간을 나누거나 직접 입력하세요.');
   const plan = emptyPlan(member, startDate, weeks);
   plan.origin = 'imported'; plan.sourceText = text; plan.sourceConfirmed = false;
   const notices: string[] = [];
@@ -149,9 +150,9 @@ export function readPlanText(text: string, member: Member, startDate: string, we
   for (const raw of text.split(/\n/).filter(line => line.trim())) {
     const line = raw.trim();
     if (/^\d{4}-\d{2}-\d{2}$/.test(line)) { date = line; session = null; continue; }
-    if(tugSourceMention(line)) throw new Error(tugNotice+' 원문 입력은 유지됩니다. 검사 기록을 분리하세요. 금지 사항은 해당 운동 줄 끝에 ‘; 주의: TUG 검사 금지’처럼 남겨 주세요.');
+    if(tugSourceMention(line)) throw new PlanInputError('source', tugNotice+' 원문 입력은 유지됩니다. 검사 기록을 분리하세요. 금지 사항은 해당 운동 줄 끝에 ‘; 주의: TUG 검사 금지’처럼 남겨 주세요.');
     if (/^(?:주의|제한|휴식|빈도|조절|금지)\s*[:：]/.test(line))
-      throw new Error('운동명 없이 시작한 조건이 있습니다. 원문은 유지됩니다. 해당 운동 줄 끝에 ‘; 주의: …’처럼 붙여 다시 읽으세요.');
+      throw new PlanInputError('source', '운동명 없이 시작한 조건이 있습니다. 원문은 유지됩니다. 해당 운동 줄 끝에 ‘; 주의: …’처럼 붙여 다시 읽으세요.');
     if (!session) { session = { id: createEntryId(), date, title: '가져온 세션', exercises: [] }; plan.sessions.push(session); }
     // Names in a restriction or instruction are not additional exercise prescriptions.
     const [heading,...fields] = line.split(fieldBoundary);
@@ -227,7 +228,7 @@ export function readPlanText(text: string, member: Member, startDate: string, we
     if (kneeVariant) notices.push('무릎 펴기의 중량 종류와 착용 여부를 원문에서 확인하고 동작을 고르세요. 개당 무게는 장비에서 별도로 확인합니다.');
     else if (!card && !site) notices.push(`“${exercise.name}”: 지원 운동명으로 식별하지 못했습니다. 운동 종류·장비·수행 내용을 직접 확인하세요.`);
   }
-  if (!plan.sessions.length) throw new Error('운동 항목을 읽지 못했습니다. 날짜 아래에 운동을 한 줄씩 입력하거나 직접 작성하세요.');
+  if (!plan.sessions.length) throw new PlanInputError('source', '운동 항목을 읽지 못했습니다. 날짜 아래에 운동을 한 줄씩 입력하거나 직접 작성하세요.');
   if (!/^\d{4}-\d{2}-\d{2}$/m.test(text)) notices.push('원문에 개별 날짜가 없습니다. 시작일의 한 세션으로 임시 배치했습니다. 주당 반복·요일은 추정하지 않으므로 실제 일정을 직접 추가하세요.');
   notices.push('읽힌 세트·반복·시간·휴식과 원문을 대조하세요. 누락값은 비워 두었습니다. 지원하지 않는 표현은 직접 수정해야 합니다.');
   return { plan, notices };

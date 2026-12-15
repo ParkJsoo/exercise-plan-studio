@@ -1,10 +1,10 @@
 import { facilityChoices } from './facility';
 import { mounts } from './suspension';
 import { TOOL_LABELS, toolKeys, gripRange, isNumericToolKey, type ToolKey, type ToolSettings } from './tools';
-export function Field({ label, shortLabel, value, onChange, type = 'text', min, max, step, inputId }: {
-  label: string; shortLabel?: string; value: string | number | null; onChange: (v: string) => void; type?: string; min?: number; max?: number; step?: number | 'any'; inputId?: string;
+export function Field({ label, shortLabel, value, onChange, type = 'text', min, max, step, inputId, errorId }: {
+  label: string; shortLabel?: string; value: string | number | null; onChange: (v: string) => void; type?: string; min?: number; max?: number; step?: number | 'any'; inputId?: string; errorId?: string;
 }) {
-  return <label className="studio-field"><span>{shortLabel ?? label}</span><input aria-label={shortLabel ? label : undefined} id={inputId} type={type} inputMode={type === 'number' ? 'decimal' : undefined} value={value ?? ''} min={min} max={max} step={step} onChange={e => onChange(e.target.value)} /></label>;
+  return <label className="studio-field"><span>{shortLabel ?? label}</span><input aria-label={shortLabel ? label : undefined} id={inputId} aria-invalid={errorId ? true : undefined} aria-describedby={errorId} type={type} inputMode={type === 'number' ? 'decimal' : undefined} value={value ?? ''} min={min} max={max} step={step} onChange={e => onChange(e.target.value)} /></label>;
 }
 export function ToolFields({ equipment, tools, onChange, prefix = '', idFor }: {
   equipment: string; tools?: ToolSettings; onChange: (value: ToolSettings) => void;

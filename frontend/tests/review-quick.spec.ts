@@ -91,7 +91,7 @@ test('검토에서 바로 입력 · 같은 날짜와 운동도 회차별로 수�
   const last='2026-12-30 2회차 1번 운동 맨몸 스쿼트';
   await quick(last,'세트당 반복').fill('7');
   await expect(quick(first,'세트당 반복')).toHaveValue('');
-  await button(last+' 세트당 반복 수정').press('Enter');
+  await button('이동 · '+last+' 세트당 반복 수정').press('Enter');
   await expect(field('세트당 반복')).toBeFocused();
   await expect(field('세트당 반복')).toHaveValue('7');
   await expect(field('세트')).toHaveValue('3');

@@ -29,14 +29,40 @@ for (const width of [390,820,1320]) test.describe(width+'px', () => {
     if (width>1100) await skip('계획 준비로 건너뛰기');
     else await enter('계획 준비');
     await check('#setup-prepare');
-    await page.getByLabel('기존 계획 원문',{exact:true}).fill('2026-12-14\n걷기 15분');
-    await page.getByLabel('계획 시작일',{exact:true}).fill('2026-12-14');
+    const source=page.getByLabel('기존 계획 원문',{exact:true});
+    for (const text of ['', '2026-12-14', '주의: 확인 필요']) {
+      await source.fill(text);
+      await enter('원문 읽고 확인하기');
+      const alert=page.getByRole('alert');
+      await expect(alert).toBeInViewport();
+      await expect(source).toBeFocused();
+      await expect(source).toBeInViewport();
+      await expect(source).toHaveValue(text);
+      await expect(source).toHaveAttribute('aria-invalid','true');
+      await expect(source).toHaveAccessibleDescription(await alert.innerText());
+    }
+    await source.fill('2026-12-14\n걷기 15분');
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(source).not.toHaveAttribute('aria-invalid','true');
+    for (const [name, invalid, valid] of [['계획 시작일','','2026-12-14'],['계획 기간 (주)','9','2']]) {
+      const field=page.getByLabel(name,{exact:true});
+      await field.fill(invalid);
+      await enter('원문 읽고 확인하기');
+      await expect(field).toBeFocused();
+      await expect(field).toHaveAccessibleDescription(/시작일과 1~8주/);
+      await expect(page.getByRole('alert')).toBeInViewport();
+      await expect(source).not.toHaveAttribute('aria-invalid','true');
+      await field.fill(valid);
+      await expect(page.getByRole('alert')).toHaveCount(0);
+    }
     await enter('원문 읽고 확인하기');
     await check('#work-plan');
     if (width>1100) await skip('검토 의견으로 건너뛰기');
     else await enter('검토·확정');
     await check('#work-review');
     await enter('현재 계획 재검토');
+    await expect(page.getByRole('button',{name:/회원 조건 확인하기.*나이/})).toBeVisible();
+    await expect(page.getByRole('button',{name:/이동.*걷기 수행 설명 수정/})).toBeVisible();
     await expect(button('회원용 계획 확정')).toBeDisabled();
     await enter('1 시작');
     await check('#task-heading');
