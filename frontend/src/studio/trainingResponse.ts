@@ -10,6 +10,7 @@ import { matchesMovementRestriction, sameMovementName, matchesRecord, recordProb
 import { validWeekdays, weekPatterns } from './weekdays';
 import { validDate } from './dates';
 import { normalizedExerciseName } from './sessionEquipment';
+import { responseEligibility } from './responseEligibility';
 import { sharedPurpose } from './recoveryPurpose';
 
 export type TrainingResponse = {
@@ -46,6 +47,10 @@ function symptomHold(r:TrainingResponse) {
 // Product choices for a professional to compare, not estimates of tolerance.
 // Use the recorded set scale and personal target, never convert RIR into RPE.
 export function responseProposal(member:Member,row:ResistanceRecord,period?:Pick<Plan,'startDate'|'weeks'>):ResponseProposal {
+  return compareResponse(member,row,period,true);
+}
+
+function compareResponse(member:Member,row:ResistanceRecord,period:Pick<Plan,'startDate'|'weeks'>|undefined,preview:boolean):ResponseProposal {
   const r=row.response;
   if (!r || !hasResponse(row)) return check('수행 후 반응을 입력하세요.');
   const stop=currentSymptoms(member,row);
@@ -107,6 +112,8 @@ export function responseProposal(member:Member,row:ResistanceRecord,period?:Pick
   if (timeline) return check(timeline);
   const days=Math.min(member.daysPerWeek??7,member.availableWeekdays?.length??7,
     member.preferredDaysPerWeek??resistanceFrequency(member)??recent??7);
+  const eligibility=preview ? responseEligibility(member,row,days,period) : undefined;
+  if (typeof eligibility==='string') return check(eligibility);
   const singlePurpose=member.trainingProfile?.familiarOnly && new Set(CARDS.filter(c=>
     member.trainingProfile?.familiarResistanceIds.includes(c.id)).map(c=>c.purpose)).size===1;
   const available=member.availableWeekdays;
@@ -116,7 +123,7 @@ export function responseProposal(member:Member,row:ResistanceRecord,period?:Pick
       (period!.weeks>1 && d===offsets[0]+6)) :
     days>3 || (available && available.length===days && available.some(d=>available.includes(d%7+1)));
   const moreDays=(recent!=null && days>recent) || (resistanceDays!=null && days>resistanceDays);
-  const repeated=singlePurpose && adjacent;
+  const repeated=(singlePurpose && adjacent) || !!eligibility?.adjacent;
   const dose={sets:Math.min(actual.sets!,cap??Infinity,moreDays||repeated?1:Infinity),
     reps:actual.reps!,restSeconds:actual.restSeconds!};
   const reasons:string[]=[];
@@ -305,7 +312,7 @@ export function responseIssues(member:Member,plan:Plan):ResponseIssue[] {
       continue;
     }
     if (!hasResponse(row) || rehab || !present) continue;
-    const proposal=responseProposal(member,row,plan);
+    const proposal=compareResponse(member,row,plan,false);
     for (const s of plan.sessions) {
       // A renamed row on the same machine must not silently lose the response
       // check or inherit an agreed start. Ask for a precise name first.

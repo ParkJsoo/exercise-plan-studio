@@ -1,3 +1,6 @@
+import { addDays } from './dates';
+import type { Member } from './plan/types';
+
 export const weekdayNames = ['월','화','수','목','금','토','일'] as const;
 
 export function isoWeekday(date: string): number {
@@ -29,4 +32,19 @@ export function weekPatterns(start: string, days: number[] | null | undefined, c
   choose(0, []);
   // Stable sorting preserves chronological combination order on ties.
   return patterns.sort((a,b) => b.minimum-a.minimum || a.squares-b.squares).map(p => p.offsets);
+}
+
+export function draftPatterns(member:Member,startDate:string,weeks:number,frequency:number) {
+  const patterns = weekPatterns(startDate, member.availableWeekdays, frequency);
+  // Keep the usual first choice. A dated exclusion can make that choice
+  // impossible even when no inventory or weekdays were specified.
+  const datedExclusion = member.exerciseChoices?.some(c=>
+    (c.kind==='exclude' || c.kind==='unable') && c.from && c.from<=addDays(startDate,weeks*7-1) && c.to>=startDate);
+  const tryOtherDates = !!member.inventory || !!datedExclusion;
+  if (datedExclusion && member.availableWeekdays==null) {
+    const initial=patterns[0];
+    patterns.push(...weekPatterns(startDate,[1,2,3,4,5,6,7],frequency)
+      .filter(days=>days.some((day,i)=>day!==initial[i])));
+  }
+  return {patterns,tryOtherDates};
 }

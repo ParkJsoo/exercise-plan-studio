@@ -2076,6 +2076,14 @@ for(const width of [390,768,1440])test(width+'px 수행 반응 비교 · 통증 
   await page.getByText('직전 수행과 비교해 증량 검토 (선택)').click();
   await f('직전 양호 수행일').fill('2026-12-06');
   await confirmFacts();await expect(result).toContainText('16회 → 18회');
+  await f('확인 상태 · 현재 증상·건강 확인').selectOption('confirmed');
+  await f('내용 · 현재 증상·건강 확인').fill('의자 앉았다 일어나기 허가 미확인');
+  await expect(result).toContainText('허가 미확인');
+  await expect(result.getByRole('button',{name:'제안량을 시작량으로 선택'})).toHaveCount(0);
+  await noOverflow(page);
+  await result.screenshot({path:info.outputPath('pending.png')});
+  await f('내용 · 현재 증상·건강 확인').fill('현재 증상 없음');
+  await expect(result).toContainText('16회 → 18회');
   await noOverflow(page);
   await page.screenshot({path:info.outputPath('compare.png')});
   await result.screenshot({path:info.outputPath('proposal.png')});

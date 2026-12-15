@@ -79,6 +79,7 @@ Choose **수행 반응으로 시작량 비교** (Compare starting amounts by res
 
 - The app considers more repetitions only if the preceding performance also showed spare capacity under matching conditions. New or worsening pain or insufficient recovery puts the movement on hold.
 - If fatigue was higher than usual but resolved before the next session, the app compares removing one rep per set or one set at the same load and rest. It favors the smaller change in total reps. With excess effort or insufficient reserve, it first compares fewer reps per set.
+- Confirm health and restrictions first. The comparison checks for prohibitions, pending permission and excluded dates for the lift. When limited to one confirmed lift, each week must have enough eligible days for the requested frequency before the app offers a dose.
 - When a single adjustment changes total repetitions by more than 20%, the app withholds increases and leaves decreases for manual agreement. This threshold flags large changes in the interface. Check set caps and session spacing separately.
 
 Reconfirm the basic information and environment, compare observed and proposed amounts, then select a starting amount. If only one response changed after verification, you can recheck the source and notes from the comparison. This comparison does not determine rehabilitation permissions.

@@ -61,7 +61,7 @@ export function healthLimitText({health}:Member) {
 }
 
 // A prospective stop instruction is distinct from an order to stop now.
-const conditionalStop=/^(?:(?:운동|걷기|보행|산책|(?:고정식|실내)?자전거|유산소운동)(?:중|도중|시))?(?:(?:통증|증상|불편|이상|어지럼)(?:이|을)?(?:있으면|생기면|심해지면|발생시|발현시|시|하면|할때)|어지러우면|어지러울때)(?:그때)?(?:즉시)?(?:(?:해당)?(?:운동|걷기|보행|자전거)(?:을|를)?)?(?:즉시)?(?:중단|중지)(?:하세요|하십시오|합니다|한다)?[!]*$/;
+const conditionalStop=/^(?:(?:운동|걷기|보행|산책|(?:고정식|실내)?자전거|유산소운동)(?:중|도중|시))?(?:(?:통증|증상|불편|이상|어지럼)(?:이|을)?(?:있으면|생기면|심해지면|악화될경우|악화되면|악화시|발생시|발현시|시|하면|할때)|어지러우면|어지러울때)(?:그때)?(?:즉시)?(?:(?:해당)?(?:운동|걷기|보행|자전거)(?:을|를)?)?(?:즉시)?(?:중단|중지)(?:하세요|하십시오|합니다|한다)?[!]*$/;
 
 // Keep shared predicates intact ("걷기 / 자전거 금지"). Only split when
 // the preceding activity has its own predicate and a new subject follows.

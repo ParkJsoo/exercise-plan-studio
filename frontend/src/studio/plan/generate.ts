@@ -11,7 +11,7 @@ import { restrictionIssue } from '../restrictionNotes';
 import { assignStock, equipmentIssues, sessionEnvironment } from '../sessionEquipment';
 import { missingSettings, setupLabel, toolKeys } from '../tools';
 import { hasResponse, responseIssues } from '../trainingResponse';
-import { weekPatterns } from '../weekdays';
+import { draftPatterns } from '../weekdays';
 import { allowedExercise, CARDS, equipmentAvailable, machineCards, makeExercise, setupMatches } from './catalog';
 import {
   draftRequestIssues, exerciseRestriction, rehabIssues, rehabLimitProblem, selectionProblem,
@@ -137,17 +137,7 @@ export function generatePlan(member: Member, startDate: string, weeks = 4): Plan
   const requested = rehab ? member.rehab!.sessionsPerWeek ?? member.rehab!.maxSessionsPerWeek! :
     member.preferredDaysPerWeek ?? resistanceDays ?? recent ?? member.daysPerWeek!;
   const frequency = Math.min(requested, member.daysPerWeek!, member.availableWeekdays?.length ?? 7);
-  const patterns = weekPatterns(startDate, member.availableWeekdays, frequency);
-  // Keep the usual first choice. A dated exclusion can make that choice
-  // impossible even when no inventory or weekdays were specified.
-  const datedExclusion = member.exerciseChoices?.some(c=>
-    (c.kind==='exclude' || c.kind==='unable') && c.from && c.from<=addDays(startDate,weeks*7-1) && c.to>=startDate);
-  const tryOtherDates = member.inventory || datedExclusion;
-  if (datedExclusion && member.availableWeekdays==null) {
-    const initial=patterns[0];
-    patterns.push(...weekPatterns(startDate,[1,2,3,4,5,6,7],frequency)
-      .filter(days=>days.some((day,i)=>day!==initial[i])));
-  }
+  const {patterns,tryOtherDates}=draftPatterns(member,startDate,weeks,frequency);
   const starts=selectedRecords(member);
   // Each rejected attempt must leave the rotation untouched. If agreed
   // movements do not fit together, move some to another day of this week.
