@@ -117,3 +117,80 @@ test('재활 지시 변경 · 주당 지시를 다 채운 경우 회원 가능 �
   plan.sessions.shift();
   expect(reviewPlan(m,plan).findings.some(f=>f.blocking && f.title.includes('지시 횟수 불일치'))).toBe(true);
 });
+
+test('재활 택일 · 금지·미허가·시간 상한이 있으면 확인한 묶음 안에서만 다시 구성한다',()=>{
+  const a={...walk,role:'choice' as const,group:'합성 이동'};
+  const b={...a,exerciseId:'cycle',minutes:7};
+  for(const order of [[a,b],[b,a]])for(const note of ['걷기 금지','걷기 승인 전','걷기 최대 6분','의사 승인 후 걷기 가능']) {
+    const m=member([...order,squat]);
+    m.trainingProfile=undefined;
+    m.rehab!.restrictions=note;
+    const p=generatePlan(m,start,2);
+    expect(p.sessions).toHaveLength(4);
+    for(const s of p.sessions) {
+      expect(s.exercises.map(e=>e.cardId)).toEqual(['cycle','squat']);
+      expect(s.exercises[0].minutes).toBe(7);
+      expect(proposeAlternatives(m,p,{scope:'exercise',sessionId:s.id,exerciseId:s.exercises[0].id,
+        reason:'동작 변경',goal:'허용 지시 유지'})).toEqual([]);
+    }
+    finalizePlan(m,p,reviewPlan(m,p),'합성 확인');
+    m.rehab!.restrictions+='; 자전거 금지';
+    expect(()=>generatePlan(m,start,1)).toThrow('자전거 금지');
+    expect(reviewPlan(m,p).findings.some(f=>f.blocking)).toBe(true);
+  }
+  const required=member([walk,{...b,role:'optional',group:undefined}]);
+  required.rehab!.restrictions='걷기 승인 전';
+  expect(()=>generatePlan(required,start,1)).toThrow('걷기 승인 전');
+});
+
+test('재활 택일 · 운동별 세트 상한과 남은 시간에 맞는 지시만 온전히 채택한다',()=>{
+  const a={...squat,role:'choice' as const,group:'합성 하체',sets:1};
+  const m=member([a,{...a,exerciseId:'chair-squat',sets:2}]);
+  m.rehab!.restrictions='맨몸 스쿼트 최대 0세트';
+  const p=generatePlan(m,start,1);
+  for(const s of p.sessions)expect(s.exercises.map(e=>[e.cardId,e.sets])).toEqual([['chair-squat',2]]);
+  finalizePlan(m,p,reviewPlan(m,p),'합성 확인');
+  for(const text of ['스쿼트 금지','스쿼트 승인 전','스쿼트 최대 0세트']) {
+    m.rehab!.restrictions=text;
+    expect(()=>generatePlan(m,start,1)).toThrow(text);
+    expect(reviewPlan(m,p).findings.some(f=>f.blocking && f.detail.includes(text))).toBe(true);
+  }
+  m.rehab!.restrictions='맨몸 스쿼트 최대 0세트';
+  m.trainingProfile!.maxResistanceSets=1;
+  expect(()=>generatePlan(m,start,1)).toThrow('맨몸 스쿼트');
+});
+
+test('재활 택일 · 서로 다른 스쿼트와 뒤의 필수 지시가 공유하는 상한을 보존한다',()=>{
+  const a={...squat,role:'choice' as const,group:'하체',sets:1};
+  const m=member([a,{...a,exerciseId:'machine-leg-press',sets:2},{...squat,exerciseId:'goblet-squat'}]);
+  m.equipment.push('덤벨','레그 프레스 머신');
+  m.rehab!.restrictions='스쿼트 최대 2세트';
+  const p=generatePlan(m,start,1);
+  for(const s of p.sessions)expect(s.exercises.map(e=>e.cardId)).toEqual(['machine-leg-press','goblet-squat']);
+  finalizePlan(m,p,reviewPlan(m,p),'합성 확인자');
+  m.rehab!.allowed[1].exerciseId='chair-squat';
+  expect(()=>generatePlan(m,start,1)).toThrow('스쿼트 최대 2세트');
+});
+
+test('재활 택일 · 기구를 명시한 스쿼트 금지는 다른 변형의 금지와 구분한다',()=>{
+  const m=member([squat,{...squat,exerciseId:'chair-squat'}]);
+  for(const name of ['메디슨볼 스쿼트','덤벨 고블릿 스쿼트','고블릿 스쿼트']) {
+    m.rehab!.restrictions=name+' 금지';
+    const p=generatePlan(m,start,1);
+    finalizePlan(m,p,reviewPlan(m,p),'합성 확인');
+    m.rehab!.restrictions+=', 스쿼트 금지';
+    expect(()=>generatePlan(m,start,1)).toThrow('스쿼트 금지');
+  }
+});
+
+test('재활 택일 · 고블릿 약칭과 장비 전체 이름에 같은 승인 대기와 상한을 적용한다',()=>{
+  const m=member([{...squat,exerciseId:'goblet-squat'}]);
+  m.equipment.push('덤벨');
+  const plan=generatePlan(m,start,1);
+  for(const name of ['덤벨 고블릿 스쿼트','고블릿 스쿼트'])for(const limit of ['승인 전','최대 1세트']) {
+    const note=name+' '+limit;
+    m.rehab!.restrictions=note;
+    expect(()=>generatePlan(m,start,1)).toThrow(note);
+    expect(reviewPlan(m,plan).findings.some(f=>f.blocking && f.detail.includes(note))).toBe(true);
+  }
+});

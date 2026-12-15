@@ -136,7 +136,14 @@ function applies(subject:string,activity:Activity) {
   const dome=facilities.dome;
   if (dome.match.test(subject) && (activity.cardId===dome.id ||
       names.some(n=>dome.match.test(n)) || dome.match.test(compact(activity.equipment??'')))) return true;
-  const matches=aliases.filter(c=>c.name && subject.includes(c.name));
+  // The chair variant is also recorded as 의자 스쿼트. A generic squat
+  // restriction cannot be bypassed by the alternative display name.
+  const generic=/(?<!맨몸|고블릿|의자|메디슨볼)스쿼트/;
+  const generalSquat=generic.test(subject);
+  if(subject.includes('스쿼트') && names.some(n=>generic.test(n)))return true;
+  if(generalSquat &&
+      (activity.cardId==='chair-squat' || names.some(n=>n.includes('의자앉았다일어나기'))))return true;
+  const matches=aliases.filter(c=>c.name && (c.name==='스쿼트'?generalSquat:subject.includes(c.name)));
   if(matches.some(c=>c.id===activity.cardId || names.some(n=>n.includes(c.name)))) return true;
   if (names.some(name=>name && subject.includes(name))) return true;
   if(!kind && !mentioned.length && /근력운동|저항운동|웨이트|유산소/.test(subject)) return undefined;

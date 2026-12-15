@@ -20,7 +20,7 @@ export function resistanceCeiling(source:string) {
   if(!parts)return;
   const [,subject,perSet,prefix,amount,unit,suffix,limitWord]=parts;
   if ((!prefix && !suffix && !limitWord) || !!perSet!==(unit==='회') || !Number.isSafeInteger(Number(amount)))return;
-  const targets=movements.filter(c=>c.names.includes(subject));
+  const targets=movements.filter(c=>c.names.includes(subject) || (subject==='스쿼트' && c.names.some(name=>name.endsWith('스쿼트'))));
   if(!targets.length)return;
   return {targets,subject,limit:Number(amount),sets:unit==='세트',
     strict:prefix==='<' || suffix==='미만' || !!suffix?.startsWith('이상')};
@@ -28,15 +28,15 @@ export function resistanceCeiling(source:string) {
 type Ceiling=NonNullable<ReturnType<typeof resistanceCeiling>>;
 type Activity={quotedCeiling?:Ceiling;name:string;cardId?:string;sessionRows?:Exercise[];instructions?:string;alternative?:string};
 
-function matches(rule:Ceiling,ex:Activity) {
+export function matchesCeiling(rule:Ceiling,ex:Activity) {
   if(ex.quotedCeiling?.targets.some(other=>rule.targets.some(c=>c.id===other.id)))return true;
   const name=compact(ex.name);
   return name.includes(rule.subject) || rule.targets.some(c=>c.id===ex.cardId || c.names.includes(name));
 }
 
 export function ceilingIssue(rule:Ceiling,activity:Activity) {
-  if(!matches(rule,activity)) {
-    if([activity.instructions,activity.alternative].some(text=>text && matches(rule,{name:text})))
+  if(!matchesCeiling(rule,activity)) {
+    if([activity.instructions,activity.alternative].some(text=>text && matchesCeiling(rule,{name:text})))
       return {status:'unknown' as const,detail:'안내에 언급한 동작의 분량과 상한을 대조하세요.'};
     return;
   }
@@ -48,7 +48,7 @@ export function ceilingIssue(rule:Ceiling,activity:Activity) {
     return {status:'conflict' as const,detail:'안내에 더 높은 상한이 적혀 있습니다. 두 기록을 대조하세요.'};
   }
   // An action or suggestion without a structured dose needs confirmation.
-  const rows=(activity.sessionRows??[]).filter(ex=>matches(rule,ex)).flatMap<Pick<Exercise,'sets'|'reps'>|undefined>(ex=>
+  const rows=(activity.sessionRows??[]).filter(ex=>matchesCeiling(rule,ex)).flatMap<Pick<Exercise,'sets'|'reps'>|undefined>(ex=>
     ex.sideDose?sides(ex.sideDose).map(side=>ex.sideDose![side]):[ex]);
   const missing={status:'unknown' as const,detail:'상한과 비교할 실행량을 확인하세요.'};
   if(!rows.length)return missing;

@@ -7,7 +7,8 @@ import { activeChoices, choiceIssue, choiceProblem, forbidden, preference } from
 import { placeAt, placeIssue } from '../inventory';
 import { orderFor, orderGroups } from '../rehabOrders';
 import { doseText, matchesRecord, priorRecords, selectedRecords } from '../resistanceDose';
-import { restrictionIssue } from '../restrictionNotes';
+import { matchesCeiling, resistanceCeiling } from '../resistanceCeiling';
+import { rehabNoteFields, restrictionClauses, restrictionIssue } from '../restrictionNotes';
 import { assignStock, equipmentIssues, sessionEnvironment } from '../sessionEquipment';
 import { missingSettings, setupLabel, toolKeys } from '../tools';
 import { hasResponse, responseIssues } from '../trainingResponse';
@@ -25,7 +26,7 @@ import {
 } from './resistance';
 import { responseRotation } from './responseRotation';
 import { chooseResistance, hingeFirst, resistanceSelection, usableResistance } from './selection';
-import { exerciseMinutes, sessionMinutes, totals } from './timing';
+import { executionSets, exerciseMinutes, sessionMinutes, totals } from './timing';
 import type { Card, Exercise, Member, Plan, Rehab, Session, TrainingProfile } from './types';
 
 function prepareRehabGroups(member: Member, rehab: Rehab, session: Session): Exercise[][] {
@@ -54,15 +55,34 @@ function prepareRehabGroups(member: Member, rehab: Rehab, session: Session): Exe
   });
 }
 
+function orderNoteIssue(member:Member,session:Session,notes:ReturnType<typeof aerobicNotes>) {
+  const timed=aerobicNoteIssue(notes,session);
+  if(timed)return timed;
+  for(const ex of session.exercises) {
+    const issue=exerciseRestriction(member,ex,session.exercises);
+    if(issue)return issue;
+  }
+}
+
 // Keep every prescribed amount intact. A choice is a whole order, never a partial dose.
 // Track only set totals that can still combine with a later order (e.g. left/right).
-function boundedOrders(session: Session, groups: Exercise[][], member: Member, profile: TrainingProfile) {
+function boundedOrders(session: Session, groups: Exercise[][], member: Member,
+    profile: Pick<TrainingProfile,'maxAerobicMinutes'|'maxResistanceSets'>, notes:ReturnType<typeof aerobicNotes>) {
   const cardio = profile.maxAerobicMinutes ?? Infinity;
   const sets = profile.maxResistanceSets ?? Infinity;
+  // Different card IDs can share one limit (e.g. squat variants).
+  // Keep their cumulative sets distinct while collapsing equivalent paths.
+  const capsByName=[member.health.value,member.restrictions.value,member.information.value,
+    member.activity,member.experience,...rehabNoteFields(member).map(([,value])=>value)]
+    .flatMap(restrictionClauses).flatMap(({source})=>{
+      const cap=resistanceCeiling(source);
+      return cap?.sets?[cap]:[];
+    });
   let partial: Exercise[][] = [[]];
   for (const [index, group] of groups.entries()) {
     const future = new Set(groups.slice(index + 1).flat().map(exerciseIdentity));
     const best = new Map<string,{minutes:number; exercises:Exercise[]}>();
+    const rejected = new Set<string>();
     for (const prefix of partial) for (const ex of group) {
       const exercises = [...prefix,ex];
       const slot = {...session, exercises};
@@ -71,14 +91,20 @@ function boundedOrders(session: Session, groups: Exercise[][], member: Member, p
       if (aerobic > cardio + 1e-9 || [...counts.values()].some(value => value > sets)) continue;
       const minutes = sessionMinutes(slot);
       if (minutes > member.minutes!) continue;
-      const key = JSON.stringify([profile.maxAerobicMinutes == null ? 0 : aerobic,
-        profile.maxResistanceSets == null ? [] : [...future].map(id => counts.get(id) ?? 0)]);
+      // Later rows cannot undo a ban or reduce the accumulated dose.
+      const issue=orderNoteIssue(member,slot,notes);
+      if(issue){rejected.add(issue.detail);continue;}
+      const byName=capsByName.map(cap=>exercises.reduce((sum,e)=>
+        sum+(matchesCeiling(cap,e)?executionSets(e)??0:0),0));
+      const key = JSON.stringify([aerobic,byName,[...future].map(id => counts.get(id) ?? 0)]);
       if (!best.has(key) || minutes < best.get(key)!.minutes) best.set(key, {minutes, exercises});
     }
     partial = [...best.values()].map(row => row.exercises);
     if (!partial.length) {
+      if(rejected.size)throw new Error(session.date+' · 허용 지시와 제한을 함께 지키는 구성이 없습니다. '+[...rejected].join(' / '));
       const caps = [profile.maxAerobicMinutes == null ? "" : "유산소 합계 " + cardio + "분",
         profile.maxResistanceSets == null ? "" : "운동당 " + sets + "세트"].filter(Boolean).join(" · ");
+      if(!caps)throw new Error("회당 가능 시간 안에 확인된 재활 운동의 실행량과 휴식을 담을 수 없습니다. 담당자와 허용 구성 또는 시간을 재확인하세요.");
       // Name only mandatory orders that would exceed a limit even without any choice group.
       const required = groups.flat().filter(ex => orderFor(member.rehab!,ex)?.role === "required");
       const excess: string[] = [];
@@ -266,15 +292,12 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
         // Required orders stay separate. Only explicit choice groups can rotate.
         session.exercises = rehabGroups.map(options => options[day % options.length]);
         const limits = member.trainingProfile;
-        if (limits && (limits.maxAerobicMinutes != null || limits.maxResistanceSets != null)) {
-          const exceeds = totals([session]).aerobicMinutes > (limits.maxAerobicMinutes ?? Infinity) + 1e-9 ||
-            [...resistanceTotals(session.exercises).values()].some(count => count > (limits.maxResistanceSets ?? Infinity));
-          if (exceeds || sessionMinutes(session) > member.minutes!)
-            session.exercises = boundedOrders(session, rehabGroups, member, limits);
-        } else if (sessionMinutes(session) > member.minutes!) {
-          session.exercises = rehabGroups.map(options => options.reduce((fastest, option) =>
-            exerciseMinutes(option) < exerciseMinutes(fastest) ? option : fastest));
-        }
+        const exceeds = (limits?.maxAerobicMinutes!=null && totals([session]).aerobicMinutes>limits.maxAerobicMinutes+1e-9) ||
+          (limits?.maxResistanceSets!=null && [...resistanceTotals(session.exercises).values()].some(count=>count>limits.maxResistanceSets!));
+        const choices=rehabGroups.some(options=>options.length>1);
+        if (exceeds || sessionMinutes(session)>member.minutes! || (choices && orderNoteIssue(member,session,notes)))
+          session.exercises = boundedOrders(session, rehabGroups, member,
+            limits??{maxAerobicMinutes:null,maxResistanceSets:null}, notes);
         if (sessionMinutes(session) > member.minutes!) {
           throw new Error("회당 가능 시간 안에 확인된 재활 운동의 실행량과 휴식을 담을 수 없습니다. 담당자와 허용 구성 또는 시간을 재확인하세요.");
         }

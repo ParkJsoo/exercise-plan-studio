@@ -24,6 +24,8 @@ Write the movement name first and record one per-session set limit or per-set re
 | 선택 · 회차당 최대 한 번 (optional) | Add it manually at most once per session. If all orders are optional, choose **직접 계획 작성** (create manually). |
 | 택일 · 묶음에서 하나 (choose one) | Give at least two exercises the same group name only when the professional allows substitution for the same purpose and side. Pick one from each group per session. |
 
+If a choice conflicts with a prohibition, pending approval or dose limit, the draft generator looks for another order within that group. Required orders stay in place. Recheck the source and the list of allowed exercises if no combination fits.
+
 For each exercise, record the amount, rest, intensity and scale, position and range of motion, how to select the load, and when to adjust or stop. Preserve the confirmed amount unless the order specifies an adjustment range. Any requested shorter session must satisfy both the permitted range and the member’s limits.
 
 Check [equipment and settings](equipment.md) against the member’s actual environment. For dumbbells, match the weight per item and count. Extra equipment outside the orders is unsupported. Step-ups and squats are separate exercises.
