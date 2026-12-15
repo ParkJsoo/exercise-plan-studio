@@ -135,6 +135,12 @@ for(const width of [390,768,1440])test(width+'px 단발 수행 범위를 읽고 
   await repeated.evaluate(e=>e.scrollIntoView({block:'center'}));
   await repeated.screenshot({path:info.outputPath('repeat.png')});
   await consent.check();await expect(confirm).toBeEnabled();
+  await f('계획 확인자').fill('합성 인계자');
+  const approval=page.getByRole('checkbox',{name:/실행량·제한·부하/});
+  await expect(consent).not.toBeChecked();await expect(approval).not.toBeChecked();
+  await expect(confirm).toBeDisabled();
+  await approval.check();await expect(confirm).toBeDisabled();
+  await consent.check();await expect(confirm).toBeEnabled();
   await b('현재 계획 재검토').click();await expect(consent).not.toBeChecked();
   await b('기록 사용과 시작량 수정').click();
   await b('기록만 보관').click();

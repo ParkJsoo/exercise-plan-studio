@@ -2803,7 +2803,10 @@ for(const width of [390,768,1440])test(width+'px 확정 전 대조 · 회차 이
   if(compact)await panel(page,'work','검토·확정');
   await expect(context).toHaveCount(0);await expect(ack).not.toBeChecked();
   await click('현재 계획 재검토');await expect(context).toContainText('내부 대조 기록 둘');
-  await f('계획 확인자').fill('합성 확인자');await ack.check();await click('회원용 계획 확정');
+  await f('계획 확인자').fill('합성 확인자');await ack.check();
+  await f('계획 확인자').fill('합성 인계자');await expect(ack).not.toBeChecked();
+  await expect(page.getByRole('button',{name:'회원용 계획 확정',exact:true})).toBeDisabled();
+  await ack.check();await click('회원용 계획 확정');
   await expect(page.locator('.member-output')).toBeVisible();
   await expect(page.locator('.member-output')).not.toContainText('내부 대조 기록');await noOverflow(page);
 });
