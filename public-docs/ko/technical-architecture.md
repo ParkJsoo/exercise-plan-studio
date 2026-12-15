@@ -54,6 +54,7 @@ flowchart TD
 
 | 관심사 | 처리 방식 |
 |---|---|
+| 대안과 복원 | [대안 상태](../../frontend/src/studio/comparisonState.ts)는 현재 입력과 일치하는 검색 결과만 받습니다. [저장본 복원](../../frontend/src/studio/restoreDraft.ts)은 같은 작업에서 확정본의 판번호와 내용을 대조한 뒤 초안을 엽니다. |
 | 상담 | [VisitStudio.tsx](../../frontend/src/studio/VisitStudio.tsx)와 [visitModel.ts](../../frontend/src/studio/visitModel.ts)가 상담 초안과 검토 상태를 관리합니다. 검토를 마친 뒤 선택한 행동이 있으면 실천 안내, 없으면 설명·추가 확인 안내로 확정합니다. |
 | 저장 | [storage.ts](../../frontend/src/studio/storage.ts)와 [visitStorage.ts](../../frontend/src/studio/visitStorage.ts)는 기간 계획과 상담을 별도 키로 `localStorage`에 저장하고 읽을 때 형식을 검사합니다. 다시 연 초안은 새로 검토해야 합니다. |
 | 출력 | [handoutDocument.ts](../../frontend/src/studio/handoutDocument.ts)가 선택한 판을 화면과 PDF에 쓰는 문서로 변환합니다. [handoutPdf.ts](../../frontend/src/studio/handoutPdf.ts)와 [handoutRender.ts](../../frontend/src/studio/handoutRender.ts)가 필요할 때 한글 글꼴과 pdf-lib로 파일을 만듭니다. 상담의 전달 여부는 별도로 기록합니다. |

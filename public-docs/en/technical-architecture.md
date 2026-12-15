@@ -54,6 +54,7 @@ The [restriction checks](../../frontend/src/studio/restrictionNotes.ts) and [exe
 
 | Area | How it works |
 |---|---|
+| Comparison and restore | [Comparison state](../../frontend/src/studio/comparisonState.ts) accepts results only for the active request. [Draft restore](../../frontend/src/studio/restoreDraft.ts) checks edition numbers and contents within the same workspace before opening a draft. |
 | Consultation | [VisitStudio.tsx](../../frontend/src/studio/VisitStudio.tsx) and [visitModel.ts](../../frontend/src/studio/visitModel.ts) track the draft and review. After review, selected actions yield an action guide. With no selected action, the visitor gets an explanation and follow-up guide. |
 | Persistence | [storage.ts](../../frontend/src/studio/storage.ts) and [visitStorage.ts](../../frontend/src/studio/visitStorage.ts) use separate `localStorage` keys for plans and consultations and validate saved data on read. Reopened drafts need a fresh review. |
 | Output | [handoutDocument.ts](../../frontend/src/studio/handoutDocument.ts) maps the selected edition to a shared document for the screen and PDF. [handoutPdf.ts](../../frontend/src/studio/handoutPdf.ts) and [handoutRender.ts](../../frontend/src/studio/handoutRender.ts) use embedded Korean fonts and pdf-lib to generate files on demand. Consultation delivery is recorded separately. |
