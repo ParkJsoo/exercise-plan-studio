@@ -65,7 +65,7 @@ The [plan model](frontend/src/studio/model.ts) combines the client record, the e
 
 [Consultations](frontend/src/studio/visitModel.ts) track reviews separately with `visitKey`. Both workflows convert the selected final version into a [shared document format](frontend/src/studio/handoutDocument.ts) for the preview and [PDF export](frontend/src/studio/handoutPdf.ts).
 
-After showing the start screen, the app preloads the editor when the browser is idle. The first PDF export fetches Korean fonts from the app server. If loading fails, check the connection and retry from the same final version.
+After showing the start screen, the app preloads the editor when the browser is idle. The first PDF export fetches two Korean fonts from the app server. The browser compresses and embeds them in the PDF and reuses the downloaded fonts when you export another edition on the same page. If loading fails, check the connection and retry from the same final version.
 
 When [shortening a session](public-docs/en/alternatives.md#fit-a-session-into-a-time-limit), the estimate includes exercise, rest and transition time. The comparison shows what stays fixed and what changes. Applying it triggers a fresh review of the entire plan.
 
