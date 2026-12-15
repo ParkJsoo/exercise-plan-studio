@@ -10,6 +10,12 @@
 - Adjust the load and volume in general drafts using a professionally confirmed method and observed responses. Text alone cannot establish that a restriction has been lifted.
 - Professional workflow efficiency, recommendation quality, clinical outcomes, and recognition accuracy on real body composition reports each need separate evaluation.
 
+## Reading a finalized PDF
+
+Plans and consultation guides created with **PDF 파일 받기** (Download PDF) include structure tags for headings, paragraphs and tables. In viewers that support these tags, you can navigate by heading and find the date and session number in the same calendar cell. Each **회차 찾아보기** (Session index) row includes the date, exercises, estimated duration and page number. In a consultation guide, **언제** (When) and **어디서** (Where) each precede their corresponding details.
+
+Table navigation and reading order vary by viewer. If dates and sessions are read separately, compare the session index with the session number and date at the top of the listed page. Printing the webpage directly from the browser does not use this PDF structure. The [PDF structure tests](../../frontend/tests/handout-structure.spec.ts) check the order encoded in the file. Speech output with VoiceOver and TalkBack and physical printouts still need separate checks.
+
 ## Compare manual and app workflows
 
 Download the repository and open the [observer sheet](../../evals/workflow/index.html) in a browser. Keep the CSS and JS files alongside it. The sheet is in Korean and sends no records to a server. The [tests](../../frontend/tests/workflow-evaluation.spec.ts) use a simulated clock to check recording and calculations.

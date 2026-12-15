@@ -27,17 +27,10 @@ export function sessionConditions(rows:ExerciseRow[]){
   return {common,local};
 }
 
-function tableHead(s:Sheet){
-  s.box(0,s.y,W,headerHeight,ink);
-  ['운동','세트 × 횟수 / 시간','휴식'].forEach((title,i)=>{
-    s.text(title,columns[i],s.y+8,11,white,true);
-  });
-  s.y+=headerHeight;
-}
-
+type Tag = ReturnType<Sheet['tags']['node']>;
 type RowLine = {
   height: number;
-  draw: (s:Sheet,y:number,firstOnPage:boolean)=>void;
+  draw?: (y:number,firstOnPage:boolean,cells:Tag[])=>void;
 };
 
 function layoutRow(s:Sheet,r:ExerciseRow,i:number,local:Set<Condition>,showSettings:boolean,tight=false){
@@ -57,15 +50,11 @@ function layoutRow(s:Sheet,r:ExerciseRow,i:number,local:Set<Condition>,showSetti
   const contextX=columns[0]+s.bold.widthOfTextAtSize(primary[0][0] ?? '',15)+12;
   const inline=showSettings && primary[0].length===1 && contextLines.length===1 &&
     contextX+s.regular.widthOfTextAtSize(contextLines[0],11)<=columns[1]-12;
-  const lines:RowLine[]=Array.from({length:Math.max(...primary.map(cell=>cell.length))},(_,line)=>({
-    height:tight?20:21,
-    draw:(sheet,y)=>primary.forEach((cell,col)=>{
-      if(inline && col===0 && line===0)sheet.text(contextLines[0],contextX,y+3,11,muted);
-      if(cell[line])sheet.text(cell[line],columns[col],y,15,ink,true);
-    }),
-  }));
+  const primaryHeight=tight?20:21;
+  const primaryCount=Math.max(...primary.map(cell=>cell.length));
+  const lines:RowLine[]=Array.from({length:primaryCount},()=>({height:primaryHeight}));
   if(!inline)for(const line of contextLines){
-    if(line)lines.push({height:tight?15:16,draw:(sheet,y)=>sheet.text(line,columns[0],y,11,muted)});
+    if(line)lines.push({height:tight?15:16,draw:(y,_,cells)=>s.tags.within(cells[0],()=>s.text(line,columns[0],y,11,muted))});
   }
   const details=[
     ...(r.site ? [{label:'현장 조건',value:r.site}] : []),
@@ -75,20 +64,30 @@ function layoutRow(s:Sheet,r:ExerciseRow,i:number,local:Set<Condition>,showSetti
     {label:'강도',value:r.intensity},
     ...Array.from(local,field=>({label:captions[field],value:r[field]})),
   ];
+  // Lay out several candidates before drawing. Only the selected layout creates tags.
+  let detailCount=0;
   for(const {label,value} of details){
     if(!value.trim())continue;
     const color=label==='조절·중단' || label==='현장 조건'?rust:ink;
+    const field=3+detailCount++;
     s.wrap(value,W-114,12).forEach((line,index)=>{
-      lines.push({height:detailLeading,draw:(sheet,y,firstOnPage)=>{
-        if(index===0 || firstOnPage)sheet.text(label,columns[0],y,11,color,true);
-        sheet.text(line,102,y,12,color);
-      }});
+      lines.push({height:detailLeading,draw:(y,firstOnPage,cells)=>s.tags.within(cells[field],()=>{
+        if(index===0)s.text(label,columns[0],y,11,color,true);
+        else if(firstOnPage)s.tags.within('Artifact',()=>s.text(label,columns[0],y,11,color,true));
+        s.text(line,102,y,12,color);
+      })});
     });
   }
   const height=lines.reduce((sum,line)=>sum+line.height,2*rowPadding);
   const minimum=lines.slice(0,3).reduce((sum,line)=>sum+line.height,2*rowPadding);
 
-  function draw(){
+  function draw(table:Tag){
+    const row=s.tags.node('TR',table);
+    const cells=[s.tags.node('TH',row,{Scope:'Row'}),s.tags.node('TD',row),s.tags.node('TD',row)];
+    if(detailCount){
+      const details=s.tags.node('TD',s.tags.node('TR',table),{ColSpan:3});
+      for(let j=0;j<detailCount;j++)cells.push(s.tags.node('P',details));
+    }
     let position=0;
     while(position<lines.length){
       const continued=position>0;
@@ -106,17 +105,26 @@ function layoutRow(s:Sheet,r:ExerciseRow,i:number,local:Set<Condition>,showSetti
       if(i%2===0)s.box(0,top,W,height,fog);
       const y=top+rowPadding;
       if(continued){
-        s.text(number+'번 운동 계속',columns[0],y,11,teal,true);
+        s.tags.within('Artifact',()=>s.text(number+'번 운동 계속',columns[0],y,11,teal,true));
       }else{
         s.line(11,y,23,y,muted,1.2);
         s.line(23,y,23,y+12,muted,1.2);
         s.line(23,y+12,11,y+12,muted,1.2);
         s.line(11,y+12,11,y,muted,1.2);
-        s.text(number,11,y+16,10,muted,true);
+        s.tags.within(cells[0],()=>s.text(number,11,y+16,10,muted,true));
       }
       let lineY=y+(continued?19:0);
+      // Keep a wrapped dose together before reading the rest column.
+      if(position<primaryCount){
+        primary.forEach((cell,col)=>s.tags.within(cells[col],()=>{
+          for(let j=position;j<end && j<cell.length;j++){
+            if(cell[j])s.text(cell[j],columns[col],lineY+(j-position)*primaryHeight,15,ink,true);
+          }
+          if(inline && col===0 && !continued)s.text(contextLines[0],contextX,lineY+3,11,muted);
+        }));
+      }
       for(let j=position;j<end;j++){
-        lines[j].draw(s,lineY,j===position);
+        lines[j].draw?.(lineY,j===position,cells);
         lineY+=lines[j].height;
       }
       s.y+=height;
@@ -133,10 +141,10 @@ export function drawSession(s:Sheet,session:SessionSheet,num:number,weekday:stri
   const timedStamp=stamp+'   /   예상 '+duration;
   const name=session.title || num+'회차';
   const title=s.wrap(name,W-(session.duration?148:122),20);
-  s.start(title.length<=3?stamp:timedStamp);
+  s.start(title.length<=3?stamp:timedStamp,'H2');
   s.label=timedStamp;
   if(title.length<=3){
-    s.lines(title,0,s.y+4,20,26,ink,true);
+    s.tags.within('P',()=>s.lines(title,0,s.y+4,20,26,ink,true));
     s.right('예상 시간',W,s.y,9.5,muted);
     s.right('약 '+duration,W,s.y+14,16,teal,true);
     s.y+=Math.max(45,title.length*26+14);
@@ -190,8 +198,9 @@ export function drawSession(s:Sheet,session:SessionSheet,num:number,weekday:stri
     return phase+(phase+row.height<=max?row.height:row.minimum);
   }
   s.ensure(headerHeight+(rows.length?reserve(0,true):0));
-  tableHead(s);
-  s.onContinue=()=>tableHead(s);
+  const table=s.table(['운동','세트 × 횟수 / 시간','휴식'],headerHeight,ink,(title,i)=>{
+    s.text(title,columns[i],s.y+8,11,white,true);
+  });
   rows.forEach((row,i)=>{
     let showPhase=changesPhase(i);
     if(i>0 && s.y+reserve(i,showPhase)>bottom){
@@ -200,10 +209,11 @@ export function drawSession(s:Sheet,session:SessionSheet,num:number,weekday:stri
     }
     if(showPhase){
       s.box(0,s.y,W,phaseHeight,mint);
-      s.text(row.phase,8,s.y+5,10,teal,true);
+      const label=changesPhase(i)?s.tags.node('TD',s.tags.node('TR',table),{ColSpan:3}):'Artifact';
+      s.tags.within(label,()=>s.text(row.phase,8,s.y+5,10,teal,true));
       s.y+=phaseHeight;
     }
-    row.draw();
+    row.draw(table);
   });
   s.onContinue=undefined;
   s.y+=8;

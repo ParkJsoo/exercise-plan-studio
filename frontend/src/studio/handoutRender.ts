@@ -51,7 +51,7 @@ class HandoutFont extends CustomFontEmbedder {
 export async function renderHandout(handout: Handout, fontData: Uint8Array, signal?: AbortSignal, boldData?: Uint8Array): Promise<Uint8Array> {
   signal?.throwIfAborted();
   const doc = await PDFDocument.create();
-  doc.setTitle(handout.title); doc.setProducer('Exercise Plan Studio'); doc.setCreator('Exercise Plan Studio');
+  doc.setTitle(handout.title, {showInWindowTitleBar:true}); doc.setProducer('Exercise Plan Studio'); doc.setCreator('Exercise Plan Studio');
   doc.setLanguage('ko-KR');
   const makeFont = (data: Uint8Array) => PDFFont.of(doc.context.nextRef(), doc, new HandoutFont(data, signal));
   const font = makeFont(fontData);

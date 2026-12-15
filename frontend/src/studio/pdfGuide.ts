@@ -40,19 +40,23 @@ function hero(s:Sheet,a:GuideAction,index:number,count:number){
     s.text('행동 '+(index+1)+' / '+count,0,s.y,12,teal,true);
     s.y+=20;
   }
-  s.lines(name,0,s.y,size,leading,ink,true);
+  s.tags.within('H2',()=>s.lines(name,0,s.y,size,leading,ink,true));
   s.y+=name.length*leading;
-  s.lines(details,0,s.y,12,17,muted);
+  s.tags.within('P',()=>s.lines(details,0,s.y,12,17,muted));
   s.y+=details.length*17+10;
   s.box(0,s.y,W,band,mint);
-  s.lines(dose,16,s.y+12,23,29,ink,true);
+  if(dose.length)s.tags.within('P',()=>s.lines(dose,16,s.y+12,23,29,ink,true));
   const timingY=s.y+doseHeight;
   if(doseHeight)s.line(16,timingY,W-16,timingY,teal,.7);
   s.line(W/2,timingY+12,W/2,s.y+band-12,teal,.7);
-  s.text('언제',16,timingY+11,11,teal,true);
-  s.text('어디서',W/2+16,timingY+11,11,teal,true);
-  s.lines(when,16,timingY+29,15,21,ink,true);
-  s.lines(where,W/2+16,timingY+29,15,21,ink,true);
+  s.tags.within('P',()=>{
+    s.text('언제',16,timingY+11,11,teal,true);
+    s.lines(when,16,timingY+29,15,21,ink,true);
+  });
+  s.tags.within('P',()=>{
+    s.text('어디서',W/2+16,timingY+11,11,teal,true);
+    s.lines(where,W/2+16,timingY+29,15,21,ink,true);
+  });
   s.y+=band+(a.duration?9:15);
 }
 
@@ -74,8 +78,8 @@ function instruction(s:Sheet,label:string,value:string,stop=false){
     if(stop)s.box(0,s.y,W,height,sand);
     s.box(0,s.y,3,height,color);
     if(!stop)s.line(0,s.y,W,s.y);
-    s.text(offset?label+' (계속)':label,16,s.y+10,15,color,true);
-    s.lines(part,16,s.y+33,14,leading,ink);
+    s.tags.within(offset?'Artifact':'H3',()=>s.text(offset?label+' (계속)':label,16,s.y+10,15,color,true));
+    s.tags.within('P',()=>s.lines(part,16,s.y+33,14,leading,ink));
     s.y+=height;
     offset+=part.length;
   }
@@ -83,17 +87,17 @@ function instruction(s:Sheet,label:string,value:string,stop=false){
 
 export function drawGuide(s:Sheet,h:Handout,g:Guide){
   const title=h.title+'   /   '+g.date;
-  s.start(title);
+  s.start(title,'H1');
   const details: { number:number; title:string; method:string }[]=[];
   if(!g.actions.length){
-    s.paragraph('먼저 확인할 내용',23,36,ink,true);
+    s.paragraph('먼저 확인할 내용',23,36,ink,true,'H2');
     s.field('확인할 사항',g.next,'note',13);
     // Keep the negative ending with its sentence when PDF readers infer line order.
     instruction(s,'실천 합의 없음','오늘 합의한 실행 행동은 없습니다.\n이 안내는 구체 운동을 시작해도 된다는 승인이 아닙니다.',true);
   }
   const multiple=g.actions.length>1;
   if(multiple){
-    s.paragraph('오늘 정한 행동',22,34,ink,true);
+    s.paragraph('오늘 정한 행동',22,34,ink,true,'H2');
     g.actions.forEach((a,i)=>{
       s.field('행동 '+(i+1),[a.title,a.amount,a.when,a.where].filter(Boolean).join('  ·  '),'note',12);
       s.field('조절·재확인',a.adjustment,'stop');
@@ -125,7 +129,7 @@ export function drawGuide(s:Sheet,h:Handout,g:Guide){
   if(multiple)context();
   for(const [i,a] of g.actions.entries()){
     s.label=title+'   /   행동 '+(i+1);
-    if(multiple)s.start(s.label);
+    if(multiple)s.start(s.label,'Artifact');
     hero(s,a,i,g.actions.length);
     const long=s.wrap(a.method,W-34,14).length>6;
     if(long)details.push({number:i+1,title:(i+1)+'. '+a.title,method:a.method});
@@ -140,10 +144,14 @@ export function drawGuide(s:Sheet,h:Handout,g:Guide){
       s.ensure(36);
       s.line(0,s.y,W,s.y);
       s.line(W/2,s.y+6,W/2,s.y+30);
-      s.text('강도',11,s.y+10,10.5,teal,true);
-      s.text(pair[0][0],62,s.y+9,13,ink);
-      s.text('휴식',W/2+11,s.y+10,10.5,teal,true);
-      s.text(pair[1][0],W/2+62,s.y+9,13,ink);
+      s.tags.within('P',()=>{
+        s.text('강도',11,s.y+10,10.5,teal,true);
+        s.text(pair[0][0],62,s.y+9,13,ink);
+      });
+      s.tags.within('P',()=>{
+        s.text('휴식',W/2+11,s.y+10,10.5,teal,true);
+        s.text(pair[1][0],W/2+62,s.y+9,13,ink);
+      });
       s.y+=36;
     }else{
       s.field('강도',a.intensity,'plain',13);
@@ -154,12 +162,12 @@ export function drawGuide(s:Sheet,h:Handout,g:Guide){
   }
   if(!multiple)context();
   if(details.length){
-    s.start('별첨   /   행동별 시작 방법   /   '+g.date);
+    s.start('별첨   /   행동별 시작 방법   /   '+g.date,'H2');
     for(const d of details){
       s.label='별첨   /   행동 '+d.number+' 시작 방법   /   '+g.date;
       const titleHeight=s.wrap(d.title,W,17).length*26;
       s.ensure(Math.min(660,titleHeight)+44);
-      s.paragraph(d.title,17,26,teal,true);
+      s.paragraph(d.title,17,26,teal,true,'H3');
       s.paragraph(d.method,14,22);s.y+=16;
     }
   }
