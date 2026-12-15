@@ -38,18 +38,19 @@ def local(host: str | None) -> bool:
         return False
 
 
-def candidate_values(lines: list[dict]) -> dict:
+def candidate_values(lines: list[dict], focused: list[dict] | None = None) -> dict:
     """Offer unconfirmed values only from explicit rows or a recognised layout."""
     lines = lines[:2000]
+    focused = (focused or [])[:2000]
     dates = set()
-    for line in lines:
+    for line in lines + focused:
         text = str(line.get("text", ""))[:1000]
         for y, m, d in re.findall(r"(?<!\d)(20\d{2})[./-](\d{1,2})[./-](\d{1,2})(?!\d)", text):
             try:
                 dates.add(date(int(y), int(m), int(d)).isoformat())
             except ValueError:
                 pass
-    graph = graph_candidates(lines, dates)
+    graph = graph_candidates(lines, dates, focused)
     if graph is None:
         candidates = line_candidates(lines)
         layout = "line"
@@ -105,7 +106,7 @@ def read_document(data: bytes, content_type: str) -> dict:
         input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60, check=True,
     )
     parsed = json.loads(result.stdout)
-    return candidate_values(parsed["lines"])
+    return candidate_values(parsed["lines"], parsed.get("focused"))
 
 
 def failure(detail: str, status: int = 422) -> JSONResponse:

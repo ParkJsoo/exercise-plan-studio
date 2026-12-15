@@ -6,7 +6,7 @@ import CoreGraphics
 
 // Original document bytes are read from stdin and never written to a file.
 struct Line: Codable { let text: String; let page: Int; let region: [Double] }
-struct Result: Codable { let lines: [Line] }
+struct Result: Codable { let lines: [Line]; let focused: [Line] }
 func fail(_ message: String) -> Never {
     FileHandle.standardError.write(Data(message.utf8)); exit(1)
 }
@@ -40,18 +40,32 @@ if kind == "application/pdf" {
     guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { fail("image") }
     images.append(image)
 }
-var lines: [Line] = []
-for (index, image) in images.enumerated() {
+// Vision reports boxes relative to the requested region, from its lower left.
+// Both passes must use the original page's top-left coordinates at the API.
+func recognize(_ image: CGImage, in area: CGRect) throws -> [Line] {
     let request = VNRecognizeTextRequest()
     request.recognitionLevel = .accurate
     request.recognitionLanguages = ["ko-KR", "en-US"]
     request.usesLanguageCorrection = false
-    do { try VNImageRequestHandler(cgImage: image).perform([request]) } catch { fail("ocr") }
-    for observation in request.results ?? [] {
-        guard let text = observation.topCandidates(1).first?.string else { continue }
+    request.regionOfInterest = area
+    try VNImageRequestHandler(cgImage: image).perform([request])
+    return (request.results ?? []).compactMap { observation in
+        guard let text = observation.topCandidates(1).first?.string else { return nil }
         let r = observation.boundingBox
-        lines.append(Line(text: text, page: index + 1, region: [r.minX, 1-r.maxY, r.width, r.height]))
+        return Line(text: text, page: 1, region: [
+            area.minX + r.minX * area.width, 1 - (area.minY + r.maxY * area.height),
+            r.width * area.width, r.height * area.height
+        ])
     }
 }
-guard let result = try? JSONEncoder().encode(Result(lines: lines)) else { fail("encode") }
+
+guard let image = images.first,
+      let lines = try? recognize(image, in: CGRect(x: 0, y: 0, width: 1, height: 1)) else { fail("ocr") }
+var focused: [Line] = []
+if lines.contains(where: { $0.text.lowercased() == "[inbody270s]" }) {
+    // Keep the device and timestamp in view so both passes can be checked.
+    let panel = CGRect(x: 0.01, y: 0.45, width: 0.61, height: 0.54)
+    focused = (try? recognize(image, in: panel)) ?? []
+}
+guard let result = try? JSONEncoder().encode(Result(lines: lines, focused: focused)) else { fail("encode") }
 FileHandle.standardOutput.write(result)

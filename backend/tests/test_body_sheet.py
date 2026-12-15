@@ -149,3 +149,65 @@ def test_graph_fragment_can_have_merged_english_label_without_bmi():
     rows = [r for r in sheet() if r["region"][1] > .44 and r["text"] not in {"BMI", "(%)"}]
     next(r for r in rows if r["text"] == "Percent Body Fat")["text"] = "Percent Body Fat (%)"
     assert values(rows) == []
+
+
+def test_graph_retry_requires_one_consistent_header_and_complete_retry_row():
+    primary = [r for r in sheet() if r["text"] != "26.3"]
+    assert len(candidate_values(primary, sheet())["candidates"]) == 5
+    for missing in ["골격근량", "(Kg)", "[InBody270S]", "검사일시"]:
+        retry = [r for r in sheet() if r["text"] != missing]
+        assert len(candidate_values(primary, retry)["candidates"]) == 4
+    retry = sheet()
+    stamp = next(r for r in retry if r["text"].startswith("2025."))
+    stamp["text"] = "2025.08.17. 12:00"
+    assert len(candidate_values(primary, retry)["candidates"]) == 4
+    stamp["text"] = "2025.08.18. 09:20"
+    mixed = candidate_values(primary, retry)
+    assert mixed["candidates"] == [] and len(mixed["dates"]) == 2
+
+
+@pytest.mark.parametrize("token", ["263", "40.2", "26,3", "26.3~30.0", "lb"])
+def test_retry_must_not_replace_an_ambiguous_number_or_unit(token):
+    primary = sheet()
+    next(r for r in primary if r["text"] == "26.3")["text"] = token
+    assert "skeletalMuscle" not in {r["metric"] for r in candidate_values(primary, sheet())["candidates"]}
+
+
+def test_retry_cannot_overrule_missing_header_or_conflicting_unit():
+    without_stamp = [r for r in sheet() if not r["text"].startswith("2025.")]
+    assert candidate_values(without_stamp, sheet())["candidates"] == []
+    wrong_unit = sheet()
+    next(r for r in wrong_unit if r["text"] == "(Kg)")["text"] = "(lb)"
+    assert len(candidate_values(wrong_unit, sheet())["candidates"]) == 4
+    assert len(candidate_values(sheet() + [cell("26.3", .21, .374)], sheet())["candidates"]) == 4
+
+
+@pytest.mark.parametrize("token", ["40.2", "26.3~28.0", "26.3 lb"])
+def test_displaced_conflicting_text_overlaps_retry_number(token):
+    base = [r for r in sheet() if r["text"] != "26.3"]
+    result = candidate_values(base + [cell(token, .39, .3812)], base + [cell("26.3", .39, .3779)])
+    assert len(result["candidates"]) == 4
+
+
+def test_focused_crop_cannot_restore_a_segmental_section():
+    rows = sheet()
+    next(r for r in rows if r["text"].startswith("골격근·"))["text"] = "부위별 골격근·지방분석"
+    result = candidate_values(rows, sheet())
+    assert [item["metric"] for item in result["candidates"]] == ["height", "fatPercent"]
+
+
+@pytest.mark.parametrize(("before", "after", "metric"), [("168cm", "178cm", "height"), ("26.3", "27.3", "skeletalMuscle")])
+def test_two_complete_but_conflicting_readings_require_manual_entry(before, after, metric):
+    retry = sheet()
+    next(r for r in retry if r["text"] == before)["text"] = after
+    result = candidate_values(sheet(), retry)
+    assert len(result["candidates"]) == 4
+    assert metric not in {item["metric"] for item in result["candidates"]}
+
+
+@pytest.mark.parametrize("suffix", ["lb", "~28.0"])
+def test_retry_checks_isolation_at_both_number_positions(suffix):
+    base = [r for r in sheet() if r["text"] != "26.3"]
+    primary = base + [cell("26.3", .39, .3779, .04), cell(suffix, .432, .3812)]
+    assert len(values(primary)) == 4
+    assert len(candidate_values(primary, sheet())["candidates"]) == 4

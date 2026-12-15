@@ -66,7 +66,38 @@ def isolated(cells: list[Cell], value: Cell, left: float, right: float) -> bool:
     return True
 
 
-def graph_candidates(lines: list[dict], dates: set[str]) -> tuple[list[dict], set[str]] | None:
+def has_section(cells: list[Cell], metric: str) -> bool:
+    if metric == "fatPercent":
+        heading = single(cells, .015, .10, .451, .008)
+        return bool(heading and heading.text.startswith("비만분석"))
+    heading = single(cells, .015, .10, .296, .008)
+    return bool(heading and re.match(r"골격근.지방분석", heading.text))
+
+
+def compatible_row(cells: list[Cell], y: float, label: str, english: str, unit: str, number: Cell) -> bool:
+    """Reject disagreement, duplicate tokens and fragments in a missing row."""
+    slots = (
+        (.015, .10, y - .012, .005, {label}),
+        (.015, .10, y, .005, {english.lower(), f"{english.lower()} ({unit})"}),
+        (.10, .15, y - .006, .011, {f"({unit})"}),
+    )
+    for left, right, centre, tolerance, allowed in slots:
+        hits = [c for c in cells if left <= c.x < right and abs(c.cy - centre) <= tolerance]
+        if len(hits) > 1 or (hits and hits[0].text.lower() not in allowed):
+            return False
+    # Vision may shift a token between passes. Check both the expected
+    # baseline and overlap with the actual second-pass number box.
+    hits = [c for c in cells if .15 <= c.x < .64 and abs(c.cy - y) <= .007]
+    if hits and (len(hits) != 1 or hits[0].text != number.text):
+        return False
+    if hits and not isolated(cells, hits[0], .15, .64):
+        return False
+    return isolated([c for c in cells if c not in hits], number, .15, .64)
+
+
+def graph_candidates(
+    lines: list[dict], dates: set[str], focused: list[dict] | None = None,
+) -> tuple[list[dict], set[str]] | None:
     """None selects the ordinary line reader. A marked sheet must never fall
     back to arbitrary rows, especially its history and weight-control sections.
     """
@@ -106,15 +137,9 @@ def graph_candidates(lines: list[dict], dates: set[str]) -> tuple[list[dict], se
             and isolated(cells, height, .195, .30)):
         result.append(candidate("height", "키", cm[1], "cm", height_label, height))
 
-    muscle = single(cells, .015, .10, .296, .008)
-    obesity = single(cells, .015, .10, .451, .008)
     for y, metric, label, english, unit in GRAPH_ROWS:
-        if metric == "fatPercent":
-            if not obesity or not obesity.text.startswith("비만분석"):
-                continue
-        elif not muscle or not re.match(r"골격근.지방분석", muscle.text):
+        if not has_section(cells, metric):
             continue
-
         ko = single(cells, .015, .10, y - .012, .004)
         en = single(cells, .015, .10, y, .004)
         if not (ko and ko.text == label and en):
@@ -132,4 +157,26 @@ def graph_candidates(lines: list[dict], dates: set[str]) -> tuple[list[dict], se
                 and number.cy - ko.cy >= .008 and isolated(cells, number, .15, .62)):
             continue
         result.append(candidate(metric, label, number.text, unit, ko, measure, number))
+    if focused:
+        extra = list(positioned(focused))
+        other_stamp = single(extra, .44, .62, .089, .007)
+        if other_stamp and other_stamp.text == stamp.text:
+            retry = graph_candidates(focused, dates)
+            if retry:
+                supplement(result, retry[0], cells, extra)
     return result, dates
+
+
+def supplement(result: list[dict], retry: list[dict], cells: list[Cell], extra: list[Cell]) -> None:
+    """Accept a whole independently parsed graph row. Never splice its cells."""
+    first = {item["metric"]: item for item in result}
+    second = {item["metric"]: item for item in retry}
+    for metric in first.keys() & second.keys():
+        if first[metric]["value"] != second[metric]["value"]:
+            result.remove(first[metric])
+    for y, metric, label, english, unit in GRAPH_ROWS:
+        if metric in first or metric not in second or not has_section(cells, metric):
+            continue
+        number = single(extra, .15, .62, y, .005)
+        if number and compatible_row(cells, y, label, english, unit, number):
+            result.append(second[metric])

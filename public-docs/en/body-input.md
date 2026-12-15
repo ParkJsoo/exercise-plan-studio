@@ -37,6 +37,8 @@ For the **Korean InBody270S report**, use a full portrait page with the device l
 | Weight, skeletal muscle mass and body fat mass (kg) | End of each bar under Muscle-Fat Analysis |
 | Percent body fat (%) | End of the bar below BMI under Obesity Analysis |
 
+When the device label is recognized, the reader checks the header and graph area on the same page again. Additional candidates require a matching test date and time and consistency with the first reading. Check the original manually if the readings disagree.
+
 Distinguish measurements from axis labels, reference ranges, target weight and past readings. If labels, units and values do not align or multiple dates appear, verify the original and enter the values manually. Layout and image quality can cause omissions or misreads even for the same device. Check other table layouts and segmental metrics manually. The reader does not convert units or reconstruct decimal points.
 
 ## Runtime and data handling
