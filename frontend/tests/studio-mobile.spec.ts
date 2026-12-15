@@ -671,7 +671,7 @@ async function beginToolPlan(page:Page,width:number){
 }
 
 for(const width of [390,768,1440]) test(width+'px 블록과 스트랩 · 잡는 위치 누락에서 복구하고 유지 시간과 규격을 출력한다',async({page},info)=>{
-  const {f,click,add,start,review,finish,exercise}=await beginToolPlan(page,width);
+  const {f,add,start,review,finish,exercise}=await beginToolPlan(page,width);
   await add('매트');await add('요가 블록');await f('요가 블록의 넓은 면을 바닥에 놓은 높이 (cm)').fill('8');
   await add('요가 스트랩');await f('요가 스트랩 전체 길이 (cm)').fill('180');
   await start('앉은 자세와 다리 움직임');
@@ -847,7 +847,7 @@ for(const width of [390,768,1440]) test(width+'px 투척과 착지 · 바닥 사
 });
 
 for(const width of [390,768,1440]) test(width+'px 서스펜션 · 고정점과 기울기 수정 후 양손 로우와 프레스를 재검토한다',async({page},info)=>{
-  const {f,add,start,exercise,review,finish,click}=await beginToolPlan(page,width);
+  const {f,add,start,exercise,review,finish}=await beginToolPlan(page,width);
   await add('서스펜션 트레이너');await f('서스펜션 제품 모델').fill('합성 S1');
   for(const site of ['1번','2번']){
     await add('서스펜션 전용 고정점');

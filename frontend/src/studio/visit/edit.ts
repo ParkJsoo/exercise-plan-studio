@@ -1,0 +1,42 @@
+import { checkExecution, siteRule } from '../sideDose';
+import { everyday } from '../everyday';
+import { visitDependencies } from '../visitEquipment';
+import { differentSettings } from '../tools';
+import { type VisitDraft } from './types';
+import { copy } from './draft';
+import { visitAerobicLimit } from './duration';
+
+// Changes to the basis of an exercise agreement require a fresh field check.
+// Administrative edits and equipment for other actions are independent.
+function exerciseContext({member:m,handoff}:VisitDraft) {
+  return JSON.stringify([m.health,m.restrictions,m.rehab,m.goal,m.age,m.activity,m.experience,
+    m.information.value,m.minutes,handoff.active]);
+}
+export function editVisit(draft: VisitDraft, update: (next: VisitDraft) => void): VisitDraft {
+  const next = copy(draft); update(next); next.id = draft.id; next.revision = draft.revision + 1;
+  const factsChanged=exerciseContext(draft)!==exerciseContext(next);
+  for (const action of next.actions) {
+    if (action.kind !== 'exercise') continue;
+    const before = draft.actions.find(a=>a.id===action.id);
+    const type=everyday(action.cardId,action.title)?.sideType;
+    const site=siteRule(type);
+    const siteChanged=site && before && (
+      checkExecution(type) && (before.intensity!==action.intensity || before.method!==action.method) ||
+      before.when!==action.when || before.where!==action.where ||
+      before.recurrence!==action.recurrence || before.useFrom!==action.useFrom || before.useUntil!==action.useUntil || draft.date!==next.date);
+    if (siteChanged && action.allocation) action.allocation.conditions=undefined;
+    const changed = before && (draft.member.inventory || next.member.inventory) &&
+      visitDependencies(draft,before)!==visitDependencies(next,action);
+    const limitChanged = before && draft.member.trainingProfile?.maxAerobicMinutes !== next.member.trainingProfile?.maxAerobicMinutes &&
+      (visitAerobicLimit(draft,before) || visitAerobicLimit(next,action));
+    const contextChanged=before && (factsChanged || next.question!==draft.question || next.reason!==draft.reason ||
+      next.preference!==draft.preference || next.place!==draft.place);
+    if (contextChanged && !next.member.inventory && draft.place!==next.place && action.where===draft.place) action.where='';
+    if (contextChanged || limitChanged || siteChanged || changed || differentSettings(action.equipment, draft.member.tools, next.member.tools).length ||
+        (draft.member.equipment.includes(action.equipment) && !next.member.equipment.includes(action.equipment))) {
+      action.fieldCheck = '';
+      if (action.status === 'selected') action.status = 'candidate';
+    }
+  }
+  return next;
+}

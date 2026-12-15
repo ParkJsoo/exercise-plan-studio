@@ -8,7 +8,7 @@ import {
   proposeAlternatives, reviewPlan, sessionMinutes, totals,
 } from '../src/studio/model';
 
-test('계획 모델의 실행 의존성은 공개 진입점이나 상위 모듈로 되돌아가지 않는다', () => {
+test('계획·상담·가져오기 모델은 화면에 의존하지 않고 순환 참조 없이 실행된다', () => {
   const visited = new Set<string>();
   function visit(file: string, stack: string[]) {
     if (stack.includes(file)) throw Error([...stack, file].join(' → '));
@@ -22,12 +22,19 @@ test('계획 모델의 실행 의존성은 공개 진입점이나 상위 모듈�
     for (const statement of js.statements) {
       if (!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) continue;
       const source = statement.moduleSpecifier;
-      if (source && ts.isStringLiteral(source) && source.text.startsWith('.')) {
-        visit(resolve(dirname(file), source.text + '.ts'), [...stack, file]);
+      if (source && ts.isStringLiteral(source)) {
+        if (!source.text.startsWith('.')) throw Error(file+' → '+source.text);
+        // Business rules can only depend on other pure TS modules.
+        // Keep browser, component and storage adapters outside the graph.
+        const target = resolve(dirname(file), source.text + '.ts');
+        if (/\/(?:storage|visitStorage|vault|handoutPdf)\.ts$/.test(target)) throw Error(file+' → '+target);
+        visit(target, [...stack, file]);
       }
     }
   }
-  visit(fileURLToPath(new URL('../src/studio/model.ts', import.meta.url)), []);
+  for (const entry of ['model', 'visitModel', 'importer']) {
+    visit(fileURLToPath(new URL('../src/studio/'+entry+'.ts', import.meta.url)), []);
+  }
 });
 
 test('공개 모델에서 2주 계획 생성부터 단축·재검토·확정까지 같은 판을 사용한다', () => {
@@ -57,4 +64,19 @@ test('공개 모델에서 2주 계획 생성부터 단축·재검토·확정까�
   expect(totals([result.plan.sessions[0]])).toMatchObject({ minutes:30, sets:6, aerobicMinutes:17.1 });
   expect(result.plan.sessions.slice(1)).toEqual(draft.sessions.slice(1));
   expect(Object.isFrozen(walk(result.plan.sessions[0]))).toBe(true);
+});
+
+test('측정값 검사는 지표마다 허용한 단위와 수치 범위를 적용한다',async()=>{
+  const {metrics,metricName,validReading}=await import('../src/studio/bodyMeasurement');
+  expect(new Set(metrics.map(item=>item.id)).size).toBe(metrics.length);
+  for(const {id,label,units} of metrics){
+    expect(metricName(id)).toBe(label);
+    for(const unit of ['kg','lb','%','cm','in','g','']) {
+      expect(validReading(id,10,unit),id+' '+unit).toBe(units.includes(unit));
+    }
+    for(const n of [0,-1,NaN,Infinity]) expect(validReading(id,n,units[0])).toBe(false);
+  }
+  expect(validReading('fatPercent',100,'%')).toBe(true);
+  expect(validReading('fatPercent',100.1,'%')).toBe(false);
+  expect(validReading('unknown',10,'kg')).toBe(false);
 });

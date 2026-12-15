@@ -1,3 +1,4 @@
+import { metricName } from './bodyMeasurement';
 import { excludedDirections } from './visitDirections';
 import { actionRestriction } from './visitModel';
 import { AssessmentEditor } from './AssessmentEditor';
@@ -24,7 +25,6 @@ import './visit.css';
 type Pane = 'question' | 'facts' | 'actions' | 'review';
 const panes: Array<[Pane, string]> = [['question', '오늘 질문'], ['facts', '정보·측정'], ['actions', '행동 선택'], ['review', '검토 준비']];
 const statusNames: Record<VisitAction['status'], string> = { candidate: '논의할 후보', selected: '함께 선택', held: '보류', declined: '미선택' };
-const metricNames: Record<string, string> = { height: '키', weight: '체중', skeletalMuscle: '골격근량', fatMass: '체지방량', fatPercent: '체지방률' };
 const statuses = { confirmed: '확인됨', not_applicable: '해당 없음', unknown: '미확인', conflict: '자료 간 상충' };
 
 type Change = (next: (draft: VisitDraft) => void) => void;
@@ -263,7 +263,7 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
         </details>
         <details><summary>선택 측정 자료 대조·입력</summary><BodyInput value={draft.body} onChange={changeBody} onInvalidate={() => { /* BodyInput removes the confirmed value via onChange(null) in the same event. */ }} onDraftChange={onBodyDraftChange} /></details>
         {draft.body && <fieldset><legend>이번 설명에 사용할 확인 지표</legend><p className="visit-hint">{draft.body.measuredOn} 측정 · 확인자 {draft.body.confirmedBy} · 측정 조건 {draft.body.conditions || '미확인'}. 질문에 관련된 지표만 직접 선택하세요.</p>
-          {draft.body.values.map(metric => <label className="visit-check" key={metric.metric}><input type="checkbox" checked={draft.selectedMetrics.includes(metric.metric)} onChange={e => update(v => { v.selectedMetrics = e.target.checked ? [...new Set([...v.selectedMetrics, metric.metric])] : v.selectedMetrics.filter(x => x !== metric.metric); })} />{metricNames[metric.metric] ?? metric.metric} {metric.value} {metric.unit}</label>)}
+          {draft.body.values.map(metric => <label className="visit-check" key={metric.metric}><input type="checkbox" checked={draft.selectedMetrics.includes(metric.metric)} onChange={e => update(v => { v.selectedMetrics = e.target.checked ? [...new Set([...v.selectedMetrics, metric.metric])] : v.selectedMetrics.filter(x => x !== metric.metric); })} />{metricName(metric.metric)} {metric.value} {metric.unit}</label>)}
         </fieldset>}
         <button type="button" className="visit-next" onClick={() => move('actions')}>행동 함께 고르기 →</button>
       </section>

@@ -6,7 +6,7 @@ import { allocationLabel, placeAt } from './inventory';
 import { setupLabel } from './tools';
 import { GOAL_LABELS, addDays, defaultExerciseLoad, sessionMinutes, sessionTimeText, type FinalizedPlan } from './model';
 import type { VisitAction, VisitFinal } from './visitModel';
-import type { BodyMeasurement } from './BodyInput';
+import { metricName, type BodyMeasurement } from './bodyMeasurement';
 
 export type HandoutSection = { title: string; lines: string[]; newPage?: boolean; pageLabel?: string; role?: 'action' | 'session' | 'exercise' };
 export type MeasurementTable = { date: string; context: string; rows: { name: string; value: string }[] };
@@ -25,15 +25,14 @@ export type PlanBook = {
   limits:HandoutSection[]; measurement?:MeasurementTable; sessions:SessionSheet[];
 };
 export type Handout = { plan?: PlanBook; guide?: Guide; title: string; meta: string; edition?: string; sections: HandoutSection[] };
-const metricLabels: Record<string, string> = { height: '키', weight: '체중', skeletalMuscle: '골격근량', fatMass: '체지방량', fatPercent: '체지방률' };
 const dateTime = (stamp: string) => new Date(stamp).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false }) + ' (한국시간)';
 function measurementTable(body: BodyMeasurement): MeasurementTable {
   return { date: body.measuredOn, context: measured(body)[1], rows: body.values.map(v => ({
-    name: metricLabels[v.metric] ?? v.metric, value: v.value + ' ' + v.unit
+    name: metricName(v.metric), value: v.value + ' ' + v.unit
   })) };
 }
 function measured(body: BodyMeasurement): string[] {
-  return [`${body.measuredOn} 측정 · ${body.values.map(v => `${metricLabels[v.metric] ?? v.metric} ${v.value} ${v.unit}`).join(' · ')}`,
+  return [`${body.measuredOn} 측정 · ${body.values.map(v => `${metricName(v.metric)} ${v.value} ${v.unit}`).join(' · ')}`,
     `측정 조건: ${body.conditions || '미확인 — 비교 전 확인 필요'}${body.device ? ' · ' + body.device : ''}`];
 }
 

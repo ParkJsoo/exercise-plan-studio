@@ -1,12 +1,9 @@
+import { freezeSnapshot } from '../snapshot';
 import { createEntryId } from '../entryId';
 import { unresolved } from '../tools';
 import { repeatedObservations } from './resistance';
 import { reviewIsCurrent, reviewPlan } from './review';
 import type { FinalizedPlan, Member, Plan, Review } from './types';
-
-function freeze<T>(value: T): T {
-  if (value && typeof value === "object") { Object.freeze(value); for (const item of Object.values(value)) freeze(item); } return value;
-}
 
 export function finalizePlan(member: Member, plan: Plan, review: Review | null, confirmedBy: string, bodyRevision = 0, repeatedReview?:Review|null): FinalizedPlan {
   if (unresolved(confirmedBy)) throw new Error("확인자 이름 또는 식별명을 입력하세요.");
@@ -16,5 +13,5 @@ export function finalizePlan(member: Member, plan: Plan, review: Review | null, 
   if (verified.findings.some((finding) => finding.blocking)) throw new Error("충돌·필수 정보 부족·지원 밖 항목을 해결한 뒤 확정하세요.");
   if(repeatedObservations(member,plan).length && repeatedReview!==review)
     throw new Error('수행 기록을 참고한 여러 주의 분량과 첫 수행 후 확인 계획을 검토하세요.');
-  return freeze({ id: createEntryId(), confirmedAt: new Date().toISOString(), confirmedBy: confirmedBy.trim(), member: structuredClone(member), plan: structuredClone(plan), review: structuredClone(verified), bodyRevision });
+  return freezeSnapshot({ id: createEntryId(), confirmedAt: new Date().toISOString(), confirmedBy: confirmedBy.trim(), member: structuredClone(member), plan: structuredClone(plan), review: structuredClone(verified), bodyRevision });
 }

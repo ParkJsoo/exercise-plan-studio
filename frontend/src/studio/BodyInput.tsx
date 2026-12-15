@@ -2,25 +2,14 @@ import { seoulDate } from './model';
 import { useEffect, useId, useRef, useState } from "react";
 import "./body-input.css";
 
-type Metric = "height" | "weight" | "skeletalMuscle" | "fatMass" | "fatPercent";
-export type BodyMeasurement = {
-  measuredOn: string; device: string; conditions: string; confirmedBy: string; confirmedAt: string;
-  source: "manual" | "image" | "pdf";
-  values: Array<{ metric: string; value: number; unit: string; page: number | null; region: string }>;
-};
+import { metrics, metricName, validReading, type Metric, type BodyMeasurement } from './bodyMeasurement';
+export type { BodyMeasurement } from './bodyMeasurement';
 type Candidate = { metric: Metric; label: string; value: number; unit: string; page: number; region: number[]; reading: string };
 type Reading = { layout?: "line" | "graph"; candidates: Candidate[]; dates: string[]; detail: string; confirmed: false };
 type Row = {
   value: string; unit: string; page: number | null; region: string;
   selected?: boolean; typedValue?: boolean; typedUnit?: boolean; typedRegion?: boolean;
 };
-const metrics: Array<{ id: Metric; label: string; units: string[] }> = [
-  { id: "height", label: "키", units: ["cm", "in"] },
-  { id: "weight", label: "체중", units: ["kg", "lb"] },
-  { id: "skeletalMuscle", label: "골격근량", units: ["kg", "lb"] },
-  { id: "fatMass", label: "체지방량", units: ["kg", "lb"] },
-  { id: "fatPercent", label: "체지방률", units: ["%"] },
-];
 function emptyRows(value?: BodyMeasurement | null): Record<Metric, Row> {
   return Object.fromEntries(metrics.map(({ id, units }) => {
     const old = value?.values.find((item) => item.metric === id);
@@ -218,7 +207,7 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange }: {
   const filled = metrics.filter(({ id }) => rows[id].value !== "");
   const validValues = filled.length > 0 && filled.every(({ id }) => {
     const number = Number(rows[id].value);
-    return Number.isFinite(number) && number > 0 && (id !== "fatPercent" || number <= 100) &&
+    return validReading(id, number, rows[id].unit) &&
       (!file || Boolean(rows[id].region.trim()));
   });
   const today=seoulDate();
@@ -251,7 +240,7 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange }: {
       <button type="button" onClick={() => { edit(); clearPreview(); setReading(null); setRows(emptyRows()); setDateInput({ value: "", edited: false }); setDevice(""); setConditions(""); setConfirmedBy(""); setPrevious(null); setDraftDirty(false); setMessage("결과지를 제외했습니다. 직접 확인한 값은 수기로 입력하세요."); }}>결과지 제외</button></div>}
     {busy && <p role="status">macOS 로컬 API에서 읽는 중… <button type="button" onClick={() => { interrupt(); setMessage("읽기 대기를 중단했습니다. 직접 수정하거나 다시 읽을 수 있습니다."); }}>읽기 중단</button></p>}
     {message && <p role="status">{message}</p>}
-    {previous && <p className="notice">이전 확인값({previous.measuredOn}: {previous.values.map((item) => `${metrics.find(({ id }) => id === item.metric)?.label ?? item.metric} ${item.value} ${item.unit}`).join(", ")})과 비교해 사용할 날짜·단위를 정하세요. 현재 참고에서는 제외되어 다시 확인해야 합니다.</p>}
+    {previous && <p className="notice">이전 확인값({previous.measuredOn}: {previous.values.map((item) => `${metricName(item.metric)} ${item.value} ${item.unit}`).join(", ")})과 비교해 사용할 날짜·단위를 정하세요. 현재 참고에서는 제외되어 다시 확인해야 합니다.</p>}
     {preview && <div className="body-pane-nav" role="group" aria-label="결과지 대조 화면">
       <button type="button" aria-pressed={comparePane === "source"} onClick={() => showPane("source")}>원본 보기</button>
       <button type="button" aria-pressed={comparePane === "values"} onClick={() => showPane("values")}>확인값 입력</button>

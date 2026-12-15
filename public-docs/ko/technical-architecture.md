@@ -50,6 +50,8 @@ flowchart TD
 
 ## 상담과 결과물
 
+상담 모델의 [후보 제안](../../frontend/src/studio/visit/suggest.ts)과 [대안](../../frontend/src/studio/visit/alternatives.ts)은 [제한 대조](../../frontend/src/studio/visit/restrictions.ts)와 [시간 확인](../../frontend/src/studio/visit/duration.ts)을 공유합니다. [최종 검토](../../frontend/src/studio/visit/review.ts)는 선택한 행동을 다시 검사합니다. [체성분 지표 정의](../../frontend/src/studio/bodyMeasurement.ts)는 입력·저장·검토·출력에서 함께 사용합니다. [의존성 검사](../../frontend/tests/plan-modules.spec.ts)는 계획·상담·가져오기 코드의 순환 참조와 화면·저장소 의존성을 검사합니다.
+
 | 관심사 | 처리 방식 |
 |---|---|
 | 상담 | [VisitStudio.tsx](../../frontend/src/studio/VisitStudio.tsx)와 [visitModel.ts](../../frontend/src/studio/visitModel.ts)가 상담 초안과 검토 상태를 관리합니다. 검토를 마친 뒤 선택한 행동이 있으면 실천 안내, 없으면 설명·추가 확인 안내로 확정합니다. |

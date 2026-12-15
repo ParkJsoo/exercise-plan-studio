@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import {
   addDays, alternativeObstacle, applyAlternative, blankMember, editPlan, emptyPlan, filterSessions, finalizePlan, generatePlan,
   makeExercise, proposeAlternatives, restorePlan, reviewIsCurrent, reviewPlan, sessionMinutes, totals,
-  type AlternativeRequest, type Fact, type Member, type Plan, type Rehab, type Session,
+  type AlternativeRequest, type Fact, type Member, type Plan, type Session,
 } from "../src/studio/model";
 
 const confirmed = (value: string): Fact => ({ status: "confirmed", value, source: "합성 확인 기록", confirmedAt: "2026-12-11" });

@@ -5,7 +5,7 @@ import { renderHandout } from './handoutRender';
 import { projectPlan, projectVisit, type Handout } from './handoutDocument';
 import type { VisitFinal } from './visitModel';
 import type { FinalizedPlan } from './model';
-import type { BodyMeasurement } from './BodyInput';
+import type { BodyMeasurement } from './bodyMeasurement';
 
 async function loadFont(url:string,signal?:AbortSignal) {
   try {

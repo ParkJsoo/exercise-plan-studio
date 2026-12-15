@@ -50,6 +50,8 @@ The [restriction checks](../../frontend/src/studio/restrictionNotes.ts) and [exe
 
 ## Consultations and handouts
 
+[Consultation suggestions](../../frontend/src/studio/visit/suggest.ts) and [alternatives](../../frontend/src/studio/visit/alternatives.ts) share [restriction checks](../../frontend/src/studio/visit/restrictions.ts) and [duration checks](../../frontend/src/studio/visit/duration.ts). The [final review](../../frontend/src/studio/visit/review.ts) checks selected actions again. Input, storage, review and output share [body measurement definitions](../../frontend/src/studio/bodyMeasurement.ts). The [dependency test](../../frontend/tests/plan-modules.spec.ts) checks planning, consultations and imports for cycles and dependencies on UI or storage modules.
+
 | Area | How it works |
 |---|---|
 | Consultation | [VisitStudio.tsx](../../frontend/src/studio/VisitStudio.tsx) and [visitModel.ts](../../frontend/src/studio/visitModel.ts) track the draft and review. After review, selected actions yield an action guide. With no selected action, the visitor gets an explanation and follow-up guide. |

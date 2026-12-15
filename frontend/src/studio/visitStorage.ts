@@ -1,3 +1,4 @@
+import { metrics } from './bodyMeasurement';
 import { MAX_WORKSPACE_BYTES, storageSchema as s } from './storage';
 import type { VisitDraft, VisitFinal } from './visitModel';
 
@@ -11,7 +12,7 @@ const iso = (date: string) => Number.isFinite(Date.parse(date)) && new Date(date
 const action = s.object({ sideDose:s.sideDose, placeId:s.optional(s.short), allocation:s.allocation, backup:s.optional(s.nullable(s.requirement)), useFrom:s.optional(s.short), useUntil:s.optional(s.short), id:s.short, kind:s.enumeration('exercise','check'), checkType:s.optional(s.enumeration('question','measurement','environment')), status:s.enumeration('selected','held','declined','candidate'), recurrence:s.enumeration('once','repeat'),
   purpose:s.text,title:s.text,rationale:s.text,when:s.text,where:s.text,method:s.text,amount:s.text,intensity:s.text,rest:s.text,alternative:s.text,adjustment:s.text,fieldCheck:s.text,holdReason:s.text,equipment:s.short,minutes:s.nullable(s.number),cardId:s.short });
 const draft = s.object({ id:s.short,revision:s.counter,date:s.short,reason:s.text,question:s.text,summary:s.text,nextCheck:s.text,publicFacts:s.optional(s.text),teachBack:s.text,professional:s.short,organization:s.short,
-  member:s.member,body:s.nullable(s.body),bodyRevision:s.counter,selectedMetrics:s.array(s.short,5),place:s.text,preference:s.text,actions:s.array(action,100),handoff:s.object({active:s.boolean,procedure:s.text,record:s.text}) });
+  member:s.member,body:s.nullable(s.body),bodyRevision:s.counter,selectedMetrics:s.array(s.short,metrics.length),place:s.text,preference:s.text,actions:s.array(action,100),handoff:s.object({active:s.boolean,procedure:s.text,record:s.text}) });
 const finding = s.object({ status:s.enumeration('unknown','conflict','unsupported','held','clear'), blocking:s.boolean,title:s.text,detail:s.text,actionId:s.optional(s.short) });
 const final = s.object({ id:s.short,visitId:s.short,revision:s.counter,kind:s.enumeration('practice','explanation'),confirmedAt:s.short,policyVersion:s.short,draft,review:s.object({key:s.string(MAX_WORKSPACE_BYTES),policyVersion:s.short,reviewedAt:s.short,findings:s.array(finding,1000)}),selected:s.array(action,100),held:s.array(action,100),body:s.nullable(s.body) });
 const record = s.object({ version:s.enumeration(1),draft,entries:s.array(s.object({final,receipt:s.nullable(s.object({method:s.enumeration('paper','pdf','screen'),by:s.short,at:s.short}))}),30),handoffAt:s.nullable(s.short) });

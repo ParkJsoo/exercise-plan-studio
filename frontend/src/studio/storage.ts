@@ -1,6 +1,7 @@
 import { isAssessmentList } from './assessment';
 import { isCircuit } from './circuit';
-import type { BodyMeasurement } from "./BodyInput";
+import { freezeSnapshot as deepFreeze } from "./snapshot";
+import { metrics, validReading, type BodyMeasurement } from "./bodyMeasurement";
 import { EXERCISE_FIELD_LABELS, refreshDraftLoadGuidance, validDate, type FinalizedPlan, type Member, type Plan } from "./model";
 
 /** Explicitly invoked browser storage only. No originals, previews, or current review are stored. */
@@ -196,35 +197,26 @@ const final = object({
   id: short, confirmedAt: short, confirmedBy: short, member, plan, review, bodyRevision: counter,
 });
 const metric = object({
-  metric: enumeration("height", "weight", "skeletalMuscle", "fatMass", "fatPercent"),
-  value: number, unit: enumeration("cm", "in", "kg", "lb", "%"), page: nullable(counter), region: text,
+  metric: enumeration(...metrics.map(item => item.id)),
+  value: number, unit: enumeration(...new Set(metrics.flatMap(item => item.units))), page: nullable(counter), region: text,
 });
 const body = object({
   measuredOn: short, device: text, conditions: text, confirmedBy: short, confirmedAt: short,
-  source: enumeration("manual", "image", "pdf"), values: array(metric, 5),
+  source: enumeration("manual", "image", "pdf"), values: array(metric, metrics.length),
 });
 const workspace = object({
   version: enumeration(1), setup: object({ mode: enumeration("new", "import"), source: text, startDate: short, weeks: number }), member, plan: nullable(plan), body: nullable(body), bodyRevision: counter,
   finals: array(object({ snapshot: final, body: nullable(body) }), 50),
 });
-function deepFreeze<T>(value: T): T {
-  if (value && typeof value === "object") {
-    Object.freeze(value);
-    for (const child of Object.values(value)) deepFreeze(child);
-  }
-  return value;
-}
 function confirmedMeasurement(value: BodyMeasurement | null): void {
   if (value === null) return;
   const timestamp = value.confirmedAt;
   const validTimestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(timestamp) &&
     Number.isFinite(Date.parse(timestamp)) && new Date(timestamp).toISOString().slice(0, 19) === timestamp.slice(0, 19);
   if (!validDate(value.measuredOn) || !value.confirmedBy.trim() || !validTimestamp || !value.values.length) throw malformed();
-  const units: Record<string, string[]> = { height: ["cm", "in"], weight: ["kg", "lb"], skeletalMuscle: ["kg", "lb"], fatMass: ["kg", "lb"], fatPercent: ["%"] };
   const seen = new Set<string>();
   for (const metric of value.values) {
-    if (seen.has(metric.metric) || !units[metric.metric]?.includes(metric.unit) || metric.value <= 0 ||
-      (metric.metric === "fatPercent" && metric.value > 100)) throw malformed();
+    if (seen.has(metric.metric) || !validReading(metric.metric, metric.value, metric.unit)) throw malformed();
     // Side-by-side manual comparison can verify a location without identifying a page number.
     if (value.source !== "manual" && (!metric.region.trim() || (metric.page !== null && metric.page < 1))) throw malformed();
     if (value.source === "manual" && metric.page !== null) throw malformed();
