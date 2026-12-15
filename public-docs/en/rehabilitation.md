@@ -48,3 +48,7 @@ The exercises below require location-based equipment management (**장소별 장
 The app cannot infer session-specific exceptions, interpret clinical notes or change rehabilitation stages. Member handouts include the protocol, stage, restrictions, progression criteria, source, reviewer and exercise settings. Keep internal notes and personal contact information out of these fields.
 
 For [optional body composition data](body-input.md), use only measurements checked against the PNG, JPEG or single-page PDF. Measurements do not establish strength, pain, rehabilitation stage or exercise clearance. In a [single visit](consultation.md), document what to check next and leave rehabilitation exercises unconfirmed.
+
+### When notes disagree with the order
+
+The studio checks supported prohibitions and aerobic time limits in functional status, concurrent care and progression notes as well as restrictions. If the order says five minutes of walking and the progression note limits walking to four, it keeps the order intact and asks for clarification. Notes cannot expand permission or advance a stage. Text matching has limits. Compare the original instructions before finalizing.

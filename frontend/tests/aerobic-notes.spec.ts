@@ -60,3 +60,13 @@ test('합산 대상이나 금지 범위가 불분명한 원문은 앞 동작도 
     expect(()=>generatePlan(m,start,1),text).toThrow(/걷기|유산소/);
   }
 });
+
+test('유산소 메모 · 준비운동 뒤의 시간 상한과 문장 종결형도 종목 금지와 구분한다',()=>{
+  for(const text of ['고정식 자전거 4분 초과 금지입니다.', '준비운동 후 자전거 4분 초과 금지','자전거 4분 초과 금지합니다.']){
+    const m=member(4);
+    m.information.value=text;
+    expect(generatePlan(m,start,1).sessions).toHaveLength(2);
+    m.trainingProfile!.startAerobicMinutes=5;
+    expect(()=>generatePlan(m,start,1)).toThrow(/제한|금지/);
+  }
+});

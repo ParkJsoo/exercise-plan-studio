@@ -1,4 +1,4 @@
-import { normalizeDenial, restrictionText, restrictionClauses, walkingCue } from './restrictionNotes';
+import { rehabNoteFields, normalizeDenial, restrictionText, restrictionClauses, walkingCue } from './restrictionNotes';
 import type { Exercise, Member } from './model';
 
 type Scope='walk'|'cycle'|'all';
@@ -25,7 +25,7 @@ function boundaryOf(text:string):Boundary|undefined {
 export function aerobicNotes(member:Member):Note[] {
   const notes:Note[]=[];
   const fields=[['기본 정보·환경',member.information.value],['현재 활동',member.activity],['운동 경험',member.experience],
-    ['건강 확인',member.health.value],['운동 제한',member.restrictions.value],['재활 제한',member.rehab?.restrictions ?? '']];
+    ['건강 확인',member.health.value],['운동 제한',member.restrictions.value],...rehabNoteFields(member)];
   for (const [field,value] of fields) {
     for (const {source,nonBan,past} of restrictionClauses(value)) {
       if (nonBan) continue;
@@ -39,7 +39,9 @@ export function aerobicNotes(member:Member):Note[] {
         ? boundaryOf(prefix.replace(/:$/,'')+clause) ?? {kind:'unclear' as const} : boundaryOf(clause));
       const shared=names.length>1 && boundaries.some(Boolean) &&
         (clauses.slice(0,-1).some(c=>/^(?:운동)?(?:은|는|와|과|및|또는|하고|이나|나|[,·/])?$/.test(c)) || /합해|합산|합계/.test(text));
-      if (field==='재활 제한' && walkingCue(text) && /\d+(?:분|초|시간)/.test(text) &&
+      const observed=field==='재활 기능·동반 처치' &&
+        /^(?:보행|걷기|산책)(?:은|는)?\d+(?:\.\d+)?(?:분|초|시간)이상가능(?:함|합니다)?$/.test(text);
+      if (!observed && field.startsWith('재활 ') && walkingCue(text) && /\d+(?:분|초|시간)/.test(text) &&
           /최대|상한|제한|미만|이하|초과|이상|이내|까지|넘|[≤<]/.test(text) &&
           !names.some((name,i)=>walkingCue(name[0]) && boundaries[i])) {
         notes.push({source,field,boundary:{kind:'unclear'},scope:'walk'});

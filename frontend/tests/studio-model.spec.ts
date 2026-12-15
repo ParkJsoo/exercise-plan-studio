@@ -1738,3 +1738,20 @@ test('재활 걷기의 부하와 조절 지시는 미입력과 지운 값을 똑
   }
   expect(final.member.rehab!.allowed[0].load).toBe('추가 무게 없음');
 });
+
+test('재활 · 기능과 진행 기록의 명시적 금지는 허용표보다 먼저 대조한다',()=>{
+  for(const key of ['functionalStatus','progression'] as const) for(const note of ['스쿼트 금지','보행 10분 이상, 스쿼트 금지','스쿼트, 보행 10분 이상 금지']) {
+    const user=rehabMember();
+    user.rehab![key]='통증 발생 시 중단';
+    const plan=generatePlan(user,'2026-12-11',1);
+    expect(blockers(user,plan)).toEqual([]);
+    const s=plan.sessions[0];
+    const req:AlternativeRequest={scope:'exercise',sessionId:s.id,exerciseId:s.exercises[0].id,reason:'택일 비교',goal:'하체 밀기'};
+    expect(proposeAlternatives(user,plan,req)).toHaveLength(1);
+    user.rehab![key]=note;
+    expect(()=>generatePlan(user,'2026-12-11',1)).toThrow();
+    expect(blockers(user,plan).some(x=>x.detail.includes(note))).toBe(true);
+    expect(proposeAlternatives(user,plan,req)).toEqual([]);
+    expect(()=>finalizePlan(user,plan,reviewPlan(user,plan),'합성')).toThrow();
+  }
+});

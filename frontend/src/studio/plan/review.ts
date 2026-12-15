@@ -51,7 +51,7 @@ import type { ExerciseField, Finding, Member, Plan, Review, Session } from './ty
 import { adjacentSessions, observationScheduleIssue, unusedPreferences, weekForMove, weekIncreases, weeklyResistance } from './weekly';
 
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-15.94";
+export const POLICY_VERSION = "studio-2026-12-15.95";
 
 export function reviewKey(member: Member, plan: Plan, bodyRevision = 0): string {
   // Compare the complete input as well as counters: caller mistakes cannot revive stale results.

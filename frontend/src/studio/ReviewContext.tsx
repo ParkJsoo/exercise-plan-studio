@@ -26,6 +26,7 @@ function HealthContext({member}:{member:Member}) {
       <dt>재활 지시 · {status[rehab.status]}</dt>
       <dd>{[rehab.protocol,rehab.version,rehab.stage].filter(Boolean).join(' · ')}</dd>
       <dd>{rehab.restrictions}</dd>
+      <dd>기능·동반 처치 · {rehab.functionalStatus || '미확인'}</dd>
       <dd>진행 조건 · {rehab.progression || '미확인'}</dd>
       <dd className="record-source">{rehab.source} · {rehab.confirmedAt}</dd>
     </div>}

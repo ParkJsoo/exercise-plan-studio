@@ -122,10 +122,20 @@ function applies(subject:string,activity:Activity) {
   return undefined;
 }
 
+export function rehabNoteFields(member:Member) {
+  const r=member.rehab;
+  if(!r) return [];
+  return [
+    ['재활 제한',r.restrictions,r.source],
+    ['재활 기능·동반 처치',r.functionalStatus,r.source],
+    ['재활 진행 조건',r.progression,r.source],
+  ] as const;
+}
+
 export function restrictionIssue(member:Member,activity:Activity,preference='',question='',reason=''):{status:'unknown'|'conflict';detail:string;memberField:string}|null {
   const fields=[
     ['선호·여건',preference,'상담 입력'],['상담 질문',question,'상담 입력'],['방문 이유',reason,'상담 입력'],
-    ['재활 제한',member.rehab?.restrictions ?? '',member.rehab?.source ?? ''],
+    ...rehabNoteFields(member),
     ['건강 확인',member.health.value,member.health.source],['운동 제한',member.restrictions.value,member.restrictions.source],
     ['기본 정보·환경',member.information.value,member.information.source],
     ['현재 활동',member.activity,member.information.source],['운동 경험',member.experience,member.information.source],
@@ -136,9 +146,9 @@ export function restrictionIssue(member:Member,activity:Activity,preference='',q
       const hold=label!=='기본 정보·환경' && label!=='현재 활동' && label!=='운동 경험' && requestsHold(text);
       if(nonBan || (!prohibition.test(text) && !hold)) continue;
       // Numeric ceilings, not bans on the whole exercise, are checked against session totals.
-      if(!hold && /걷기|유산소|사이클|자전거|보행/.test(text) &&
-        /(?:분|초)(?:은|는)?(?:초과|이상)|(?:연장|증량|추가|단축|변경|늘리기)금지/.test(text) &&
-        (text.match(/금지|중단|중지|불허|불가|지말/g)?.length??0)===1) continue;
+      const timed=text.match(/^(?:현재|오늘|실내|준비운동후|담당자지시:?)?(?:걷기|유산소|사이클|(?:실내|고정식)?자전거|보행|산책)(?:은|는|을|를|운동|시간|타기|회차당|회당|한회차에|한번에|:|총|합계|1회당)*(.*)$/)?.[1];
+      if(!hold && timed && (/^(?:최대|상한:?)?\d+(?:\.\d+)?(?:분(?:\d+초)?|초)(?:은|는)?(?:초과|이상)(?:은|는)?(?:금지|불가|불허)(?:입니다|입니다만|으로|로|제한합니다|합니다)?$/.test(timed) ||
+          /^(?:연장|증량|추가|단축|변경|늘리기)금지$/.test(timed))) continue;
 
       // A walking symptom in the preamble does not narrow a general exercise ban.
       const general=/(?<!근력|저항|유산소|걷기|걷는|보행|산책|자전거|사이클|스쿼트|웨이트)운동(?:을|은|이)?(?:당분간|오늘|이번주|일단)?/g;
@@ -161,12 +171,12 @@ export function restrictionIssue(member:Member,activity:Activity,preference='',q
       }
       if(!blanket && match===false)continue;
       // The R1 whitelist is already checked by order id and exact dose.
-      if(label==='재활 제한' && /^(?:확인된|확인한|허용된|허용한)?(?:목록|허용표|지시|동작|운동)(?:밖|외)(?:의)?(?:동작|운동)?금지$/.test(text))continue;
+      if(label.startsWith('재활 ') && /^(?:확인된|확인한|허용된|허용한)?(?:목록|허용표|지시|동작|운동)(?:밖|외)(?:의)?(?:동작|운동)?금지$/.test(text))continue;
       if(match===undefined && !blanket && !/금|불허|지말|하지마|걷지마|운동|해선안|해서는안|하면안|면안됩/.test(text))continue;
       const unclear=hold || past || /해제|아님|여부|예정|미확인|[?]/.test(text) || (match===undefined && !blanket);
       const limit=member.restrictions.status==='not_applicable'
         ? ' · 운동 제한 없음 확인 ('+(member.restrictions.source||'출처 미확인')+')':'';
-      return {memberField:({'선호·여건':'preference','상담 질문':'question','방문 이유':'reason','재활 제한':'rehab','건강 확인':'health','운동 제한':'restrictions','기본 정보·환경':'information','현재 활동':'activity','운동 경험':'experience'})[label],
+      return {memberField:({'선호·여건':'preference','상담 질문':'question','방문 이유':'reason','재활 제한':'rehab','재활 기능·동반 처치':'rehab','재활 진행 조건':'rehab','건강 확인':'health','운동 제한':'restrictions','기본 정보·환경':'information','현재 활동':'activity','운동 경험':'experience'})[label],
         status:unclear?'unknown':'conflict',detail:label+' “'+quote+'” ('+(source||'출처 미확인')+')'+limit+
         ' · '+location+(unclear?'에 적용되는 시점과 범위를 확인하고 원문을 정정하거나 운동을 보류하세요.':'의 금지 기록과 충돌합니다. 해당 운동을 제외하거나 출처와 대조해 정정하세요.')};
     }
