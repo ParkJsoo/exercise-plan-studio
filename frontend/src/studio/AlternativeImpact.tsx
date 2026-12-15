@@ -144,17 +144,21 @@ export function AlternativeImpact({plan,member,option}: Comparison) {
   const exercises=edited.map(pair=><ExerciseChange key={pair.before.id} {...pair} heading={option.scope!=='exercise'}/>);
   const quote=option.objective==='use_start' && edited[0]?.before.sourceQuote;
   // Discard only a byte-identical date list already shown as aligned pairs.
-  const dates=changes.map(({before,after})=>before.date+' → '+after.date).join(' · ');
+  const schedule=option.objective==='redistribute_week'
+    ? plan.sessions.filter(inWeek).sort((a,b)=>a.date.localeCompare(b.date))
+      .map(before=>({before,after:option.plan.sessions.find(s=>s.id===before.id)!}))
+    : changes;
+  const dates=schedule.map(({before,after})=>before.date+' → '+after.date).join(' · ');
   const edges=weekly && option.changed.split('\n')[0]===dates ? option.changed.slice(dates.length).trim() : option.changed;
   return <div className="alternative-impact">
     {weekly && <>
       <ColumnLabels/>
-      <dl className="impact-dates">{changes.map(({before,after},i)=>
+      <dl className="impact-dates">{schedule.map(({before,after},i)=>
         <Difference key={before.id} title={i+1+'회차'} before={before.date} after={after.date}/>)}</dl>
       {edges && <p className="impact-gap"><strong>앞뒤 회차의 날짜 간격</strong><br/>{edges}</p>}
       {subtotal}
       <details>
-        <summary>이동할 {changes.length}회차 실행량</summary>
+        <summary>{option.objective==='redistribute_week'?'옮기는 회차의 실행량':`이동할 ${changes.length}회차 실행량`}</summary>
         {sessions}
       </details>
     </>}

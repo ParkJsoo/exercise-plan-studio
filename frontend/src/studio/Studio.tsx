@@ -274,6 +274,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
   }
   function comparisonGoal(objective:AlternativeRequest['objective'],keep?:AlternativeRequest['keepVolume']) {
     const goal=goals[member.goal];
+    if(objective==='redistribute_week') return goal+' · 회차 순서와 운동 분량 유지';
     if(objective==='reschedule_week') return goal+' · 주 안에서 회차 간격과 운동 분량 유지';
     if(objective!=='shorten_session') return goal;
     const amount=keep==='sets'?'저항운동 세트·반복·휴식':keep==='aerobic'?'유산소 시간':'운동 순서와 휴식 간격';
@@ -535,6 +536,8 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
                 {alternativeRequest.scope === 'session' && <option value="shorten_session">운동 종류와 휴식 간격을 지키며 단축</option>}
                 {alternativeRequest.scope === 'session' && !member.rehab && member.goal !== 'rehab' && <option value="extend_aerobic">기존 유산소로 상한에 가까운 대안</option>}
                 {alternativeRequest.scope === 'week' && <option value="reschedule_week">주 안의 간격과 실행량을 유지하며 날짜 이동</option>}
+                {alternativeRequest.scope==='week' && !member.rehab && member.goal!=='rehab' && plan.goal!=='rehab' &&
+                  <option value="redistribute_week">회차 간격 조정 · 순서와 실행량 유지</option>}
                 <option value="manual">다른 요청 — 직접 편집</option>
               </select>
             </label>
@@ -575,16 +578,18 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
                   onChange={value => updateAlternative({ maxAddedAerobicMinutes: value === '' ? undefined : Number(value) })} />
               </div>
             </>}
-            {alternativeRequest.objective === 'reschedule_week' && <>
+            {(alternativeRequest.objective === 'reschedule_week' || alternativeRequest.objective === 'redistribute_week') && <>
               <Field label="옮길 첫 운동일" type="date" value={alternativeRequest.targetFirstDate ?? null}
                 onChange={value => updateAlternative({ targetFirstDate: value || undefined })} />
-              <p className="muted">같은 7일 구간에서 모든 날짜를 함께 옮깁니다. 날짜를 비우면 {member.availableWeekdays?'가능한 요일에 맞는 이동안을':'하루 앞이나 뒤를'} 비교합니다.</p>
+              {alternativeRequest.objective==='redistribute_week'
+                ? <p className="muted">선택한 가능 요일 안에서 일부 회차만 옮길 수 있습니다. 첫 운동일을 비우면 같은 7일 안에서 찾습니다. 앞뒤 주를 포함해 새로 이틀 연속 운동하는 배치는 제외합니다.</p>
+                : <p className="muted">같은 7일 구간에서 모든 날짜를 함께 옮깁니다. 날짜를 비우면 {member.availableWeekdays?'가능한 요일에 맞는 이동안을':'하루 앞이나 뒤를'} 비교합니다.</p>}
             </>}
             <p className="muted">자동 비교는 선택한 기준에 적용됩니다. 자유롭게 적은 추가 조건과 목표 달성은 전문가가 확인하세요.</p>
             <Field label="바꾸려는 이유" value={alternativeRequest.reason} onChange={reason => updateAlternative({ reason })} />
             {!alternativeRequest.reason && <div className="reason-shortcuts" role="group" aria-label="이유 빠른 입력">
               {({replace_exercise:['장비 변경','동작 선호 변경'],shorten_session:['운동 시간 부족'],extend_aerobic:['남는 시간 활용'],
-                reschedule_week:['가능한 날짜 변경'],use_start:['합의한 시작량 반영'],manual:[]}[alternativeRequest.objective ?? 'manual'] ?? [])
+                reschedule_week:['가능한 날짜 변경'],redistribute_week:['가능한 날짜 변경'],use_start:['합의한 시작량 반영'],manual:[]}[alternativeRequest.objective ?? 'manual'] ?? [])
                 .map(reason=><button key={reason} onClick={()=>{
                   updateAlternative({reason});
                   if(reason==='장비 변경') document.getElementById('comparison-equipment')?.focus();

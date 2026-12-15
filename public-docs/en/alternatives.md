@@ -45,6 +45,10 @@ Use **바꿀 장비** (Replacement equipment) to narrow the options. If the reas
 
 Enter **옮길 첫 운동일** (New first workout date) to shift all sessions within the same seven-day block from the plan start, preserving spacing and amounts. Leave it blank to compare shifts matching available weekdays or, if none were specified, a shift of one day in either direction.
 
+For general plans, set **운동 가능 요일** (Available weekdays) in the client record and choose **회차 간격 조정** (Adjust session spacing) under **자동 대안 기준** (Comparison criterion). You can move just part of the week while keeping session order and amounts within the same seven days. If you enter a first workout date, every option starts on that date.
+
+For example, with Monday, Thursday and Friday available, you can keep Monday and move Thursday to Friday. The app compares schedules with different spacing within the week and excludes new consecutive workout days, including across week boundaries. Options with fewer total days of displacement appear first. This requires at least two sessions in the week, each on a different day. For imported plans, check the source first.
+
 Compare calendar gaps to neighboring sessions across both week boundaries. When movements or purposes overlap on the same or successive days, check actual timing and recovery. If no option appears, check the allowed first date range and unavailable weekdays.
 
 ## Apply and review again

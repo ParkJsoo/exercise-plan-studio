@@ -5,6 +5,7 @@ import { sameMovementName } from '../resistanceDose';
 import { restrictionIssue } from '../restrictionNotes';
 import { sessionEnvironment } from '../sessionEquipment';
 import { settingsFor } from '../tools';
+import { validWeekdays, weekPatterns } from '../weekdays';
 import { CARDS } from './catalog';
 import { confirmedRecentSessions, confirmedResistanceDays, resistanceHistoryIssue } from './member';
 import { exerciseIdentity, resistanceLimitKey } from './resistance';
@@ -137,6 +138,27 @@ export function weekForMove(plan:Plan, week:number) {
   const selected = plan.sessions.filter(item => daysBetween(start, item.date) >= 0 && daysBetween(start, item.date) < 7)
     .sort((a, b) => a.date.localeCompare(b.date));
   return {start,selected};
+}
+
+// This is a separate request: a translation never changes the gaps within the week.
+export function adjustedWeekDates(plan:Plan, start:string, selected:Session[], days:Member['availableWeekdays'], first?:string) {
+  if (!validWeekdays(days) || selected.length<2 || new Set(selected.map(s=>s.date)).size!==selected.length ||
+      plan.sessions.some(s=>!validDate(s.date))) return [];
+  const original=selected.map(s=>daysBetween(start,s.date));
+  const outside=plan.sessions.map(s=>daysBetween(start,s.date));
+  const previous=Math.max(...outside.filter(day=>day<0));
+  const following=Math.min(...outside.filter(day=>day>=7));
+  const gaps=(row:number[])=>[...row,following].map((day,i)=>day-(row[i-1]??previous));
+  const before=gaps(original);
+  const distance=(row:number[])=>row.reduce((sum,day,i)=>sum+Math.abs(day-original[i]),0);
+  // Keep the weekday generator's spacing order for ties. Check real neighbors
+  // on both sides, including when the next week follows a different pattern.
+  return weekPatterns(start,days,selected.length).filter(row=>{
+    if (first && addDays(start,row[0])!==first) return false;
+    const after=gaps(row);
+    return after.slice(1,-1).some((gap,i)=>gap!==before[i+1]) &&
+      after.every((gap,i)=>gap>1 || before[i]===1);
+  }).sort((a,b)=>distance(a)-distance(b)).map(row=>row.map(day=>addDays(start,day)));
 }
 
 export function observationScheduleIssue(member:Member,plan:Plan,session:Session,replacement:Exercise) {

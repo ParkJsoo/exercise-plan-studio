@@ -28,7 +28,7 @@ import { usableResistance } from './selection';
 import { shorteningLimit, shortenSession } from './shorten';
 import { finitePositive, kindConflict, sessionMinutes, sessionTimeText, sessionTimingReady, totals } from './timing';
 import type { Alternative, AlternativeObjective, AlternativeRequest, Exercise, Finding, Member, ObservedOption, Plan, Session } from './types';
-import { changedIntervals, weekForMove } from './weekly';
+import { adjustedWeekDates, changedIntervals, weekForMove } from './weekly';
 
 // Explain only a demonstrable constraint. No assumption about an exercise's suitability.
 export function alternativeObstacle(member: Member, plan: Plan, request: AlternativeRequest): string {
@@ -96,17 +96,40 @@ export function alternativeObstacle(member: Member, plan: Plan, request: Alterna
     }
     return '목표 시간을 늘리거나 유지할 분량과 최소 유산소 시간을 다시 확인하세요.';
   }
-  if (request.objective==='reschedule_week' || (!request.objective && request.scope==='week')) {
+  if (request.objective==='redistribute_week' || request.objective==='reschedule_week' || (!request.objective && request.scope==='week')) {
     if (!validDate(plan.startDate) || request.week==null || !Number.isInteger(request.week) || request.week<0 || request.week>=plan.weeks)
       return '세션 날짜를 계획 기간 안으로 정한 뒤 다시 비교하세요.';
     const {start,selected}=weekForMove(plan,request.week);
     if (!selected.length) return '이 주에 옮길 회차가 없습니다.';
-    const last=addDays(start,6-daysBetween(selected[0].date,selected[selected.length-1].date));
+    const flexible=!member.rehab && member.goal!=='rehab' && plan.goal!=='rehab';
     const days=member.availableWeekdays;
+    const first=request.targetFirstDate;
+    const issue=weekdayProblem(member);
+    if (issue) return issue;
+    if (request.objective==='redistribute_week') {
+      if (!flexible) return '재활 계획은 담당자가 확인한 일정과 간격을 대조하세요.';
+      if (!plan.sourceConfirmed) return '원문과 일정·실행량을 먼저 대조하세요.';
+      if (!days) return '회원 정보에서 운동 가능 요일을 먼저 선택하세요.';
+      if (selected.length<2) return '회차가 한 번뿐입니다. 간격을 유지하는 날짜 이동을 선택하세요.';
+      if (plan.sessions.some(s=>!validDate(s.date)) || new Set(selected.map(s=>s.date)).size!==selected.length)
+        return '회차 날짜를 확인하세요. 간격 조정은 하루에 한 회차씩 있는 주에서 비교합니다.';
+      if (first && (!validDate(first) || first<start || first>addDays(start,6) || !days.includes(isoWeekday(first))))
+        return '첫 운동일을 이번 주의 운동 가능 요일로 정하세요.';
+      if (!adjustedWeekDates(plan,start,selected,days,first).length) {
+        if (selected.length===days.length && selected.every(s=>days.includes(isoWeekday(s.date))))
+          return '가능한 요일을 모두 사용하고 있어 회차 순서를 유지하면 다른 배치가 없습니다.';
+        return '새 연속 운동일 없이 간격을 바꿀 수 없습니다. 첫 운동일과 앞뒤 주 일정을 확인하세요.';
+      }
+      return '회차별 장비 사용일, 날짜별 운동 제한과 검토 의견을 확인하세요.';
+    }
+    const last=addDays(start,6-daysBetween(selected[0].date,selected[selected.length-1].date));
     const possible=Array.from({length:daysBetween(start,last)+1},(_,i)=>addDays(start,i))
       .filter(date=>date!==selected[0].date && (!days || selected.every(s=>days.includes(isoWeekday(addDays(date,daysBetween(selected[0].date,s.date)))))));
-    if (!possible.length) return '이번 주에는 간격과 가능 요일을 유지해 옮길 수 없습니다. 회차별 날짜를 직접 조정하세요.';
-    const first=request.targetFirstDate;
+    if (!possible.length) {
+      const hint=flexible && adjustedWeekDates(plan,start,selected,days,first).length
+        ? '자동 대안 기준에서 회차 간격 조정을 선택해 보세요.' : '회차별 날짜를 직접 조정하세요.';
+      return '이번 주에는 간격과 가능 요일을 유지해 옮길 수 없습니다. '+hint;
+    }
     if (first && validDate(first)) {
       const shift=daysBetween(selected[0].date,first);
       const dates=' 날짜·요일 기준 첫 운동일 후보는 '+possible.map(date=>date.replaceAll('-','‑')).join(', ')+'입니다.';
@@ -131,14 +154,16 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
   const objective = request.objective ?? expectedObjective[request.scope];
   const extending = request.scope === "session" && objective === "extend_aerobic";
   const useStart = request.scope === "exercise" && objective === "use_start";
-  if (!extending && !useStart && objective !== expectedObjective[request.scope]) return [];
+  const adjustWeek = request.scope === "week" && objective === "redistribute_week";
+  if (adjustWeek && (!plan.sourceConfirmed || member.rehab || member.goal==='rehab' || plan.goal==='rehab')) return [];
+  if (!extending && !useStart && !adjustWeek && objective !== expectedObjective[request.scope]) return [];
   const { targetEquipment, targetFirstDate, minAerobicMinutes, maxAddedAerobicMinutes, targetMinutes: requestedMinutes } = request;
   if (requestedMinutes !== undefined && (request.scope !== "session" || !finitePositive(requestedMinutes))) return [];
   if (!extending && (maxAddedAerobicMinutes !== undefined || request.aerobicConfirmationKey!==undefined)) return [];
   if (request.keepVolume !== undefined && (objective !== "shorten_session" || !["sets", "aerobic"].includes(request.keepVolume))) return [];
   if (minAerobicMinutes !== undefined && (objective !== "shorten_session" || !finitePositive(minAerobicMinutes))) return [];
   if (targetEquipment !== undefined && (objective !== "replace_exercise" || (!member.inventory && !equipmentAvailable(member, targetEquipment)))) return [];
-  if (targetFirstDate !== undefined && (objective !== "reschedule_week" || !validDate(targetFirstDate))) return [];
+  if (targetFirstDate !== undefined && ((objective !== "reschedule_week" && !adjustWeek) || !validDate(targetFirstDate))) return [];
   const restricted = member.rehab !== null || member.goal === "rehab";
   if (restricted && (!member.rehab || rehabIssues(member.rehab).length)) return [];
   if (selectionProblem(member) || rehabLimitProblem(member)) return [];
@@ -152,6 +177,7 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
   const notes=aerobicNotes(member);
   const moving = new Set<string>();
   const baseKey = reviewKey(member, plan, bodyRevision);
+  let priorConflicts: Set<string> | undefined;
   const push = (title: string, changed: string, tradeoff: string, candidate: Plan, observation?:ObservedOption) => {
     if (planDirectionIssue(member,'진행 조건',candidate.progression) ||
         candidate.sessions.some(session=>planDirectionIssue(member,'회차 제목',session.title) ||
@@ -162,7 +188,7 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
       !useStart || !issue.mismatch || (issue.mismatch.sessionId===request.sessionId && issue.mismatch.exerciseId===request.exerciseId))) return;
     // Preserve unrelated unresolved findings so users can fix multiple sessions one at a time.
     const signature = (finding: Finding) => JSON.stringify([finding.title, finding.detail, finding.memberField, finding.sessionId, finding.exerciseId]);
-    const before = new Set(reviewPlan(member, plan, bodyRevision).findings.filter((finding) => finding.status === "conflict").map(signature));
+    const before = priorConflicts ??= new Set(reviewPlan(member, plan, bodyRevision).findings.filter((finding) => finding.status === "conflict").map(signature));
     const reviewed = reviewPlan(member, candidate, bodyRevision).findings;
     if (reviewed.some(f=>f.status==='unsupported' && f.blocking && f.sessionId && moving.has(f.sessionId))) return;
     const conflicts = reviewed.filter((finding) => finding.status === "conflict");
@@ -175,6 +201,7 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
       : extending ? "운동 종류·순서, 저항운동의 세트·횟수, 강도·휴식, 다른 회차"
       : request.scope === "exercise" ? "선택 운동의 움직임 목적과 대상 밖 세션"
       : request.scope === "session" ? "운동 종류·순서, 세트 사이 휴식 간격, 다른 회차" + (minAerobicMinutes === undefined ? "" : ` · 유산소 최소 ${minAerobicMinutes}분`)
+      : adjustWeek ? "회차 순서·운동 종류·실행량과 다른 주 일정"
       : "운동 종류·실행량·이동한 주 안의 간격과 다른 주 일정";
     proposals.push({ id: createEntryId(), baseKey, scope: request.scope, title, reason: request.reason, objective, ...(request.targetMinutes === undefined ? {} : { targetMinutes: request.targetMinutes }), requestedGoal: request.goal, preserved, changed, tradeoff, ...(observation?{observation}:{}), plan: candidate });
   };
@@ -365,23 +392,26 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
     const days = member.availableWeekdays;
     const shifts = targetFirstDate !== undefined ? [daysBetween(selected[0].date, targetFirstDate)]
       : days == null ? [1, -1] : [1,-1,2,-2,3,-3,4,-4,5,-5,6,-6];
-    for (const shift of shifts) {
-      if (shift === 0 || Math.abs(shift) > 6) continue;
-      const shifted = selected.map((session) => addDays(session.date, shift));
-      if (shifted.some(date => daysBetween(start, date) < 0 || daysBetween(start, date) >= 7 ||
-        (days && !days.includes(isoWeekday(date))))) continue;
+    const schedules = adjustWeek ? adjustedWeekDates(plan,start,selected,days,targetFirstDate)
+      : shifts.filter(shift=>shift!==0 && Math.abs(shift)<=6)
+        .map(shift=>selected.map(s=>addDays(s.date,shift)))
+        .filter(row=>row.every(date=>date>=start && date<=addDays(start,6) && (!days || days.includes(isoWeekday(date)))));
+    for (const shifted of schedules) {
       const next = editPlan(plan, (draft) => { selected.forEach((session, i) => { draft.sessions.find((item) => item.id === session.id)!.date = shifted[i]; }); });
-      if (next.origin === "imported") next.sourceConfirmed = false;
       if (next.sessions.some(s => moving.has(s.id) &&
           s.exercises.some(ex => equipmentIssues(member,s,ex).length))) continue;
+      const shift=daysBetween(selected[0].date,shifted[0]);
       const offset = Math.abs(shift) === 1 ? "하루" : `${Math.abs(shift)}일`;
       const dates = selected.map((session, i) => `${session.date} → ${shifted[i]}`).join(" · ");
       const edges=changedIntervals(plan,new Map(selected.map((s,i)=>[s.id,shifted[i]])));
-      push(`${week + 1}주 일정 ${offset} ${shift > 0 ? "뒤로" : "앞으로"}`,
+      const moved=selected.flatMap((s,i)=>s.date!==shifted[i]?[i+1]:[]);
+      push(adjustWeek ? `${week+1}주 간격 조정 · ${moved.join('·')}회차 이동` : `${week + 1}주 일정 ${offset} ${shift > 0 ? "뒤로" : "앞으로"}`,
         [dates,...edges].join('\n'), "앞뒤 회차의 실제 시각과 회복 상태를 확인하세요." + (next.origin === "imported" ? " 적용 후 원문과 바뀐 일정을 다시 대조하세요." : ""), next);
     }
   }
-  if (restricted && plan.origin==='imported') for (const proposal of proposals) proposal.plan.sourceConfirmed=false;
+  // Check weekday-specific instructions before asking for a fresh source comparison.
+  if ((restricted || request.scope==='week') && plan.origin==='imported')
+    for (const proposal of proposals) proposal.plan.sourceConfirmed=false;
   if(!restricted && session && objective==='replace_exercise'){
     const rank=(a:Alternative)=>{
       const slot=a.plan.sessions.find(s=>s.id===session.id)!;

@@ -92,7 +92,7 @@ export type Finding = {
   exerciseFields?: ExerciseField[];
 };
 export type Review = { key: string; policyVersion: string; reviewedAt: string; findings: Finding[] };
-export type AlternativeObjective = "use_start" | "replace_exercise" | "shorten_session" | "extend_aerobic" | "reschedule_week" | "manual";
+export type AlternativeObjective = "use_start" | "replace_exercise" | "shorten_session" | "extend_aerobic" | "reschedule_week" | "redistribute_week" | "manual";
 
 export type AlternativeRequest = {
   scope: "exercise" | "session" | "week"; sessionId?: string; exerciseId?: string; week?: number;
