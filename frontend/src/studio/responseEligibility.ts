@@ -29,7 +29,14 @@ export function responseEligibility(member:Member,row:ResistanceRecord,days:numb
   if (!factReady(member.health,true) || !factReady(member.restrictions,true))
     return '현재 증상·건강 확인과 운동 제한의 상태, 출처, 확인일을 먼저 대조하세요.';
   const excluded = member.exerciseChoices?.some(c=>c.kind==='exclude' || c.kind==='unable');
-  if (!excluded && !member.inventory) return;
+  const restricted = member.trainingProfile?.familiarOnly;
+  const others = restricted ? CARDS.filter(c=>c.id!==cardId && member.trainingProfile!.familiarResistanceIds.includes(c.id) &&
+    !restrictionIssue(member,{...c,cardId:c.id})) : [];
+  if (!excluded && !member.inventory) {
+    if (!restricted) return;
+    const usable = others.filter(c=>doseOptions(member,c.id).length);
+    return {requiredSlots:usable.length ? 0 : days, singlePurpose:usable.every(c=>c.purpose===card.purpose)};
+  }
   const unavailable = card.name+' · 제외·수행 불가 기간, 가능한 요일과 회차별 장비를 확인하세요.';
   if (forbidden(member,'',cardId)) return unavailable;
   if (!period || !validDate(period.startDate) || !Number.isInteger(period.weeks) || period.weeks<1 || period.weeks>8)
@@ -37,22 +44,21 @@ export function responseEligibility(member:Member,row:ResistanceRecord,days:numb
   const available = member.availableWeekdays;
   if ((available && !validWeekdays(available)) || !Number.isInteger(days) || days<1 || days>7)
     return '가능한 요일과 희망 횟수를 확인하세요.';
-  const restricted = member.trainingProfile?.familiarOnly;
-  const others = restricted ? CARDS.filter(c=>c.id!==cardId && member.trainingProfile!.familiarResistanceIds.includes(c.id) &&
-    !restrictionIssue(member,{...c,cardId:c.id})) : [];
   const {patterns,tryOtherDates} = draftPatterns(member,period.startDate,period.weeks,days);
-  let possible = false, adjacent = false, previous = -2;
+  let possible = false, adjacent = false, previous = -2, requiredSlots = 0;
   for(let week=0;week<period.weeks;week++) {
-    let feasible = false, earliestEnd = Infinity;
+    let minimum = Infinity, earliestEnd = Infinity;
     for(const offsets of tryOtherDates ? patterns : patterns.slice(0,1)) {
-      let last = previous, spaced = true, match = false;
+      let last = previous, spaced = true, match = false, required = 0;
       const fits = offsets.every((offset,slot)=>{
         const index = 7*week+offset;
         const date = addDays(period.startDate,index);
         const options = optionsAt(member,cardId,date,slot);
         const alternatives = others.filter(c=>optionsAt(member,c.id,date,slot).length);
         if (restricted && !options.length && !alternatives.length) return false;
-        match ||= options.some(o=>o.key===row.equipmentKey);
+        const same = options.some(o=>o.key===row.equipmentKey);
+        match ||= same;
+        if (same && !alternatives.length) required++;
         if (alternatives.some(c=>c.purpose!==card.purpose)) last = -2;
         else {
           if (index===last+1) spaced = false;
@@ -62,14 +68,17 @@ export function responseEligibility(member:Member,row:ResistanceRecord,days:numb
       });
       if (!fits) continue;
       possible ||= match;
-      feasible = true;
+      minimum = Math.min(minimum,required);
       // The earliest final use leaves the most room in the following week.
       if (spaced) earliestEnd = Math.min(last,earliestEnd);
     }
-    if (!feasible) return unavailable+' '+(week+1)+'주차에 주 '+days+'회를 배치하기 어렵습니다.';
+    if (!Number.isFinite(minimum)) return unavailable+' '+(week+1)+'주차에 주 '+days+'회를 배치하기 어렵습니다.';
     if (!Number.isFinite(earliestEnd)) adjacent = true;
+    // Use the week with the most unavoidable matches, even after trying
+    // all its legal weekdays. Actual review still counts the real slots.
+    requiredSlots = Math.max(requiredSlots,minimum);
     previous = earliestEnd;
   }
   if (!possible) return unavailable;
-  if (restricted) return {adjacent};
+  if (restricted) return {adjacent,requiredSlots};
 }

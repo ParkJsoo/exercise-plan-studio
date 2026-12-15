@@ -123,7 +123,7 @@ function compareResponse(member:Member,row:ResistanceRecord,period:Pick<Plan,'st
       (period!.weeks>1 && d===offsets[0]+6)) :
     days>3 || (available && available.length===days && available.some(d=>available.includes(d%7+1)));
   const moreDays=(recent!=null && days>recent) || (resistanceDays!=null && days>resistanceDays);
-  const repeated=(singlePurpose && adjacent) || !!eligibility?.adjacent;
+  const repeated=((singlePurpose || eligibility?.singlePurpose) && adjacent) || !!eligibility?.adjacent;
   const dose={sets:Math.min(actual.sets!,cap??Infinity,moreDays||repeated?1:Infinity),
     reps:actual.reps!,restSeconds:actual.restSeconds!};
   const reasons:string[]=[];
@@ -135,7 +135,25 @@ function compareResponse(member:Member,row:ResistanceRecord,period:Pick<Plan,'st
   // A comparison step, not a prescribed percentage. Skip changes over a
   // fifth of observed repetitions when every set has the same rep count.
   const capped=dose.sets<actual.sets!;
-  if (excess || (tired && !capped)) {
+  const reduceStep=excess || (tired && !capped);
+  // Preview only guaranteed matches. An edited plan may have different slots.
+  const slots=eligibility?.requiredSlots ?? 0;
+  if (preview && (recent===1 || resistanceDays===1) && inWeek(row.performedOn) &&
+      Number.isInteger(slots) && slots>1 && slots<=7) {
+    const observed=totalRepetitions([actual]);
+    if (!observed) return check('기록한 세트와 반복의 합계를 확인하세요.');
+    const limit=Math.floor(observed/slots);
+    const proposed=dose.reps-(reduceStep?1:0);
+    if (proposed>limit) {
+      const summary='최근 7일 한 회차의 총 '+observed+'회를 같은 조건의 주 '+slots+'회로 나누면 ';
+      if (!limit) return check(summary+'매회 1회도 배정할 수 없습니다. 희망 횟수를 줄이고 다시 확인하세요.');
+      return {
+        kind:'check',reductionLimits:[{...dose,reps:limit}],
+        reason:summary+'회차당 1세트, 최대 '+limit+'회입니다. 희망 횟수를 줄이거나 휴식을 유지하고 감량을 직접 합의하세요.',
+      };
+    }
+  }
+  if (reduceStep) {
     const limits:Dose[]=[];
     if (dose.reps>1) limits.push({...dose,reps:dose.reps-1});
     if (!excess && dose.sets>1) limits.push({...dose,sets:dose.sets-1});

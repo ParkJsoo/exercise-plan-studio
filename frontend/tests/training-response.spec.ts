@@ -339,7 +339,10 @@ test('한 번의 최근 수행보다 다음 주 합계가 커지는 감량은 �
   const {m,row}=setup({fatigue:'high'});
   m.trainingProfile!.familiarResistanceIds=[row.cardId];
   m.daysPerWeek=m.preferredDaysPerWeek=3;m.recentSessions=m.recentResistanceDays=1;
-  row.start=responseProposal(m,row).dose!;
+  const proposal=responseProposal(m,row);
+  expect(proposal.dose).toBeUndefined();
+  expect(proposal.reason).toMatch(/16회.*주 3회.*최대 5회/);
+  row.start={...row.observed,sets:1};
   expect(()=>generatePlan(m,day,1)).toThrow(/24회.*16회/);
   row.start.reps=5;
   const plan=generatePlan(m,day,1);
