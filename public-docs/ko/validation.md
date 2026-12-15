@@ -56,6 +56,7 @@ npm --prefix frontend run test:compat
 |---|---|
 | [백엔드](../../backend/tests/) | 로컬 API 응답, 기존 검사 규칙, 입력 오류 |
 | [기간 계획](../../frontend/tests/studio-mobile.spec.ts) | 360·390·768·1024px에서 새 계획과 기존 계획의 패널 전환, 화면 회전 모사, 수정, 대안 적용, 재검토, 확정 |
+| [키보드 탐색](../../frontend/tests/keyboard-navigation.spec.ts) | 390·820·1320px에서 계획·상담 전환, 검토 이동, 취소 후 초점 복귀. 실제 화면 읽기 프로그램으로는 검증하지 않았습니다. |
 | [터치 모사](../../frontend/tests/plan-touch.spec.ts) | 390·820px에서 버튼 탭, 1320px에서 클릭, 회전 모사, 시간 초과 수정, 재검토, 확정 후 PDF 쪽수와 다시 연 저장본 확인 |
 | [1회 상담](../../frontend/tests/visit-workflow.spec.ts) | 390·768·1360px에서 행동 일부 선택과 보류, 안내문 확정, 전달 기록 |
 | [계획 모델](../../frontend/tests/studio-model.spec.ts) | 회원·계획 변경 후 검토 무효화, 일·주·월·기간 집계 |

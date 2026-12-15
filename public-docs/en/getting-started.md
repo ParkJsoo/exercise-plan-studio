@@ -32,6 +32,12 @@ To use API features in the app, also run the following command. Playwright start
 
 Check for `"status":"ok"` in the [health response](http://127.0.0.1:8002/api/v1/health). The same server provides [local API documentation](http://127.0.0.1:8002/docs).
 
+## Keyboard navigation
+
+- Opening a plan focuses the active input panel. On a wide screen, press Tab from the client or plan panel to reveal **계획 준비로 건너뛰기** (Skip to plan setup) or **검토 의견으로 건너뛰기** (Skip to review findings). Press Enter to jump. On narrow screens use the panel buttons at the top.
+- When switching to a consultation or another visitor, press Escape inside the confirmation area to cancel and return to the original button. Reviewing a consultation moves focus to the review heading. Finalizing the guide focuses the selected edition.
+- If Tab skips buttons on macOS, try Option+Tab.
+
 ## First exercise
 
 **Shorten a walk to keep the first session within 30 minutes, then download the PDF.** Start in a blank workspace in a new tab. The example uses synthetic data. The app and PDF are in Korean.

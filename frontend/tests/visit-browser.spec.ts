@@ -53,12 +53,14 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await fill('방문자가 말한 내용·질문 기회 기록','합성 내부 기록');
     await fill('확인 상담자','합성 상담자');
     await hit('현재 상담 내용 검토');
+    await expect(page.getByRole('heading',{name:'안내문 확정 전 검토'})).toBeFocused();
     await expect(page.getByLabel('방문자용 안내문 미리보기')).toContainText('미확정 초안');
     await page.getByRole('checkbox',{name:/상담자로서 요점/}).check();
     await hit('방문자 안내문 확정');
     const guide=page.locator('.visit-guide');
     await expect(guide).toContainText('설명·추가 확인 안내');
     await expect(guide).not.toContainText('합성 내부 기록');
+    await expect(button('안내문 1판 · 미전달')).toBeFocused();
     await output(page,info,'visit',1);
     await expect(button('안내문 1판 · 미전달')).toBeVisible();
     await hit('상담자가 PDF 전달');

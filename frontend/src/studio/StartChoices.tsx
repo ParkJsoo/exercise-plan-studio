@@ -39,16 +39,16 @@ function PathArt({ path }: { path: typeof paths[number]['id'] }) {
 
 export function StartChoices({ begin, chooseVisit }: {
   begin: (kind: 'new' | 'import') => void;
-  chooseVisit: () => void;
+  chooseVisit: (button: HTMLButtonElement) => void;
 }) {
   return (
     <section className="start-choices" aria-labelledby="task-heading">
-      <h1 id="task-heading">작업 선택</h1>
+      <h1 id="task-heading" tabIndex={-1}>작업 선택</h1>
       <div className="start-paths">
         {paths.map(({ id, title, detail }) => (
           <button type="button" key={id} className="start-card" data-path={id}
             aria-label={title} aria-describedby={'task-detail-'+id}
-            onClick={() => id === 'visit' ? chooseVisit() : begin(id)}>
+            onClick={event => id === 'visit' ? chooseVisit(event.currentTarget) : begin(id)}>
             <span className="choice-preview"><PathArt path={id}/></span>
             <strong>{title}</strong>
             <span className="choice-detail" id={'task-detail-'+id}>{detail}</span>

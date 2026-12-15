@@ -46,7 +46,7 @@ export async function visitChoices(db:VaultAccess) {
 }
 
 export function RecordList({choices,current,visit=false,open,refresh,discard=false}:{
-  choices:WorkChoice[]; current:string; visit?:boolean; open:(choice:WorkChoice)=>void;
+  choices:WorkChoice[]; current:string; visit?:boolean; open:(choice:WorkChoice, button:HTMLButtonElement)=>void;
   refresh:(items:WorkChoice[])=>void; discard?:boolean;
 }) {
   const vault=useVault();
@@ -71,7 +71,7 @@ export function RecordList({choices,current,visit=false,open,refresh,discard=fal
     {!matching.length && <p>일치하는 저장본이 없습니다.</p>}
     {error && <p role="alert">{error}</p>}
     {matching.map(item=><div className="record-line" key={item.key}>
-      <button disabled={item.invalid} onClick={()=>open(item)}>
+      <button disabled={item.invalid} onClick={event=>open(item,event.currentTarget)}>
         <strong>{visit?'보관 번호 ':'작업 '}{number(item.key)}{current===item.key?' (현재)':''}</strong>
         <span>{item.title}</span><span>{item.invalid?'열 수 없음':visit?'열기':discard?'변경을 버리고 열기':'이 작업 열기'}</span>
       </button>

@@ -272,3 +272,32 @@
 @media screen and (max-height:480px) {
   .studio.visit-shell .visit-pane-nav { position:static; }
 }
+
+/* Wide screens show all panels at once. Offer a shortcut before long forms. */
+.studio .panel-skip { display:none; }
+@media screen and (min-width:1101px) {
+  .studio .panel-skip {
+    display:block;
+    position:fixed;
+    top:12px;
+    left:50%;
+    transform:translateX(-50%);
+    z-index:10;
+    color:var(--accent);
+    background:var(--paper);
+  }
+  .studio .panel-skip:not(:focus) {
+    width:1px;
+    height:1px;
+    min-height:0;
+    padding:0;
+    border:0;
+    overflow:hidden;
+    clip-path:inset(50%);
+  }
+}
+@media screen {
+  .studio :is(.setup-task,.work-task,[aria-describedby="visit-transition"],[aria-describedby="plan-transition"]):focus-visible {
+    outline-offset:-3px;
+  }
+}

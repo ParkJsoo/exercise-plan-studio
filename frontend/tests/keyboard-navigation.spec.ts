@@ -1,0 +1,99 @@
+import {test, expect} from '@playwright/test';
+
+for (const width of [390,820,1320]) test.describe(width+'px', () => {
+  test.use({viewport:{width,height:900}});
+  test('계획 입력과 검토로 건너뛰고 전환 취소 후 원래 버튼으로 돌아간다', async ({page,browserName},info) => {
+    // macOS WebKit defaults to skipping buttons with plain Tab.
+    const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+    const button = (name:string) => page.getByRole('button',{name,exact:true});
+    const enter = async (name:string) => {
+      await button(name).focus();
+      await page.keyboard.press('Enter');
+    };
+    const check = async (selector:string) => {
+      const panel = page.locator(selector);
+      await expect(panel).toBeFocused();
+      await expect(panel).toBeInViewport();
+      await expect(panel).toHaveAccessibleName(/.+/);
+    };
+    const skip = async (name:string) => {
+      await page.keyboard.press(tab);
+      await expect(button(name)).toBeFocused();
+      await expect(button(name)).toBeInViewport();
+      await page.screenshot({path:info.outputPath(name+'.png')});
+      await page.keyboard.press('Enter');
+    };
+    await page.goto('/');
+    await enter('기존 계획 검토하기');
+    await check('#setup-member');
+    if (width>1100) await skip('계획 준비로 건너뛰기');
+    else await enter('계획 준비');
+    await check('#setup-prepare');
+    await page.getByLabel('기존 계획 원문',{exact:true}).fill('2026-12-14\n걷기 15분');
+    await page.getByLabel('계획 시작일',{exact:true}).fill('2026-12-14');
+    await enter('원문 읽고 확인하기');
+    await check('#work-plan');
+    if (width>1100) await skip('검토 의견으로 건너뛰기');
+    else await enter('검토·확정');
+    await check('#work-review');
+    await enter('현재 계획 재검토');
+    await expect(button('회원용 계획 확정')).toBeDisabled();
+    await enter('1 시작');
+    await check('#task-heading');
+    await enter('1회 상담·실천 안내');
+    await check('[aria-label="상담 전환 확인"]');
+    await page.keyboard.press('Escape');
+    await expect(button('1회 상담·실천 안내')).toBeFocused();
+    await enter('1회 상담·실천 안내');
+    await enter('같은 방문자의 상담 시작');
+    await page.getByLabel('방문 이유',{exact:true}).fill('합성 사례');
+    await enter('다음 방문자 시작');
+    const transition = page.getByRole('region',{name:'방문자 전환 확인'});
+    await expect(transition).toBeFocused();
+    await expect(transition).toHaveAccessibleDescription(/저장하지 않은 변경/);
+    await expect(button('현재 상담 유지')).toBeInViewport();
+    await page.keyboard.press(tab);
+    await expect(button('닫기 전 상담 저장')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(button('다음 방문자 시작')).toBeFocused();
+    await expect(page.getByLabel('방문 이유',{exact:true})).toHaveValue('합성 사례');
+    await enter('시작 화면으로');
+    await enter('현재 상담 유지');
+    await expect(button('시작 화면으로')).toBeFocused();
+    await enter('검토 준비');
+    await enter('현재 상담 내용 검토');
+    await expect(page.getByRole('heading',{name:'안내문 확정 전 검토'})).toBeFocused();
+    await expect(button('방문자 안내문 확정')).toBeDisabled();
+    await enter('시작 화면으로');
+    await enter('현재 화면 닫고 전환');
+    await check('#task-heading');
+  });
+});
+
+test('펼친 회원 정보를 유지한 채 계획으로 돌아와도 초점이 화면 안에 있다', async ({page}) => {
+  await page.setViewportSize({width:1320,height:600});
+  const click = (name:string) => page.getByRole('button',{name,exact:true}).click();
+  await page.goto('/');
+  await click('케이스로 계획 만들기');
+  await click('직접 계획 작성');
+  await page.getByText('회원 정보 확인·수정',{exact:true}).click();
+  await click('1 시작');
+  await click('3 계획·대안·검토');
+  const panel = page.locator('#work-plan');
+  await expect(panel).toBeFocused();
+  await expect(panel).toBeInViewport();
+  await page.getByText('체성분 확인값 없음',{exact:true}).click();
+  await click('자료 확인·수정');
+  await expect(page.locator('#setup-body')).toBeFocused();
+  await expect(page.locator('#setup-body')).toBeInViewport();
+});
+
+test('포인터로 연 전환 안내를 키보드로 취소하면 해당 버튼이 다시 선택된다', async ({page}) => {
+  const button = (name:string) => page.getByRole('button',{name,exact:true});
+  await page.goto('/');
+  await button('1회 상담·실천 안내').click();
+  await page.getByLabel('방문 이유',{exact:true}).fill('합성 사례');
+  await button('다음 방문자 시작').click();
+  await page.keyboard.press('Escape');
+  await expect(button('다음 방문자 시작')).toBeFocused();
+});

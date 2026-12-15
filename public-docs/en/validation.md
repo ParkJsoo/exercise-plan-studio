@@ -56,6 +56,7 @@ This suite uses the web preview server without an API. Override the default port
 |---|---|
 | [Backend](../../backend/tests/) | Local API responses, legacy rules, input errors |
 | [Period plans](../../frontend/tests/studio-mobile.spec.ts) | Panel changes, simulated rotation, edits, alternatives, review, and finalization for new and imported plans at 360, 390, 768, and 1024px |
+| [Keyboard navigation](../../frontend/tests/keyboard-navigation.spec.ts) | Moving between plans and consultations, reaching review and restoring focus after cancellation at 390, 820 and 1320px. Screen reader testing is still pending. |
 | [Touch simulation](../../frontend/tests/plan-touch.spec.ts) | Taps at 390 and 820px, clicks at 1320px, simulated rotation, resolving a time limit conflict, review, finalization, PDF page counts and reopening saved work |
 | [Single visits](../../frontend/tests/visit-workflow.spec.ts) | Selecting some actions and holding others, finalizing guides, and recording delivery at 390, 768, and 1360px |
 | [Planning model](../../frontend/tests/studio-model.spec.ts) | Invalidating a review after member or plan changes, aggregating days, weeks, months, and periods |
