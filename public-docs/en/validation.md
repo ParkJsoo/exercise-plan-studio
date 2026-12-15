@@ -10,6 +10,19 @@
 - Adjust the load and volume in general drafts using a professionally confirmed method and observed responses. Text alone cannot establish that a restriction has been lifted.
 - Professional workflow efficiency, recommendation quality, clinical outcomes, and recognition accuracy on real body composition reports each need separate evaluation.
 
+## Simulating members
+
+Install the frontend dependencies and run these commands from the repository root.
+
+```sh
+npm --prefix frontend run simulate:members
+MEMBER_INDEX=17 npm --prefix frontend run simulate:members
+```
+
+The first command checks 1,536 synthetic profiles over 24 weeks each. It crosses four goals, four lifts, three schedules, two effort scales (RPE and RIR), four initial doses and four response sequences. The second replays a single member (0–1535). Each run replaces `results.json` (settings and failures) and `decisions.csv` (verified weekly decisions) under `.cache/member-simulation/`. Each member stops at the first mismatch. Any mismatch fails the command.
+
+The [scenarios](../../frontend/tests/simulation/cohort.ts) simulate feedback on one lift and professional selection of a proposal. Each finalized dose feeds the next observation. After a hold or a request for clarification, the reviewer rechecks recovery against the last performance without assuming a new session. Weekly decisions are correlated. This exercise does not establish automatic updates in the app or predict real responses.
+
 ## Reading a finalized PDF
 
 Plans and consultation guides created with **PDF 파일 받기** (Download PDF) include structure tags for headings, paragraphs and tables. In viewers that support these tags, you can navigate by heading and find the date and session number in the same calendar cell. Each **회차 찾아보기** (Session index) row includes the date, exercises, estimated duration and page number. In a consultation guide, **언제** (When) and **어디서** (Where) each precede their corresponding details.
