@@ -25,7 +25,7 @@ export function OutputSaveNotice({changed,bodyPending,save}:{
 }) {
   return <aside className="output-save no-print" aria-label="확정 후 작업 보관">
     <div>
-      <strong role="status">{changed ? '저장하지 않은 변경이 있습니다' : '마지막 저장 이후 작업 변경 없음'}</strong>
+      <strong>{changed ? '저장하지 않은 변경이 있습니다' : '마지막 저장 이후 작업 변경 없음'}</strong>
       {changed && <p>PDF를 받아도 초안과 확정 이력은 저장되지 않습니다. 공용 기기에서는 저장하지 마세요.</p>}
       {bodyPending && <p>체성분 원본과 확인 전 입력은 저장에서 제외됩니다.</p>}
     </div>
