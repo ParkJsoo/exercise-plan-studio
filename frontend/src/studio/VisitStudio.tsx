@@ -1,3 +1,4 @@
+import { VisitReviewContext } from './ReviewContext';
 import { useTransitionFocus } from './useTransitionFocus';
 import { useAutosave } from './useAutosave';
 import { RecordList, visitChoices, type WorkChoice } from './WorkspacePicker';
@@ -121,7 +122,9 @@ export function VisitStudio({ initialContext,onExit }:{initialContext:Context;on
     <div hidden={view!=='edit' || !!handoffAt} className="no-print"><VisitEditor key={`${draft.id}:${epoch}`} draft={draft} onChange={next=>{setRecord(p=>({...p,draft:next}));setAck(false);}} onBodyDraftChange={setBodyDirty} onReview={inspect}/></div>
     {handoffAt && <section className="visit-panel no-print"><h2>중단·인계 기록</h2><p>{draft.date} · {draft.professional} · {draft.handoff.procedure}</p><p>{draft.handoff.record}</p><p>일반 상담 종결·전달이 아닙니다.</p></section>}
     {draft.handoff.active && !handoffAt && <div className="visit-panel no-print"><p>현장 담당자가 확인한 기관 절차를 따르세요. 일반 안내문으로 종결하지 않습니다.</p><button onClick={handoff}>실제 인계 기록 확정</button></div>}
-    {view==='review' && review && <section className="visit-panel no-print"><h2 ref={reviewHeading} tabIndex={-1}>안내문 확정 전 검토</h2><p>이번 상담 요점: {draft.summary || '아직 작성하지 않음'}</p><p>선택 {draft.actions.filter(a=>a.status==='selected').length}개 · 보류 {draft.actions.filter(a=>a.status==='held').length}개 · {current?'현재 상담 검토':'정보가 변경되어 재검토 필요'}</p><ul className="visit-review-issues">{review.findings.map((f,i)=><li key={i}><b>{f.blocking?'확정 전 해결 · ':''}{f.title}</b> — {f.detail}</li>)}</ul>{!draft.handoff.active && <VisitGuide preview final={previewGuide(draft)} version={entries.length+1}/>}<button onClick={()=>setView('edit')}>상담 내용 수정</button><label><input type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/>상담자로서 요점·선택·보류 내용과 방문자의 질문 기회를 확인했습니다</label>
+    {view==='review' && review && <section className="visit-panel no-print"><h2 ref={reviewHeading} tabIndex={-1}>안내문 확정 전 검토</h2><p>이번 상담 요점: {draft.summary || '아직 작성하지 않음'}</p><p>선택 {draft.actions.filter(a=>a.status==='selected').length}개 · 보류 {draft.actions.filter(a=>a.status==='held').length}개 · {current?'현재 상담 검토':'정보가 변경되어 재검토 필요'}</p><ul className="visit-review-issues">{review.findings.map((f,i)=><li key={i}><b>{f.blocking?'확정 전 해결 · ':''}{f.title}</b> — {f.detail}</li>)}</ul>
+      {current && !draft.handoff.active && <VisitReviewContext member={draft.member} actions={draft.actions}/>}
+      {!draft.handoff.active && <VisitGuide preview final={previewGuide(draft)} version={entries.length+1}/>}<button onClick={()=>setView('edit')}>상담 내용 수정</button><label><input type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/>상담자로서 요점·선택·보류 내용과 방문자의 질문 기회를 확인했습니다</label>
       {review.findings.some(f=>f.blocking) && <p role="status" className="visit-hint">
         <strong>확정 전 해결 {review.findings.filter(f=>f.blocking).length}건</strong> · {review.findings.find(f=>f.blocking)?.detail}
       </p>}

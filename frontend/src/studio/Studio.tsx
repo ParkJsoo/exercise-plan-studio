@@ -1,3 +1,4 @@
+import { PlanReviewContext } from './ReviewContext';
 import { ReviewFindings } from './ReviewFindings';
 import { useTransitionFocus } from './useTransitionFocus';
 import { createEntryId } from './entryId';
@@ -665,12 +666,15 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
                 }
               })}/></>}
           <div className="confirmation-form"><h3>전문가 확정</h3>
-            {current && !blockers.length && <details className="review-meta">
-              <summary>회원 요청과 제외 기간 대조</summary>
-              <p>자유 메모는 일부 표현만 감지합니다. 빠진 요청은 회원 정보의 운동 선호와 제외에서 지정하세요.</p>
-              {[member.information.value,member.experience,member.activity].map((v,i)=><p key={i}>{v}</p>)}
-              {member.exerciseChoices?.map((c,i)=><p key={i}>{CARDS.find(card=>card.id===c.cardId)?.name} · {{prefer:'선호',avoid:'덜 선호',exclude:'제외',unable:'수행 불가'}[c.kind]} · {c.from?c.from+' ~ '+c.to:'기간 전체'}</p>)}
-            </details>}
+            {step==='work' && current && !blockers.length && <PlanReviewContext member={member} plan={plan}
+              onMember={field=>movePanel('work','member',field==='rehab'
+                ? '#work-member .rehab-editor' : '#work-member select[aria-label="확인 상태 · 현재 증상·건강 확인"]')}
+              onSession={session=>{
+                closeComparison();
+                setSelectedId(session.id);
+                setWorkPanel('plan');
+                setFocusTarget({sessionId:session.id});
+              }}/>}
             {!blockers.length && repeated.length>0 && <section className="repeat-review" aria-label="여러 주의 수행량 대조">
               <strong>{repeated.some(r=>r.selected)?'여러 주의 분량 · 변경한 시작량 대조':'여러 주의 분량 · 시작량 합의 없음'}</strong>
               {repeated.map(r=><div key={JSON.stringify(r.ref)}>

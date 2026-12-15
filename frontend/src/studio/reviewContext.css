@@ -1,0 +1,26 @@
+.studio .review-context {
+  margin: 12px 0 16px;
+  padding: 14px;
+  background: #f3f7fd;
+  border: 1px solid #cfdef2;
+  border-radius: 10px;
+  color: #192f4a;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.studio .review-context :is(strong,h4,dt) { font-weight: 700; }
+.studio .review-context :is(h4,p) { margin: 10px 0 0; font-size: inherit; }
+.studio .review-records { display: grid; gap: 12px; margin: 12px 0; }
+.studio .review-records dt { color: #274c7a; }
+.studio .review-records dd { margin: 2px 0 0; white-space: pre-wrap; }
+.studio .review-records .record-source { color: #50647d; font-size: 13px; }
+.studio .review-context .context-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.studio .review-context button { min-height: 44px; font-size: 14px; }
+.studio .review-context details { margin-top: 8px; border-top: 1px solid #cfdef2; }
+.studio .review-context summary { padding: 11px 0; min-height: 44px; cursor: pointer; color: #164e9e; font-weight: 650; }
+.studio .review-context details button { display: grid; gap: 4px; width: 100%; text-align: left; margin-bottom: 6px; overflow-wrap: anywhere; white-space: normal; }
+.studio .review-context details button span { color: #415876; font-weight: 400; }
+.studio .review-context .context-reminder { padding-top: 10px; border-top: 1px solid #cfdef2; margin-top: 0; }
+.studio .review-context > summary { color: #274c7a; font-weight: 650; }
+@media print { .studio .review-context { display: none !important; } }

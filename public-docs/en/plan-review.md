@@ -47,6 +47,8 @@ For machines, check that the machine, setup and all five fields match. Compare a
 
 ## Check before finalizing
 
+After resolving blocking items and reviewing again, compare health notes, sources and rehabilitation instructions with the exercises under **전문가 확정**. Open **회차별 운동 확인·수정** and select a date to edit that session. Under **회원 요청과 제외 기간 대조**, compare weekly session counts with the member’s preferences and recent activity. Experience notes alone do not increase training volume.
+
 > **Free-text checks can miss restrictions.** The app flags bodyweight squats when a health note says “스쿼트는 허용하지 않음” (squats are not permitted), even if the restriction field says none. It may miss other wording. Check the original wording and source. Resolve the status and affected sessions before finalizing.
 
 - Distinguish historical notes, current restrictions and conditional releases. “걷기 금지가 해제되었습니다” says the walking ban was lifted. “재검 후 걷기 금지 해제” makes the release conditional on reassessment. A release phrase alone does not authorize exercise. For a [single visit](consultation.md), check the reason and question for restrictions and repeat selection and on-site checks after changing health information or restrictions.

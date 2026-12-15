@@ -291,7 +291,11 @@ test('좌우 운동 · 정면 벽 팔 올리기 양팔 동시 시간과 재합�
   await expect(f('선택 상태')).toHaveValue('candidate');
   await expect(f('현장 수행 확인')).toHaveValue('');
   await f('현장 수행 확인').fill('비공개 재확인');await f('선택 상태').selectOption('selected');
-  await notes(page);await finish(page);
+  await notes(page);await click('현재 상담 내용 검토');
+  await page.locator('.review-context summary').click();
+  await expect(page.locator('.review-context')).toContainText('양팔 동시 2세트 × 8회');
+  await page.getByRole('checkbox',{name:/상담자로서 요점/}).check();
+  await click('방문자 안내문 확정');
   const guide=page.getByLabel('방문자용 확정 안내문',{exact:true});
   await expect(guide).toContainText('양팔 동시 2세트 × 8회');
   await expect(guide).toContainText('벽 1면');
@@ -670,7 +674,7 @@ for(const width of [390,768,1440]) test(width+'px 도서관 상담 · 걷기 초
   await page.getByText('불편·건강 상태와 운동 제한',{exact:true}).click();
   for(const name of ['활동·실천 여건','불편·건강 상태','담당자 운동 제한']){
     await f('확인 상태 · '+name).selectOption(name==='활동·실천 여건'?'confirmed':'not_applicable');
-    await f('출처 · '+name).fill('합성 상담');await f('확인일 · '+name).fill('2026-12-12');
+    await f('출처 · '+name).fill('내부기록 합성 면담지');await f('확인일 · '+name).fill('2026-12-12');
   }
   await f('내용 · 활동·실천 여건').fill('실내 여건 확인');
   await pane(page,'행동 선택');
@@ -698,6 +702,13 @@ for(const width of [390,768,1440]) test(width+'px 도서관 상담 · 걷기 초
   await by(page,'현재 상담 내용 검토').click();
   await page.getByRole('checkbox',{name:/상담자로서 요점/}).check();
   await expect(by(page,'방문자 안내문 확정')).toBeDisabled();
+  const records=page.locator('.review-context');
+  await expect(records.locator('dl')).toBeHidden();
+  await records.getByText('상담자 전용 · 건강 기록과 선택 운동 대조').click();
+  await expect(records.locator('dl')).toContainText('내부기록 합성 면담지');
+  await expect(records).toContainText('걷기');
+  await expect(page.locator('.visit-guide')).not.toContainText('내부기록 합성 면담지');
+  await records.screenshot({path:info.outputPath('visit-context.png')});
   await expect(page.getByRole('listitem').filter({hasText:/상담 질문.*현재 걷기 금지/}).first()).toBeVisible();
   await by(page,'상담 내용 수정').click();
   await pane(page,'오늘 질문');
@@ -707,6 +718,7 @@ for(const width of [390,768,1440]) test(width+'px 도서관 상담 · 걷기 초
   await input('선택 상태').selectOption('selected');
   await pane(page,'검토 준비');
   await finish(page);
+  await expect(records).toHaveCount(0);
   const output=page.locator('.visit-guide');
   await expect(output).toContainText('돌아올 지점');
   await expect(output).not.toContainText('내부기록');
