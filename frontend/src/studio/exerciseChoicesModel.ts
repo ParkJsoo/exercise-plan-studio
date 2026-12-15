@@ -111,10 +111,12 @@ export function linkedChoiceLine(m:Member,field:Field,quote:string) {
 // Leave an explicit second activity to the per-exercise restriction check.
 // Free-form requests still require a separate confirmation.
 const separateOmission=/^(?:걷기|산책|보행|(?:실내|고정식)?자전거|사이클)(?:은|는)?(?:허용|가능)(?:하되|하지만|하나)(?:걷기|산책|보행|(?:실내|고정식)?자전거|사이클)(?:은|는)?생략$/;
+// A direct prohibition with one explicit subject is checked by restrictionIssue.
+const directBan=/^(?:(?:걷기|산책|보행|(?:실내|고정식)?자전거|사이클)(?:은|는|을|를)?(?:이용|사용)?(?:해도되지만|(?:허락|허용|가능)(?:하되|하지만|하나))|걸어도되지만|다만|단,?)?(?:걷기|산책|보행|(?:실내|고정식)?자전거|사이클)(?:은|는|을|를)?(?:이용|사용|실시)?하지(?:마십시오|마세요|말것)$/;
 export function choiceProblem(m:Member):string|undefined {
   const choices=m.exerciseChoices??[];
   for(const fact of [m.health,m.restrictions]) {
-    const request=fact.value.split(fragments).find(part=>!separateOmission.test(compact(part)) && !keepActivity(compact(part)) && decline(compact(part)) && subjects(compact(part)).length && !onlyHistoryOrRelease(part));
+    const request=fact.value.split(fragments).find(part=>!directBan.test(part.normalize('NFKC').replace(/\s/g,'')) && !separateOmission.test(compact(part)) && !keepActivity(compact(part)) && decline(compact(part)) && subjects(compact(part)).length && !onlyHistoryOrRelease(part));
     if(request) return '건강·운동 제한에 적힌 요청 “'+request.trim()+'”을 확인하고 금지 운동과 허용 범위를 명확히 기록하세요.';
   }
   const all=prompts(m);

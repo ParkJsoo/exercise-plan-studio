@@ -103,3 +103,5 @@ In a general plan, first confirm **기본 정보·환경** (basic information an
 When time is tight, check that the draft preserves agreed amounts and avoids taking all reductions from a single exercise during the week. Revisit conflicting inputs. Time passing alone does not trigger progression.
 
 Continue to [compare alternatives](alternatives.md) and [review and finalize](plan-review.md). Before switching members, see [separate workspaces and saving](getting-started.md).
+
+Check the source and scope when permission is still pending. For supported phrases, the studio distinguishes pending permission, a confirmed lifting of a ban and a conditional stop instruction. Neither a release nor a conditional stop grants permission on its own. A ban on another movement is checked separately. Record multiple conditions by movement.

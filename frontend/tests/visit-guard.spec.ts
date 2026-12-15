@@ -17,7 +17,7 @@ function atWork(){
 }
 
 test('상담 중 금지 기록을 추가하면 선택·현장 확인을 풀고 재선택·단축·확정도 차단한다',()=>{
-  for (const value of ['모든 운동 금지','걷지 말 것','걷기는 당분간 금물','걷기 이번 달까지 쉬기']){
+  for (const value of ['모든 운동 금지','걷지 말 것','걷기는 당분간 금물','걷기 이번 달까지 쉬기','보행 허가가 아직 나지 않았습니다','아직 산책을 허락받지 못한 상황입니다']){
     const d=atWork();
     const old=reviewVisit(d);
     const previous=finalizeVisit(d,old);

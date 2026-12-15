@@ -3,7 +3,7 @@ import { blankMember, type Member } from '../model';
 import { type BodyMeasurement } from '../bodyMeasurement';
 import { type VisitCheckType, type VisitAction, type VisitDraft, type VisitReview } from './types';
 
-export const VISIT_POLICY = 'single-visit-2026-12-15.41';
+export const VISIT_POLICY = 'single-visit-2026-12-15.42';
 
 export const copy = <T>(value: T): T => structuredClone(value);
 export const nonblank = (value: string) => !!value.trim();

@@ -6,6 +6,15 @@ import {newVisit,suggestVisitActions} from '../src/studio/visitModel';
 // Keep the original and both paraphrases together. The two flags identify
 // activities requiring a hold or clarification (walking, cycling).
 const groups=[
+ ['unissued','보행 허가가 아직 나오지 않았습니다.','산책 허가가 아직 안 됐습니다.','보행 승인이 아직 떨어지지 않았어요',1,0],
+ ['unissued-shared','보행 허가, 사이클 허가 모두 아직 나지 않았습니다','걷기 승인, 자전거 승인 모두 미허락','산책 허가와 실내 자전거 허가 둘 다 안 났음',1,1],
+ ['permission-boundary','이미 허락된 보행','이미 허가된 산책','보행 허락이 났습니다',0,0],
+ ['permitted-other','걸어도 되지만 실내 자전거는 이용하지 마십시오.','보행은 허락하되 사이클은 금지','걷기는 허락하지만 자전거 이용하지 마세요',0,1],
+ ['contrast','산책은 해도 되지만 실내 자전거는 이용하지 마십시오.','걷기는 해도 되지만 자전거는 사용하지 마세요','보행은 해도 되지만 사이클은 하지 말 것',0,1],
+ ['pending-consent','아직 산책을 허락받지 못한 상황입니다.','보행 허가가 아직 나지 않았습니다.','걷기 승인이 아직 안 났습니다',1,0],
+ ['separate-orders','산책은 해도 됩니다. 다만 고정식 자전거는 이용하지 마십시오.','걸어도 되지만 실내 자전거는 다음 공지까지 금지합니다.','사이클을 사용하지 마세요',0,1],
+ ['clear-stop','보행 도중 어지러우면 그때 즉시 중단하십시오.','오늘 면담에서 걷기 금지가 해제되었음을 확인했습니다.','산책 중 어지러울 때 즉시 중단하세요',0,0],
+ ['recheck','담당자 재확인이 끝나면 걷기 금지를 해제할 예정입니다.','보행 금지가 해제되었음을 확인하지 못했습니다.','어제까지 걷기 금지 해제',1,0],
  ['omit','걷기는 당분간 생략해 주세요','걷기 생략 요청','보행은 이번 주 생략하기',1,0],
  ['denied','걷기는 허가되지 않았습니다','산책은 허가 안 됨','보행 미허가',1,0],
  ['mixed','자전거만 가능하고 걷기는 삼가 주세요','자전거는 허용하되 보행은 금지','사이클은 허용하지만 산책은 보류',1,0],
@@ -59,5 +68,13 @@ test('허가 완료와 운동 전체의 승인 전, 같은 운동의 상충을 �
     const member={...base,health:{...fact,value:note}};
     expect(!!restrictionIssue(member,ex)).toBe(hold);
     if(note.includes('운동 승인 전'))expect(restrictionIssue(member,{name:'버드독',cardId:'bird-dog'})).not.toBeNull();
+  }
+});
+
+test('허가 대기 중인 동작은 일반 활동이나 경험에만 적혀도 차단한다',()=>{
+  for(const field of ['activity','experience'] as const) {
+    const m={...base,[field]:'보행 허가가 아직 나지 않았습니다.'};
+    expect(()=>generatePlan(m,plan.startDate,1)).toThrow();
+    expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성 담당자')).toThrow();
   }
 });
