@@ -5,7 +5,7 @@ import { projectVisit, projectPlan } from '../src/studio/handoutDocument';
 import { drawSession, sessionConditions } from '../src/studio/pdfSession';
 import { Sheet } from '../src/studio/pdfSheet';
 import { dayName } from '../src/studio/pdfPlan';
-import { guideDose } from '../src/studio/pdfGuide';
+import { drawGuide, guideDose } from '../src/studio/pdfGuide';
 import * as fontkit from 'fontkit';
 import { handoutFontOptions, renderHandout } from '../src/studio/handoutRender';
 import { blankMember, editPlan, finalizePlan, generatePlan, makeExercise, reviewPlan, type Fact } from '../src/studio/model';
@@ -188,8 +188,26 @@ test('장비 설정이 있는 근력 회차는 사용한 조건만 해당 운동
   await expect(renderHandout(h, await font())).rejects.toThrow('지원하지 않는 문자');
 });
 
+test('실천 합의가 없는 상담 PDF에서 운동 시작 승인에 관한 문장을 한 줄로 유지한다', async()=>{
+  const doc=await PDFDocument.create();
+  doc.registerFontkit(fontkit);
+  const regular=await doc.embedFont(await font(),handoutFontOptions);
+  const bold=await doc.embedFont(await readFile(new URL('../src/studio/fonts/Pretendard-Bold.ttf',import.meta.url)),handoutFontOptions);
+  const sheet=new Sheet(doc,regular,bold,'상담 안내문 1판');
+  const printed:string[]=[];
+  const original=sheet.text.bind(sheet);
+  sheet.text=(value,...args)=>{printed.push(value);original(value,...args);};
+  const h=projectVisit({draft:newVisit(date),kind:'explanation',selected:[],held:[],body:null},1);
+  drawGuide(sheet,h,h.guide!);
+  const index=printed.indexOf('실천 합의 없음');
+  expect(index).toBeGreaterThanOrEqual(0);
+  expect(printed.slice(index+1,index+3)).toEqual([
+    '오늘 합의한 실행 행동은 없습니다.',
+    '이 안내는 구체 운동을 시작해도 된다는 승인이 아닙니다.',
+  ]);
+});
+
 test('지역 동작 · 상담지의 짧은 강도와 휴식은 한 줄에 정규화한 한글로 인쇄한다',async()=>{
-  const {drawGuide}=await import('../src/studio/pdfGuide');
   const doc=await PDFDocument.create();doc.registerFontkit(fontkit);
   const face=await doc.embedFont(await font(),handoutFontOptions);
   const sheet=new Sheet(doc,face,face,'상담 안내문 1판');

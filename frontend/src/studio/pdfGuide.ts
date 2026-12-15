@@ -88,7 +88,8 @@ export function drawGuide(s:Sheet,h:Handout,g:Guide){
   if(!g.actions.length){
     s.paragraph('먼저 확인할 내용',23,36,ink,true);
     s.field('확인할 사항',g.next,'note',13);
-    instruction(s,'실천 합의 없음','오늘 합의한 실행 행동은 없습니다. 이 안내는 구체 운동을 시작해도 된다는 승인이 아닙니다.',true);
+    // Keep the negative ending with its sentence when PDF readers infer line order.
+    instruction(s,'실천 합의 없음','오늘 합의한 실행 행동은 없습니다.\n이 안내는 구체 운동을 시작해도 된다는 승인이 아닙니다.',true);
   }
   const multiple=g.actions.length>1;
   if(multiple){
