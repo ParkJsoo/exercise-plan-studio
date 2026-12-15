@@ -126,3 +126,18 @@ test('척도 단독, 척도 범위 밖 수치와 중복 강도는 원문에서 �
     expect(invalidRpeIntensity(valid),valid).toBe(false);
   }
 });
+
+test('한글 반복 구간도 한 구간의 시간으로 확정하지 않고 독립된 휴식과 원문을 보존한다',()=>{
+  for (const dose of ['10분씩 두 번','10분씩 2번','10분씩 두 차례','10분씩 2차례','10분씩 하루 세 번',
+    '10분씩두번','두 번 각 10분','두 구간 각 10분','10분씩(두 바퀴)','10분씩; 총 두 번',
+    '10분 | 반복: 세 라운드','10분씩 두 세트','10분씩 두 회','10분 반','10분 반씩','10분씩 네번','10분씩 열두 번',
+    '10분; 30초 쉬고 두 번 반복','10분; 1분 휴식 후 두 번 반복']) {
+    const {exercise,notices,finish}=reviewImported('걷기 '+dose);
+    expect(exercise,dose).toMatchObject({minutes:null,sets:null,reps:null,restSeconds:0});
+    expect(notices.join(' '),dose).toContain('비웠습니다');
+    expect(finish,dose).toThrow();
+  }
+  for(const heading of ['걷기 10분; 메모: 두 번 대조','걷기 10분; 수행: 두 번 숨 쉬기','걷기 두 번째 10분','걷기 10분 반대 방향으로 걷기','걷기 10분 반듯한 자세로']) {
+    expect(reviewImported(heading).exercise.minutes,heading).toBe(10);
+  }
+});

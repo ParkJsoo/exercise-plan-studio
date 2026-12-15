@@ -56,6 +56,13 @@ function singleNumber(unit: string, scoped: string) {
 const frequency = /(?:매주|일주일|주간?|매일|하루|일일|매월|월)(?:에|당)?\s*\d+(?:\s*[~～–—-]\s*\d+)?\s*회|\d+\s*회\s*\/\s*(?:주|일|월)|빈도\s*[:：]?\s*\d+\s*회/g;
 // A session qualifier such as "1회 20분" is distinct from "2세트 1회".
 const perSession = /(?<!\d)1\s*회(?:\s*(?:당|에)|(?=\s*\d+\s*(?:시간|분|초)))/g;
+// A count can qualify a duration on either side of a field separator.
+// Recognize the ambiguity without guessing the number or multiplying the dose.
+function intervalCount(text: string) {
+  const koreanCount = /(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|스무|서너|여러)\s*(?:번(?!\s*째)|차례|바퀴|구간|라운드|배(?!치)|반복|세트|회(?!전|차))/;
+  return koreanCount.test(text) || /\d\s*(?:번(?!\s*째)|차례|바퀴|구간|라운드|배(?!치)|반복|분\s*반(?=씩|쯤|$|[^가-힣]))/.test(text);
+}
+
 function readDose(line: string) {
   const active: string[] = [];
   const unparsed: string[] = [];
@@ -80,9 +87,11 @@ function readDose(line: string) {
       const after = text.slice(rest.index! + rest[0].length).trim();
       if (!/쉬고|쉬었다|쉰\s*뒤/.test(rest[0]) && /^\d+\s*(?:분|초)/.test(after)) {
         rests.push(after);
+        if (intervalCount(after.normalize('NFKC'))) unparsed.push(after);
         text = before;
       } else {
         // A trailing '5분 휴식' has no reliable boundary between active and rest times.
+        if (intervalCount(text.normalize('NFKC'))) unparsed.push(text);
         ambiguous = true;
         continue;
       }
@@ -92,7 +101,7 @@ function readDose(line: string) {
       // A separate "총 40분" or "반복 2회" can invalidate a preceding dose
       // even when the field itself is not a standalone prescription.
       const extra = text.normalize('NFKC');
-      if (/\d\s*(?:세트|회(?!전|차)|시간|분|초|번|바퀴|구간|라운드|배|반복)|(?:또는|혹은|내지|[×xX*÷/])\s*\d/.test(extra)) unparsed.push(extra);
+      if (intervalCount(extra) || /\d\s*(?:세트|회(?!전|차)|시간|분|초)|(?:또는|혹은|내지|[×xX*÷/])\s*\d/.test(extra)) unparsed.push(extra);
       ambiguous = true;
       continue;
     }
@@ -103,7 +112,7 @@ function readDose(line: string) {
   const mixed = /\d\s*(?:세트|회(?!전|차))/.test(evidence) && /\d\s*(?:시간|분|초)/.test(evidence);
   // A repetition count can appear before or after the time, separated
   // by punctuation. Never keep only the duration of one interval.
-  const repeated = /\d\s*(?:번(?!째)|바퀴|구간|라운드|배(?!치)|반복)/.test(evidence);
+  const repeated = intervalCount(evidence);
   const sets = singleNumber('세트', dose);
   const reps = singleNumber('회', dose);
   const minutes = /\d\s*(?:시간|초)/.test(dose) ? null : singleNumber('분', dose);
