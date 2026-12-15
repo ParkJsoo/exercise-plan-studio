@@ -24,6 +24,8 @@ Suppose the member has 30 minutes and the estimate is 37 minutes 54 seconds.
 
 Individual amounts may be available even if the total time is pending. Time comparisons require exercise amounts and rest. If no option appears, check whether the aerobic minimum conflicts with the target. Manually verify and edit any separate set or duration instructions in the descriptions.
 
+If every resistance exercise has one set and there is no aerobic exercise, there is no volume to cut automatically. Check the current duration and the time over the target, then review the session manually. Automatic shortening preserves reps per set and keeps every exercise.
+
 ## Extend existing aerobic activity
 
 For a general plan where standard walking or stationary cycling is the only aerobic exercise, select **기존 유산소로 상한에 가까운 대안** (Extend existing aerobic activity toward the limit). Enter the target time and **최대 추가 유산소 시간** (Maximum added aerobic minutes). Extensions use 0.5-minute (30-second) steps within the session limit and verified aerobic cap. If no extension is available, check the reason shown.
@@ -33,6 +35,8 @@ For custom execution or progression conditions, verify health, restrictions and 
 ## Replace an exercise
 
 In a general plan, resolve mismatches between the exercise card and the current name, type or purpose first. The app excludes alternatives with a different purpose from the recognized movement, as well as duplicates within the session. Custom exercise names may go unrecognized.
+
+With **확인한 저항운동만 사용** (Use verified resistance exercises only), replacements must serve the same purpose and be on the verified list. If none appear, check date-specific exclusions and available equipment. With a single equipment list, the notice distinguishes missing items from a band without an anchor. Check location-specific settings separately for exercises that require them.
 
 Use **바꿀 장비** (Replacement equipment) to narrow the options. If the reason is **장비 변경** (Change equipment), select equipment different from the current one. Check member requests, applicable dates, [equipment setup](equipment.md) at the location and the movement range.
 

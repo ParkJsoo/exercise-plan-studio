@@ -56,10 +56,11 @@ export function alternativeObstacle(member: Member, plan: Plan, request: Alterna
     const session=plan.sessions.find(s=>s.id===request.sessionId);
     const ex=session?.exercises.find(e=>e.id===request.exerciseId);
     if (session && ex && !member.rehab && member.goal!=='rehab') {
-      const limit=replacementLimit(member,plan,session,ex);
+      if (!ex.purpose.trim()) return '교체할 운동의 운동 목적을 먼저 입력하세요.';
+      const limit=selectionProblem(member) || replacementLimit(member,plan,session,ex);
       if (limit) return limit;
     }
-    if (session && request.targetEquipment && !equipmentAvailable(sessionEnvironment(member,session),request.targetEquipment))
+    if (session && request.targetEquipment && !equipmentAvailable(member.inventory ? sessionEnvironment(member,session) : member,request.targetEquipment))
       return '이 회차에서 사용할 수 있는 장비에 '+request.targetEquipment+'이(가) 없습니다. 회원의 장비와 장소를 확인하세요.';
     buildAlternatives(member,plan,request,0,reasons);
     return [...new Set(reasons)].join(' ');
@@ -91,6 +92,10 @@ export function alternativeObstacle(member: Member, plan: Plan, request: Alterna
       const remaining=sessionMinutes(trial);
       if (remaining>limit+1e-9) {
         const show=(n:number)=>n<1/60?'1초 미만':secondsLabel(Math.round(n*60));
+        const lifts=session.exercises.filter(ex=>ex.kind==='resistance');
+        if (lifts.length && lifts.every(ex=>ex.sets===1 && !sideOf(ex)) && !session.exercises.some(ex=>ex.kind==='aerobic'))
+          return '저항운동이 모두 1세트이고 유산소 운동이 없어 자동으로 줄일 분량이 없습니다. 현재 '+show(remaining)+
+            '로 목표 '+show(limit)+'보다 '+show(remaining-limit)+' 깁니다. 회차 구성과 목표 시간을 직접 검토하세요.';
         return '현재 조건으로 줄여도 '+show(remaining)+'입니다. 목표 '+show(limit)+'보다 '+show(remaining-limit)+' 깁니다. 목표 시간을 늘리거나 유지할 분량을 다시 확인하세요.';
       }
     }
@@ -106,6 +111,8 @@ export function alternativeObstacle(member: Member, plan: Plan, request: Alterna
     const first=request.targetFirstDate;
     const issue=weekdayProblem(member);
     if (issue) return issue;
+    const fullWeek=days && new Set(selected.map(s=>s.date)).size===days.length &&
+      selected.every(s=>days.includes(isoWeekday(s.date)));
     if (request.objective==='redistribute_week') {
       if (!flexible) return '재활 계획은 담당자가 확인한 일정과 간격을 대조하세요.';
       if (!plan.sourceConfirmed) return '원문과 일정·실행량을 먼저 대조하세요.';
@@ -116,7 +123,7 @@ export function alternativeObstacle(member: Member, plan: Plan, request: Alterna
       if (first && (!validDate(first) || first<start || first>addDays(start,6) || !days.includes(isoWeekday(first))))
         return '첫 운동일을 이번 주의 운동 가능 요일로 정하세요.';
       if (!adjustedWeekDates(plan,start,selected,days,first).length) {
-        if (selected.length===days.length && selected.every(s=>days.includes(isoWeekday(s.date))))
+        if (fullWeek)
           return '가능한 요일을 모두 사용하고 있어 회차 순서를 유지하면 다른 배치가 없습니다.';
         return '새 연속 운동일 없이 간격을 바꿀 수 없습니다. 첫 운동일과 앞뒤 주 일정을 확인하세요.';
       }
@@ -126,7 +133,8 @@ export function alternativeObstacle(member: Member, plan: Plan, request: Alterna
     const possible=Array.from({length:daysBetween(start,last)+1},(_,i)=>addDays(start,i))
       .filter(date=>date!==selected[0].date && (!days || selected.every(s=>days.includes(isoWeekday(addDays(date,daysBetween(selected[0].date,s.date)))))));
     if (!possible.length) {
-      const hint=flexible && adjustedWeekDates(plan,start,selected,days,first).length
+      if (fullWeek) return '가능한 요일을 모두 사용하고 있어 함께 옮길 수 없습니다. 일정을 다시 확인하고 회차별 날짜를 직접 조정하세요.';
+      const hint=flexible && plan.sourceConfirmed && adjustedWeekDates(plan,start,selected,days,first).length
         ? '자동 대안 기준에서 회차 간격 조정을 선택해 보세요.' : '회차별 날짜를 직접 조정하세요.';
       return '이번 주에는 간격과 가능 요일을 유지해 옮길 수 없습니다. '+hint;
     }
@@ -233,14 +241,22 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
         !session.exercises.some(e=>namedMovement(e,card)) && comparable(exerciseIdentity(exercise),card.id)).map(card => ({
         ...makeExercise(card.id, env.tools), sets: exercise.sets, reps: exercise.reps, minutes: exercise.minutes, restSeconds: exercise.restSeconds,
       }));
+    if (reasons && only && exercise.kind==='resistance' && !candidates.some(c=>only.includes(c.cardId)))
+      reasons.push('수행 확인 목록에서 이번 회차의 ‘'+exercise.purpose+'’ 동작과 바꿀 운동을 찾지 못했습니다. 기존 동작과 확인 기록을 대조하세요.');
+    const missingEquipment=new Set<string>();
     for (const raw of candidates) {
       if (!restricted && (exerciseIdentity(exercise)===raw.cardId ||
         session.exercises.some(e=>e.id!==exercise.id && exerciseIdentity(e)===raw.cardId))) continue;
+      if (targetEquipment!==undefined && raw.equipment!==targetEquipment) continue;
       const excluded=choiceIssue(member,session.date,raw);
       if(excluded){reasons?.push(excluded);continue;}
-      if (only && (raw.kind==='resistance' || exercise.kind==='resistance') &&
-          (!only.includes(raw.cardId) || !usableResistance(env,{id:raw.cardId,equipment:raw.equipment}) ||
-           session.exercises.some(e=>exerciseIdentity(e)===raw.cardId))) continue;
+      if (only && raw.kind==='resistance' && !only.includes(raw.cardId)) continue;
+      if (reasons && !restricted && !member.inventory) {
+        if (everyday(raw.cardId)) reasons.push(raw.name+' · 장소별 장비 관리에서 사용 조건을 확인하세요.');
+        else if (!equipmentAvailable(member,raw.equipment)) missingEquipment.add(raw.equipment);
+        else if (!equipmentAvailable(env,raw.equipment)) reasons.push(...equipmentIssues(member,session,raw).map(i=>i.message));
+      }
+      if (only && raw.kind==='resistance' && !usableResistance(env,{id:raw.cardId,equipment:raw.equipment})) continue;
       const candidate = assignStock(member,session,raw,restricted);
       if (member.inventory ? (candidate.equipment !== "맨몸" && !candidate.allocation?.primary) :
           !equipmentAvailable(env, candidate.equipment) || !setupMatches(env, candidate)) continue;
@@ -249,8 +265,7 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
       if (equipmentIssues(member,session,candidate).some(p=>restricted || p.status==="conflict" ||
           (movement ? p.target!=="conditions" && p.target!=="grip" : p.target!=="quantity"))) continue;
       if (candidate.cardId === exercise.cardId || candidate.purpose !== exercise.purpose ||
-          (restricted && [candidate.cardId, exercise.cardId].includes("step-up")) ||
-          (targetEquipment !== undefined && candidate.equipment !== targetEquipment)) continue;
+          (restricted && [candidate.cardId, exercise.cardId].includes("step-up"))) continue;
       const replacement = { ...candidate, id: exercise.id, sourceQuote:exercise.sourceQuote };
       const starts=selectedRecords(member);
       const agreed=starts.find(row=>matchesRecord(row,session,replacement));
@@ -321,6 +336,8 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
         ? compareObservation(member,plan,request,session,replacement) : undefined;
       push(`${exercise.name} → ${replacement.name}`, changed.join(movement || previousMovement ? "\n" : " · "), tradeoff, next,observation);
     }
+    if (missingEquipment.size)
+      reasons?.push('회차에 등록되지 않은 장비 · '+[...missingEquipment].join('·')+'. 사용 가능한 장비를 확인하세요.');
   } else if (extending && session) {
     const extension=aerobicExtension(member,plan,session,request);
     if (typeof extension==='string') return [];
