@@ -1,3 +1,4 @@
+import { pendingPermission, sharedPending } from './permissionNotes';
 import { factReady } from './plan/member';
 import { domeMentions, facilities } from './facility';
 import {keepActivity,onlyHistoryOrRelease,withoutRoutineRest} from './exerciseChoicesModel';
@@ -18,13 +19,6 @@ const denial=/(?:허용|허가|허락|승인)\s*(?:(?:하|되)지\s*않(?:았)?(
 export function normalizeDenial(text:string) {
   return text.replace(denial,'불허');
 }
-// A prerequisite or a request is not a completed authorization. Keep explicit
-// "필요 없음" distinct and leave completed actions (e.g. 시행 중) alone.
-const prerequisite=/(?:아직|현재)?(?:필요(?!(?:가|는)?없|하지않)|기다리|기다림|요청(?!없)|받기전|받을때까지|받아야|나야|확인(?:이?필요|해야)|(?:받은|받고난|난|된)?(?:후|뒤)에?(?:만|[^,，;]*(?:가능|(?:시행|시작|실시)(?!중|함|했|하고))))/;
-const unresolvedPermission=/(?:아직|현재|당분간|잠시)?(?:전(?!체|달)|미확인|대기|보류|(?:받|나오?|떨어지|이뤄지|이루어지|되)지(?:는)?(?:않|못)|(?:못|안)(?:받|나|났|떨어|되|됐|됨|돼)|없(?:음|습|이|는|어)|미(?:허가|허락|승인|허용))/;
-const pendingResult=new RegExp('(?:'+unresolvedPermission.source+'|'+prerequisite.source+')');
-const pendingPermission=new RegExp(/(?:허가|허락|승인|허용)(?:여부)?(?:를|을|이|가|은|는)?(?:모두|둘다|전부)?/.source+pendingResult.source+'|미(?:허가|허락|승인|허용)');
-const sharedPending=new RegExp(/(?:모두|둘다|전부)/.source+pendingResult.source);
 const prohibition=/금지|중지|중단|보류|불허|불가|하지마|지말|걷지마|걷지않도록|피할것|피하세요|금합니다|금함|금한다|해선안|해서는안|하면안|면안(?:됩|돼|되|됨)|삼가|자제(?:요망|하세요|할것|바람|$)/;
 // Requests to pause need clarification. A rest interval during an exercise
 // is not a request to omit that exercise.
@@ -52,7 +46,7 @@ function isolatedRelease(text:string) {
   // preceding a negation. Earlier bans and conditional releases still apply.
   const subject=text.slice(0,end.index)
     .replace(/^(?:(?:오늘|금일)?(?:면담|상담|문진)(?:결과|에서)[:：,]?)/,'')
-    .replace(/^(?:현재는?|오늘부터)/,'').replace(/(?:은|는|을|를)$/,'');
+    .replace(/^(?:현재는?|오늘부터)/,'').replace(/(?:은|는|을|를|에대한|에관한|의)$/,'');
   if (!subject) return true;
   return subject.split(/및|[,·/]/).every(name=>/^(?:모든운동|운동(?:전면)?|유산소(?:운동)?|근력운동|저항운동|웨이트|보행|산책|사이클|(?:실내|고정식)?자전거)$/.test(name)
     || CARDS.some(card=>compact(card.name)===name || compact(card.name).replace(/^(머신|맨몸|고정식)/,'')===name));
@@ -73,8 +67,8 @@ const conditionalStop=/^(?:(?:운동|걷기|보행|산책|(?:고정식|실내)?�
 // Keep shared predicates intact ("걷기 / 자전거 금지"). Only split when
 // the preceding activity has its own predicate and a new subject follows.
 const changeOfSubject=new RegExp(
-  '('+denial.source+'|금물|금지|중지|중단|허용|허가|허락|승인|가능|(?:해|어|셔|아)도\\s*되|불허|불가|보류|해제|제외|생략|피해\\s*주세요|쉬세요|안\\s*됩니다)'+
-  /\s*(?:하고|하지만|하되|하나|지만|되고|됩니다만|필요\s*없지만|및|[/／])\s*(?=걷기|보행|산책|(?:고정식\s*|실내\s*)?자전거|사이클|근력|유산소|스쿼트)/.source,'g');
+  '('+denial.source+'|접수됐|접수되었|접수됨|대기중|대기|금물|금지|중지|중단|허용|허가|허락|승인|가능|(?:해|어|셔|아)도\\s*되|불허|불가|보류|해제|제외|생략|피해\\s*주세요|쉬세요|안\\s*됩니다)'+
+  /\s*(?:하고|하지만|하되|하나|지만|(?<=접수됐|접수되었)고|되고|됩니다만|이며|이고|입니다만|이나|인반면|필요\s*없지만|및|[/／])\s*(?=걷기|보행|산책|(?:고정식\s*|실내\s*)?자전거|사이클|근력|유산소|스쿼트)/.source,'g');
 
 // Leave the original quote intact. An isolated negation is not a prohibition.
 // A historical instruction alone does not establish what applies today.

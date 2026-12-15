@@ -1,3 +1,4 @@
+import { scopedPermission } from './permissionNotes';
 import { validDate } from './dates';
 import { compactChoice as compact, exerciseAliases } from './exerciseNames';
 import { resistanceCeiling } from './resistanceCeiling';
@@ -113,7 +114,7 @@ export function choiceProblem(m:Member):string|undefined {
     const request=fact.value.split(fragments).find(part=>{
       const sentence=part.normalize('NFKC').replace(/\s/g,'');
       const text=compact(part);
-      return !resistanceCeiling(part) && !scopedHold.test(sentence) && !directBan.test(sentence) && !separateOmission.test(text) &&
+      return !resistanceCeiling(part) && !scopedPermission.test(sentence) && !scopedHold.test(sentence) && !directBan.test(sentence) && !separateOmission.test(text) &&
         !keepActivity(text) && decline(text) && subjects(text).length && !onlyHistoryOrRelease(part);
     });
     if(request) return '건강·운동 제한에 적힌 요청 “'+request.trim()+'”을 확인하고 금지 운동과 허용 범위를 명확히 기록하세요.';

@@ -3,6 +3,16 @@ import { member, start, checkPlan, type Decision } from './scenario';
 
 // The flags are independent expectations for walking and cycling respectively.
 export const forms:[string,boolean,boolean][]=[
+  ['걷기 허가 신청은 접수됐고 자전거는 승인 완료',false,true],['걷기 허가 신청은 접수됐고 최종 승인 완료',true,true],
+  ['걷기 허가 신청은 접수됐지만 자전거는 승인 완료',false,true],['걷기 허가 신청이 접수된 뒤 최종 승인되었습니다',true,true],
+  ['자전거 승인 신청이 접수되었지만 걷기는 승인됨',true,false],['걷기 허가 신청이 접수된 뒤 승인 완료',true,true],
+  ['보행 승인 여부가 확인되지 않았습니다.',false,true],['보행 허가 신청은 접수됐지만 승인 결과 대기 중입니다.',false,true],
+  ['걷기에 대한 금지 사항은 없습니다.',true,true],['실내 자전거는 금지이며 산책은 허용합니다.',true,false],
+  ['걷기 승인 여부가 확인되지 않았습니다.',false,true],['고정식 자전거 승인 여부를 확인하지 못했습니다',true,false],
+  ['걷기 승인 결과 미정',false,true],['걷기 허가 결과가 아직 불분명합니다',false,true],
+  ['걷기 승인 여부 확인 중',false,true],['걷기 승인을 신청 중',false,true],
+  ['걷기 승인 결과 확인 완료',true,true],['걷기 금지이고 실내 자전거는 허용',false,true],
+  ['걷기에 대한 금지 사항은 없습니다. 걷기 승인 전',false,true],['걷기와 자전거 승인 결과 미확인',false,false],
   ['의사 승인 후 걷기 6분 가능',false,true],['걷기는 승인 후 6분 시행',false,true],
   ['걷기는 승인 후 6분 시행 중',true,true],['걷기는 승인 후 6분 시행함',true,true],
   ['의사 승인 후 걷기 가능',false,true],['의사 승인 후 자전거 실시',true,false],
