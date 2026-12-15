@@ -1,3 +1,4 @@
+import { notes, checkNote } from './notes';
 import { test, expect } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,9 +22,11 @@ test('건강 제한과 재활 지시 변경 전수 검사',({},info)=>{
   }
   const cohort=[...profiles()];
   cohort.forEach((profile,i)=>run('P'+i,record=>longitudinal(profile,record)));
+  const texts=[...notes()];
+  texts.forEach((note,i)=>run('N'+i,record=>checkNote(note,record)));
   const output=info.project.outputDir;
   writeFileSync(join(output,'decisions.csv'),decisions.join('\n')+'\n');
-  writeFileSync(join(output,'results.json'),JSON.stringify({results,cohort,failures},null,2));
+  writeFileSync(join(output,'results.json'),JSON.stringify({results,cohort,texts,failures},null,2));
   console.log(results);
   expect(failures.length,JSON.stringify(failures.slice(0,3))).toBe(0);
 });

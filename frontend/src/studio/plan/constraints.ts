@@ -189,10 +189,16 @@ export function planDirectionIssue(member:Member,label:string,value:string) {
     const dose=/\d+(?:\.\d+)?(?:세트|회(?!차)|분|초)/.test(prescription) &&
       !/지난|과거|어제|했음|했습니다|기록|가능한지|여부|확인|문의|금지|중단|중지|보류|제외|하지않|하지마|하지말|대신|[?]/.test(prescription);
     if(!command && !dose)continue;
+    // A verbatim prerequisite in the protocol is not a second prescription.
+    // Actual session exercises still have to satisfy that prerequisite.
+    const copied=!command && label==='진행 조건' && member.rehab?.progression===value &&
+        /^(?:(?:걷기|보행|산책|(?:고정식|실내)?자전거)(?:는|은)?)?(?:의사|담당자)?(?:승인|허가)(?:을|를)?(?:받은)?후에?(?:만)?(?:걷기|보행|산책|(?:고정식|실내)?자전거)?\d+분(?:가능|시행|실시)$/.test(text);
     const kind=walkingCue(text)||/자전거|사이클|유산소/.test(text)?'aerobic':
       /근력운동|저항운동|웨이트/.test(text)?'resistance':directionCards.find(card=>text.includes(card.name))?.kind;
     if(!kind)continue; // A title such as “1주 · 1회” identifies a session.
-    const issue=restrictionIssue(member,{name:'“'+quote.trim()+'”',kind});
+    const source=copied && member.rehab
+      ? {...member,rehab:{...member.rehab,progression:value.replace(quote,'')}} : member;
+    const issue=restrictionIssue(source,{name:'“'+quote.trim()+'”',kind});
     if(issue)return {...issue,detail:label+' · '+issue.detail};
   }
 }

@@ -165,7 +165,7 @@ test('건강 메모의 약칭과 완곡한 제외 요청은 원문을 보존하�
 });
 
 test('상담의 보행 보류는 후보와 대안 및 재선택을 막고 설명만 확정할 수 있다',()=>{
-  for (const note of ['걷기는 당분간 쉬세요','보행은 안 됩니다','산책은 당분간 피해주세요','보행 제외']){
+  for (const note of ['걷기 허가가 필요합니다','걷기 승인 후에만 가능','보행 허가를 기다리는 중','걷기는 당분간 쉬세요','보행은 안 됩니다','산책은 당분간 피해주세요','보행 제외']){
     const d=visit();
     d.member.health.value=note;
     expect(suggestVisitActions(d).some(a=>a.cardId==='walk'),note).toBe(false);

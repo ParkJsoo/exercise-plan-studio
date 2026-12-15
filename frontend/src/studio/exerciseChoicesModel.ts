@@ -12,7 +12,7 @@ export type ExerciseChoice={
 };
 type Prompt={memo:Origin;cardId:string;kind:ExerciseChoice['kind'];timed:boolean;medical:boolean};
 const compact=(s:string)=>domeMentions(s.normalize('NFKC').toLowerCase().replace(/[\s·_()\[\]–-]/g,''));
-function aliases(c:Card) {
+export function exerciseAliases(c:Card) {
   const names=[compact(c.name)];
   if(c.id.startsWith('machine-'))names.push(compact(c.equipment));
   if(['machine-leg-press','machine-chest-press'].includes(c.id))names.push(compact(c.name).slice(2));
@@ -23,10 +23,10 @@ function aliases(c:Card) {
 }
 // Exact aliases may veto a swap, never authorize carrying over a dose.
 export function matchesChoiceName(name:string,card:Card) {
-  return aliases(card).includes(compact(name));
+  return exerciseAliases(card).includes(compact(name));
 }
 function subjects(s:string) {
-  return CARDS.filter(c=>(c.kind==='resistance'||c.kind==='aerobic') && aliases(c).some(a=>s.includes(a)));
+  return CARDS.filter(c=>(c.kind==='resistance'||c.kind==='aerobic') && exerciseAliases(c).some(a=>s.includes(a)));
 }
 const physical=/통증|아파|아프|아픔|부상|질환|손상|수술|재활|의사|의료|의학|진단|금기|어깨|무릎|허리|증상|불편|저림|치료/;
 const timed=/이번만|이번엔|이번주|다음주|금주|한주|주차|당분간|오늘|내일|모레|첫날|첫주|이번달|저번주|지난주|주말|이번회|다음회|요일|부터|까지|동안|일간|\d+[월일주회]|\d{4}/;
@@ -56,7 +56,7 @@ export function onlyHistoryOrRelease(text:string) {
   // Only an entire, single-subject history or negated omission is exempt.
   // Use the same short names as the restriction checker, without resolving
   // ambiguous names into a specific exercise choice.
-  const names=['보행','산책',...CARDS.flatMap(c=>[...aliases(c),compact(c.name).replace(/^(머신|맨몸|고정식)/,'')])];
+  const names=['보행','산책',...CARDS.flatMap(c=>[...exerciseAliases(c),compact(c.name).replace(/^(머신|맨몸|고정식)/,'')])];
   return names.some(name=>{
     if(!name || !s.includes(name))return false;
     const text=s.replace(name,'#');
@@ -113,10 +113,18 @@ export function linkedChoiceLine(m:Member,field:Field,quote:string) {
 const separateOmission=/^(?:걷기|산책|보행|(?:실내|고정식)?자전거|사이클)(?:은|는)?(?:허용|가능)(?:하되|하지만|하나)(?:걷기|산책|보행|(?:실내|고정식)?자전거|사이클)(?:은|는)?생략$/;
 // A direct prohibition with one explicit subject is checked by restrictionIssue.
 const directBan=/^(?:(?:걷기|산책|보행|(?:실내|고정식)?자전거|사이클)(?:은|는|을|를)?(?:이용|사용)?(?:해도되지만|(?:허락|허용|가능)(?:하되|하지만|하나))|걸어도되지만|다만|단,?)?(?:걷기|산책|보행|(?:실내|고정식)?자전거|사이클)(?:은|는|을|를)?(?:이용|사용|실시)?하지(?:마십시오|마세요|말것)$/;
+// These complete, single-subject orders are checked per activity. A more
+// complex refusal still needs the usual explicit confirmation.
+const scopedHold=/^(?:걷기|산책|보행|(?:실내|고정식)?자전거|사이클)(?:은|는|을|를)?(?:아직|당분간)?(?:(?:허가|허락|허용|승인)(?:를|을|이|가)?(?:(?:받|되)지(?:않았|못했|못)(?:음|습니다|어요|함)|필요하지않(?:음|습니다))|쉬어야(?:합니다)?|타지않기)$/;
 export function choiceProblem(m:Member):string|undefined {
   const choices=m.exerciseChoices??[];
   for(const fact of [m.health,m.restrictions]) {
-    const request=fact.value.split(fragments).find(part=>!directBan.test(part.normalize('NFKC').replace(/\s/g,'')) && !separateOmission.test(compact(part)) && !keepActivity(compact(part)) && decline(compact(part)) && subjects(compact(part)).length && !onlyHistoryOrRelease(part));
+    const request=fact.value.split(fragments).find(part=>{
+      const sentence=part.normalize('NFKC').replace(/\s/g,'');
+      const text=compact(part);
+      return !scopedHold.test(sentence) && !directBan.test(sentence) && !separateOmission.test(text) &&
+        !keepActivity(text) && decline(text) && subjects(text).length && !onlyHistoryOrRelease(part);
+    });
     if(request) return '건강·운동 제한에 적힌 요청 “'+request.trim()+'”을 확인하고 금지 운동과 허용 범위를 명확히 기록하세요.';
   }
   const all=prompts(m);
@@ -147,7 +155,7 @@ export function preference(m:Member,date:string,id:string) {
 export function positiveMention(card:Card,text:string,allowFacts=false) {
   return text.split(fragments).some(part=>{
     const s=compact(part);
-    const names=aliases(card);
+    const names=exerciseAliases(card);
     const nonAction=/^(?:은|는|를|을)?(?:(?:제외|금지|보류|중지|중단)(?:합니다|입니다|함)?|수행불가|하지마세요|하지않(?:음|습니다)|하지말것)$/;
     if(names.some(a=>s.startsWith(a) && nonAction.test(s.slice(a.length))))return false;
     if(allowFacts && names.some(name=>{
@@ -172,7 +180,7 @@ export function choiceIssue(m:Member,date:string,ex:Pick<Exercise,'cardId'|'name
     const card=CARDS.find(card=>card.id===c.cardId);
     if(!card)continue;
     const original=CARDS.find(c=>c.id===ex.cardId);
-    const named=original?.name!==ex.name && aliases(card).some(a=>compact(ex.name).includes(a));
+    const named=original?.name!==ex.name && exerciseAliases(card).some(a=>compact(ex.name).includes(a));
     const instructions=[original?.instructions===ex.instructions?'':ex.instructions,ex.load,ex.adjustment,ex.intensity,ex.purpose];
     if(instructions.some(t=>t && positiveMention(card,t)))return card.name+' · 제외 기간의 실행 지시를 대조하세요.';
     if(c.cardId===ex.cardId || named || (card.id.startsWith('machine-') && compact(ex.equipment)===compact(card.equipment)))

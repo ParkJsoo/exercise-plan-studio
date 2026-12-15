@@ -1,6 +1,6 @@
 import { factReady } from './plan/member';
 import { domeMentions, facilities } from './facility';
-import {keepActivity,onlyHistoryOrRelease,withoutRoutineRest} from './exerciseChoicesModel';
+import {keepActivity,onlyHistoryOrRelease,withoutRoutineRest,exerciseAliases} from './exerciseChoicesModel';
 import { CARDS } from './plan/catalog';
 import type { Member } from './plan/types';
 
@@ -16,17 +16,22 @@ const denial=/(?:허용|허가|허락|승인)\s*(?:(?:하|되)지\s*않(?:았)?(
 export function normalizeDenial(text:string) {
   return text.replace(denial,'불허');
 }
+// A prerequisite or a request is not a completed authorization. Keep explicit
+// "필요 없음" distinct and leave completed actions (e.g. 시행 중) alone.
+const prerequisite=/(?:아직|현재)?(?:필요(?!(?:가|는)?없|하지않)|기다리|기다림|요청(?!없)|받기전|받을때까지|받아야|나야|확인(?:이?필요|해야)|(?:받은|받고난|난|된)?(?:후|뒤)에?(?:만|[^,，;]*(?:가능|(?:시행|시작|실시)(?!중|함|했|하고))))/;
 const unresolvedPermission=/(?:아직|현재|당분간|잠시)?(?:전(?!체|달)|미확인|대기|보류|(?:받|나오?|떨어지|이뤄지|이루어지|되)지(?:는)?(?:않|못)|(?:못|안)(?:받|나|났|떨어|되|됐|됨|돼)|없(?:음|습|이|는|어)|미(?:허가|허락|승인|허용))/;
-const pendingPermission=new RegExp(/(?:허가|허락|승인|허용)(?:를|을|이|가|여부가?|은|는)?(?:모두|둘다|전부)?/.source+unresolvedPermission.source+'|미(?:허가|허락|승인|허용)');
-const sharedPending=new RegExp(/(?:모두|둘다|전부)/.source+unresolvedPermission.source);
+const pendingResult=new RegExp('(?:'+unresolvedPermission.source+'|'+prerequisite.source+')');
+const pendingPermission=new RegExp(/(?:허가|허락|승인|허용)(?:여부)?(?:를|을|이|가|은|는)?(?:모두|둘다|전부)?/.source+pendingResult.source+'|미(?:허가|허락|승인|허용)');
+const sharedPending=new RegExp(/(?:모두|둘다|전부)/.source+pendingResult.source);
 const prohibition=/금지|중지|중단|보류|불허|불가|하지마|지말|걷지마|걷지않도록|피할것|피하세요|금합니다|금함|금한다|해선안|해서는안|하면안|면안(?:됩|돼|되|됨)|삼가|자제(?:요망|하세요|할것|바람|$)/;
 // Requests to pause need clarification. A rest interval during an exercise
 // is not a request to omit that exercise.
-const holdRequest=/생략|제외|빼주|빼세|피해주|피해야|피하기|(?<!발생|악화|증가|지속|동반|재발|호소)하지않(?:기|음|습니다|도록|을것)|할수없|(?<!편|불|분동|초동|시간동|일동|주동|개월동)안(?:됩니다|돼요?|됨|되요|함|하기|하는걸로|하는것으로|할것)|못(?:함|합니다)|쉬기|(?<!내|들이|한숨|숨을)(?:쉬세요|쉬어주|쉬어야|쉬도록|쉬는것으로|쉽니다)/;
+const holdRequest=/타지않기|생략|제외|빼주|빼세|피해주|피해야|피하기|(?<!발생|악화|증가|지속|동반|재발|호소)하지않(?:기|음|습니다|도록|을것)|할수없|(?<!편|불|분동|초동|시간동|일동|주동|개월동)안(?:됩니다|돼요?|됨|되요|함|하기|하는걸로|하는것으로|할것)|못(?:함|합니다)|쉬기|(?<!내|들이|한숨|숨을)(?:쉬세요|쉬어주|쉬어야|쉬도록|쉬는것으로|쉽니다)/;
 function requestsHold(text:string) {
   if (pendingPermission.test(text))return true;
   if (!holdRequest.test(text)) return false;
   const remaining=withoutRoutineRest(text)
+    .replace(/(?:허가|허락|허용|승인)(?:이|가)?필요하지않(?:음|습니다)/g,'')
     .replace(/생략(?:하지(?:마세요|말아주세요|않음|않습니다|않기)|할필요(?:가)?없(?:음|습니다))/g,'')
     .replace(/숨(?:을)?(?:깊게|편하게|천천히)?(?:쉽니다|쉬도록|쉬는것으로)/g,'')
     .replace(/숨(?:을)?(?:깊게|편하게|천천히)?쉬(?:세요|어주|어야|기로)/g,'')
@@ -34,7 +39,7 @@ function requestsHold(text:string) {
   return holdRequest.test(remaining);
 }
 const historical=/지난주|지난달|과거|이전에|종전|예전|당시|어제까지/;
-const negative=/(?:금지|중단|중지|보류)(?:가|는|를|이)?(?:(?:사항)?(?:이)?없(?:음|습니다)|하지않(?:음|습니다)|되지않(?:음|았습니다|습니다)|아님|아닙니다|해제(?:됨|함|완료|확인|했습니다|되었습니다|됐습니다|(?:되었음|됐음|됨)을확인(?:했습니다|함|했다))?)[!。]*$/;
+const negative=/(?:금지|중단|중지|보류)(?:가|는|를|이)?(?:할필요(?:는|가)?없(?:음|습니다)|(?:사항)?(?:이|은)?없(?:음|습니다)|하지않(?:음|습니다)|되지않(?:음|았습니다|습니다)|아님|아닙니다|해제(?:됨|함|완료|확인|했습니다|되었습니다|됐습니다|(?:되었음|됐음|됨)을확인(?:했습니다|함|했다))?)[!。]*$/;
 
 // A release applies only to its own subject. A trailing release cannot cancel a
 // preceding instruction, a pending condition or a date we cannot establish.
@@ -57,7 +62,7 @@ export function healthLimitText({health}:Member) {
   if(!value || !factReady(health)) return value;
   const clauses=restrictionClauses(value);
   return clauses.length===1 && clauses[0].nonBan && isolatedRelease(clauses[0].text) &&
-    /금지(?:(?:가|는|를|이)?해제|사항(?:이)?없(?:음|습니다))/.test(clauses[0].text) ? '' : value;
+    /금지(?:(?:가|는|를|이)?해제|사항(?:이|은)?없(?:음|습니다))/.test(clauses[0].text) ? '' : value;
 }
 
 // A prospective stop instruction is distinct from an order to stop now.
@@ -67,7 +72,7 @@ const conditionalStop=/^(?:(?:운동|걷기|보행|산책|(?:고정식|실내)?�
 // the preceding activity has its own predicate and a new subject follows.
 const changeOfSubject=new RegExp(
   '('+denial.source+'|금물|금지|중지|중단|허용|허가|허락|승인|가능|(?:해|어|셔|아)도\\s*되|불허|불가|보류|해제|제외|생략|피해\\s*주세요|쉬세요|안\\s*됩니다)'+
-  /\s*(?:하고|하지만|하되|하나|지만|및|[/／])\s*(?=걷기|보행|산책|(?:고정식\s*|실내\s*)?자전거|사이클|근력|유산소|스쿼트)/.source,'g');
+  /\s*(?:하고|하지만|하되|하나|지만|되고|됩니다만|필요\s*없지만|및|[/／])\s*(?=걷기|보행|산책|(?:고정식\s*|실내\s*)?자전거|사이클|근력|유산소|스쿼트)/.source,'g');
 
 // Leave the original quote intact. An isolated negation is not a prohibition.
 // A historical instruction alone does not establish what applies today.
@@ -109,11 +114,13 @@ export function restrictionClauses(value:string) {
 
 export const walkingCue=(text:string)=>/걷기|걷지|걷고|걷다|걷는|걷도록|걷습니다|걷는다|걷겠습니다|걷기로|걸으|걸어|걸을|걸음|보행|산책/.test(text);
 
+const aliases=CARDS.flatMap(c=>[...new Set([compact(c.name).replace(/^(머신|맨몸|고정식)/,''),...exerciseAliases(c)])]
+    .map(name=>({id:c.id,kind:c.kind,name})));
+
 function applies(subject:string,activity:Activity) {
   const card=CARDS.find(c=>c.id===activity.cardId);
   const names=[activity.name,card?.name].filter((name):name is string=>!!name).map(compact);
   const kind=activity.kind??card?.kind;
-  const aliases=CARDS.map(c=>({id:c.id,kind:c.kind,name:compact(c.name).replace(/^(머신|맨몸|고정식)/,'')}));
   const mentioned=aliases.filter(c=>c.name && names.some(n=>n.includes(c.name)));
   const resistance=kind==='resistance'||mentioned.some(c=>c.kind==='resistance');
   const isWalk=activity.cardId==='walk'||names.some(n=>walkingCue(n));
