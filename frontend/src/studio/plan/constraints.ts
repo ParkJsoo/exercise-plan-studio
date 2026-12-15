@@ -23,6 +23,10 @@ export function trainingProfileIssues(profile: TrainingProfile): string[] {
       profile.familiarResistanceIds.some(id => !CARDS.some(card => card.id === id && !everyday(id) && card.kind === "resistance"))) {
     issues.push("확인한 저항운동");
   }
+  if (profile.leadResistanceId!==undefined && !profile.familiarResistanceIds.includes(profile.leadResistanceId))
+    issues.push('먼저 할 저항운동을 수행 확인 목록에서 선택하세요.');
+  if (profile.mixedPriority!==undefined && (!profile.aerobicCardId || !['aerobic','resistance'].includes(profile.mixedPriority)))
+    issues.push('혼합 회차 우선순위와 수행을 확인한 유산소 운동을 대조하세요.');
   if (profile.aerobicCardId !== null && !["walk", "cycle"].includes(profile.aerobicCardId)) issues.push("현재 유산소 운동");
   return [...issues, ...limitIssues(profile)];
 }

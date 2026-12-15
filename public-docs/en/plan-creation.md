@@ -39,6 +39,14 @@ Select available weekdays to favor evenly spaced sessions in each seven-day bloc
 
 For general plans with one session a week and at least four available resistance movement purposes, omitted purposes can rotate in from week two. Fitness and body composition drafts retain the aerobic order and time limits during rotation. For fitness, body composition, strength and hypertrophy with two nonconsecutive sessions at different locations, lower-body movements can change order based on equipment and demonstrated exercises. Neither adjustment applies when using only verified exercises, when resistance records are present or when an aerobic starting duration is agreed.
 
+### Set priorities for new drafts
+
+Under **확인한 동작과 시작 분량**, set the two priorities independently. Reconfirm **기본 정보·환경** after edits. Existing schedules stay unchanged.
+
+- For **먼저 할 저항운동**, select a demonstrated movement. On days where it is scheduled, it comes first among resistance exercises. When time is short, other adjustable sets are reduced first. This choice neither adds the movement nor overrides exclusions or recovery rules.
+- For fitness or body composition with a confirmed aerobic activity, **혼합 회차 우선순위** sets the order after warm-up and which volume to favor when time is tight. Agreed amounts and caps take precedence. Changing the aerobic activity resets this choice.
+- Fitness and body composition drafts also break ties within a movement purpose using recent matching performance and equipment records. A record alone is not a starting agreement. Use **회차 구성과 입력 대조** to compare the current order with the member’s records.
+
 ## Separate observations from agreed starting amounts
 
 In a general multi-week or single-week plan, choose a verified movement under **저항운동 시작량과 수행 기록** (Starting amounts and resistance exercise records). For an observation, enter the actual date, source, sets, repetitions per set and rest between sets.

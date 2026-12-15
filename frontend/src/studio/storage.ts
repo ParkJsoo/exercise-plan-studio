@@ -128,6 +128,8 @@ const trainingProfile = object({
     historyOnly:optional(boolean),agreementOnly:optional(boolean),cardId:short,equipmentKey:text,performedOn:short,source:text,observed:resistanceDose,start:nullable(resistanceDose),
   }),30)),
   startAerobicMinutes: optional(amount),
+  leadResistanceId: optional(short),
+  mixedPriority: optional(enumeration('resistance','aerobic')),
   familiarOnly: optional(boolean),
   familiarResistanceIds: array(short, 30),
   aerobicCardId: nullable(enumeration("walk", "cycle")),

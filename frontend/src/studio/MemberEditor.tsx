@@ -1,3 +1,4 @@
+import {supportsMixedPriority} from './plan/priority';
 import { useRef, useState } from 'react';
 import { ExerciseChoices } from './ExerciseChoices';
 import { TrainingResponseEditor, type ResponsePeriod } from './TrainingResponseEditor';
@@ -89,6 +90,8 @@ export function MemberEditor({ member, period, onChange, onPendingChange }: { on
   const linked=!!preview && !!member.experienceFromMovements && member.experience===preview;
   const changeProfile = (patch: Partial<TrainingProfile>) => {
     const trainingProfile={...profile,...patch};
+    if(trainingProfile.leadResistanceId && !trainingProfile.familiarResistanceIds.includes(trainingProfile.leadResistanceId))
+      delete trainingProfile.leadResistanceId;
     if(linked && patch.familiarResistanceIds) {
       const experience=movementExperience(patch.familiarResistanceIds);
       factual({trainingProfile,experience,experienceFromMovements:!!experience});
@@ -190,6 +193,15 @@ export function MemberEditor({ member, period, onChange, onPendingChange }: { on
           ? '일반 기간 계획에서 회차별로 가능한 동작을 목적별 한 가지씩 최대 세 가지로 구성합니다. 수기·가져오기와 운동 교체에도 같은 목록을 적용합니다.'
           : '기본 설정은 확인한 동작을 우선하고, 다른 운동도 초안과 대안에 포함합니다.'}</p>
       </StartIndex>
+      {profile.familiarResistanceIds.length>0 && <>
+        <label className="studio-field"><span>먼저 할 저항운동 (선택)</span>
+          <select aria-label="먼저 할 저항운동 (선택)" value={profile.leadResistanceId??''} onChange={e=>changeProfile({leadResistanceId:e.target.value||undefined})}>
+            <option value="">기본 순서</option>
+            {CARDS.filter(c=>profile.familiarResistanceIds.includes(c.id)).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </label>
+        <p className="muted">새 초안에 이 동작이 포함된 날에만 저항운동 중 첫 순서로 놓습니다. 시간이 부족하면 다른 조절 가능한 동작의 세트부터 줄입니다.</p>
+      </>}
       {preview && (!member.experience || linked) && <div className="experience-link">
         <strong>{linked?'운동 경험에 연결됨':'운동 경험으로 사용할 동작'}</strong>
         <p>{preview}</p>
@@ -211,13 +223,22 @@ export function MemberEditor({ member, period, onChange, onPendingChange }: { on
         }}/>
       <label className="studio-field aerobic-start">
         <span>현재 수행을 확인한 유산소 운동 (선택)</span>
-        <select aria-label="현재 수행을 확인한 유산소 운동 (선택)" value={profile.aerobicCardId ?? ''} onChange={e => changeProfile({ startAerobicMinutes:null, aerobicCardId: e.target.value === 'walk' ? 'walk' : e.target.value === 'cycle' ? 'cycle' : null })}>
+        <select aria-label="현재 수행을 확인한 유산소 운동 (선택)" value={profile.aerobicCardId ?? ''} onChange={e => changeProfile({ mixedPriority:undefined, startAerobicMinutes:null, aerobicCardId: e.target.value === 'walk' ? 'walk' : e.target.value === 'cycle' ? 'cycle' : null })}>
           <option value="">선택 없음</option>
           <option value="walk">걷기</option>
           <option value="cycle">고정식 자전거</option>
         </select>
       </label>
-      <p className="muted">수행을 확인한 유산소 운동은 체력 증진에서는 저항운동 뒤에, 체성분 관리에서는 준비운동 뒤에 넣습니다. 근력·근비대 초안은 시작 시간을 정했을 때만 유산소를 포함합니다.</p>
+      <p className="muted">기본 순서에서 수행을 확인한 유산소 운동은 체력 증진에서는 저항운동 뒤에, 체성분 관리에서는 준비운동 뒤에 넣습니다. 근력·근비대 초안은 시작 시간을 정했을 때만 유산소를 포함합니다.</p>
+      {profile.aerobicCardId && supportsMixedPriority(member) && <>
+        <label className="studio-field"><span>혼합 회차 우선순위 (선택)</span>
+          <select aria-label="혼합 회차 우선순위 (선택)" value={profile.mixedPriority??''} onChange={e=>changeProfile({mixedPriority:e.target.value==='aerobic'?'aerobic':e.target.value==='resistance'?'resistance':undefined})}>
+            <option value="">목표별 기본 순서</option><option value="resistance">저항운동 먼저 · 세트 우선</option>
+            <option value="aerobic">유산소 먼저 · 시간 우선</option>
+          </select>
+        </label>
+        <p className="muted">새 초안에서 준비운동 뒤의 순서와 시간이 부족할 때 먼저 유지할 분량입니다. 선택한 시작량과 확인된 상한이 우선합니다.</p>
+      </>}
       {profile.aerobicCardId && <>
         <Field label="합의한 회당 유산소 시작 시간 (분)" type="number" min={0.1} max={profile.maxAerobicMinutes ?? 240} step="any"
           value={profile.startAerobicMinutes ?? null} onChange={v=>changeProfile({startAerobicMinutes:v===''?null:Number(v)})}/>

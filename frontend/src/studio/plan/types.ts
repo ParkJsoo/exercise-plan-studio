@@ -47,6 +47,8 @@ export type Rehab = {
 
 export type TrainingProfile = {
   resistanceRecords?: ResistanceRecord[];
+  leadResistanceId?: string;
+  mixedPriority?: 'resistance'|'aerobic';
   familiarOnly?: boolean;
   familiarResistanceIds: string[];
   aerobicCardId: "walk" | "cycle" | null;

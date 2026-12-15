@@ -1,3 +1,5 @@
+import { representsCard } from './selection';
+import { draftPriority } from './priority';
 import { externalIntensity, externalIntensityNotice } from '../importIntensity';
 import { aerobicNoteIssue, aerobicNotes } from '../aerobicNotes';
 import { tugDoseFields, tugMention, tugNotice, tugSourceMention } from '../assessment';
@@ -49,7 +51,7 @@ import type { ExerciseField, Finding, Member, Plan, Review, Session } from './ty
 import { adjacentSessions, observationScheduleIssue, unusedPreferences, weekForMove, weekIncreases, weeklyResistance } from './weekly';
 
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-15.93";
+export const POLICY_VERSION = "studio-2026-12-15.94";
 
 export function reviewKey(member: Member, plan: Plan, bodyRevision = 0): string {
   // Compare the complete input as well as counters: caller mistakes cannot revive stale results.
@@ -171,6 +173,11 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
   const limits = rehab && !limitProblem && confirmedTraining(member) ? member.trainingProfile : profile;
   const profileIssues = profile ? trainingProfileIssues(profile) : [];
   if (profileIssues.length) add("unknown", true, "수행 정보 확인 필요", profileIssues.join(" · "), { memberField: "information" });
+  if (plan.origin==='generated' && member.goal===plan.goal && profile?.leadResistanceId) {
+    const {lead}=draftPriority(member);
+    if(lead && !plan.sessions.some(s=>s.exercises.some(e=>representsCard(e,lead))))
+      add('option',false,'우선 동작 미포함',lead.name+' · 현재 계획에 없습니다. 장비·제외일과 회차 구성을 대조하세요.',{memberField:'information'});
+  }
   if (profile?.familiarResistanceIds.length && plan.origin === "generated") {
     const unavailable = CARDS.filter(card => profile.familiarResistanceIds.includes(card.id) &&
       !plan.sessions.some(session => {

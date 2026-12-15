@@ -398,8 +398,11 @@ for(const only of [false,true])test('같은 목적에서 최근 수행 기록 �
   }
   const p=plan();
   finalizePlan(m,p,reviewPlan(m,p),'합성 확인');
-  m.goal='hypertrophy';
-  expect(names()).toEqual([press,'wall-push','push-up']);
+  for(const goal of ['hypertrophy','fitness','body_composition'] as const){
+    m.goal=goal;
+    expect(names()).toEqual([press,'wall-push','push-up']);
+    expect(lifts(plan().sessions[0]).find(e=>e.cardId===press)).toMatchObject(record.observed);
+  }
   m.goal='strength';
   const clear=m.restrictions;
   m.restrictions={...m.information,value:'머신 체스트 프레스 금지'};

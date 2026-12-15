@@ -180,3 +180,32 @@ test('교체 대상의 이름과 목적이 어긋나면 다른 부위의 운동�
   Object.assign(other,{name:'맨몸 스쿼트',purpose:'하체 밀기'});
   expect(offers().some(a=>a.title.includes('맨몸 스쿼트'))).toBe(false);
 });
+
+test('개인화 · 확인한 혼합 회차 우선순위와 저항 순서가 동작을 추가하지 않고 배분을 바꾼다',()=>{
+  const base={...example({familiarResistanceIds:['bird-dog','wall-push'],leadResistanceId:'bird-dog'}),preferredMinutes:30};
+  for (const goal of ['fitness','body_composition'] as const) for (const mixedPriority of ['aerobic','resistance'] as const){
+    const m={...base,goal,trainingProfile:{...base.trainingProfile!,mixedPriority}};
+    const plan=generatePlan(m,day,2);
+    const s=plan.sessions[0];
+    expect(s.exercises[1].kind).toBe(mixedPriority);
+    expect(s.exercises.filter(e=>e.kind==='resistance')[0].cardId).toBe('bird-dog');
+    expect(totals([s])).toMatchObject(mixedPriority==='aerobic'?{sets:3,aerobicMinutes:20}:{sets:6,aerobicMinutes:17});
+    const capped=generatePlan({...m,trainingProfile:{...m.trainingProfile,maxAerobicMinutes:8,startAerobicMinutes:7}},day,1);
+    expect(totals([capped.sessions[0]]).aerobicMinutes).toBe(7);
+    expect(()=>generatePlan({...m,information:{...m.information,status:'unknown'}},day)).toThrow(/확인/);
+  }
+  expect(()=>generatePlan({...base,trainingProfile:{...base.trainingProfile!,leadResistanceId:'squat'}},day)).toThrow(/확인/);
+  const excluded={...base,exerciseChoices:[{cardId:'bird-dog',kind:'exclude' as const,from:'',to:''}]};
+  const plan=generatePlan(excluded,day,1);
+  expect(plan.sessions.every(s=>s.exercises.every(e=>e.cardId!=='bird-dog'))).toBe(true);
+  expect(reviewPlan(excluded,plan).findings.some(f=>f.title==='우선 동작 미포함')).toBe(true);
+});
+
+test('개인화 · 혼합 회차 우선순위는 목표를 바꾸면 적용 범위 안에서만 확인한다',()=>{
+  const m=example({mixedPriority:'aerobic'});
+  m.information.status='unknown';
+  expect(()=>generatePlan(m,day)).toThrow(/우선순위/);
+  for(const goal of ['strength','hypertrophy'] as const) {
+    expect(()=>generatePlan({...m,goal},day)).not.toThrow();
+  }
+});

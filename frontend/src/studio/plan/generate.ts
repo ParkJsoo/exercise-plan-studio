@@ -1,3 +1,4 @@
+import { draftPriority, supportsMixedPriority } from './priority';
 import { aerobicNoteIssue, aerobicNotes } from '../aerobicNotes';
 import { addDays } from '../dates';
 import { createEntryId } from '../entryId';
@@ -121,6 +122,8 @@ export function generatePlan(member: Member, startDate: string, weeks = 4): Plan
   if (unavailable) throw new Error(unavailable);
   const requests = draftRequestIssues(member,startDate);
   if (requests.length) throw new Error(requests.map(issue => issue.detail).join(" "));
+  if (!rehab && (member.trainingProfile?.leadResistanceId || (supportsMixedPriority(member) && member.trainingProfile?.mixedPriority)) && !confirmedTraining(member))
+    throw new Error('우선순위를 적용하려면 기본 정보·환경의 출처와 확인일을 다시 확인하세요.');
   const profile = !rehab && confirmedTraining(member) ? member.trainingProfile : undefined;
   if (profile && trainingProfileIssues(profile).length) {
     throw new Error(`초안에 반영할 수행 정보를 확인하세요. ${trainingProfileIssues(profile).join(" · ")}`);
@@ -239,6 +242,7 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
   const frequency = offsets.length;
   const limit = member.preferredMinutes ?? member.minutes!;
   const startAerobic = profile?.startAerobicMinutes;
+  const {lead,cardioFirst}=draftPriority(owner);
   // Conservative draft defaults, not inferred tolerance or a clinical
   // threshold. Explicit starts and protocol orders take precedence.
   const recent=confirmedRecentSessions(owner);
@@ -405,7 +409,6 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
         const alternate=day%2 ? machineCards.legPress.purpose : machineCards.hipThrust.purpose;
         const extraPurpose=!selection && frequency%2===0 && !options.some(c=>c.purpose===alternate);
         const recorded=(card:Card)=>{
-          if (!strength) return false;
           const row=observations.find(r=>r.cardId===card.id && !r.start && !hasResponse(r));
           if (!row) return false;
           const candidate=assignStock(owner,session,makeExercise(card.id,member.tools));
@@ -422,6 +425,10 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
         // Rotation chooses the movements, not which lift keeps its sets
         // first when the time budget is tight.
         if(rotate)picked.sort((a,b)=>options.indexOf(a)-options.indexOf(b));
+        // Reorder only already eligible movements. Never add a lift, displace
+        // an agreement, or move an exercise across a recovery boundary.
+        const first=lead ? picked.findIndex(c=>c.id===lead.id) : -1;
+        if (first>0) picked.unshift(...picked.splice(first,1));
         const resistance = picked.map(({id}) => {
           const ex=assignStock(owner,session,makeExercise(id,member.tools));
           const {guidance,dose}=draftResistanceDose(owner,session,ex,startDate,frequency,yesterday.has(ex.purpose));
@@ -440,7 +447,7 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
           }
         }
         session.exercises = [warm, ...resistance, cool];
-        const preferAerobic = member.goal === "body_composition" && !!profile?.aerobicCardId;
+        const preferAerobic = cardioFirst;
         if (includeAerobic) {
           const source=profile?.aerobicCardId ?? (member.equipment.includes("자전거") && day % 2 ? "cycle" : "walk");
           const other=source==='cycle'?'walk':'cycle';
@@ -461,9 +468,11 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
           // Protect the first lift. Where possible, cut a repeated purpose
           // before cutting the only exposure to a movement this week.
           const previousSets=(ex:Exercise)=>occurrences.get('week:'+week+':'+ex.purpose)??0;
+          const others=lead ? adjustable.filter(ex=>ex.cardId!==lead.id) : adjustable;
+          const candidates=others.length ? others : adjustable;
           const cut=strength && stableSchedule
-            ? adjustable.reverse().sort((a,b)=>previousSets(b)-previousSets(a))[0]
-            : adjustable[0];
+            ? candidates.reverse().sort((a,b)=>previousSets(b)-previousSets(a))[0]
+            : candidates[0];
           if (cut && (preferAerobic || !aerobic)) cut.sets!--;
           else if (aerobic) aerobic.minutes = Math.max(1, aerobic.minutes! - 1);
           else break;

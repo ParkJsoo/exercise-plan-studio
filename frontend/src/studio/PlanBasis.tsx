@@ -1,3 +1,4 @@
+import { comparePriority, draftPriority } from './plan/priority';
 import { hasResponse, totalRepetitions } from './trainingResponse';
 import { movementReasons, CARDS, GOAL_LABELS, confirmedResistanceDays, confirmedRecentSessions, confirmedTraining, daysBetween, needsResistanceDays, resistanceFrequency, sessionMinutes, sessionTimingReady, totals, validDate, type Exercise, type Member, type Plan, type Session } from './model';
 import { selectedRecords, matchesRecord, doseText, sameAmount, sameMovementName, priorRecords, recordProblem } from './resistanceDose';
@@ -77,7 +78,9 @@ export function PlanBasis({member,plan,session}:{member:Member;plan:Plan;session
     .filter((label,i,all)=>i===0 || label!==all[i-1]);
   const amount=totals([session]);
   const agreed=verified && profile?.startAerobicMinutes!=null;
-  const strategy={
+  const {priority}=draftPriority(member);
+  const strategy=priority ? (priority==='aerobic'?'유산소 먼저 · 시간 우선':'저항운동 먼저 · 세트 우선')+
+    '을 선택했습니다. 합의한 분량과 상한을 먼저 지킵니다.' : {
     strength:'같은 목적에서 확인한 기준 동작이 있으면 우선 반복합니다. 조건이 같으면 최근 수행 기록과 장비가 일치하는 동작을 먼저 고릅니다.',
     hypertrophy:'같은 목적의 확인 동작을 번갈아 구성하고, 조건이 같으면 최근 수행 기록과 장비가 일치하는 동작을 먼저 배치합니다.',
     body_composition:confirmedCardio ? '준비 후 유산소를 먼저 배치하고 시간이 짧으면 유산소 시간을 우선합니다.' : '확인된 유산소 동작이 없어 체력 증진과 같은 순서와 배분을 사용합니다.',
@@ -85,6 +88,7 @@ export function PlanBasis({member,plan,session}:{member:Member;plan:Plan;session
   }[plan.goal];
   return <details className="order-note plan-basis" aria-label="회차 구성과 입력 대조">
     <summary>{GOAL_LABELS[plan.goal]} · 회차 구성과 입력 대조</summary>
+    {comparePriority(member,plan,session).map(note=><p key={note}>{note}</p>)}
     {verified && movementReasons(member,session).map(reason=><p key={reason}>{reason}</p>)}
     {adjacent.length>0 && <p><strong>연속 운동일</strong> · 실제 운동 시각과 회복 상태를 확인하세요.
       {adjacent.map(s=><span key={s.id}><br/>{s.date<session.date?'전날':'다음 날'} {s.date} · {s.title} · {adjacentWork(session,s)}</span>)}</p>}

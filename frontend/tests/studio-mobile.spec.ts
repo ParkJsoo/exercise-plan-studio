@@ -2810,3 +2810,35 @@ for(const width of [390,768,1440])test(width+'px 확정 전 대조 · 회차 이
   await expect(page.locator('.member-output')).toBeVisible();
   await expect(page.locator('.member-output')).not.toContainText('내부 대조 기록');await noOverflow(page);
 });
+
+for(const width of [390,820,1320])test(width+'px 개인 우선순위 · 두 기준 적용과 저장 복원, 선택 해제',async({page},info)=>{
+  await page.setViewportSize({width,height:940});page.setDefaultTimeout(5000);await member(page,'new');
+  const f=(name:string)=>page.getByLabel(name,{exact:true});
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  const compact=await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible();
+  if(compact)await panel(page,'setup','회원 정보');
+  await f('회당 가능 시간 (분)').fill('30');
+  const open=()=>page.getByText('확인한 동작과 시작 분량 (선택)',{exact:true}).click();
+  await open();
+  const lift=page.getByRole('checkbox',{name:'버드독',exact:true});
+  await lift.check();
+  const lead=f('먼저 할 저항운동 (선택)'), mixed=f('혼합 회차 우선순위 (선택)');
+  await lead.selectOption('bird-dog');
+  const cardio=f('현재 수행을 확인한 유산소 운동 (선택)');
+  await cardio.selectOption('walk');await mixed.selectOption('aerobic');
+  await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  if(compact)await panel(page,'setup','계획 준비');
+  await click('초안 구성하기');
+  const basis=page.locator('details[aria-label="회차 구성과 입력 대조"]');
+  await basis.locator('summary').click();
+  await expect(basis).toContainText('버드독 먼저 / 현재 1번째');
+  await expect(basis).toContainText('유산소 우선 / 현재 유산소 먼저');
+  await basis.evaluate(e=>e.scrollIntoView({block:'center'}));await basis.screenshot({path:info.outputPath('priority.png')});
+  await noOverflow(page);await storageAction(page,'작업 저장');await page.reload();await storageAction(page,'저장한 작업 불러오기');
+  if(compact)await panel(page,'work','계획·대안');
+  await basis.locator('summary').click();await expect(basis).toContainText('버드독 먼저 / 현재 1번째');
+  await click('2 케이스·정보 확인');if(compact)await panel(page,'setup','회원 정보');
+  await open();await expect(mixed).toHaveValue('aerobic');await expect(lead).toHaveValue('bird-dog');
+  await lift.uncheck();await lift.check();await expect(lead).toHaveValue('');
+  await cardio.selectOption('cycle');await expect(mixed).toHaveValue('');
+});
