@@ -76,3 +76,13 @@ test('짧게 적은 운동 보류도 원문과 대조하고 이전 초안과 대
     expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성 확인자'),note).not.toThrow();
   }
 });
+
+test('면담 결과의 명시적 금지 없음과 과거·조건부 기록을 구분한다',()=>{
+  const clear=member('면담 결과 운동 금지 사항이 없습니다.');
+  const plan=generatePlan(clear,'2026-12-14',1);
+  expect(()=>finalizePlan(clear,plan,reviewPlan(clear,plan),'합성 담당자')).not.toThrow();
+  for (const text of ['지난주 면담 결과 운동 금지 사항 없음','담당자가 허용하면 운동 금지 사항이 없습니다','면담 결과 운동 금지. 운동 금지 사항 없음']){
+    const m=member(text);
+    expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성 담당자'),text).toThrow();
+  }
+});

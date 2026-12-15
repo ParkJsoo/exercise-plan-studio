@@ -6,6 +6,8 @@ import {newVisit,suggestVisitActions} from '../src/studio/visitModel';
 // Keep the original and both paraphrases together. The two flags identify
 // activities requiring a hold or clarification (walking, cycling).
 const groups=[
+ ['result-clear','면담 결과 운동 금지 사항이 없습니다.','오늘 상담 결과 현재 운동 금지 사항 없음','문진 결과: 운동 금지 사항이 없습니다.',0,0],
+ ['result-hold','면담 결과 운동 금지 사항이 없습니다. 단 걷기는 금지','보행은 중단. 상담 결과 운동 금지 사항 없음','문진 결과 걷기 금지 해제 예정',1,0],
  ['unissued','보행 허가가 아직 나오지 않았습니다.','산책 허가가 아직 안 됐습니다.','보행 승인이 아직 떨어지지 않았어요',1,0],
  ['unissued-shared','보행 허가, 사이클 허가 모두 아직 나지 않았습니다','걷기 승인, 자전거 승인 모두 미허락','산책 허가와 실내 자전거 허가 둘 다 안 났음',1,1],
  ['permission-boundary','이미 허락된 보행','이미 허가된 산책','보행 허락이 났습니다',0,0],

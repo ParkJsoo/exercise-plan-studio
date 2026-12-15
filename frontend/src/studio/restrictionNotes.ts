@@ -40,7 +40,11 @@ const negative=/(?:금지|중단|중지|보류)(?:가|는|를|이)?(?:(?:사항)
 function isolatedRelease(text:string) {
   const end=negative.exec(text);
   if(!end) return false;
-  const subject=text.slice(0,end.index).replace(/^(?:(?:오늘|금일)(?:면담|상담)에서|현재는?|오늘부터)/,'').replace(/(?:은|는|을|를)$/,'');
+  // Strip only a current attribution at the beginning, never arbitrary text
+  // preceding a negation. Earlier bans and conditional releases still apply.
+  const subject=text.slice(0,end.index)
+    .replace(/^(?:(?:오늘|금일)?(?:면담|상담|문진)(?:결과|에서)[:：,]?)/,'')
+    .replace(/^(?:현재는?|오늘부터)/,'').replace(/(?:은|는|을|를)$/,'');
   if (!subject) return true;
   return subject.split(/및|[,·/]/).every(name=>/^(?:모든운동|운동(?:전면)?|유산소(?:운동)?|근력운동|저항운동|웨이트|보행|산책|사이클|(?:실내|고정식)?자전거)$/.test(name)
     || CARDS.some(card=>compact(card.name)===name || compact(card.name).replace(/^(머신|맨몸|고정식)/,'')===name));
@@ -50,7 +54,7 @@ function isolatedRelease(text:string) {
 export function confirmedRelease(value:string) {
   const clauses=restrictionClauses(value);
   return clauses.length===1 && clauses[0].nonBan && isolatedRelease(clauses[0].text) &&
-    /금지(?:가|는|를|이)?해제/.test(clauses[0].text);
+    /금지(?:(?:가|는|를|이)?해제|사항(?:이)?없(?:음|습니다))/.test(clauses[0].text);
 }
 
 // A prospective stop instruction is distinct from an order to stop now.
