@@ -13,6 +13,7 @@ Body composition input is optional. Confirm the person’s consent and your righ
 
 ## Recovering from a failed read or an edit
 
+- When the reader finds only some measurements, it lists the metrics it could not read. Some may be absent from the report. Enter only the values you need and can verify against the original, and check the date and units.
 - If automatic reading fails, **keep the report open** and enter values manually. Retrying on the same attachment retains the numbers and date you typed. If the reader finds multiple dates or a date mismatch, compare values and units from a single date with the original and enter them manually.
 - Choosing **결과지 제외** (remove report) or successfully attaching another file clears manually entered measurements, date, device and measurement conditions. **체성분 없이 계속** (continue without body composition data) clears entries and confirmed measurements for the current draft.
 - Editing confirmed values invalidates their confirmation. Confirm the measurements again and repeat the review. Earlier finalized copies keep their original values.

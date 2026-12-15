@@ -180,6 +180,10 @@ test('재읽기 결과가 바뀌거나 없을 때 수기 수정·선택·제외�
   const read = page.getByRole('button', { name: '결과지에서 값 읽기', exact: true });
   const field = (name: string) => page.getByLabel(name, { exact: true });
   await read.click();
+  const summary = page.getByText(/자동 읽기로 찾지 못한 지표/);
+  await expect(summary).toContainText('골격근량');
+  await expect(summary).not.toContainText('체지방률');
+  await expect(summary).toContainText('측정일을 읽지 못했습니다');
   await expect(field('체중 값')).toHaveValue('72.3');
   await expect(field('키 값')).toHaveValue('172');
   await field('체중 값').fill('72.8');
@@ -189,7 +193,9 @@ test('재읽기 결과가 바뀌거나 없을 때 수기 수정·선택·제외�
   await page.getByRole('button', { name: '이 후보 선택 (24.1 %)', exact: true }).click();
   await read.click();
   await expect(field('체지방량 값')).toHaveValue('17.8');
+  await expect(summary).not.toContainText('측정일을 읽지 못했습니다');
   await read.click();
+  await expect(summary).toHaveCount(0);
   await expect(page.getByText(/지표·값·단위를 읽지 못했습니다/)).toBeVisible();
   await expect(field('체중 값')).toHaveValue('72.8');
   await expect(field('체중 원본 위치')).toHaveValue('직접 대조한 1쪽 체중 행');
@@ -198,6 +204,30 @@ test('재읽기 결과가 바뀌거나 없을 때 수기 수정·선택·제외�
   await expect(field('키 값')).toHaveValue('');
   await expect(field('체지방량 값')).toHaveValue('');
   await expect(page.getByText(/확인값 사용 중/)).toHaveCount(0);
+});
+
+test('자동 읽기의 빈 지표를 수기 값과 구분하고 원본을 교체하면 안내를 지운다', async ({ page }) => {
+  const candidates = [readingCandidate('height', 67.9, 'in'), readingCandidate('fatPercent', 23.5, '%')];
+  await page.route('**/api/v1/body-input/read', route => route.fulfill({ json: {
+    candidates, dates: ['2026-11-23'], confirmed: false,
+  } }));
+  await localReaderInput(page);
+  const read = page.getByRole('button', { name: '결과지에서 값 읽기' });
+  await read.click();
+  const summary = page.getByText(/자동 읽기로 찾지 못한 지표/);
+  await expect(summary).toContainText('체중, 골격근량, 체지방량');
+  const weight = page.getByLabel('체중 값', { exact: true });
+  await expect(weight).toHaveValue('');
+  await page.getByLabel('체중 단위', { exact: true }).selectOption('lb');
+  await weight.fill('142.9');
+  await read.click();
+  await expect(summary).toContainText('체중, 골격근량, 체지방량');
+  await expect(weight).toHaveValue('142.9');
+  await expect(page.getByLabel('체중 단위', { exact: true })).toHaveValue('lb');
+  await expect(page.getByRole('button', { name: '확인값 사용 · 원본 제거' })).toBeDisabled();
+  await page.getByLabel('결과지 선택', { exact: true }).setInputFiles(await syntheticImage(page));
+  await expect(summary).toHaveCount(0);
+  await expect(weight).toHaveValue('');
 });
 
 test('원본 수정으로 날짜나 단위가 바뀌면 수기 수치와 OCR 후보의 출처를 구분한다', async ({ page }) => {

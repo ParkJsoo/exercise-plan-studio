@@ -32,6 +32,15 @@ function candidateRow(candidate: Candidate): Row {
   return { value: String(candidate.value), unit: candidate.unit, page: candidate.page, region: location(candidate),
     typedValue: false, typedUnit: false, typedRegion: false };
 }
+function readingSummary(reading: Reading): string {
+  if (!reading.candidates.length) return "명시된 지표·값·단위를 읽지 못했습니다. 원본을 보며 직접 입력하세요.";
+  const found = new Set(reading.candidates.map(candidate => candidate.metric));
+  const missing = metrics.filter(metric => !found.has(metric.id)).map(metric => metric.label);
+  const parts = ["읽은 값은 아직 미확인입니다. 원본과 대조해 사용할 값만 확인하세요."];
+  if (!reading.dates.length) parts.push("측정일을 읽지 못했습니다. 원본에서 날짜를 확인하세요.");
+  if (missing.length) parts.push("자동 읽기로 찾지 못한 지표 · " + missing.join(", ") + ". 원본에 있는 항목 중 필요한 값만 직접 입력하세요.");
+  return parts.join(" ");
+}
 function candidateDateConflict(reading: Reading, enteredDate: string): boolean {
   return reading.dates.length > 1 ||
     Boolean(enteredDate && reading.dates.length === 1 && enteredDate !== reading.dates[0]);
@@ -187,7 +196,7 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange }: {
         return refreshed;
       });
       setDateInput(current => current.edited ? current : { value: next.dates.length === 1 ? next.dates[0] : "", edited: false });
-      setMessage(next.candidates.length ? "읽은 값은 아직 미확인입니다. 원본과 대조해 수정하고 사용할 값만 확인하세요." : "명시된 지표·값·단위를 읽지 못했습니다. 계획의 문제가 아닙니다. 원본을 보며 직접 입력하세요.");
+      setMessage(readingSummary(next));
     } catch (error) {
       if (request.current === controller) setMessage(error instanceof Error ? error.message : "읽기에 실패했습니다. 직접 입력으로 계속하세요.");
     } finally {
