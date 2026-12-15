@@ -1,10 +1,12 @@
 import { factReady } from './plan/member';
 import { domeMentions, facilities } from './facility';
-import {keepActivity,onlyHistoryOrRelease,withoutRoutineRest,exerciseAliases} from './exerciseChoicesModel';
+import {keepActivity,onlyHistoryOrRelease,withoutRoutineRest} from './exerciseChoicesModel';
+import { exerciseAliases } from './exerciseNames';
 import { CARDS } from './plan/catalog';
-import type { Member } from './plan/types';
+import { ceilingIssue, resistanceCeiling } from './resistanceCeiling';
+import type { Exercise, Member } from './plan/types';
 
-type Activity={cardId?:string;name:string;kind?:string;equipment?:string;instructions?:string;alternative?:string};
+type Activity={quotedCeiling?:ReturnType<typeof resistanceCeiling>;deferCeiling?:boolean;sessionRows?:Exercise[];cardId?:string;name:string;kind?:string;equipment?:string;instructions?:string;alternative?:string};
 // Normalize before dropping spaces so “조금 물” never becomes “금물”.
 export function restrictionText(source:string) {
   return source.replace(/금물/g,'금지').replace(/중\s+지금/g,'중·지금').replace(/\s/g,'');
@@ -95,7 +97,7 @@ export function restrictionClauses(value:string) {
     }
     let part='';
     for(const fragment of sentence.replace(changeOfSubject,'$1\n').split(/[,，\n]/)) {
-      if(prohibition.test(compact(part)) || requestsHold(compact(part)) || /허용|허가|허락|승인|가능|해제|(?:해|어|셔|아)도\s*되$/.test(part)) {fragments.push(part);part='';}
+      if(resistanceCeiling(part) || prohibition.test(compact(part)) || requestsHold(compact(part)) || /허용|허가|허락|승인|가능|해제|(?:해|어|셔|아)도\s*되$/.test(part)) {fragments.push(part);part='';}
       part+=(part?',':'')+fragment;
     }
     fragments.push(part);
@@ -163,10 +165,18 @@ export function restrictionIssue(member:Member,activity:Activity,preference='',q
     ['기본 정보·환경',member.information.value,member.information.source],
     ['현재 활동',member.activity,member.information.source],['운동 경험',member.experience,member.information.source],
   ] as const;
+  const fieldKey=({'선호·여건':'preference','상담 질문':'question','방문 이유':'reason','재활 제한':'rehab','재활 기능·동반 처치':'rehab','재활 진행 조건':'rehab','건강 확인':'health','운동 제한':'restrictions','기본 정보·환경':'information','현재 활동':'activity','운동 경험':'experience'});
   for (const [label,value,source] of fields) {
     for(const {text,source:quote,nonBan,past} of restrictionClauses(value)) {
       // General notes have a separate, date-bound choice confirmation flow.
       const generalNote=label==='기본 정보·환경' || label==='현재 활동' || label==='운동 경험';
+      const ceiling=resistanceCeiling(quote);
+      if(ceiling) {
+        if(activity.deferCeiling)continue;
+        const issue=ceilingIssue(ceiling,activity);
+        if(issue)return {...issue,memberField:fieldKey[label],detail:label+' “'+quote+'” ('+(source||'출처 미확인')+') · '+activity.name+' '+issue.detail};
+        continue;
+      }
       const hold=generalNote ? pendingPermission.test(text) : requestsHold(text);
       if(nonBan || (!prohibition.test(text) && !hold)) continue;
       // Numeric ceilings, not bans on the whole exercise, are checked against session totals.
@@ -200,7 +210,7 @@ export function restrictionIssue(member:Member,activity:Activity,preference='',q
       const unclear=hold || past || /해제|아님|여부|예정|미확인|[?]/.test(text) || (match===undefined && !blanket);
       const limit=member.restrictions.status==='not_applicable'
         ? ' · 운동 제한 없음 확인 ('+(member.restrictions.source||'출처 미확인')+')':'';
-      return {memberField:({'선호·여건':'preference','상담 질문':'question','방문 이유':'reason','재활 제한':'rehab','재활 기능·동반 처치':'rehab','재활 진행 조건':'rehab','건강 확인':'health','운동 제한':'restrictions','기본 정보·환경':'information','현재 활동':'activity','운동 경험':'experience'})[label],
+      return {memberField:fieldKey[label],
         status:unclear?'unknown':'conflict',detail:label+' “'+quote+'” ('+(source||'출처 미확인')+')'+limit+
         ' · '+location+(unclear?'에 적용되는 시점과 범위를 확인하고 원문을 정정하거나 운동을 보류하세요.':'의 금지 기록과 충돌합니다. 해당 운동을 제외하거나 출처와 대조해 정정하세요.')};
     }

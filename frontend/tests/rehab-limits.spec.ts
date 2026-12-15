@@ -82,6 +82,14 @@ test('재활 상한 · 같은 저항운동의 왼쪽과 오른쪽 지시를 합�
   m.inventory={weekly:[],places:[{name:'센터',id:'a',complete:true,items:[{...stock('밴드',rows[0].tools),count:1}]}]};
   const p=generatePlan(m,start,1);
   expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
+  for(const [text,allowed] of [['최대 3세트',false],['최대 4세트',true],['세트당 4회 이하',false],['세트당 5회 이하',true]] as const) {
+    const note='몸통 옆 밴드 어깨 안쪽 돌림 '+text;
+    m.rehab!.restrictions=note;
+    expect(reviewPlan(m,p).findings.some(f=>f.blocking && f.detail.includes(note))).toBe(!allowed);
+    if(!allowed)expect(()=>generatePlan(m,start,1)).toThrow(note);
+    else expect(generatePlan(m,start,1).sessions[0].exercises).toHaveLength(2);
+  }
+  m.rehab!.restrictions='목록에 한함';
   m.trainingProfile!.maxResistanceSets=3;
   expect(()=>generatePlan(m,start,1)).toThrow('운동당 3세트');
   expect(reviewPlan(m,p).findings.some(f=>f.blocking && f.detail.includes('4세트'))).toBe(true);

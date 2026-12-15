@@ -87,3 +87,11 @@ test('같은 목적의 두 합의 중 실제로 사용한 동작만 차감한다
   const actual = sessions.flatMap(s=>s.exercises.filter(e=>e.startBinding).map(e=>e.cardId));
   assert.deepEqual(actual.sort(),['chair-squat','squat']);
 });
+
+for(const name of ['스쿼트','힙 브리지'])test(name+' 상한 이내면 그 동작을 회전 계산에 남긴다',()=>{
+  const {member,startDate}=mixed(cohort[0]);
+  member.health.value=name+' 최대 2세트';
+  const p=generatePlan(member,startDate,2);
+  assert.equal(p.sessions.flatMap(s=>s.exercises).filter(e=>e.cardId==='squat').length,2);
+  finalizePlan(member,p,reviewPlan(member,p),'합성 확인자');
+});

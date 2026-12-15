@@ -51,7 +51,7 @@ import type { ExerciseField, Finding, Member, Plan, Review, Session } from './ty
 import { adjacentSessions, observationScheduleIssue, unusedPreferences, weekForMove, weekIncreases, weeklyResistance } from './weekly';
 
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-15.100";
+export const POLICY_VERSION = "studio-2026-12-15.101";
 
 export function reviewKey(member: Member, plan: Plan, bodyRevision = 0): string {
   // Compare the complete input as well as counters: caller mistakes cannot revive stale results.
@@ -213,7 +213,7 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
     for(const ex of session.exercises) {
       const excluded=choiceIssue(member,session.date,ex);
       if(excluded)add('conflict',true,'제외한 운동이 포함됨',session.date+' · '+excluded,{...loc,exerciseId:ex.id});
-      const block=exerciseRestriction(member,ex);
+      const block=exerciseRestriction(member,ex,session.exercises);
       if(block && note?.exerciseId!==ex.id) add(block.status,true,'회원 기록의 제한 대조',session.date+' · '+block.detail,{...loc,exerciseId:ex.id,memberField:block.memberField});
     }
     const operation=circuitFindings(member,session);

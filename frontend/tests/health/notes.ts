@@ -29,10 +29,25 @@ export const fields=['health','restrictions','functionalStatus','progression','r
 
 export function* notes() {
   for(const [text,walk,cycle] of forms) for(const field of fields)
-    for(const id of ['walk','cycle'] as const) yield {text,field,id,allow:id==='walk'?walk:cycle};
+    for(const id of ['walk','cycle'] as const) yield {text,field,id,allow:id==='walk'?walk:cycle,level:0};
+  for(const level of [0,1,2,3]) {
+    const sets=2+level,reps=6+level;
+    const boundaries:[string,boolean][]=[
+      ['스쿼트 최대 '+(sets-1)+'세트로 제한합니다',false],['스쿼트 최대 '+sets+'세트로 제한합니다',true],
+      ['스쿼트 세트당 '+(reps-1)+'회 이하로 제한',false],['스쿼트 세트당 '+reps+'회 이하로 제한',true],
+      ['맨몸 스쿼트 최대 '+(sets-1)+'세트',false],['스쿼트 최대 '+sets+'세트',true],
+      ['스쿼트 세트당 '+(reps-1)+'회 이하',false],['스쿼트 세트당 '+reps+'회 이하',true],
+      ['스쿼트 '+sets+'세트 초과 금지',true],['스쿼트 '+sets+'세트 이상 금지',false],
+      ['스쿼트는 '+(sets-1)+'세트까지만',false],['스쿼트 '+sets+'세트 미만',false],
+      ['지난주 스쿼트 '+(sets-1)+'세트 수행',true],['스쿼트 '+sets+'세트 이상 가능',true],
+      ['스쿼트 세트당 최대 '+reps+'회',true],['스쿼트 세트당 '+reps+'회 이상 금지',false],
+    ];
+    for(const [text,allow] of boundaries)for(const field of fields)for(const id of ['squat','bridge'] as const)
+      yield {text,field,id,level,allow:id==='bridge'||allow};
+  }
 }
-export function checkNote({text,field,id,allow}:ReturnType<typeof notes> extends Generator<infer N>?N:never,record:Decision) {
-  const m=member(id),p=generatePlan(m,start,1);
+export function checkNote({text,field,id,allow,level}:ReturnType<typeof notes> extends Generator<infer N>?N:never,record:Decision) {
+  const m=member(id,level),p=generatePlan(m,start,1);
   if(field==='health'||field==='restrictions') m[field]={...m.health,value:text};
   else m.rehab![field==='rehabLimit'?'restrictions':field]=text;
   // Isolate the order conflict from a separate stale progression finding.

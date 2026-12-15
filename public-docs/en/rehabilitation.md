@@ -14,6 +14,8 @@ Open **재활 허용 범위 입력** (enter rehabilitation orders) in the member
 
 Compare the original health notes, exercise restrictions and orders yourself. Check for contradictions such as “모든 운동을 허용하지 않음” (no exercise permitted) alongside **운동 제한 없음 확인** (confirmed no restrictions). The app only recognizes some wording. Resolve conflicts before finalizing.
 
+Write the movement name first and record one per-session set limit or per-set repetition limit per sentence. “스쿼트 2세트 초과 금지” permits up to two sets under this limit, while “스쿼트 2세트 이상 금지” flags two sets or more. “스쿼트 세트당 5회 이하” checks repetitions in each set. Left and right sets of the same movement are added together. These synthetic numbers are illustrative only. Check combined limits across exercises, weekly limits and separate limits by side against the source yourself.
+
 ## 2. Specify which exercises belong in each session
 
 | Order type | How to schedule it |

@@ -1208,6 +1208,12 @@ for(const width of [390,768,1440])test(width+'px 재활 상한 · 일반 목표�
   await expect(error).toContainText('걷기 최대 4분');
   if(compact)await panel(page,'setup','회원 정보');
   await expect(f('확인 시간 (분) 1')).toHaveValue('5');
+  await f('다음 검토·진행 조건').fill('의사 승인 후 걷기 5분 가능');
+  await f('프로토콜 확인 상태').selectOption('confirmed');
+  if(compact)await panel(page,'setup','계획 준비');await click('초안 구성하기');
+  await expect(error).toContainText('의사 승인 후 걷기 5분 가능');
+  await error.screenshot({path:info.outputPath('permission.png')});
+  if(compact)await panel(page,'setup','회원 정보');
   await f('확인한 기능·동반 처치').fill('보행 10분 이상 가능');
   await f('다음 검토·진행 조건').fill('담당자 재확인 전 유지');
   await f('프로토콜 버전').fill('2');await f('프로토콜 확인 상태').selectOption('confirmed');

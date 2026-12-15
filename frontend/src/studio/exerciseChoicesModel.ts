@@ -1,5 +1,6 @@
 import { validDate } from './dates';
-import { domeMentions } from './facility';
+import { compactChoice as compact, exerciseAliases } from './exerciseNames';
+import { resistanceCeiling } from './resistanceCeiling';
 import { CARDS } from './plan/catalog';
 import type { Card, Exercise, Member } from './plan/types';
 
@@ -11,16 +12,6 @@ export type ExerciseChoice={
   from:string;to:string;memo?:Origin;
 };
 type Prompt={memo:Origin;cardId:string;kind:ExerciseChoice['kind'];timed:boolean;medical:boolean};
-const compact=(s:string)=>domeMentions(s.normalize('NFKC').toLowerCase().replace(/[\s·_()\[\]–-]/g,''));
-export function exerciseAliases(c:Card) {
-  const names=[compact(c.name)];
-  if(c.id.startsWith('machine-'))names.push(compact(c.equipment));
-  if(['machine-leg-press','machine-chest-press'].includes(c.id))names.push(compact(c.name).slice(2));
-  if(c.id==='cycle')names.push('자전거','사이클');
-  if(c.id==='push-up')names.push('푸시업','팔굽혀펴기');
-  if(c.id==='chair-squat')names.push('의자스쿼트');
-  return names;
-}
 // Exact aliases may veto a swap, never authorize carrying over a dose.
 export function matchesChoiceName(name:string,card:Card) {
   return exerciseAliases(card).includes(compact(name));
@@ -122,7 +113,7 @@ export function choiceProblem(m:Member):string|undefined {
     const request=fact.value.split(fragments).find(part=>{
       const sentence=part.normalize('NFKC').replace(/\s/g,'');
       const text=compact(part);
-      return !scopedHold.test(sentence) && !directBan.test(sentence) && !separateOmission.test(text) &&
+      return !resistanceCeiling(part) && !scopedHold.test(sentence) && !directBan.test(sentence) && !separateOmission.test(text) &&
         !keepActivity(text) && decline(text) && subjects(text).length && !onlyHistoryOrRelease(part);
     });
     if(request) return '건강·운동 제한에 적힌 요청 “'+request.trim()+'”을 확인하고 금지 운동과 허용 범위를 명확히 기록하세요.';

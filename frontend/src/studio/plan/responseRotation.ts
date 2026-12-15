@@ -28,7 +28,15 @@ export function responseRotation(member:Member,start:string,offsets:number[]) {
   const slots = offsets.map((offset,i)=>{
     const session:Session = {id:'',title:'',exercises:[],date:addDays(start,offset),placeId:member.inventory?.weekly[i]};
     const env = sessionEnvironment(member,session);
-    const cards = (resistanceSelection(member,session)?.available??[]).filter(c=>!restrictionIssue(member,c));
+    const cards = (resistanceSelection(member,session)?.available??[]).filter(c=>{
+      const row=rows.find(r=>r.cardId===c.id);
+      const ex=assignStock(member,session,makeExercise(c.id,env.tools));
+      // The fallback dose depends on the previous day and is checked when
+      // the session is assembled. Other restrictions still apply here.
+      if(!row?.start || !matchesRecord(row,session,ex))return !restrictionIssue(member,{...c,deferCeiling:true});
+      const dose={...ex,...row.start};
+      return !restrictionIssue(member,{...dose,sessionRows:[dose]});
+    });
     const limited = cards.filter(c=>{
       const row = rows.find(r=>r.cardId===c.id);
       return row && matchesRecord(row,session,assignStock(member,session,makeExercise(c.id,env.tools)));

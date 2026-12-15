@@ -50,7 +50,7 @@ export function alternativeObstacle(member: Member, plan: Plan, request: Alterna
     if (issue) return issue.detail;
     for (const ex of session.exercises) {
       if (kindConflict(ex)) return ex.name+' · 운동 이름과 종류를 대조하고 실행량을 다시 확인하세요.';
-      const block=exerciseRestriction(member,ex);
+      const block=exerciseRestriction(member,ex,session.exercises);
       if(block) return block.detail;
     }
   }
@@ -213,7 +213,7 @@ function buildAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bo
   const push = (title: string, changed: string, tradeoff: string, candidate: Plan, observation?:ObservedOption) => {
     if (planDirectionIssue(member,'진행 조건',candidate.progression) ||
         candidate.sessions.some(session=>planDirectionIssue(member,'회차 제목',session.title) ||
-          aerobicNoteIssue(notes,session) || session.exercises.some(ex=>exerciseRestriction(member,ex)))) return;
+          aerobicNoteIssue(notes,session) || session.exercises.some(ex=>exerciseRestriction(member,ex,session.exercises)))) return;
     // A single-exercise correction may leave other start mismatches to edit.
     // The conflict check below also requires each remaining mismatch to predate it.
     if (responseIssues(member,candidate).some(issue=>

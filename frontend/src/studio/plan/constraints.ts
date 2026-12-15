@@ -6,6 +6,7 @@ import { noAnchor } from '../inventory';
 import { memoChecks } from '../memoDose';
 import { directed, missingOrderGrade, orderIssues } from '../rehabOrders';
 import { recordProblem, sameMovementName } from '../resistanceDose';
+import { resistanceCeiling } from '../resistanceCeiling';
 import { restrictionIssue, walkingCue } from '../restrictionNotes';
 import { normalizedExerciseName } from '../sessionEquipment';
 import { sideInfo } from '../sideMovement';
@@ -188,25 +189,27 @@ export function planDirectionIssue(member:Member,label:string,value:string) {
     const prescription=text.replace(/((?:세트|회|분|초)(?:후|뒤))(?:통증|이상|증상|불편|어지럼)(?:이|을)?(?:시|발생시|여부|유무|있으면|생기면)?(?:즉시)?(?:중단|중지|확인)(?:하세요|하십시오|합니다)?$/,'$1');
     const dose=/\d+(?:\.\d+)?(?:세트|회(?!차)|분|초)/.test(prescription) &&
       !/지난|과거|어제|했음|했습니다|기록|가능한지|여부|확인|문의|금지|중단|중지|보류|제외|하지않|하지마|하지말|대신|[?]/.test(prescription);
-    if(!command && !dose)continue;
+    const quotedCeiling=resistanceCeiling(quote);
+    if(!command && !dose && !quotedCeiling)continue;
     // A verbatim prerequisite in the protocol is not a second prescription.
     // Actual session exercises still have to satisfy that prerequisite.
     const copied=!command && label==='진행 조건' && member.rehab?.progression===value &&
-        /^(?:(?:걷기|보행|산책|(?:고정식|실내)?자전거)(?:는|은)?)?(?:의사|담당자)?(?:승인|허가)(?:을|를)?(?:받은)?후에?(?:만)?(?:걷기|보행|산책|(?:고정식|실내)?자전거)?\d+분(?:가능|시행|실시)$/.test(text);
-    const kind=walkingCue(text)||/자전거|사이클|유산소/.test(text)?'aerobic':
+        (quotedCeiling || /^(?:(?:걷기|보행|산책|(?:고정식|실내)?자전거)(?:는|은)?)?(?:의사|담당자)?(?:승인|허가)(?:을|를)?(?:받은)?후에?(?:만)?(?:걷기|보행|산책|(?:고정식|실내)?자전거)?\d+분(?:가능|시행|실시)$/.test(text));
+    const kind=quotedCeiling?'resistance':walkingCue(text)||/자전거|사이클|유산소/.test(text)?'aerobic':
       /근력운동|저항운동|웨이트/.test(text)?'resistance':directionCards.find(card=>text.includes(card.name))?.kind;
     if(!kind)continue; // A title such as “1주 · 1회” identifies a session.
     const source=copied && member.rehab
       ? {...member,rehab:{...member.rehab,progression:value.replace(quote,'')}} : member;
-    const issue=restrictionIssue(source,{name:'“'+quote.trim()+'”',kind});
+    const issue=restrictionIssue(source,{name:'“'+quote.trim()+'”',kind,quotedCeiling});
     if(issue)return {...issue,detail:label+' · '+issue.detail};
   }
 }
 
-export function exerciseRestriction(member:Member,ex:Exercise) {
-  const direct=restrictionIssue(member,ex);
+export function exerciseRestriction(member:Member,ex:Exercise,sessionRows:Exercise[]=[ex]) {
+  const direct=restrictionIssue(member,{...ex,sessionRows});
   if(direct)return direct;
-  for(const field of ['adjustment','load','intensity','purpose'] as const) {
+  for(const field of ['instructions','adjustment','load','intensity','purpose'] as const) {
+    if(field==='instructions' && !ex.instructions.includes('세트'))continue;
     const issue=planDirectionIssue(member,EXERCISE_FIELD_LABELS[field],ex[field]);
     if(issue)return issue;
   }

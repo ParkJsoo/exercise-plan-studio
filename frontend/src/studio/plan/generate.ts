@@ -483,7 +483,7 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
       for(const ex of session.exercises) {
         const excluded=choiceIssue(owner,session.date,ex);
         if(excluded)throw new Error(session.date+' · '+excluded+' · 합의한 분량과 허용 가능한 대체 동작을 확인하세요.');
-        const issue=exerciseRestriction(member,ex);
+        const issue=exerciseRestriction(member,ex,session.exercises);
         if(issue) throw new Error(session.date+' · '+issue.detail);
       }
       for (const ex of session.exercises.filter(e=>e.kind==='resistance')) {
