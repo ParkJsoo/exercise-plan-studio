@@ -13,7 +13,8 @@
     "types:api": "openapi-typescript ../.cache/openapi.json --default-non-nullable false -o src/api-schema.d.ts",
     "test:e2e": "playwright test",
     "test:compat": "playwright test --config playwright.compat.config.ts",
-    "simulate:members": "playwright test --config tests/simulation/config.ts"
+    "simulate:members": "playwright test --config tests/simulation/config.ts",
+    "simulate:health": "playwright test --config tests/health/config.ts"
   },
   "dependencies": {
     "fontkit": "2.0.4",

@@ -108,3 +108,9 @@ Prepare a separate synthetic dataset compatible with the [evaluation runner](../
 Use `--split validation` for validation, `--case-id` for one case, and `--port` for another Ollama port. Records default to `artifacts/llm-parser/`. Keep real member data out of public tests and general logs.
 
 Failures and withheld results are separate from completed runs. The completed count measures how many cases finished processing. It cannot establish extraction accuracy or recommendation quality for period plans.
+
+## Simulating restrictions and rehabilitation
+
+Run `npm --prefix frontend run simulate:health` from the repository root. The [synthetic scenarios](../../frontend/tests/health/scenario.ts) cross five goals, six movements, three schedules, three durations and four doses for 1,080 profiles. They check generation, review and finalization when confirmed orders become unverified, conflicting or prohibited. After a stage and dose change, they check that old reviews and shorter aerobic alternatives cannot be reused and that the new order and earlier snapshot remain distinct.
+
+Each run replaces `results.json` (settings, counts and failures) and `decisions.csv` (expected and actual permission per step) in `.cache/health-simulation/`. Profile IDs start at P0 in generation order. Missed restrictions and excessive blocks are counted separately. A mismatch or execution error fails the run. Decisions within a case are correlated. Synthetic orders are for software checks only and cannot establish clinical validity or guide prescriptions.
