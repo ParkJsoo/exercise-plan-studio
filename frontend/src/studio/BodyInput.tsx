@@ -9,10 +9,10 @@ export type BodyMeasurement = {
   values: Array<{ metric: string; value: number; unit: string; page: number | null; region: string }>;
 };
 type Candidate = { metric: Metric; label: string; value: number; unit: string; page: number; region: number[]; reading: string };
-type Reading = { candidates: Candidate[]; dates: string[]; detail: string; confirmed: false };
+type Reading = { layout?: "line" | "graph"; candidates: Candidate[]; dates: string[]; detail: string; confirmed: false };
 type Row = {
   value: string; unit: string; page: number | null; region: string;
-  edited?: boolean; typedValue?: boolean; typedUnit?: boolean; typedRegion?: boolean;
+  selected?: boolean; typedValue?: boolean; typedUnit?: boolean; typedRegion?: boolean;
 };
 const metrics: Array<{ id: Metric; label: string; units: string[] }> = [
   { id: "height", label: "키", units: ["cm", "in"] },
@@ -24,7 +24,7 @@ const metrics: Array<{ id: Metric; label: string; units: string[] }> = [
 function emptyRows(value?: BodyMeasurement | null): Record<Metric, Row> {
   return Object.fromEntries(metrics.map(({ id, units }) => {
     const old = value?.values.find((item) => item.metric === id);
-    return [id, old ? { ...old, value: String(old.value), edited: true, typedValue: true, typedUnit: true, typedRegion: true } :
+    return [id, old ? { ...old, value: String(old.value), typedValue: true, typedUnit: true, typedRegion: true } :
       { value: "", unit: units[0], page: null, region: "" }];
   })) as Record<Metric, Row>;
 }
@@ -33,10 +33,14 @@ function candidateRow(candidate: Candidate): Row {
     typedValue: false, typedUnit: false, typedRegion: false };
 }
 function readingSummary(reading: Reading): string {
+  if (reading.layout === "graph" && !reading.candidates.length) {
+    return "현재 검사 수치를 구분하지 못했습니다. 검사일시와 그래프의 측정값을 원본에서 확인해 직접 입력하세요.";
+  }
   if (!reading.candidates.length) return "명시된 지표·값·단위를 읽지 못했습니다. 원본을 보며 직접 입력하세요.";
   const found = new Set(reading.candidates.map(candidate => candidate.metric));
   const missing = metrics.filter(metric => !found.has(metric.id)).map(metric => metric.label);
   const parts = ["읽은 값은 아직 미확인입니다. 원본과 대조해 사용할 값만 확인하세요."];
+  if (reading.layout === "graph") parts.push("키는 상단에서, 나머지 값은 그래프 막대 끝에서 확인하세요. 눈금과 과거 기록에 주의하세요.");
   if (!reading.dates.length) parts.push("측정일을 읽지 못했습니다. 원본에서 날짜를 확인하세요.");
   if (missing.length) parts.push("자동 읽기로 찾지 못한 지표 · " + missing.join(", ") + ". 원본에 있는 항목 중 필요한 값만 직접 입력하세요.");
   return parts.join(" ");
@@ -54,7 +58,7 @@ function keepTypedRows(rows: Record<Metric, Row>): Record<Metric, Row> {
     if (previous.typedRegion) result[id].region = previous.region;
     if (previous.typedValue || previous.typedUnit || previous.typedRegion) {
       Object.assign(result[id], {
-        edited: true, typedValue: previous.typedValue, typedUnit: previous.typedUnit, typedRegion: previous.typedRegion,
+        typedValue: previous.typedValue, typedUnit: previous.typedUnit, typedRegion: previous.typedRegion,
       });
     }
   }
@@ -128,7 +132,7 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange }: {
   }
   function editRow(id: Metric, change: Partial<Row>) {
     edit();
-    setRows(current => ({ ...current, [id]: { ...current[id], ...change, edited: true } }));
+    setRows(current => ({ ...current, [id]: { ...current[id], ...change } }));
   }
   function editDate(date: string) {
     edit();
@@ -187,10 +191,17 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange }: {
         const refreshed = emptyRows();
         for (const { id } of metrics) {
           // Restore operator input, including explicitly discarded fields.
-          if (current[id].edited) refreshed[id] = current[id];
-          else {
-            const matches = next.candidates.filter(item => item.metric === id);
-            if (matches.length === 1) refreshed[id] = candidateRow(matches[0]);
+          const previous = current[id];
+          if (previous.typedValue || previous.typedUnit || previous.selected) {
+            refreshed[id] = previous;
+            continue;
+          }
+          const matches = next.candidates.filter(item => item.metric === id);
+          if (matches.length === 1) refreshed[id] = candidateRow(matches[0]);
+          // Editing the source description alone does not confirm the old OCR value.
+          if (previous.typedRegion) {
+            refreshed[id].region = previous.region;
+            refreshed[id].typedRegion = true;
           }
         }
         return refreshed;
@@ -230,7 +241,7 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange }: {
       <p>10 MB 이하 PNG·JPEG 사진/스크린샷과 단일 페이지 PDF를 원본 대조용으로 엽니다. HEIC·HEIF는 지원하지 않으며 JPEG·PNG로 내보내거나 화면 캡처/PDF를 사용하세요.</p>
       <p>자동 읽기는 Swift/Vision과 로컬 API가 실행되는 macOS 컴퓨터에서만 시도할 수 있습니다. 휴대폰·태블릿·Windows에서는 원본을 대조해 직접 입력합니다. 화면을 휴대폰에서 연다고 PC 읽기 서비스에 연결되거나 휴대폰 안에서 OCR이 실행되는 것은 아닙니다.</p>
       <p>자동 읽기를 요청한 경우에만 파일을 같은 컴퓨터의 로컬 API에 보냅니다. 수기 대조는 브라우저 안에서 처리하며 외부 AI 전송·결과지 원본 저장은 하지 않습니다. 앱의 원본 미리보기는 확인·제외 시 해제됩니다. 별도로 연 원본 탭은 직접 닫아 주세요.</p>
-      <p>자동 읽기는 지표명·수치·단위가 같은 줄에 명시된 양식의 후보 추출입니다. 실제 결과지의 기종·양식별 정확도는 검증되지 않았습니다. 다중 페이지·날짜 혼합·분리된 표 셀·흐린 값은 직접 확인하세요. 자동 단위 변환·소수점 보정은 하지 않습니다.</p>
+      <p>지표명·수치·단위가 한 줄에 적힌 자료와 InBody270S 한국어 전체 지면의 일부 그래프를 읽습니다. 검사일시와 상단 키, 골격근·지방분석과 비만분석의 현재 측정값을 대조하세요. 잘리거나 흐린 자료, 다른 표 형식은 직접 입력하세요. 자동 단위 변환·소수점 보정은 하지 않습니다.</p>
     </details>
     {value && <p role="status">확인값 사용 중 · {value.measuredOn} · {value.values.length}개 지표 · 확인자 {value.confirmedBy}</p>}
     <p className="body-reader-status">{canReadLocally ? "자동 읽기 시도 가능 · macOS 로컬 API 실행이 필요합니다. 실패하면 원본을 보며 직접 입력하세요." : "이 브라우저에서는 원본 대조·수기 입력을 사용합니다. 모바일 자동 읽기는 제공하지 않습니다."}</p>
@@ -278,7 +289,7 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange }: {
             {file && <button type="button" className="body-compare-metric" onClick={() => showPane("source", id)}>{label} 원본 대조</button>}
             {file && <label>원본 위치<input aria-label={`${label} 원본 위치`} value={rows[id].region} placeholder="예: 1페이지 체성분 분석의 체중 행" onChange={(event) => editRow(id, { region: event.target.value, typedRegion: true })} /></label>}
             {candidates.length > 1 && !blockedCandidates && <p>자료 간 상충 또는 반복 값입니다. 사용할 항목을 원본과 대조해 선택하세요.</p>}
-            {candidates.map((item, index) => <div key={index}><small>읽힌 후보: {item.reading} · {item.page}페이지 · {location(item)}</small>{candidates.length > 1 && !blockedCandidates && <button type="button" onClick={() => editRow(id, candidateRow(item))}>이 후보 선택 ({item.value} {item.unit})</button>}</div>)}
+            {candidates.map((item, index) => <div key={index}><small>읽힌 후보: {item.reading} · {item.page}페이지 · {location(item)}</small>{candidates.length > 1 && !blockedCandidates && <button type="button" onClick={() => editRow(id, { ...candidateRow(item), selected: true })}>이 후보 선택 ({item.value} {item.unit})</button>}</div>)}
           </fieldset>;
         })}
         <label>측정 조건 / 다음 비교 때 확인할 점 (선택)<textarea value={conditions} placeholder="측정 시점·수분 상태 등 확인한 조건. 변화의 원인을 운동 효과로 단정하지 않습니다." onChange={(event) => { edit(); setConditions(event.target.value); }} /></label>

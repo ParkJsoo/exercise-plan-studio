@@ -272,3 +272,28 @@ test('원본 수정으로 날짜나 단위가 바뀌면 수기 수치와 OCR 후
   await expect(checked).toBeDisabled();
   await expect(confirm).toBeDisabled();
 });
+
+test('그래프의 현재 측정값을 대조하고 재시도에서 구분되지 않는 후보는 지운다', async ({ page }) => {
+  let found = true;
+  await page.route('**/api/v1/body-input/read', route => route.fulfill({ json: {
+    layout: 'graph', dates: ['2025-08-17'], confirmed: false,
+    candidates: found ? [readingCandidate('height', 168, 'cm'), readingCandidate('weight', 62.7, 'kg'),
+      readingCandidate('skeletalMuscle', 26.3, 'kg'), readingCandidate('fatMass', 18.3, 'kg'),
+      readingCandidate('fatPercent', 29.2, '%')] : [],
+  } }));
+  await localReaderInput(page);
+  const read = page.getByRole('button', { name: '결과지에서 값 읽기' });
+  await read.click();
+  await expect(page.getByText(/그래프 막대 끝에서 확인/)).toBeVisible();
+  await expect(page.getByLabel('측정일', { exact: true })).toHaveValue('2025-08-17');
+  await expect(page.getByLabel('골격근량 값')).toHaveValue('26.3');
+  await expect(page.getByLabel('체지방률 단위')).toHaveValue('%');
+  await expect(page.getByRole('button', { name: '확인값 사용 · 원본 제거' })).toBeDisabled();
+  await page.getByLabel('골격근량 원본 위치').fill('그래프 행');
+  found = false;
+  await read.click();
+  await expect(page.getByText(/현재 검사 수치를 구분하지 못했습니다/)).toBeVisible();
+  await expect(page.getByLabel('골격근량 값')).toHaveValue('');
+  await expect(page.getByLabel('골격근량 원본 위치')).toHaveValue('그래프 행');
+  await expect(page.getByText(/그래프 막대 끝에서 확인/)).toHaveCount(0);
+});

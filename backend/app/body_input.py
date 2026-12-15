@@ -15,6 +15,8 @@ from threading import BoundedSemaphore
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
+from .body_sheet import graph_candidates
+
 router = APIRouter()
 LIMIT = 10 * 1024 * 1024
 reader_slot = BoundedSemaphore(1)
@@ -37,17 +39,34 @@ def local(host: str | None) -> bool:
 
 
 def candidate_values(lines: list[dict]) -> dict:
-    """Read only explicitly labelled values with units, never adjacent unrelated cells."""
-    candidates, dates = [], set()
-    for line in lines[:2000]:
+    """Offer unconfirmed values only from explicit rows or a recognised layout."""
+    lines = lines[:2000]
+    dates = set()
+    for line in lines:
         text = str(line.get("text", ""))[:1000]
-        region = line.get("region", [])
-        location = [round(float(v), 4) for v in region] if len(region) == 4 else []
         for y, m, d in re.findall(r"(?<!\d)(20\d{2})[./-](\d{1,2})[./-](\d{1,2})(?!\d)", text):
             try:
                 dates.add(date(int(y), int(m), int(d)).isoformat())
             except ValueError:
                 pass
+    graph = graph_candidates(lines, dates)
+    if graph is None:
+        candidates = line_candidates(lines)
+        layout = "line"
+    else:
+        candidates, dates = graph
+        layout = "graph"
+    return {"candidates": candidates, "layout": layout, "dates": sorted(dates), "confirmed": False,
+            "reader": "macOS Vision · 지표/단위 및 그래프 읽기 v2",
+            "detail": "원본의 측정일·지표·소수점·단위를 대조하고 사용할 값만 확인하세요. 빠진 값은 직접 입력하세요."}
+
+
+def line_candidates(lines: list[dict]) -> list[dict]:
+    candidates = []
+    for line in lines:
+        text = str(line.get("text", ""))[:1000]
+        region = line.get("region", [])
+        location = [round(float(v), 4) for v in region] if len(region) == 4 else []
         for metric, (label_pattern, label, units) in METRICS.items():
             label_match = re.search(rf"^\s*(?:{label_pattern})(?![A-Za-z])", text, re.I)
             if not label_match:
@@ -73,9 +92,7 @@ def candidate_values(lines: list[dict]) -> dict:
             candidates.append({"metric": metric, "label": label, "value": float(value), "unit": unit,
                                "page": int(line.get("page", 1)), "region": location,
                                "reading": label_match.group(0) + tail[:match.end()]})
-    return {"candidates": candidates, "dates": sorted(dates), "confirmed": False,
-            "reader": "macOS Vision · 명시 지표/단위 읽기 v1",
-            "detail": "원본의 날짜·지표·소수점·단위를 대조하고 사용할 값만 확인하세요. 한 줄에 지표·값·단위가 없는 표는 직접 입력하세요."}
+    return candidates
 
 
 def read_document(data: bytes, content_type: str) -> dict:

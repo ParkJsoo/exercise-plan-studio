@@ -27,7 +27,17 @@ Body composition input is optional. Confirm the person’s consent and your righ
 | HEIC/HEIF | Unsupported-format guidance. Existing input retained | Convert on your device to PNG/JPEG/PDF before selecting |
 | Manual entry | Date, value, unit, and reviewer recording | The user must verify the source |
 
-Automatic candidates are limited to height, weight, skeletal muscle mass, body fat mass, and body fat percentage. The reader handles a limited notation with an explicit metric, number, and unit on the same line. Separate table cells, segmental metrics, unsupported numeric formats, ranges, and conflicting units require manual confirmation. It does not convert units or reconstruct decimal points. Verification with synthetic notation does not establish accuracy for actual reports or all device models.
+Automatic reading offers unconfirmed candidates for height, weight, skeletal muscle mass, body fat mass and body fat percentage. For general documents, the metric, number and unit must appear on the same line.
+
+For the **Korean InBody270S report**, use a full portrait page with the device label, test date and time, and graphs visible. Check the following locations.
+
+| Metric | Where to check |
+|---|---|
+| Height (cm) | Height field in the header |
+| Weight, skeletal muscle mass and body fat mass (kg) | End of each bar under Muscle-Fat Analysis |
+| Percent body fat (%) | End of the bar below BMI under Obesity Analysis |
+
+Distinguish measurements from axis labels, reference ranges, target weight and past readings. If labels, units and values do not align or multiple dates appear, verify the original and enter the values manually. Layout and image quality can cause omissions or misreads even for the same device. Check other table layouts and segmental metrics manually. The reader does not convert units or reconstruct decimal points.
 
 ## Runtime and data handling
 
