@@ -41,7 +41,8 @@ test('세트·반복과 시간의 혼합을 한 단위로 줄여 확정하지 �
 });
 
 test('복수 숫자·수식·반복 구간 일부를 단일 실행 시간으로 채우지 않는다',()=>{
-  for (const dose of ['15 또는 20분','15 내지 20분','15 / 20분','15 / 20 분','1 5분','2 x 10분',
+  for (const dose of ['15 또는 20분','15 내지 20분','13분 아니면 16','13 아니면 16분','13 혹은    16분','13분; 아니면 16',
+    '8분, 아니면 16','13 아니면: 8분','8분 (아니면 16)','8분 아니면 (16)','13, 아니면:  8분','13분이나 16','13분이 아니라 16','13분; 아니면: 16','8분 말고 9','8분 대신 9','8분 아니고 9','15 / 20분','15 / 20 분','1 5분','2 x 10분',
     '3× 10분','10분씩 3번','1 / 2분','10분 × 2','15~20분','10분씩 3회','1시간 10분',
     '3라운드 각 10분','10분씩, 3라운드','10분씩(3번)','10분씩 총 2번','10분; 총 2번','10분; × 2','10분 또는 15','10분 × 2라운드']) {
     const {exercise,notices,finish} = reviewImported('걷기 '+dose);
@@ -49,7 +50,7 @@ test('복수 숫자·수식·반복 구간 일부를 단일 실행 시간으로 
     expect(notices.join(' ')).toContain('비웠습니다');
     expect(finish,dose).toThrow();
   }
-  for (const source of ['맨몸 스쿼트 2 또는 3세트 8회','맨몸 스쿼트 2세트 8 / 10회',
+  for (const source of ['맨몸 스쿼트 2 또는 3세트 8회','맨몸 스쿼트 2 아니면 3세트 8회','맨몸 스쿼트 2세트 8회 아니면 10','맨몸 스쿼트 2세트 8 / 10회',
     '맨몸 스쿼트 2세트 × 8회 × 3라운드','맨몸 스쿼트 2세트 8회 또는 10']) {
     const {exercise,notices,finish} = reviewImported(source);
     expect(exercise.sets === null || exercise.reps === null,source).toBe(true);
@@ -140,4 +141,18 @@ test('한글 반복 구간도 한 구간의 시간으로 확정하지 않고 독
   for(const heading of ['걷기 10분; 메모: 두 번 대조','걷기 10분; 수행: 두 번 숨 쉬기','걷기 두 번째 10분','걷기 10분 반대 방향으로 걷기','걷기 10분 반듯한 자세로']) {
     expect(reviewImported(heading).exercise.minutes,heading).toBe(10);
   }
+});
+
+test('대체 분량에서 마지막 단위를 생략해도 독립된 휴식과 원문은 유지한다',()=>{
+  const line='걷기 13분 아니면 16; 휴식 1분';
+  const {plan,notices}=readPlanText(line,member,start,1);
+  expect(plan.sessions[0].exercises[0]).toMatchObject({minutes:null,restSeconds:60,sourceQuote:line});
+  expect(plan.sourceConfirmed).toBe(false);
+  expect(notices.join(' ')).toContain('비웠습니다');
+});
+
+test('분량이 아닌 별도 경사와 간격의 선택지는 운동량에 섞지 않는다',()=>{
+  const first=(line:string)=>readPlanText(line,member,start,1).plan.sessions[0].exercises[0];
+  expect(first('걷기 8분; 경사 1이나 2%; 휴식 1분')).toMatchObject({minutes:8,restSeconds:60});
+  expect(first('맨몸 스쿼트 2세트 8회; 발 간격 20이나 30cm')).toMatchObject({sets:2,reps:8});
 });

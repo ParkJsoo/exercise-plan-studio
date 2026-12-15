@@ -30,6 +30,13 @@ function siteQuestion(heading:string, fields:string[]) {
   }
 }
 
+// Normalize only the text used for arithmetic checks. The source quote is unchanged.
+function quantityText(value:string) {
+  return value.normalize('NFKC').trimEnd()
+    .replace(/(?:또는|혹은|내지|(?:[이가]\s*)?아니(?:면|라|고)|이나|나|말고|대신|아님)\s*(?::\s*)?(?:[(\[]\s*)?(?=\d|$)/g,'또는')
+    .replace(/[,\[(]\s*또는/g,'또는');
+}
+
 function singleNumber(unit: string, scoped: string) {
   // A range, negative number, or multiple values is a question, not an upper-bound prescription.
   const hits = [...scoped.matchAll(new RegExp(`(?:^|[\\s;|])([+-]?\\d[\\d.,/eE+~～–—-]*(?:\\s*[~～–—-]\\s*\\d[\\d.,/]*)?)\\s*${unit}(?![\\d.])`, 'g'))];
@@ -37,15 +44,15 @@ function singleNumber(unit: string, scoped: string) {
   // A unit can be shared by several numbers. Do not turn the final operand
   // of "1 / 2분", "15 또는 20분" or "3 × 10분" into a standalone dose.
   const hit = hits[0];
-  const before = scoped.slice(0,hit.index).normalize('NFKC').trimEnd();
-  const after = scoped.slice(hit.index! + hit[0].length).normalize('NFKC').trimStart();
-  if (/\d(?:\s*(?:또는|혹은|내지|에서|부터|[~–—−+\-/,×xX*÷]))?$/.test(before) ||
+  const before = quantityText(scoped.slice(0,hit.index));
+  const after = quantityText(scoped.slice(hit.index! + hit[0].length)).trimStart();
+  if (/\d(?:\s*(?:또는|에서|부터|[~–—−+\-/,×xX*÷]))?$/.test(before) ||
       /[+−-]$/.test(before)) return null;
   // "2세트 × 8회" is a complete pair. A third factor or an alternative
   // after the last unit would be lost if we took just the first value.
   const pair = (unit === '세트' && /^[×xX*]\s*\d+\s*회/.test(after)) ||
     (unit === '회' && /^[×xX*]\s*\d+\s*세트/.test(after));
-  if (!pair && /^(?:씩\s*)?(?:(?:총|전체|합계|반복)\s*:?\s*)?(?:(?:또는|혹은|내지|에서|부터|[~–—−+\-/×xX*÷])\s*\d|\d+\s*(?:번|바퀴|구간|라운드|배|반복))/.test(after)) return null;
+  if (!pair && /^(?:씩\s*)?(?:(?:총|전체|합계|반복)\s*:?\s*)?(?:(?:또는|에서|부터|[~–—−+\-/×xX*÷])\s*\d|\d+\s*(?:번|바퀴|구간|라운드|배|반복))/.test(after)) return null;
   if (unit === '분' && /(?:[×xX*÷/]|\d\s*(?:번|바퀴|구간))$/.test(before)) return null;
   const value = Number(hit[1]);
   return Number.isFinite(value) ? value : null;
@@ -101,7 +108,8 @@ function readDose(line: string) {
       // A separate "총 40분" or "반복 2회" can invalidate a preceding dose
       // even when the field itself is not a standalone prescription.
       const extra = text.normalize('NFKC');
-      if (intervalCount(extra) || /\d\s*(?:세트|회(?!전|차)|시간|분|초)|(?:또는|혹은|내지|[×xX*÷/])\s*\d/.test(extra)) unparsed.push(extra);
+      const continuation=/^또는\d/.test(quantityText(extra));
+      if (continuation || intervalCount(extra) || /\d\s*(?:세트|회(?!전|차)|시간|분|초)|(?:또는|혹은|내지|[×xX*÷/])\s*\d/.test(extra)) unparsed.push(extra);
       ambiguous = true;
       continue;
     }
