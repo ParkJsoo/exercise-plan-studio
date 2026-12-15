@@ -24,14 +24,14 @@ function writtenDose(ex: Exercise) {
 // Work on a fresh session per strategy. Directly timed blocks and directional work
 // keep their own duration and dose. A mixed option minimizes set loss first.
 export function shortenSession(plan: Plan, session: Session, member: Member, limit: number, floor: number,
-                        keep: AlternativeRequest["keepVolume"]) {
+                        keep: AlternativeRequest["keepVolume"], protectedId?:string) {
   const rehab = member.rehab;
   const profile = confirmedTraining(member) ? member.trainingProfile : undefined;
   const maxAerobic = profile?.maxAerobicMinutes ?? Infinity;
   const discrete = session.exercises.some(sideOf);
   const agreed=selectedRecords(member);
   const fixed = new Set(rehab || member.goal==='rehab' || plan.goal==='rehab' ? [] : scheduledDoses(plan,session).flatMap(d=>d.rows));
-  const eligible = session.exercises.filter(ex => !fixed.has(ex) && !ex.startBinding && !agreed.some(row=>matchesRecord(row,session,ex)) && !writtenDose(ex) && !ex.sideDose && !sideOf(ex) && !everyday(ex.cardId, ex.name) && ex.blockMinutes == null);
+  const eligible = session.exercises.filter(ex => ex.id!==protectedId && !fixed.has(ex) && !ex.startBinding && !agreed.some(row=>matchesRecord(row,session,ex)) && !writtenDose(ex) && !ex.sideDose && !sideOf(ex) && !everyday(ex.cardId, ex.name) && ex.blockMinutes == null);
   const reduceAerobic = () => {
     for (const ex of eligible) {
       if (ex.kind !== "aerobic" || !finitePositive(ex.minutes)) continue;

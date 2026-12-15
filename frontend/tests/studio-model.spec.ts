@@ -486,6 +486,15 @@ test("재활과 근력 목표가 함께 있어도 가능한 승인 장비·회�
     expect(plan.sessions.every(session => session.exercises[0].intensity === walk.intensity)).toBe(true);
   }
   expect(() => generatePlan({ ...user, minutes: 6 }, start, 1)).toThrow("실행량과 휴식을 담을 수 없습니다");
+  const choice={...user,minutes:30,rehab:{...user.rehab!,allowed:[walk,cycle],functionalStatus:'자전거 최대 10분'}};
+  const first=generatePlan(choice,start,1);
+  const s=first.sessions[0];
+  const req:AlternativeRequest={scope:'exercise',sessionId:s.id,exerciseId:s.exercises[0].id,reason:'변경',goal:'목적 유지'};
+  expect(proposeAlternatives(choice,first,req)).toEqual([]);
+  expect(alternativeObstacle(choice,first,req)).toMatch(/자전거 최대 10분.*14분/);
+  const pending:Member={...choice,information:{...choice.information,status:'unknown'},
+    trainingProfile:{familiarResistanceIds:[],aerobicCardId:"walk",maxResistanceSets:null,maxAerobicMinutes:10}};
+  expect(alternativeObstacle(pending,first,req)).toContain('상한의 출처');
   user.rehab!.allowed = [{...cycle,role:"required",group:undefined}, strength];
   expect(() => generatePlan({ ...user, equipment: [] }, start, 1)).toThrow(/유산소 활동.*허용 운동이 없습니다/);
 });
@@ -1754,4 +1763,14 @@ test('재활 · 기능과 진행 기록의 명시적 금지는 허용표보다 �
     expect(proposeAlternatives(user,plan,req)).toEqual([]);
     expect(()=>finalizePlan(user,plan,reviewPlan(user,plan),'합성')).toThrow();
   }
+});
+
+test('재활 · 필수 지시의 교체 요청은 택일 묶음 제한을 설명한다',()=>{
+  const m=rehabMember();
+  m.rehab!.allowed=[{...m.rehab!.allowed[0],role:'required',group:''}];
+  const plan=generatePlan(m,'2026-12-11',1);
+  const s=plan.sessions[0];
+  const req:AlternativeRequest={scope:'exercise',sessionId:s.id,exerciseId:s.exercises[0].id,reason:'변경',goal:'목적 유지'};
+  expect(proposeAlternatives(m,plan,req)).toEqual([]);
+  expect(alternativeObstacle(m,plan,req)).toContain('같은 택일 묶음');
 });

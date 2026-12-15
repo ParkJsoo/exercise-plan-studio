@@ -62,3 +62,9 @@ Compare calendar gaps to neighboring sessions across both week boundaries. When 
 Choose **적용하고 검토로 이동** (Apply and open review) or **적용하고 계속 편집** (Apply and keep editing). For imported plans that require another comparison, check the changes against the source first, then review again.
 
 Applying or undoing an option creates a new revision and reruns checks on the entire plan. Before further plan edits, choose **대안 적용 전으로 되돌리고 재검토** (Undo the alternative and review again) if needed. Check [remaining findings before finalization](plan-review.md).
+
+### Lead exercises and shorter sessions
+
+In ordinary generated plans with a confirmed aerobic priority, options retaining aerobic time appear first. When that strategy cuts sets from the lead exercise, the studio also compares a feasible cut to other adjustable movements that preserves both the lead sets and aerobic time. A movement split across entries is excluded from this extra comparison. Explicit volume requirements and time limits take precedence.
+
+Automatic rehabilitation substitutions stay within the same choice group in the order. If no option is available, check the order role and the constraints shown.

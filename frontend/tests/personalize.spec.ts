@@ -209,3 +209,23 @@ test('개인화 · 혼합 회차 우선순위는 목표를 바꾸면 적용 범�
     expect(()=>generatePlan({...m,goal},day)).not.toThrow();
   }
 });
+
+test('개인화 · 회차 단축 시 우선 동작 세트와 유산소를 동시에 지키는 별도 대안',()=>{
+  const m=example({mixedPriority:'aerobic',leadResistanceId:'wall-push',familiarResistanceIds:['wall-push']});
+  const plan=generatePlan(m,day,1);
+  const s=plan.sessions[0], before=totals([s]);
+  const req={scope:'session' as const,sessionId:s.id,reason:'시간 부족',goal:'분량 보전',targetMinutes:before.minutes-1};
+  const options=proposeAlternatives(m,plan,req);
+  const sets=(session:typeof s)=>session.exercises.find(e=>e.cardId==='wall-push')?.sets;
+  expect(options.map(o=>o.title)).toEqual([expect.stringContaining('세트와 유산소 시간 유지'),'유산소 시간 유지','저항운동 세트 유지']);
+  const [lead,regular]=options;
+  expect(sets(lead.plan.sessions[0])).toBe(sets(s));
+  expect(sets(regular.plan.sessions[0])).toBeLessThan(sets(s)!);
+  expect(lead.changed).toContain('세트');
+  for(const opt of options)expect(totals([opt.plan.sessions[0]]).minutes).toBeLessThanOrEqual(req.targetMinutes);
+  expect(proposeAlternatives(m,plan,{...req,keepVolume:'sets'})).toHaveLength(1);
+  expect(proposeAlternatives(m,plan,{...req,keepVolume:'aerobic'})).toHaveLength(2);
+  expect(proposeAlternatives(m,plan,{...req,keepVolume:'aerobic',targetMinutes:before.aerobicMinutes})).toEqual([]);
+  const without=example({mixedPriority:'resistance',familiarResistanceIds:['wall-push']});
+  expect(proposeAlternatives(without,plan,req).map(o=>o.title)).toEqual(['저항운동 세트 유지','유산소 시간 유지']);
+});
