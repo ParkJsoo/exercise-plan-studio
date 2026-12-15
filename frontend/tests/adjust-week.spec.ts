@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { alternativeObstacle, applyAlternative, blankMember, editPlan, finalizePlan, generatePlan, proposeAlternatives,
+import { alternativeObstacle, compareAlternatives, applyAlternative, blankMember, editPlan, finalizePlan, generatePlan, proposeAlternatives,
   restorePlan, reviewPlan, type Member, type Plan } from '../src/studio/model';
 import { checkPrintSource } from './printComparison';
 import { stock } from '../src/studio/inventory';
@@ -17,7 +17,16 @@ test('간격 조정은 별도 선택이며 지정한 첫날과 순서, 변경 �
   p.sessions.reverse();
   expect(dates(p)).toEqual(['2026-12-28','2026-12-31','2027-01-04','2027-01-07']);
   expect(proposeAlternatives(member,p,request)).toEqual([]);
-  expect(alternativeObstacle(member,p,request)).toContain('회차 간격 조정');
+  const rigid={...request,objective:'reschedule_week' as const,targetFirstDate:'2026-12-28'};
+  const result=compareAlternatives(member,p,rigid,7,'순서 유지');
+  expect(result.options).toEqual([]);
+  expect(result.spacing?.request).toEqual({...rigid,objective:'redistribute_week',goal:'순서 유지'});
+  expect(result.spacing?.options).toHaveLength(1);
+  expect(compareAlternatives(member,p,rigid,7).spacing).toBeUndefined();
+  expect(compareAlternatives(member,p,{...rigid,targetFirstDate:'2026-12-29'},7,'순서 유지').spacing).toBeUndefined();
+  expect(compareAlternatives(member,{...p,sourceConfirmed:false},rigid,7,'순서 유지').spacing).toBeUndefined();
+  expect(compareAlternatives(member,{...p,goal:'rehab'},rigid,7,'순서 유지').spacing).toBeUndefined();
+  expect(()=>applyAlternative(member,p,result.spacing!.options[0],8)).toThrow();
   for (const targetFirstDate of ['2026-12-29','2026-12-31','2027-01-04','invalid'])
     expect(proposeAlternatives(member,p,{...adjust,targetFirstDate})).toEqual([]);
   const options=proposeAlternatives(member,p,{...adjust,targetFirstDate:p.sessions[3].date});
@@ -73,6 +82,7 @@ test('요일 미확인·중복 날짜·재활·장비 기한·제외일·고정 
   const friday='2026-12-18';
   const excluded:Member={...member,exerciseChoices:[{cardId:'walk',kind:'exclude',from:friday,to:friday}]};
   expect(proposeAlternatives(excluded,p,adjust)).toEqual([]);
+  expect(compareAlternatives(excluded,p,{...request,objective:'reschedule_week'},0,'순서 유지').spacing).toBeUndefined();
   const fixed=editPlan(p,q=>{q.sessions[1].title='2026-12-17 걷기 실시'});
   expect(proposeAlternatives(member,fixed,adjust)).toEqual([]);
   const chair={...stock('의자'),access:'received' as const,start:p.startDate,end:'2026-12-17'};
@@ -109,7 +119,24 @@ for (const width of [390,820,1320]) test(width+'px 주간 간격 조정 · 두 �
   await click('초안 구성하기');await click('주간 대안');await click('가능한 날짜 변경');
   const results=page.locator('.alternative-results');
   await expect(results).toContainText('회차 간격 조정');
+  await expect(field('자동 대안 기준')).toHaveValue('reschedule_week');
+  await expect(page.locator('.alternative-card')).toHaveCount(0);
+  await results.evaluate(e=>e.scrollIntoView({block:'center'}));
+  await results.screenshot({path:info.outputPath('spacing.png')});
+  await field('옮길 첫 운동일').fill('2026-12-28');
+  await click('회차 간격 조정안 보기');
+  await expect(results).toBeFocused();
+  await expect(field('자동 대안 기준')).toHaveValue('redistribute_week');
+  await expect(field('옮길 첫 운동일')).toHaveValue('2026-12-28');
+  await expect(field('바꾸려는 이유')).toHaveValue('가능한 날짜 변경');
+  await expect(field('유지할 목표')).toHaveValue(/회차 순서와 운동 분량 유지/);
+  await expect(page.locator('.alternative-card')).toHaveCount(1);
+  await field('유지할 목표').fill('합성 직접 입력 목표');
+  await field('자동 대안 기준').selectOption('reschedule_week');
+  await expect(results).toContainText('현재 조건에서 후보가 없습니다');
+  await expect(button('회차 간격 조정안 보기')).toHaveCount(0);
   await field('자동 대안 기준').selectOption('redistribute_week');
+  await expect(field('유지할 목표')).toHaveValue('합성 직접 입력 목표');
   await field('옮길 첫 운동일').fill('2026-12-29');
   await expect(results).toContainText('이번 주의 운동 가능 요일');
   await field('옮길 첫 운동일').fill('2026-12-28');
@@ -118,7 +145,7 @@ for (const width of [390,820,1320]) test(width+'px 주간 간격 조정 · 두 �
   await expect(card.locator('.impact-dates dt')).toHaveText(['1회차','2회차']);
   await expect(card.locator('.impact-same').first()).toContainText('2026-12-28 유지');
   await expect(card.locator('.impact-dates .impact-pair')).toContainText('2026-12-31 → 2027-01-01');
-  await expect(card.locator('.impact-goals')).toContainText('회차 순서와 운동 분량 유지');
+  await expect(card.locator('.impact-goals')).toContainText('합성 직접 입력 목표');
   await expect(card.locator('summary')).toHaveText('옮기는 회차의 실행량');
   await card.evaluate(el=>el.scrollIntoView({block:'center'}));
   await card.screenshot({path:info.outputPath('week.png')});

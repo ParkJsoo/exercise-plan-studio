@@ -51,6 +51,8 @@ Enter **옮길 첫 운동일** (New first workout date) to shift all sessions wi
 
 For general plans, set **운동 가능 요일** (Available weekdays) in the client record and choose **회차 간격 조정** (Adjust session spacing) under **자동 대안 기준** (Comparison criterion). You can move just part of the week while keeping session order and amounts within the same seven days. If you enter a first workout date, every option starts on that date.
 
+When no option preserves spacing but another schedule preserves session order and amounts, choose **회차 간격 조정안 보기** (View spacing options). This keeps your first workout date and reason. The plan stays unchanged until you apply an option. If you edited **유지할 목표** (Goal to preserve), check that your goal allows the change and switch criteria manually.
+
 For example, with Monday, Thursday and Friday available, you can keep Monday and move Thursday to Friday. The app compares schedules with different spacing within the week and excludes new consecutive workout days, including across week boundaries. Options with fewer total days of displacement appear first. This requires at least two sessions in the week, each on a different day. For imported plans, check the source first.
 
 Compare calendar gaps to neighboring sessions across both week boundaries. When movements or purposes overlap on the same or successive days, check actual timing and recovery. If no option appears, check the allowed first date range and unavailable weekdays.

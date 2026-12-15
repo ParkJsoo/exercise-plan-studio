@@ -1,7 +1,7 @@
 // Public planning API. Internal rules import their inputs directly to avoid runtime cycles.
 export { addDays, daysBetween, seoulDate, validDate } from './dates';
 export { aerobicConfirmation } from './plan/aerobic';
-export { alternativeObstacle, applyAlternative, proposeAlternatives } from './plan/alternatives';
+export { alternativeObstacle, compareAlternatives, applyAlternative, proposeAlternatives } from './plan/alternatives';
 export { allowedExercise, CARDS, defaultExerciseLoad, MACHINE_EQUIPMENT, makeExercise } from './plan/catalog';
 export { ambiguousIntensity } from './plan/constraints';
 export { editPlan, emptyPlan, filterSessions, refreshDraftLoadGuidance, restorePlan } from './plan/edit';

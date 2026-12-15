@@ -134,9 +134,7 @@ export function alternativeObstacle(member: Member, plan: Plan, request: Alterna
       .filter(date=>date!==selected[0].date && (!days || selected.every(s=>days.includes(isoWeekday(addDays(date,daysBetween(selected[0].date,s.date)))))));
     if (!possible.length) {
       if (fullWeek) return '가능한 요일을 모두 사용하고 있어 함께 옮길 수 없습니다. 일정을 다시 확인하고 회차별 날짜를 직접 조정하세요.';
-      const hint=flexible && plan.sourceConfirmed && adjustedWeekDates(plan,start,selected,days,first).length
-        ? '자동 대안 기준에서 회차 간격 조정을 선택해 보세요.' : '회차별 날짜를 직접 조정하세요.';
-      return '이번 주에는 간격과 가능 요일을 유지해 옮길 수 없습니다. '+hint;
+      return '이번 주에는 간격과 가능 요일을 유지해 옮길 수 없습니다. 제한을 확인하고 회차별 날짜를 직접 조정하세요.';
     }
     if (first && validDate(first)) {
       const shift=daysBetween(selected[0].date,first);
@@ -148,6 +146,18 @@ export function alternativeObstacle(member: Member, plan: Plan, request: Alterna
     }
   }
   return '';
+}
+
+// Keep a different criterion separate until the professional explicitly selects it.
+// A custom goal has no automatic translation to the new criterion.
+export function compareAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bodyRevision:number,spacingGoal?:string):
+  {options:Alternative[]; spacing?:{request:AlternativeRequest;options:Alternative[]}} {
+  const options=proposeAlternatives(member,plan,request,bodyRevision);
+  if (options.length || request.scope!=='week' || request.objective!=='reschedule_week' ||
+      !request.goal.trim() || !spacingGoal || !member.availableWeekdays?.length) return {options};
+  const retry:AlternativeRequest={...request,objective:'redistribute_week',goal:spacingGoal};
+  const adjusted=proposeAlternatives(member,plan,retry,bodyRevision);
+  return adjusted.length ? {options,spacing:{request:retry,options:adjusted}} : {options};
 }
 
 export function proposeAlternatives(member: Member, plan: Plan, request: AlternativeRequest, bodyRevision = 0): Alternative[] {

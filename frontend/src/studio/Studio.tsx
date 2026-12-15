@@ -13,7 +13,7 @@ import { memoChecks } from './memoDose';
 import { AlternativeCard, AlternativeUndo, briefMinutes } from './AlternativeImpact';
 import { sessionEnvironment } from './sessionEquipment';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { repeatedObservations, CARDS, needsResistanceDays, resistanceDayQuestion, aerobicConfirmation, differentStart, blankMember, emptyPlan, generatePlan, editPlan, reviewPlan, reviewIsCurrent, alternativeObstacle, proposeAlternatives, applyAlternative, restorePlan, finalizePlan, seoulDate, daysBetween, totals, sessionMinutes, sessionTimingReady, type Finding, type Member, type Plan, type Review, type Alternative, type AlternativeRequest, type FinalizedPlan, type Session, type Exercise, type ExerciseField } from './model';
+import { repeatedObservations, CARDS, needsResistanceDays, resistanceDayQuestion, aerobicConfirmation, differentStart, blankMember, emptyPlan, generatePlan, editPlan, reviewPlan, reviewIsCurrent, alternativeObstacle, compareAlternatives, proposeAlternatives, applyAlternative, restorePlan, finalizePlan, seoulDate, daysBetween, totals, sessionMinutes, sessionTimingReady, type Finding, type Member, type Plan, type Review, type Alternative, type AlternativeRequest, type FinalizedPlan, type Session, type Exercise, type ExerciseField } from './model';
 import { MemberEditor, Field, goals } from './MemberEditor';
 import { RehabChanges } from './RehabChanges';
 import { PlanEditor, type PlanFocusTarget } from './PlanEditor';
@@ -74,9 +74,11 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
     input?.scrollIntoView({block:'center'});
   }, [inputError]);
   const [message, setMessage] = useState('');
-  const editedGoal=useRef(false);
+  const [editedGoal,setEditedGoal]=useState(false);
   const [alternativeRequest, setAlternativeRequest] = useState<AlternativeRequest | null>(null);
-  const [alternatives, setAlternatives] = useState<Alternative[] | null>(null);
+  const [comparison,setComparison]=useState<ReturnType<typeof compareAlternatives>|null>(null);
+  const alternatives=comparison?.options ?? null;
+  const spacing=comparison?.spacing;
   const [pendingSource,setPendingSource]=useState<Plan|null>(null);
   const [previous, setPrevious] = useState<Plan | null>(null);
   const [confirmedBy, setConfirmedBy] = useState('');
@@ -142,14 +144,16 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
     (alternativeRequest.objective!=='extend_aerobic' || !!alternativeRequest.maxAddedAerobicMinutes);
   const confirmation=ready && plan && alternativeRequest?.objective==='extend_aerobic'
     ? aerobicConfirmation(member,plan,alternativeRequest) : undefined;
+  const spacingGoal=alternativeRequest?.objective==='reschedule_week' && !editedGoal
+    ? comparisonGoal('redistribute_week') : undefined;
   useEffect(()=>{
     if (!ready || !alternativeRequest || !plan || alternatives!==null) return;
     const timer=window.setTimeout(()=>{
-      try { setAlternatives(proposeAlternatives(member,plan,alternativeRequest,bodyRevision)); }
+      try { setComparison(compareAlternatives(member,plan,alternativeRequest,bodyRevision,spacingGoal)); }
       catch { setError('비교 결과를 불러오지 못했습니다. 조건을 확인한 뒤 대안 찾기를 다시 눌러 주세요.'); }
     },300);
     return ()=>window.clearTimeout(timer);
-  },[ready,alternativeRequest,plan,alternatives,member,bodyRevision]);
+  },[ready,alternativeRequest,plan,alternatives,member,bodyRevision,spacingGoal]);
   const output = finals.find(f => f.snapshot.id === shownFinal);
   // Follow changes of screen, leaving in-panel edits and field jumps alone.
   useLayoutEffect(() => {
@@ -171,7 +175,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
     window.scrollTo(0,0);
     selectedVersion.current.scrollIntoView({block:'nearest'});
   },[step]);
-  function closeComparison() { setPendingSource(null); setAlternativeRequest(null); setAlternatives(null); }
+  function closeComparison() { setPendingSource(null); setAlternativeRequest(null); setComparison(null); }
   const modifyMember = (next: Member) => {
     if (canonical(member.rehab)!==canonical(next.rehab)) {
       setPrevious(null);
@@ -244,7 +248,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
         }
         setNotices([]);
       }
-      setPlan(next); setReview(null); setPrevious(null); setAlternativeRequest(null); setAlternatives(null); setSelectedId(next.sessions[0]?.id ?? ''); setProfessionalChecked(false); setWorkPanel('plan'); setStep('work'); window.scrollTo(0,0);
+      setPlan(next); setReview(null); setPrevious(null); setAlternativeRequest(null); setComparison(null); setSelectedId(next.sessions[0]?.id ?? ''); setProfessionalChecked(false); setWorkPanel('plan'); setStep('work'); window.scrollTo(0,0);
     });
   }
   function navigateFinding(finding: Finding, field?: ExerciseField) {
@@ -278,12 +282,12 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
   function startAlternative(scope: AlternativeRequest['scope'], session: Session, exercise?: Exercise, useStart=false, extend=false, fitLimit=false) {
     setPendingSource(null);
     if (!plan) return;
-    editedGoal.current=false;
+    setEditedGoal(false);
     if (useStart) {
       const request:AlternativeRequest={scope,sessionId:session.id,exerciseId:exercise?.id,
         reason:'선택한 시작량 반영',goal:goals[member.goal],objective:'use_start'};
       setAlternativeRequest(request);
-      setAlternatives(proposeAlternatives(member,plan,request,bodyRevision));
+      setComparison({options:proposeAlternatives(member,plan,request,bodyRevision)});
       movePanel('work','plan','.alternative-results');
       return;
     }
@@ -302,16 +306,16 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
     };
     const results=fitLimit?proposeAlternatives(member,plan,request,bodyRevision):null;
     setAlternativeRequest(request);
-    setAlternatives(results);
+    setComparison(results ? {options:results} : null);
     movePanel('work','plan',results?'.alternative-results':'.alternative-panel');
   }
   function updateAlternative(patch: Partial<AlternativeRequest>) {
     if (!alternativeRequest) return;
-    if (patch.goal!==undefined) editedGoal.current=true;
+    if (patch.goal!==undefined) setEditedGoal(true);
     const next={ ...alternativeRequest, aerobicConfirmationKey:undefined, ...patch };
-    if (!editedGoal.current) next.goal=comparisonGoal(next.objective,next.keepVolume);
+    if (!editedGoal && patch.goal===undefined) next.goal=comparisonGoal(next.objective,next.keepVolume);
     setAlternativeRequest(next);
-    setAlternatives(null);
+    setComparison(null);
   }
   function selectAlternativeObjective(objective: AlternativeRequest['objective']) {
     const targetMinutes = objective === 'extend_aerobic' ? member.minutes ?? undefined
@@ -424,10 +428,10 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
       const reopen=draft?.origin==='imported' && saved.member.rehab && draft.sourceConfirmed && !draft.sourceComparedWithOrders;
       setWorkKey(key);baseline.current=raw;
       setSwitching(false);setConfirmedBy('');setPendingSource(null);setFocusTarget(null);
-      setBodyDraftDirty(false);editedGoal.current=false;
+      setBodyDraftDirty(false);setEditedGoal(false);
       window.scrollTo(0,0);
       setMember(saved.member); setPlan(reopen ? editPlan(draft,p=>{p.sourceConfirmed=false;}) : draft); setBody(saved.body); setBodyRevision(saved.bodyRevision); setFinals(restoredFinals);
-      setReview(null); setProfessionalChecked(false); setAlternativeRequest(null); setAlternatives(null); setPrevious(null); setSelectedId(''); setNotices([]);
+      setReview(null); setProfessionalChecked(false); setAlternativeRequest(null); setComparison(null); setPrevious(null); setSelectedId(''); setNotices([]);
       setShownFinal(restoredFinals.at(-1)?.snapshot.id ?? null); setWorkspaceEpoch(v => v + 1);
       setMode(saved.setup.mode); setSource(saved.setup.source); setStartDate(saved.setup.startDate); setWeeks(saved.setup.weeks);
       setStep(saved.plan ? 'work' : 'setup'); setWorkPanel('plan'); setSetupPanel('member');
@@ -613,11 +617,11 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
             {needsSessionTiming && <p className="studio-notice">이 세션의 운동량과 휴식을 먼저 확인해야 시간을 비교할 수 있습니다.</p>}
             <p className="muted">적용 전까지 현재 계획은 유지됩니다.</p>
             <button onClick={() => attempt(() => {
-              if (!alternatives) setAlternatives(proposeAlternatives(member, plan, alternativeRequest, bodyRevision));
+              if (!alternatives) setComparison(compareAlternatives(member,plan,alternativeRequest,bodyRevision,spacingGoal));
               movePanel('work','plan','.alternative-results');
             })} disabled={!ready}>대안 찾기</button>
             {alternatives && <div className="alternative-results" tabIndex={-1}>
-              <h4 aria-live="polite">비교 가능한 대안 {alternatives.length}개 · {alternativeRequest.reason}</h4>
+              <h4 aria-live="polite">{spacing?'기존 간격을 유지하는 후보 없음':'비교 가능한 대안 '+alternatives.length+'개'} · {alternativeRequest.reason}</h4>
               {alternativeRequest.objective==='shorten_session' && alternatives.length>1 && <nav className="compare-jump" aria-label="단축 방식별 결과로 이동">
                 {alternatives.map((option,i)=>{
                   const target=option.plan.sessions.find(s=>s.id===alternativeRequest.sessionId)!;
@@ -628,7 +632,15 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
                   </button>;
                 })}
               </nav>}
-            {alternatives.length === 0 && <p className="studio-notice">현재 조건에서 후보가 없습니다. {alternativeObstacle(member,plan,alternativeRequest) ||
+            {spacing && <div className="studio-notice">
+              <p>회차 순서와 운동량을 유지하고 간격을 바꾸면 일정 {spacing.options.length}개를 비교할 수 있습니다.</p>
+              <button type="button" onClick={()=>{
+                setAlternativeRequest(spacing.request);
+                setComparison({options:spacing.options});
+                movePanel('work','plan','.alternative-results');
+              }}>회차 간격 조정안 보기</button>
+            </div>}
+            {alternatives.length === 0 && !spacing && <p className="studio-notice">현재 조건에서 후보가 없습니다. {alternativeObstacle(member,plan,alternativeRequest) ||
               ((!member.rehab && member.goal!=='rehab' && member.trainingProfile?.familiarOnly && alternativeRequest.scope==='exercise' ? '저항운동은 확인 목록에서 같은 목적의 다른 동작을 찾습니다. ' : '')+'장비·허용 범위·시간 충돌을 확인하거나 해당 세션을 직접 편집하세요.')}</p>}
             {alternatives.map((option,i) => <AlternativeCard key={option.id} index={i} member={member} plan={plan} option={option}
               onChoose={(goToReview,choice)=>attempt(()=>chooseAlternative(choice,goToReview))}/>)}
