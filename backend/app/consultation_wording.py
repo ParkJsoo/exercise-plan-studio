@@ -69,7 +69,7 @@ DIRECTIVE = re.compile(
     r"승인|허가|허용|완료|안전|문제없|가능합|가능해|가능하[다십시]|할수있는상태|무리없|괜찮[다습아으]|"
     r"동의|합의|약속|확정|기로했|하기로|정했|정하셨|확인됐|확인했|확인하셨|시연|수행|진단|치료|처방|"
     r"회복|효과|권[장유]|추천|십시오|보세요|합시다|하셔야|셔도|어도됩|해도[돼되]|되겠|하시겠|하겠|안심|시작하[셔시]|하시면|없습|매일|매주|하루에|씩|세트|반복|"
-    r"(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|스무|서른|[십백일이삼사오육칠팔구]+)(?:분|회|시간(?!대)|번|게임|킬로|초|미터)"
+    r"(?:한|두|석|넉|세|네|다섯|여섯|일곱|여덟|아홉|열|스무|서른|[십백일이삼사오육칠팔구]+)(?:분|회|시간(?!대)|번|게임|킬로|초|미터|개월|달(?!리)|주일)"
 )
 CLINICAL = re.compile(
     r"뻣뻣|쑤시|뻐근|저림|부종|아프|아파(?!트)|아픈|아팠|불편|통증|다쳤|다친|접질|삐었|저리|저린|찌릿|따끔|붓기|무릎|발목|허리|"
@@ -81,7 +81,7 @@ UNSETTLED = re.compile(
     r"거절|원하지|원치|설명만|결과만|안할|안하겠|하지않|생각없|그만둘|안해|안하[는고기로]|안할래|그만했|관뒀|그만뒀"
 )
 DETAILS = re.compile(
-    r"수영장|수영|산책로|산책|헬스|요가|자전거|등산|계단|기구|공원|수업|출근|퇴근|아침|저녁|점심|주말|"
+    r"후반에|전반에|수영장|수영|산책로|산책|헬스|요가|자전거|등산|계단|기구|공원|수업|출근|퇴근|아침|저녁|점심|주말|"
     r"사무실|회사|실내|실외|비오는|조명|시간이부족|허벅지|어깨|부상|건강|덤벨|달리기|필라테스|"
     r"월요일|화요일|수요일|목요일|금요일|토요일|일요일"
 )
@@ -98,7 +98,7 @@ def safe_sentence(value: str, source: str, ending: str) -> bool:
     line = compact(value)
     if PRIVATE.search(line) or PERSON.search(value) or DIRECTIVE.search(line):
         return False
-    if re.search(r"느껴시|싶시|운동해도|문제가없|지장없|할수있게되|어렵시|궁금시|고민시|싶어시|하던데|후반에|요가고민|요고싶|상태시|중이시|하실수있|해도좋", line):
+    if re.search(r"느껴시|싶시|운동해도|문제가없|지장없|할수있게되|어렵시|궁금시|고민시|싶어시|하던데|요가고민|요고싶|상태시|중이시|하실수있|해도좋", line):
         return False
     if any(term not in source for term in DETAILS.findall(line) + CLINICAL.findall(line)):
         return False
@@ -144,6 +144,29 @@ def topic_wording(source: str, key: str) -> tuple[str, str]:
     return '', ''
 
 
+# Preserve the distinction between a request for help choosing something
+# and a request to obtain it. Never derive eligibility from a topic.
+def follow_up(source: str, default: str) -> str:
+    if re.search(r"영상|사진|자료", source) and re.search(r"고를|고르|선택|뭘보면", source):
+        if re.search(r"좌우|왼쪽|오른쪽|거울", source):
+            return "화면 속 사람이 보는 방향과 내가 보는 방향이 같은지, 왼쪽과 오른쪽을 어떻게 표시하는지 먼저 살펴보세요."
+        return "설명 속도와 화면 각도가 따라 하기에 편한지, 필요한 부분을 멈춰서 다시 볼 수 있는지 살펴보세요."
+    if re.search(r"도구|장비|용품|기구", source) and re.search(r"여행|출장|휴대|가방|캐리어", source):
+        return "짐에 넣을 수 있는 크기와 무게, 머무는 곳에서 쓸 수 있는 공간을 먼저 확인해 보세요."
+    if re.search(r"뭐가달라|어떻게달라|무슨차이|어떤차이", source):
+        return "두 상황에서 몸을 어떻게 움직이는지, 어디에 힘이 들어가는지 나눠서 비교해 보세요." if re.search(
+            r"동작|운동|자세", source) else CHECKS["비교"][1]
+    if re.search(r"어떻게연습|뭘연습|연습방법|무엇을연습", source):
+        return "연습할 때 잘되는 순간과 어려운 순간을 떠올려 보세요. 두 상황에서 동작이 어떻게 달라지는지 지도자에게 물어보세요."
+    return default
+
+
+RETROSPECTIVE = re.compile(r"(?:다고|라고|라)했(?:나요|죠|던가요)|말했(?:나요|죠|던가요)|아까.{0,15}했죠")
+# An attributed prohibition can only be reflected as an unresolved question.
+REPORTED_LIMIT = re.compile(r"안(?:된|돼|됩|됨)")
+UNAVAILABLE_DAY = re.compile(r"[월화수목금토일]요일(?:은|에는|엔)?안(?:돼요|됩니다|되네요|되는데요|될것같아요)")
+
+
 def wording(text: str, content: str) -> dict:
     data = json.loads(content)
     if not isinstance(data, dict) or set(data) != set(KEYS) or not all(isinstance(v, str) for v in data.values()):
@@ -159,13 +182,16 @@ def wording(text: str, content: str) -> dict:
     # supplied one. Do not add qualifiers or change an amount into a prescription.
     clauses = [c.strip() for c in re.split(r'[.。!！,，;\n]|(?<=\?)', text) if c.strip()]
     direct = next((c for c in reversed(clauses) if safe_sentence(c, source, r"(?:요|죠)\?")
+                   and not RETROSPECTIVE.search(compact(c))
                    and not re.search(r"했죠|말했|이랬|지시|해도돼|해도되", compact(c))), '')
     # Keep the opening reflection only. Discard subsequent model commentary.
     summary = summary.partition(". ")[0] + ("." if ". " in summary else "")
     summary = summary.replace("싶시군요", "싶으시군요").replace("걱정이시는군요", "걱정되시는군요").replace("싶어시군요", "싶으시군요")
     question = question.replace("수업이 자리가", "수업에 자리가")
     question = re.sub(r"(일행|친구|강사|가족)에 (.+?달라)", r"\1에게 \2", question)
-    if not evidence or not safe_sentence(question, source, r"요\?"):
+    summary = summary.replace("헷갈려서 혼란스러우시는군요", "헷갈리시는군요")
+    if (not evidence or RETROSPECTIVE.search(compact(question))
+            or not safe_sentence(question, source, r"요\?")):
         question = ''
     if (not evidence or not safe_sentence(summary, source, r"(?:군요|네요)\.")
             or re.search(r"해도|하셔|하실|하겠|괜찮|가능|없[다네]|되어|됩니다|되시|할수있|지금부터|당장", compact(summary).replace("걱정되시", ""))):
@@ -182,7 +208,7 @@ def wording(text: str, content: str) -> dict:
         if any(name in compact(question + summary) for name in past_topics):
             question = summary = ''
         elif not re.search(r"싶|희망|볼까|할까", source) and re.search(r"싶|시작|계속|희망|배우|새로", question + summary):
-            question = summary = '' ''
+            question = summary = ''
 
     # Source-sensitive cases take precedence over the model's interpretation.
     # No generated prose can prescribe a dose, select an exercise, or grant clearance.
@@ -191,10 +217,12 @@ def wording(text: str, content: str) -> dict:
         question = direct
         fallback.append('question')
     key = grounded_topic(source, topic)
-    check = CHECKS[key][1]
-    if CLINICAL.search(source):
-        conflict = re.search(r"상충|다르|어느쪽|엇갈|된다고|된댔|괜찮다고", source)
-        if conflict or UNSETTLED.search(source) or UNKNOWN.search(source):
+    check = follow_up(source, CHECKS[key][1])
+    limit_report = REPORTED_LIMIT.search(UNAVAILABLE_DAY.sub("", source))
+    clinical = CLINICAL.search(source) or limit_report
+    if clinical:
+        conflict = re.search(r"상충|다르|어느쪽|엇갈|(?<!안)된다고|(?<!안)된댔|괜찮다고", source)
+        if conflict or UNSETTLED.search(source) or UNKNOWN.search(source) or (limit_report and not (direct and evidence)):
             question = "운동을 정하기 전에 어떤 점을 더 확인해야 할까요?"
             fallback.append('question')
         summary = ("받으신 안내가 서로 맞는지 먼저 확인할 필요가 있습니다." if conflict else
@@ -206,7 +234,25 @@ def wording(text: str, content: str) -> dict:
         check = "운동을 정하기 전에 담당자에게 가능한 활동과 피해야 할 동작, 제한이 적용되는 기간을 확인하세요."
         if UNKNOWN.search(source) and re.search(r"뻣뻣|아프|통증|불편|뻐근|저림", source):
             check = "불편한 점이 언제 나타나고 언제까지 이어지는지 확인한 뒤, 담당자에게 가능한 활동과 제한을 문의하세요."
+        if limit_report and not conflict and not UNSETTLED.search(source):
+            summary = "어떤 경우에 제한이 적용되는지 먼저 확인할 필요가 있습니다."
+            reported = next((c for c in clauses if re.fullmatch(r"[가-힣 ]{3,40}면\s*안\s*된대요", c)), "")
+            if reported and not DIRECTIVE.search(compact(reported)) and not re.search(
+                    r"가족|부모|엄마|아빠|부친|모친|아내|남편|아들|딸|친구|동료|다른사람|학생|아이|동생|언니|오빠|누나|보호자", source):
+                summary = f"‘{reported}’라고 말씀하셨습니다. 그 안내가 어디까지 적용되는지 확인이 필요합니다."
         fallback.append('summary')
+    elif RETROSPECTIVE.search(source) and re.search(r"실제|정정|아니|다시보", source):
+        # A recalled question may contain a withdrawn value. Do not pick
+        # either amount for the member or turn deliberation into agreement.
+        question = ""
+        summary = "처음 말씀하신 내용과 뒤에 알려 주신 내용을 구분해 확인할 필요가 있습니다."
+        check = "처음 말씀하신 부분 중 무엇이 달라졌는지 상담자와 다시 짚어 보세요."
+        if re.search(r"등록|신청", source) and re.search(r"실제(?:로)?(?:배운|다닌|참여|수강|연습)", source):
+            if re.search(r"더다닐지|계속다닐지|계속들을지|더들을지", source):
+                question = "지금 듣는 수업을 계속할지 어떻게 판단하면 좋을까요?"
+            summary = "등록한 시점과 실제로 참여한 기간을 구분해서 살펴볼 필요가 있습니다."
+            check = "지금까지 배운 내용 중에서 익숙한 부분과 더 배우고 싶은 부분을 지도자와 짚어 보세요."
+        fallback.extend(['question', 'summary'])
     elif UNSETTLED.search(source):
         question = "실천을 정하기 전에 무엇을 확인하면 좋을까요?"
         summary = "지금 여건에 맞는 방법을 찾으려면 무엇을 원하시는지부터 살펴보는 게 좋겠습니다."
@@ -254,7 +300,14 @@ def wording(text: str, content: str) -> dict:
         if not summary and s:
             summary = s
             fallback.append('summary')
-    if not summary and evidence and not CLINICAL.search(source):
+    if ('summary' not in fallback and "고있" in compact(summary)
+            and re.search(r"안[가-힣]{1,5}거(?:고|예요)", source)):
+        summary = ""
+        if "처럼" in source and re.search(r"또있|다른활동|대신", source):
+            summary = "전에 즐기던 활동의 어떤 점을 다른 활동에서도 느끼고 싶은지 살펴보면 좋겠습니다."
+            check = "예전에 재미있었던 점을 먼저 짚어 보고, 다른 활동에서도 그 느낌을 경험할 수 있는지 알아보세요."
+            fallback.append('summary')
+    if not summary and evidence and not clinical:
         # Restore a short, complete source statement with a polite ending.
         # Never use standalone numbers, fragments or an embedded instruction.
         for clause in clauses:
@@ -273,6 +326,7 @@ def wording(text: str, content: str) -> dict:
 
 
 REFLECTIONS = [
+    (r"게 되거든요$", "게 되시는군요."),
     (r"싶(?:어요|습니다|음|거든요|은데요|은데|다|다 함)$", "싶으시군요."),
     (r"고민(?:이에요|입니다| 중이에요| 중|임)?$", "고민이시군요."),
     (r"걱정(?:이에요|입니다|임)?$", "걱정되시는군요."),

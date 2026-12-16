@@ -120,3 +120,43 @@ def test_apartment_and_motion_name_are_not_symptoms_or_identity():
     assert d['question'] == '그림 자료가 있을까요?' and '그림' in d['check']
     assert '제한' not in d['check']
     assert not result('회원 이름은 가상회원입니다.', evidence='가상회원')['summary']
+
+
+def test_correction_is_not_the_question_or_a_decision():
+    note = '수업 들은 지 넉 달이라고 했나요? 신청한 지 넉 달이고 실제 수강한 건 두 달이에요. 계속 들을지 고민이에요.'
+    d = result(note, evidence='신청한 지 넉 달', question='수업 들은 지 넉 달이라고 했나요?',
+               summary='수업을 두 달 더 듣고 싶으시군요.', check='신청')
+    assert '계속할지' in d['question'] and '실제' in d['summary']
+    assert '넉 달' not in d['question'] + d['summary'] and '두 달' not in d['summary']
+    assert '신청' not in d['check']
+    for duration in ('넉 달이에요', '잘 모르겠어요'):
+        maybe = result(note.replace('두 달이에요', duration), evidence='신청한 지 넉 달')
+        assert '다르' not in maybe['summary'] and '구분' in maybe['summary']
+    d = result(NOTE, summary='공원 산책을 석 달 동안 하고 싶으시군요.')
+    assert '석 달' not in d['summary']
+
+
+def test_reported_limit_outranks_participation():
+    d = result('팔을 뒤로 젖히면 안 된대요. 모임에서 어떻게 해야 할까요?', evidence='모임에서 어떻게 해야 할까요?', check='참여')
+    assert '팔을 뒤로 젖히면 안 된대요' in d['summary']
+    assert '담당자' in d['check'] and '모임' not in d['check']
+    for ending in ('안 돼요', '안 됩니다'):
+        day = result(f'수요일은 {ending}. 금요일 수업 자리가 있나요?', evidence='금요일 수업', check='신청')
+        assert '제한' not in day['check']
+    d = result('걷기는 안 된다고 했어요. 모임에 가려고요.', evidence='걷기는 안 된다고 했어요',
+               question='걷기를 시작하려면 어떻게 할까요?')
+    assert '시작' not in d['question'] and '확인' in d['question']
+    for statement in ['아빠는 뛰면 안 된대요', '물에 들어가면 안 된다고 했어요', '아직 뛰면 안 됩니다', '걷기는 안 된다고 했어요', '달리기는 안 됩니다']:
+        d = result(statement + '. 모임에 가려고요.', evidence=statement, check='참여')
+        assert '담당자' in d['check'] and '아빠' not in d['summary']
+        assert '서로' not in d['summary']
+
+
+@pytest.mark.parametrize('note,keyword', [
+    ('여행 가방에 넣을 도구가 있을까요?', '무게'),
+    ('왼쪽이 헷갈리는데 영상을 고를 때 뭘 보면 되죠?', '오른쪽'),
+    ('두 동작은 뭐가 달라요?', '비교'),
+    ('경기 후반에 뭘 연습할까요?', '연습'),
+])
+def test_specific_follow_up_over_generic_topics(note, keyword):
+    assert keyword in result(note, evidence=note, check='신청')['check']

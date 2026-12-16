@@ -23,6 +23,9 @@ export const privateInterview=(text:string)=>sensitive.test(text.normalize('NFKC
 const thirdParty=/가족|엄마|아빠|부모|어머니|아버지|친구|남편|아내|아들|딸|동생|언니|오빠|누나|동료|배우자|보호자/;
 const pastActivity=/작년|예전|과거|지난|어제|한때|까진|전엔|했었|배웠|다녔/;
 
+const recalledQuestion=/(?:다고|라고|라)했(?:나요|죠|던가요)|말했(?:나요|죠|던가요)|아까.{0,15}했죠/;
+const reportedLimit=/안(?:됨|돼|된|됩|됐)/;
+
 // A warning is a request for a separate interview, never a diagnosis.
 export function interviewCaution(text:string) {
   const compact=text.normalize('NFKC').replace(/\s/g,'').replace(/아파트/g,'');
@@ -30,9 +33,9 @@ export function interviewCaution(text:string) {
     return '이름·연락처나 내부 기록을 빼고 다시 작성하세요.';
   if(thirdParty.test(compact)) return '다른 사람에 대한 표현이 있습니다. 방문자 본인의 정보인지 개별 확인하세요.';
   const health=/건강|불편|아프|아파|아픈|아팠|아픔|답답|가슴|흉부|흉통|숨차|숨참|숨이|호흡|저리|저린|울렁|불안|힘들|다쳤|수상|삐었|붓|부어|쓰러|실신|뻐근|찌릿|피로|두근|두통|척추|관절|질환|협심|심장|천식|당뇨|통증|증상|혈압|질병|병원|의사|무릎|허리|골절|어지|저림|부상|부종|다친|재활/;
-  const limit=/허가|허용|제한|금지|금물|금기|중단|중지|피하|삼가|주의|안됨|안돼|불가|보류|거절|원치|거부|원하지|하지말|말라고|하지않|안할|한번만|일회|오늘만|단발|금함|금합니다|말것|말래|못해|불허|이내|이하|미만|상한|최대/;
+  const limit=/허가|허용|제한|금지|금물|금기|중단|중지|피하|삼가|주의|불가|보류|거절|원치|거부|원하지|하지말|말라고|하지않|안할|한번만|일회|오늘만|단발|금함|금합니다|말것|말래|못해|불허|이내|이하|미만|상한|최대/;
   const conflict=/정정|수정|변경|취소|상충|미확인|미정|대신|아니|말고|철회|설명만|결과만/;
-  if(privateContext.test(compact) || health.test(compact) || limit.test(compact) || conflict.test(compact))
+  if(recalledQuestion.test(compact) || reportedLimit.test(compact) || privateContext.test(compact) || health.test(compact) || limit.test(compact) || conflict.test(compact))
     return '건강·제한, 보류 또는 정정에 관한 표현이 있습니다. 원문과 대조하고 해당 항목을 별도로 확인하세요.';
   return '';
 }
@@ -174,6 +177,15 @@ export function parseTranscript(text: string, ambiguous = new Set<Field>()): Exc
     delete result.age;
     delete result.minutes;
     delete result.walkMinutes;
+  }
+  const normalized=text.normalize('NFKC').replace(/\s/g,'');
+  if(recalledQuestion.test(normalized)){
+    delete result.question;
+    ambiguous.add('question');
+  }
+  if(reportedLimit.test(normalized) || recalledQuestion.test(normalized)){
+    delete result.walkMinutes;
+    ambiguous.add('walkMinutes');
   }
   if (ambiguous.has('minutes')) delete result.walkMinutes;
   if (!result.walkMinutes) delete result.when;

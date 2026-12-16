@@ -1,7 +1,7 @@
 import {openMemberSections} from './memberSections';
 import {expect,test} from '@playwright/test';
 import {combineInterview,reviewPhrases} from '../src/studio/visit/localInterview';
-import {parseTranscript} from '../src/studio/visit/transcript';
+import {interviewCaution,parseTranscript} from '../src/studio/visit/transcript';
 import {applyInterview,fieldEligible,holdWording,visitorQuestion} from '../src/studio/visit/memo';
 import {serializeVisit,readVisit} from '../src/studio/visitStorage';
 import {newVisit,editVisit,createVisitAction} from '../src/studio/visitModel';
@@ -185,4 +185,20 @@ test('전달 문장에 없는 수치와 정정·미확인 표현은 대조용으
   expect(reviewPhrases('5분 이하',{...written,summary:'5분'})).toEqual(['5분 이하']);
   expect(reviewPhrases('5분 이하',{...written,summary:'5 분이하'})).toEqual([]);
   expect(written.summary).toBe('화요일에 시간을 내고 싶으시군요.');
+});
+
+test('전해 들은 제한과 정정 전 기간을 개별 확인으로 돌린다',()=>{
+  const written={question:'어떤 방법이 좋을까요?',summary:'수업이 고민이시군요.',check:'기간을 확인하세요.'};
+  for(const text of ['뒤로 젖히면 안 된대요.', '들어가면 안 됩니다.', '석 달이라고 했나요? 실제로는 한 달이에요.']){
+    expect(interviewCaution(text)).toContain('별도');
+  }
+  expect(reviewPhrases('석 달이라고 했나요? 실제로는 한 달이에요.',written)).toEqual(['석 달','라고 했나요','한 달']);
+  const question='수업을 넉 달 들었다고 했나요?';
+  const changed=question+' 등록한 지 넉 달이고 실제 수강은 두 달이에요.';
+  const limit='걷기 8분 희망. 걸으면 안 된대요.';
+  expect(parseTranscript(changed).question).toBeUndefined();
+  expect(combineInterview(changed,{question}).values.question).toBeUndefined();
+  expect(parseTranscript(limit).walkMinutes).toBeUndefined();
+  expect(combineInterview(limit,{walkMinutes:'8분'}).values.walkMinutes).toBeUndefined();
+  expect(reviewPhrases('젖히면 안 된대요.',written)).toEqual(['안 된대']);
 });

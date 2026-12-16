@@ -46,7 +46,7 @@ export async function askWording(text:string, signal:AbortSignal):Promise<Propos
 // Lexical reminders only. A matching phrase does not establish that its
 // meaning, attribution or time frame survived a rewrite.
 export function reviewPhrases(text:string, draft:Wording){
-  const markers=/(?:\d+(?:[.,]\d+)?|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|스무|서른|삼십)\s*(?:%p|%|kg|킬로그램|분|초|회|번|세트|시간|게임|정거장|달|개월|주일|살|세)(?:씩|만|뿐)?(?:\s*(?:이내|이하|미만|이상|초과))?|(?:월|화|수|목|금|토|일)요일|한꺼번에|처음|지난번|작년|예전|전엔|오늘만|아직|당분간|못\s*물어|안\s*물어|말고|정정|금지|보류|쉬라|지\s*말라|싫고|못해|안\s*돼/gi;
+  const markers=/(?:\d+(?:[.,]\d+)?|한|두|석|넉|세|네|다섯|여섯|일곱|여덟|아홉|열|스무|서른|삼십)\s*(?:%p|%|kg|킬로그램|분|초|회|번|세트|시간|게임|정거장|달(?!리)|개월|주일|살|세)(?:씩|만|뿐)?(?:\s*(?:이내|이하|미만|이상|초과))?|(?:월|화|수|목|금|토|일)요일|한꺼번에|처음|지난번|작년|예전|전엔|오늘만|아직|당분간|못\s*물어|안\s*물어|말고|정정|금지|보류|쉬라|지\s*말라|싫고|못해|안\s*(?:돼|된대|된다고|된|됩)|(?:다고|라고|라)\s*했(?:나요|죠|던가요)/gi;
   const normalize=(phrase:string)=>phrase.replace(/\s/g,'').toLowerCase();
   const found=new Set([draft.question,draft.summary,draft.check].flatMap(value=>
     (value.match(markers)??[]).map(normalize)));
