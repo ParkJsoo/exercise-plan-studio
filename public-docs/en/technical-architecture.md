@@ -2,7 +2,7 @@
 
 [Project overview](../../README.en.md) · [한국어](../ko/technical-architecture.md) · [Run locally](getting-started.md)
 
-The React and TypeScript workspace builds and reviews plans, prepares consultation guides, and generates PDFs in the browser. [FastAPI](../../backend/app/main.py) provides optional body composition report reading and a server health check.
+The React and TypeScript workspace builds and reviews plans, prepares consultation guides, and generates PDFs in the browser. [FastAPI](../../backend/app/main.py) handles optional local AI assistance, body composition report reading and a server health check.
 
 ```mermaid
 flowchart TD
@@ -29,6 +29,41 @@ flowchart TD
     K -->|Compare with source and confirm| A
     J -->|Enter manually and confirm| A
 ```
+
+## From a note to a draft
+
+```mermaid
+flowchart TD
+    N["Note in the browser"] -->|Default rules| B["Field candidates"]
+    N -->|Only on an AI request| A["FastAPI on the same computer"]
+    A -->|Entire note| M["Local model in Ollama"]
+    M --> V["Server and browser checks"]
+    V -->|Excerpts| B
+    V -->|Wording and topic| W["Draft guide"]
+    B --> R["Professional checks the note and edits"]
+    W --> R
+    R --> F["Review and finalize the visit"]
+```
+
+[Default rules](../../frontend/src/studio/visit/transcript.ts) run in the browser as you type. Choosing an AI option in the [note dialog](../../frontend/src/studio/VisitTranscript.tsx) triggers a [local request](../../frontend/src/studio/visit/localInterview.ts) with the whole note, up to 1,000 characters. The two options make separate requests. Ctrl/⌘ + Enter in the note field also requests excerpts.
+
+### Source excerpts
+
+`POST /api/v1/consultation/excerpts`
+
+Qwen3 4B finds passages. The server checks that they appear in the note. The browser fills gaps while preserving existing values and avoiding ambiguous fields.
+
+### Draft guide
+
+`POST /api/v1/consultation/wording`
+
+The installed drafting model proposes a source passage, question, summary and follow-up topic. [Wording checks](../../backend/app/consultation_wording.py) may substitute source text or prepared wording, or leave a field blank. The app supplies the follow-up from prepared text.
+
+### Requests and storage
+
+The [consultation API](../../backend/app/consultation.py) checks for a local request and matching origin, then connects to Ollama over loopback. It checks supported installed tags and skips entries marked with a remote model or host. See [model setup](getting-started.md#local-ai-setup). Both features share one processing slot per server process. A concurrent request receives `429`. Model unavailability or a timeout returns `503`.
+
+Editing the note or cancelling the request discards the previous response. The app does not save the original note as a separate visit field. Applied text and excerpts may appear in saved records or PDFs. Check server and model logging separately. The app does not automatically train on notes or edits. See [edit handling](../../frontend/src/studio/visit/edit.ts) and [draft checks](validation.md#checking-consultation-drafts).
 
 ## What happens after a session edit
 
@@ -66,6 +101,6 @@ Only PDF generation requests the font processing module and two Korean font file
 
 The build separates the PDF engine from the font processor. See `licenses/pdf-components.txt` and `licenses/dependencies.md` in the build output for library notices.
 
-## When the local API is involved
+## Reading body composition reports
 
 - Requesting automatic reading from [BodyInput.tsx](../../frontend/src/studio/BodyInput.tsx) sends the source to the [local API](../../backend/app/body_input.py) using `POST /api/v1/body-input/read`. The API passes the document to the [Swift reader](../../backend/app/body_reader.swift) and returns candidates for confirmation. See [Supported formats and manual entry](body-input.md).

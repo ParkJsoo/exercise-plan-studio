@@ -10,6 +10,22 @@
 - Adjust the load and volume in general drafts using a professionally confirmed method and observed responses. Text alone cannot establish that a restriction has been lifted.
 - Professional workflow efficiency, recommendation quality, clinical outcomes, and recognition accuracy on real body composition reports each need separate evaluation.
 
+## Checking consultation drafts
+
+Use the [synthetic example](consultation.md#draft-a-guide-from-conversational-notes) to check each field separately. Model wording may vary.
+
+| Field | Review questions |
+|---|---|
+| Question | Who asked what? Can the reader tell which attempts “the others” refers to from the question alone? |
+| Summary | Does it distinguish eight attempts from five that went all the way down? Are both counts attributed to the client? |
+| Follow-up | Does it ask how repetitions should be counted? Did the draft introduce any goals or exercise instructions that were never agreed? |
+
+Check numbers, units, superseded statements, past restrictions and ambiguous phrases against the note. Omissions may go unflagged. Clarify uncertain restrictions or agreements before proceeding. If no action was agreed, finish with an explanation. Verify the edited wording and agreement status in the [final PDF](../assets/sample-outputs/memo-guide.pdf).
+
+[Excerpt tests](../../backend/tests/test_consultation.py) and [wording tests](../../backend/tests/test_consultation_wording.py) check server input and response handling. Browser tests for [excerpts](../../frontend/tests/visit-ai.spec.ts) and [draft editing](../../frontend/tests/visit-wording.spec.ts) use mocked responses to check editing, cancellation and errors. These tests do not measure real model accuracy or time savings.
+
+When comparing local models, use the same synthetic notes. Record the model name, initial and subsequent wait times, missing or invented facts, fields edited and total input. Report familiar examples separately from previously unseen notes.
+
 ## Simulating members
 
 Install the frontend dependencies and run these commands from the repository root.

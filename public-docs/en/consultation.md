@@ -2,7 +2,7 @@
 
 [Exercise Plan Studio](../../README.en.md) · [한국어](../ko/consultation.md) · [Sample guide with synthetic data (PDF, Korean)](../assets/sample-outputs/consultation.pdf)
 
-Choose **1회 상담·실천 안내** on the start screen. You can finish a visit without an account, a return appointment, an exercise log, a plan duration or a body composition report.
+Choose **메모로 상담 시작** (Start with a note) on the start screen, or **1회 상담·실천 안내** to enter the question first. You can finish a visit without an account, a return appointment, an exercise log, a plan duration or a body composition report.
 
 | Decision made with the visitor | Guide to finalize |
 |---|---|
@@ -11,18 +11,46 @@ Choose **1회 상담·실천 안내** on the start screen. You can finish a visi
 
 For example, if the visitor is waiting for a work schedule, leave the exercise list empty. Under **먼저 확인하거나 다시 상담할 내용** (what to check next), you might write “Check next week’s work schedule for available breaks.”
 
+## Draft a guide from conversational notes
+
+After [local AI setup](getting-started.md#local-ai-setup), try this synthetic example. You can also use the [default fields](#enter-the-interview-in-one-pass) without AI.
+
+> 팔굽혀펴기 여덟 개라 그랬는데 영상 보니 끝까지 내려간 건 다섯 개네요. 나머지도 횟수에 넣어도 되는 거예요?
+
+1. Choose **메모로 상담 시작** and enter the Korean note once in **회원이 한 말** (What the client said). Omit names, contact details and private records. **AI로 안내문 작성** sends the entire note to the local API and Ollama on this computer.
+2. Under **방문 이유** (Reason for the visit), choose **현재 운동 조절** (Adjust current exercise). Check **회원의 질문** (question), **상담 요점** (summary) and **먼저 확인할 내용** (follow-up) against the note. Fill any empty fields.
+3. In this example, the draft omitted the number of attempts and the number that went all the way down. Clarify which attempts “the others” refers to in the question. Restore both counts in the summary as the client’s account. Results can vary by model and environment.
+
+![Gemma draft beside the Korean note, with the missing counts of eight and five highlighted](../assets/screenshots/memo-draft.png)
+
+- **Edited question**　팔굽혀펴기를 할 때 끝까지 내려가지 않은 경우도 횟수에 넣을까요? (Do push-ups count if I did not go all the way down?)
+- **Edited summary**　팔굽혀펴기를 여덟 번 시도했고, 영상으로 보니 끝까지 내려간 건 다섯 번이었다고 말씀하셨습니다. (You told us you attempted eight push-ups and, on reviewing the video, saw that you went all the way down five times.)
+
+**AI 작성** marks model wording, **원문** a verbatim phrase and **기본 문구** prepared text. **초안에 그대로 남지 않은 표현** flags some amounts and corrections missing from the draft. [Check omissions, corrections and restrictions](validation.md#checking-consultation-drafts) even if nothing is flagged.
+
+### Finalize the guide
+
+- **If no action was agreed, as in this example**, check all three fields and choose **실천 미정 · 설명 안내 검토**. Enter **확인 상담자** (reviewer) and **방문자가 말한 내용·질문 기회 기록** (actual response or opportunity for questions). Select **현재 상담 내용 검토**, review the preview, tick the confirmation box and choose **방문자 안내문 확정 → PDF 파일 받기**. Check the two counts and the absence of an agreed action in the [edited guide PDF](../assets/sample-outputs/memo-guide.pdf).
+- **To discuss an action**, choose **문장 반영 후 여건·실천 검토**. Any displayed context candidates carry over. Check activity context, health and restrictions directly, then record exercise amounts, field observations and agreement separately. Changing the question or visit reason or agreeing on an exercise clears unedited summary and follow-up suggestions. Review any manually revised wording again as it is retained.
+
+Choose **기본 정리로 돌아가기** to change the original note. If you edited the draft, the app asks whether to discard your edits. **정리 중단** cancels a pending request. Editing the note during processing discards the previous response.
+
 ## Enter the interview in one pass
 
 Choose **메모로 상담 시작** (Start with a note) on the start screen, or **회원의 말로 한 번에 입력** in a blank visit. The browser organizes short Korean sentences as you type. You can separate phrases with periods, commas, line breaks or `/`.
 
 > 42세 운동 시작 고민. 평소 출근길 걸음. 작년 수영. 회사 복도, 점심 직후 15분 여유. 걷기 8분 희망. 개방 시간 확인.
 
-1. Compare the fields with the note and edit the visitor-facing question and reminders. The example has 15 minutes available and a requested 8-minute walk including rest. Clear the walk duration to omit the candidate. **로컬 AI로 정리** can optionally fill gaps with source excerpts.
-2. **Ask separately** about current discomfort and restrictions set by the responsible professional. Only after checking the circumstances and receiving two negative answers, choose **활동 여건 확인 · 현재 불편과 운동 제한 모두 없음**. This option appears for some adult walking notes. If either answer is positive or unknown, use individual confirmation and record the status and source in **정보·측정**.
+1. Compare the fields with the note and edit the visitor-facing question and reminders. The example has 15 minutes available and a requested 8-minute walk including rest. Clear the walk duration to omit the candidate. For excerpts, choose **로컬 AI로 정리** before editing any fields.
+2. **Ask separately** about current discomfort and restrictions set by the responsible professional. Only after checking the circumstances and receiving two negative answers, choose **활동 여건 확인 · 현재 불편과 운동 제한 모두 없음**. This option appears for some adult walking notes and disappears if you edit **회원용 질문**. If the button is missing or either answer is positive or unknown, choose the button ending in **걷기 후보 추가** or **계속** and check the status and source separately in **정보·측정**.
 3. Check the proposed method, intensity, rest, fallback and stop conditions. Select a phrase only if it matches your observation, or enter your own. Record the visitor’s actual reply. Changing the duration requires a new observation and reply. The previous reply stays out of the handout. Use **상세 수정·보류** to edit details or defer an action.
 4. Choose **회원과 …분 걷기 합의 후 검토** only after agreeing on the duration with the visitor. Enter the reviewing professional’s name and check the current preview. Changes require a fresh confirmation.
 
-If no action was agreed, use **설명만 정리하기**. Some notes explicitly stating a deferral and an unknown permitted range, such as “수술 후 운동을 어떻게 시작할까요? 담당자 허용 범위 모름. 운동 보류.”, support **운동 보류 · 설명 초안 검토** after you choose the reason for the visit. Edit the summary and follow-up text. This leaves exercise clearance and activity unconfirmed.
+If no action was agreed, follow the path for your current step.
+
+- With no candidates, choose **정보·측정 → 설명만 정리하기**.
+- If you already added a walk, go to **행동 선택**, select **보류** (defer), record the reason and proceed to **검토 준비**. From the field check dialog, choose **상세 수정·보류** first.
+- Some notes explicitly stating a deferral and an unknown permitted range, such as “수술 후 운동을 어떻게 시작할까요? 담당자 허용 범위 모름. 운동 보류.”, support **운동 보류 · 설명 초안 검토** after you choose the reason for the visit. Edit the summary and follow-up text. This leaves exercise clearance and activity unconfirmed.
 
 Browser rules recognize a limited set of Korean expressions. Check amounts, restrictions, corrections and omissions. The original remains in **정보·측정** until you close the visit. Applied fields and consultation records can be saved. The question, action details and reminders may appear in the guide. Omit names and private notes.
 
@@ -67,34 +95,18 @@ Choose **다음 방문자 시작** and check for unsaved changes and undelivered
 
 Select an edition to find its PDF and print controls above the guide. **전달 기록으로 이동** jumps to its delivery record. Downloading, printing or navigating leaves delivery status unchanged. After actual delivery, verify the person confirming it and the method before recording it.
 
-## Draft a guide from conversational notes
-
-After setting up local AI below, choose **메모로 상담 시작**, enter the visitor’s words in Korean and select **AI로 안내문 작성**.
-
-> 퇴근하면 밤이라 공원이 어두워요. 회사 근처에서 점심 먹고 산책하면 어떨까요?
-
-Edit the visitor’s question, consultation summary and follow-up separately beside the note. **AI 작성** marks model wording, **원문** a verbatim phrase and **기본 문구** prepared wording. The excerpt and reminders about quantities or corrections are for comparison. Other details may also be missing. Choose the reason for the visit and compare all three fields with the full note. Check past versus present, negation, other people’s statements, durations and restrictions. Correct mistakes and fill gaps manually.
-
-- If no action was agreed, choose **실천 미정 · 설명 안내 검토**. Record the reviewer and the actual response or opportunity to ask questions before reviewing.
-- To discuss an action, choose **문장 반영 후 여건·실천 검토**. Any displayed context candidates carry over. Check activity context, health and restrictions directly, then record dose, field observations and agreement separately. Changing the question or visit reason or agreeing on an exercise clears unedited summary and follow-up suggestions. Review any manually revised wording again as it is retained.
-
 ## Optional local AI assistance
 
-Run the [local API](getting-started.md#optional-api-setup) and Ollama on the same computer. Set `OLLAMA_NO_CLOUD=1` on the Ollama server and check [local-only mode](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features). The initial downloads require internet access.
-
-```sh
-ollama pull gemma4:e4b
-ollama pull qwen3:4b-instruct-2507-q4_K_M
-```
+See [local AI setup](getting-started.md#local-ai-setup) for installation and startup. **AI로 안내문 작성** drafts the three guide fields. **로컬 AI로 정리** looks for excerpts to fill gaps. Choose an option before editing the default fields.
 
 - **AI로 안내문 작성** picks the first installed model in this order — `gemma4:e4b` → `qwen3.5:9b` → `qwen3:4b-instruct-2507-q4_K_M` → `qwen3:8b-q4_K_M` → `qwen3:14b-q4_K_M`. The draft shows the model used. Set `STUDIO_WRITING_MODEL` to one of these tags before starting the API to use that model exclusively. Manual editing remains available if it is missing or fails.
-- **로컬 AI로 정리** uses the original Qwen3 4B only. This model alone can run both features. Downloads on Mac were about 9.5 GB for Gemma 4 E4B and 2.5 GB for Qwen3 4B. Sizes vary by format and version. Older Ollama versions may be unable to download newer models.
-- The default port is 11434. Set `STUDIO_OLLAMA_PORT` before starting the API to use another local port. Set `STUDIO_WRITING_PORT` to run drafting on a separate local server. Use servers with locally installed models only. Open the app on the same computer and keep the default local API proxy. A separate tablet cannot access the PC model remotely.
+- **로컬 AI로 정리** uses the original Qwen3 4B only. This model alone can run both features.
+- The default port is 11434. Set `STUDIO_OLLAMA_PORT` before starting the API to use another local port. Set `STUDIO_WRITING_PORT` to run drafting on a separate local server. Use servers with locally installed models only. Run the web app and API [at the same address](getting-started.md#optional-api-setup) on the same computer. A separate tablet cannot access the PC model remotely.
 
-Both options are also available in **1회 상담·실천 안내 → 회원의 말로 한 번에 입력**. Choose **로컬 AI로 정리** or press Ctrl/⌘ + Enter to find excerpts for empty fields only. Each option sends the entire note (up to 1,000 characters) to the local API and Ollama. Omit names, contact details and private records. The app does not persist this request separately. Check the runtime logging configuration independently.
+Both options are also available in a blank visit under **1회 상담·실천 안내 → 회원의 말로 한 번에 입력**. Choose **로컬 AI로 정리** or press Ctrl/⌘ + Enter to find excerpts for empty fields only. Each option sends the entire note (up to 1,000 characters) to the local API and Ollama. Omit names, contact details and private records. The app does not persist this request separately. Check the runtime logging configuration independently.
 
 > 퇴근 후 걷기 시작 고민. 출근길 계단 이용. 예전엔 수영. 점심 직후 15분 여유. 8분 걷고 싶음.
 
 **AI 인용** marks source excerpts suggested for empty fields. Even exact quotes may be misclassified. Check past activities, revised durations, locations and restrictions. Before editing, choose **기본 정리로 돌아가기** to compare. Editing the note during processing discards the previous response. The default workflow remains available on connection failure.
 
-Drafting a guide does not generate exercise prescriptions or execution instructions. The model selects a topic based on the note and the app suggests a prepared follow-up. Check the note for mismatched topics, missing quantities and omitted conditions. The model cannot determine health status, clearance, observed performance or agreement.
+The draft helps with wording. Remove unsupported prescriptions, exercise instructions or claims of agreement before finalizing. The model selects a topic based on the note and the app suggests a prepared follow-up. Check the note for mismatched topics, missing quantities and omitted conditions. Check health status, clearance, observed performance and client agreement directly.

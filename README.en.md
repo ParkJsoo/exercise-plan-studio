@@ -1,14 +1,22 @@
 # Exercise Plan Studio
 
-[한국어](README.md) · [Quick start](#quick-start) · [Screenshots and PDFs](#screenshots-and-sample-pdfs) · [Architecture](#architecture) · [Documentation](#documentation)
+[한국어](README.md) · [Quick start](#quick-start) · [Local AI setup](public-docs/en/getting-started.md#local-ai-setup) · [Sample PDFs](#screenshots-and-sample-pdfs) · [Documentation](#documentation)
 
-[Copyright and permitted use](public-docs/en/license.md) · [Third-party software and font notices](public-docs/en/third-party-notices.md) — No public license has been granted for original project materials.
+A local web app for trainers and exercise professionals to **turn a short consultation note into a client guide and build or review one to eight weeks of exercise plans**. The interface and PDFs are in Korean.
 
-**A local web app for trainers and exercise professionals.** Create a plan for one to eight weeks or review an existing one against a client’s schedule, equipment and exercise restrictions. See how editing one session affects weekly training volume.
+The core features run in the browser. For a single visit, an optional local model on the same computer can help draft the client’s question, a summary and a follow-up. The professional checks these against the note and confirms what the client agreed to.
 
-Planning, single-visit consultations and PDF export run in your browser without an API server or AI model. The interface and PDFs are in Korean. Single visits also support [optional local AI assistance](public-docs/en/consultation.md).
+## From a note to a client guide
 
-## Demo
+> I said I did eight push-ups, but watching the video, I only went all the way down five times. Do the others count?
+
+In this example, the trainer chooses **메모로 상담 시작** (Start with a note) and **AI로 안내문 작성** (Draft with AI). The trainer adds the two missing counts as reported by the client. With no exercise agreed, the guide asks the client to clarify what counts as a repetition.
+
+![A Korean sample note is entered once. The trainer restores the eight attempts and five full repetitions, reviews the explanation and finalizes the guide.](public-docs/assets/demo/memo-guide.gif)
+
+[View the draft](public-docs/assets/screenshots/memo-draft.png) · [Follow the consultation](public-docs/en/consultation.md#draft-a-guide-from-conversational-notes) · [Edited guide PDF](public-docs/assets/sample-outputs/memo-guide.pdf)
+
+## Reviewing a plan and comparing alternatives
 
 Shortening the walk from 25 min to 17 min 6 sec brings the estimated session time **from 37 min 54 sec to 30 min**, keeping all six resistance sets and the same rest intervals.
 
@@ -16,16 +24,29 @@ Shortening the walk from 25 min to 17 min 6 sec brings the estimated session tim
 
 [Follow the demo](public-docs/en/getting-started.md#first-exercise) · [Phone view](public-docs/assets/screenshots/mobile.png) · [Final plan PDF](public-docs/assets/sample-outputs/plan.pdf)
 
+## Screenshots and sample PDFs
+
+![The Korean start screen offers a new plan, a review of an existing plan and a single visit with a shortcut to start from a note.](public-docs/assets/screenshots/tasks.png)
+
+| [Two-week schedule · PDF](public-docs/assets/sample-outputs/plan.pdf) | [First session · PDF](public-docs/assets/sample-outputs/plan.pdf) | [Agreed action · PDF](public-docs/assets/sample-outputs/consultation.pdf) |
+|---|---|---|
+| [![Calendar with four training dates and page references](public-docs/assets/sample-outputs/plan-1.png)](public-docs/assets/sample-outputs/plan.pdf) | [![Six resistance sets and a 17 min 6 sec walk from the demo](public-docs/assets/sample-outputs/plan-2.png)](public-docs/assets/sample-outputs/plan.pdf) | [![Up to eight minutes of indoor walking including breaks after lunch on Mondays and Thursdays](public-docs/assets/sample-outputs/consultation.png)](public-docs/assets/sample-outputs/consultation.pdf) |
+
+All examples use synthetic data. Compare the [agreed lunchtime walk](public-docs/assets/sample-outputs/consultation.pdf) with the [explanation and follow-up](public-docs/assets/sample-outputs/memo-guide.pdf) for a visit without an agreed action.
+
 ## Quick start
 
-With Node.js 22.12 or later and npm installed, run these commands from the repository root.
+Install Node.js 22.12 or later and npm. **For AI assistance, start with [local AI setup](public-docs/en/getting-started.md#local-ai-setup).** For browser features without AI, run the following commands from the repository root.
 
 ```sh
 npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-[Open the workspace](http://127.0.0.1:5174) · [First exercise · from draft to PDF](public-docs/en/getting-started.md#first-exercise) · [Set up the optional API](public-docs/en/getting-started.md#optional-api-setup)
+Open the [workspace](http://127.0.0.1:5174) and select **메모로 상담 시작** to organize a note as you type. Planning, consultations, review and PDF export work without a model or API key.
+
+- After [local AI setup](public-docs/en/getting-started.md#local-ai-setup), **AI로 안내문 작성** drafts guide text and **로컬 AI로 정리** suggests excerpts for empty fields. Both send the entire note to the API and Ollama on the same computer. Omit identifying information and private notes.
+- Follow [optional API setup](public-docs/en/getting-started.md#optional-api-setup) to serve the [AI workspace](http://127.0.0.1:8002) and read body composition reports on a Mac. A separate tablet cannot call the PC’s model remotely.
 
 ## Key features
 
@@ -38,50 +59,15 @@ npm --prefix frontend run dev
 - **Wrap up a single visit.** Send the client home with agreed actions or, if none were chosen, a summary and points to clarify.
 - **[Keyboard navigation](public-docs/en/getting-started.md#keyboard-navigation)** lets you skip long forms and jump to plan setup or review findings on wide screens.
 
-**Compare alternatives at phone width**
-
-![Phone-width comparison with six resistance sets and unchanged rests. Walking drops to 17 min 6 sec.](public-docs/assets/screenshots/mobile.png)
-
-## Screenshots and sample PDFs
-
-![The Korean start screen offers a new plan, a review of an existing plan and a single consultation.](public-docs/assets/screenshots/tasks.png)
-
-| [Two-week schedule · PDF](public-docs/assets/sample-outputs/plan.pdf) | [First session · PDF](public-docs/assets/sample-outputs/plan.pdf) | [Single visit · PDF](public-docs/assets/sample-outputs/consultation.pdf) |
-|---|---|---|
-| [![Calendar with four training dates and page references](public-docs/assets/sample-outputs/plan-1.png)](public-docs/assets/sample-outputs/plan.pdf) | [![Six resistance sets and a 17 min 6 sec walk from the demo](public-docs/assets/sample-outputs/plan-2.png)](public-docs/assets/sample-outputs/plan.pdf) | [![Up to eight minutes of indoor walking including breaks after lunch on Mondays and Thursdays](public-docs/assets/sample-outputs/consultation.png)](public-docs/assets/sample-outputs/consultation.pdf) |
-
-All screens and PDFs use synthetic cases. The first two pages come from the plan in the demo. The third shows a lunchtime walk agreed on in a separate consultation. Long exercise names wrap within the table. Long consultation instructions appear in an appendix keyed by action number.
-
 ## Architecture
 
-```mermaid
-flowchart TD
-    P["Plan review · reviewKey"] --> F["Selected final version"]
-    V["Visit review · visitKey"] --> F
-    F --> H["Shared document · Handout"]
-    H --> A["Preview"]
-    H --> D["PDF"]
-```
-
-The [plan model](frontend/src/studio/model.ts) combines the client record, the entire plan, the body composition data revision and the review policy in a `reviewKey`. A change to any input invalidates earlier reviews and alternatives. The app reruns checks before finalizing a plan.
-
-[Consultations](frontend/src/studio/visitModel.ts) track reviews separately with `visitKey`. Both workflows convert the selected final version into a [shared document format](frontend/src/studio/handoutDocument.ts) for the preview and [PDF export](frontend/src/studio/handoutPdf.ts).
-
-After showing the start screen, the app preloads the editor when the browser is idle. The first PDF export fetches two Korean fonts from the app server. The browser compresses and embeds them in the PDF and reuses the downloaded fonts when you export another edition on the same page. If loading fails, check the connection and retry from the same final version.
-
-When [shortening a session](public-docs/en/alternatives.md#fit-a-session-into-a-time-limit), the estimate includes exercise, rest and transition time. The comparison shows what stays fixed and what changes. Applying it triggers a fresh review of the entire plan.
-
-## Tech stack
-
-| Role | Technology |
-|---|---|
-| Interface, planning and consultation | React · TypeScript · Vite |
-| Browser storage and PDF generation | localStorage · pdf-lib · fontkit |
-| Optional service | Python · FastAPI (body composition report OCR and Ollama interview excerpts) |
-| Report OCR | Swift · Vision · PDFKit on the same Mac |
-| Testing | Playwright · pytest |
+- **Browser** — React and TypeScript handle editing. The [plan](frontend/src/studio/model.ts) uses `reviewKey` and the [consultation](frontend/src/studio/visitModel.ts) uses `visitKey` to prevent a previous review from being applied after edits.
+- **Optional services** — [FastAPI](backend/app/consultation.py) checks excerpts or draft text from Ollama. The app selects the follow-up from prepared wording. Body composition report reading on a Mac uses Swift, Vision and PDFKit.
+- **Output** — The selected final version becomes a [shared document](frontend/src/studio/handoutDocument.ts) for the screen and [PDF](frontend/src/studio/handoutPdf.ts). The first PDF export fetches the Korean fonts from the app server.
 
 ## Testing and limitations
+
+**AI drafts can omit numbers or restrictions and suggest an unrelated follow-up.** [Check the draft against the note](public-docs/en/validation.md#checking-consultation-drafts). The app does not automatically train on notes or edits. Verify health information, clearance, observed performance and client agreement directly.
 
 See [GitHub Actions runs](https://github.com/ParkJsoo/exercise-plan-studio/actions) for pytest, type checks, production builds and Playwright results by commit. [CI workflow](.github/workflows/ci.yml) · [Test commands and scope](public-docs/en/validation.md)
 
@@ -99,3 +85,5 @@ See [GitHub Actions runs](https://github.com/ParkJsoo/exercise-plan-studio/actio
 - **Planning and consultations** — [New plans](public-docs/en/plan-creation.md) · [Plan review](public-docs/en/plan-review.md) · [Alternatives](public-docs/en/alternatives.md) · [Single visits](public-docs/en/consultation.md)
 - **Client context** — [Locations and equipment](public-docs/en/equipment.md) · [Rehabilitation](public-docs/en/rehabilitation.md) · [Body composition](public-docs/en/body-input.md)
 - **Development** — [Setup and storage](public-docs/en/getting-started.md) · [Architecture and source map](public-docs/en/technical-architecture.md) · [Validation](public-docs/en/validation.md)
+
+[Copyright and permitted use](public-docs/en/license.md) · [Third-party software and font notices](public-docs/en/third-party-notices.md) — No public license has been granted for original project materials.

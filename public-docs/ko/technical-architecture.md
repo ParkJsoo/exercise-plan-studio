@@ -2,7 +2,7 @@
 
 [프로젝트 소개](../../README.md) · [English](../en/technical-architecture.md) · [로컬 실행](getting-started.md)
 
-React와 TypeScript로 만든 작업실이 브라우저에서 기간 계획을 만들고 검토하며 상담 안내문과 PDF를 생성합니다. [FastAPI](../../backend/app/main.py)는 선택한 체성분 결과지를 읽고 서버 상태를 알려 줍니다.
+React와 TypeScript로 만든 작업실이 브라우저에서 기간 계획을 만들고 검토하며 상담 안내문과 PDF를 생성합니다. [FastAPI](../../backend/app/main.py)는 선택 기능인 로컬 AI 상담과 체성분 결과지 자동 읽기를 처리하고 서버 상태를 알려 줍니다.
 
 ```mermaid
 flowchart TD
@@ -29,6 +29,41 @@ flowchart TD
     K -->|원본 대조 후 확인| A
     J -->|수기 입력 후 확인| A
 ```
+
+## 메모에서 상담 초안까지
+
+```mermaid
+flowchart TD
+    N["브라우저의 상담 메모"] -->|기본 정리| B["항목별 후보"]
+    N -->|AI 기능 요청 시| A["같은 컴퓨터의 FastAPI"]
+    A -->|메모 전체| M["Ollama의 로컬 모델"]
+    M --> V["서버와 브라우저의 응답 검사"]
+    V -->|인용| B
+    V -->|문장과 확인 주제| W["안내문 초안"]
+    B --> R["전문가의 원문 대조와 수정"]
+    W --> R
+    R --> F["상담 검토 후 확정"]
+```
+
+[기본 정리](../../frontend/src/studio/visit/transcript.ts)는 입력 중 브라우저에서 실행됩니다. [상담 창](../../frontend/src/studio/VisitTranscript.tsx)에서 AI 기능을 선택하면 [로컬 요청 모듈](../../frontend/src/studio/visit/localInterview.ts)이 메모 전체를 보냅니다. 최대 1,000자이며 두 기능은 따로 요청합니다. 메모 입력란의 Ctrl/⌘ + Enter도 원문 인용 요청입니다.
+
+### 원문 인용
+
+`POST /api/v1/consultation/excerpts`
+
+Qwen3 4B가 원문 구절을 찾습니다. 서버에서 원문에 있는지 검사하고 브라우저에서 기존 값과 모호한 항목을 보호하며 빈칸만 보완합니다.
+
+### 안내문 초안
+
+`POST /api/v1/consultation/wording`
+
+설치된 작성 모델이 근거 구절, 질문, 요점과 확인 주제를 제안합니다. [문장 검사](../../backend/app/consultation_wording.py)를 거쳐 원문이나 기본 문구를 사용하거나 칸을 비울 수 있습니다. 확인 문구는 앱에서 준비한 표현을 사용합니다.
+
+### 요청과 저장 범위
+
+[상담 API](../../backend/app/consultation.py)는 로컬 요청과 출처를 확인하고 루프백 주소의 Ollama에 연결합니다. 지원하는 설치 태그를 확인하며 원격 모델이나 호스트로 표시된 항목은 제외합니다. [모델 설정](getting-started.md#로컬-ai-설정)을 참고하세요. 서버 프로세스마다 두 기능이 처리 슬롯 하나를 공유합니다. 처리 중 추가 요청은 `429`, 모델을 사용할 수 없거나 시간이 초과되면 `503`을 반환합니다.
+
+원문 변경이나 취소 후에는 이전 응답을 적용하지 않습니다. 원문 전체를 별도 상담 필드로 저장하지 않지만 반영한 문장과 인용은 상담 저장본이나 PDF에 포함될 수 있습니다. 서버와 모델의 로그 설정은 별도로 확인하세요. 앱이 메모나 수정본으로 모델을 자동 학습하지 않습니다. [수정 처리](../../frontend/src/studio/visit/edit.ts)와 [초안 검증](validation.md#상담-초안-검증)을 참고하세요.
 
 ## 한 회차를 편집하면
 
@@ -66,6 +101,6 @@ PDF를 만들 때만 앱 서버에서 글꼴 처리 모듈과 두 개의 한글 
 
 빌드할 때 PDF 엔진과 글꼴 처리 모듈을 분리합니다. 라이브러리 고지문은 배포 폴더의 `licenses/pdf-components.txt`와 `licenses/dependencies.md`에 있습니다.
 
-## 로컬 API가 관여하는 작업
+## 체성분 자동 읽기
 
 - [체성분 입력](../../frontend/src/studio/BodyInput.tsx)에서 자동 읽기를 요청하면 [로컬 API](../../backend/app/body_input.py)가 `POST /api/v1/body-input/read`로 받은 원본을 [Swift 리더](../../backend/app/body_reader.swift)에 전달합니다. 반환값은 확인 전 후보입니다. [지원 형식과 수기 입력](body-input.md)을 참고하세요.

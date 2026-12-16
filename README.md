@@ -1,14 +1,22 @@
-# Exercise Plan Studio
+# 운동계획 스튜디오
 
-[English](README.en.md) · [빠른 시작](#빠른-시작) · [화면과 PDF](#화면과-결과물) · [기술 구조](#기술-구조) · [문서](#문서)
+[English](README.en.md) · [빠른 시작](#빠른-시작) · [로컬 AI 설정](public-docs/ko/getting-started.md#로컬-ai-설정) · [PDF 예시](#화면과-결과물) · [문서](#문서)
 
-[저작권과 이용 범위](public-docs/ko/license.md) · [제3자 소프트웨어·글꼴 고지](public-docs/ko/third-party-notices.md) — 자체 개발 부분에 별도 공개 라이선스를 부여하지 않았습니다.
+트레이너와 건강운동관리사가 **짧은 상담 메모를 회원용 안내문으로 정리하고, 1~8주 운동계획을 작성·검토하는** 로컬 웹 앱입니다. 화면과 PDF는 한국어입니다.
 
-**트레이너와 건강운동관리사가 운동계획을 작성하고 검토하는 로컬 웹 앱입니다.** 회원의 일정·장비·운동 제한에 맞춰 1~8주 계획을 짜거나 기존 계획을 가져옵니다. 한 회차를 바꾸면 주간 운동량이 얼마나 달라질지 미리 비교할 수 있습니다.
+기본 기능은 브라우저에서 실행됩니다. 같은 컴퓨터에 로컬 AI를 연결하면 1회 상담에서 회원의 질문과 요점, 먼저 확인할 내용을 제안받을 수 있습니다. 원문을 대조하고 회원과 합의한 내용을 확정하는 일은 전문가가 맡습니다.
 
-별도 API 서버나 AI 모델 없이 브라우저에서 운동계획서와 1회 상담 안내문을 작성하고 PDF로 내보냅니다. 1회 상담에서 [로컬 AI 메모 정리](public-docs/ko/consultation.md)를 선택할 수도 있습니다.
+## 상담 메모에서 안내문까지
 
-## 데모
+> 팔굽혀펴기 여덟 개라 그랬는데 영상 보니 끝까지 내려간 건 다섯 개네요. 나머지도 횟수에 넣어도 되는 거예요?
+
+**메모로 상담 시작 → AI로 안내문 작성**을 선택한 예시입니다. 초안에서 빠진 두 횟수를 회원의 말로 보완했습니다. 실천할 행동을 정하지 않아 횟수를 세는 기준을 확인하도록 안내했습니다.
+
+![합성 메모를 한 번 입력하고 초안에서 빠진 여덟 번과 다섯 번을 보완한 뒤 설명 안내문을 검토하고 확정하는 과정](public-docs/assets/demo/memo-guide.gif)
+
+[초안 화면 크게 보기](public-docs/assets/screenshots/memo-draft.png) · [상담 따라 하기](public-docs/ko/consultation.md#구어체-메모로-안내문-초안-쓰기) · [수정한 안내문 PDF](public-docs/assets/sample-outputs/memo-guide.pdf)
+
+## 운동계획 검토와 대안 비교
 
 저항운동 6세트와 휴식은 그대로 두고 **예상 시간을 37분 54초에서 30분으로** 맞췄습니다. 걷기만 25분에서 17분 6초로 줄였습니다.
 
@@ -16,16 +24,29 @@
 
 [데모 따라 하기](public-docs/ko/getting-started.md#첫-실습) · [휴대폰 비교 화면](public-docs/assets/screenshots/mobile.png) · [완성된 계획서 PDF](public-docs/assets/sample-outputs/plan.pdf)
 
+## 화면과 결과물
+
+![계획 작성, 기존 계획 검토, 1회 상담과 메모로 상담 시작 버튼이 있는 화면](public-docs/assets/screenshots/tasks.png)
+
+| [2주 일정 · PDF](public-docs/assets/sample-outputs/plan.pdf) | [첫 회차 실행표 · PDF](public-docs/assets/sample-outputs/plan.pdf) | [합의한 실천 안내 · PDF](public-docs/assets/sample-outputs/consultation.pdf) |
+|---|---|---|
+| [![운동일 네 번과 각 회차의 쪽수를 담은 달력](public-docs/assets/sample-outputs/plan-1.png)](public-docs/assets/sample-outputs/plan.pdf) | [![데모에서 확정한 저항운동 6세트와 걷기 17분 6초](public-docs/assets/sample-outputs/plan-2.png)](public-docs/assets/sample-outputs/plan.pdf) | [![월요일과 목요일 점심 뒤 실내에서 휴식 포함 8분 이내로 걷는 예시](public-docs/assets/sample-outputs/consultation.png)](public-docs/assets/sample-outputs/consultation.pdf) |
+
+예시에는 모두 합성 자료를 썼습니다. 점심시간 걷기를 함께 정한 [실천 안내](public-docs/assets/sample-outputs/consultation.pdf)와 질문만 정리한 [설명·추가 확인 안내](public-docs/assets/sample-outputs/memo-guide.pdf)를 비교해 보세요.
+
 ## 빠른 시작
 
-Node.js 22.12 이상과 npm을 준비하고 저장소 루트에서 실행하세요.
+Node.js 22.12 이상과 npm을 준비하세요. **AI 상담을 사용하려면 [로컬 AI 설정](public-docs/ko/getting-started.md#로컬-ai-설정)에서 시작하세요.** 아래 명령은 AI 없이 브라우저 기능을 사용하는 방법입니다. 저장소 루트에서 실행하세요.
 
 ```sh
 npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-[작업실 열기](http://127.0.0.1:5174) · [첫 실습 · 계획 생성부터 PDF까지](public-docs/ko/getting-started.md#첫-실습) · [선택 API 설치](public-docs/ko/getting-started.md#선택-api-설치)
+[작업실](http://127.0.0.1:5174)에서 **메모로 상담 시작**을 누르면 입력한 메모가 바로 정리됩니다. 계획 작성, 상담, 검토, PDF 생성에는 AI 모델이나 API 키가 필요 없습니다.
+
+- [로컬 AI 설정](public-docs/ko/getting-started.md#로컬-ai-설정) 후 **AI로 안내문 작성**은 문장 초안을 만들고, **로컬 AI로 정리**는 비어 있는 항목에 원문 인용을 제안합니다. 두 기능 모두 메모 전체를 같은 컴퓨터의 API와 Ollama로 보냅니다. 식별 정보와 내부 기록은 빼세요.
+- [선택 API 설치](public-docs/ko/getting-started.md#선택-api-설치) 후 웹과 API를 함께 실행하면 [AI 상담 작업실](http://127.0.0.1:8002)과 Mac 체성분 결과지 자동 읽기를 사용할 수 있습니다. 별도 태블릿에서 PC의 모델을 원격으로 호출하는 기능은 지원하지 않습니다.
 
 ## 주요 기능
 
@@ -38,50 +59,15 @@ npm --prefix frontend run dev
 - **1회 상담** — 함께 정한 행동이 있으면 실천 안내문을, 없으면 설명과 추가 확인 사항을 담은 안내문을 만듭니다.
 - **[키보드 이동](public-docs/ko/getting-started.md#키보드로-이동하기)** — 넓은 화면에서 긴 입력란을 건너뛰고 계획 준비나 검토 의견으로 이동할 수 있습니다.
 
-**휴대폰 화면에서 대안 비교하기**
-
-![저항운동 6세트와 휴식을 유지하고 걷기를 17분 6초로 줄이는 휴대폰 너비의 비교 화면](public-docs/assets/screenshots/mobile.png)
-
-## 화면과 결과물
-
-![새 계획 작성, 기존 계획 검토, 1회 상담으로 나뉜 시작 화면](public-docs/assets/screenshots/tasks.png)
-
-| [2주 일정 · PDF](public-docs/assets/sample-outputs/plan.pdf) | [첫 회차 실행표 · PDF](public-docs/assets/sample-outputs/plan.pdf) | [1회 상담 안내문 · PDF](public-docs/assets/sample-outputs/consultation.pdf) |
-|---|---|---|
-| [![운동일 네 번과 각 회차의 쪽수를 담은 달력](public-docs/assets/sample-outputs/plan-1.png)](public-docs/assets/sample-outputs/plan.pdf) | [![데모에서 확정한 저항운동 6세트와 걷기 17분 6초](public-docs/assets/sample-outputs/plan-2.png)](public-docs/assets/sample-outputs/plan.pdf) | [![월요일과 목요일 점심 뒤 실내에서 휴식 포함 8분 이내로 걷는 예시](public-docs/assets/sample-outputs/consultation.png)](public-docs/assets/sample-outputs/consultation.pdf) |
-
-모든 화면과 PDF는 합성 사례입니다. 왼쪽 두 장은 데모에서 확정한 계획서의 일부이고, 오른쪽은 별도 상담에서 정한 점심시간 걷기 안내문입니다. 긴 운동명은 실행표 안에서 줄을 나누고, 긴 상담 실천 방법은 행동 번호로 별첨에 연결합니다.
-
 ## 기술 구조
 
-```mermaid
-flowchart TD
-    P["계획 검토 · reviewKey"] --> F["선택한 확정본"]
-    V["상담 검토 · visitKey"] --> F
-    F --> H["공통 문서 · Handout"]
-    H --> A["미리보기"]
-    H --> D["PDF"]
-```
-
-[계획 모델](frontend/src/studio/model.ts)은 회원 정보, 계획 전체, 체성분 자료 버전과 검사 정책을 하나의 `reviewKey`로 묶습니다. 하나라도 달라지면 이전 검토로 확정하거나 이전 대안을 적용할 수 없습니다. 확정 직전에도 검사를 다시 실행합니다.
-
-[상담](frontend/src/studio/visitModel.ts)은 별도의 `visitKey`로 검토 상태를 관리합니다. 두 경로 모두 선택한 확정본을 [공통 문서 형식](frontend/src/studio/handoutDocument.ts)으로 변환해 미리보기와 [PDF 생성](frontend/src/studio/handoutPdf.ts)에 사용합니다.
-
-시작 화면이 열리면 브라우저가 한가한 동안 편집기를 미리 불러옵니다. 첫 PDF 생성 시 앱 서버에서 한글 글꼴 두 개를 받습니다. 브라우저에서 글꼴을 압축해 PDF에 넣고, 같은 화면에서 다른 판을 내보낼 때도 이미 받은 글꼴을 재사용합니다. 글꼴을 불러오지 못하면 연결을 확인하고 같은 확정본에서 다시 시도하세요.
-
-[회차 단축](public-docs/ko/alternatives.md#회차를-시간-안에-맞추기)에서는 운동량과 휴식, 전환 시간을 합산합니다. 적용 전에 유지한 조건과 바뀐 분량을 보여 주고, 적용 후에는 다른 회차를 포함한 전체 계획을 다시 검사합니다.
-
-## 기술 스택
-
-| 역할 | 기술 |
-|---|---|
-| 화면과 계획·상담 로직 | React · TypeScript · Vite |
-| 브라우저 저장과 PDF 생성 | localStorage · pdf-lib · fontkit |
-| 선택 기능 | Python · FastAPI (체성분 결과지 자동 읽기, Ollama 상담 메모 정리) |
-| 체성분 OCR | 같은 Mac에서 Swift · Vision · PDFKit |
-| 테스트 | Playwright · pytest |
+- **브라우저** — React와 TypeScript로 계획과 상담을 편집합니다. [계획](frontend/src/studio/model.ts)의 `reviewKey`와 [상담](frontend/src/studio/visitModel.ts)의 `visitKey`를 각각 대조해 수정 전 검토 결과가 현재 작업에 적용되지 않도록 합니다.
+- **선택 기능** — [FastAPI](backend/app/consultation.py)가 Ollama에서 인용이나 문장 후보를 받아 검사합니다. 앱은 질문 주제에 맞춰 미리 준비한 확인 문구를 제시합니다. Mac에서 체성분 결과지를 읽을 때는 Swift와 Vision, PDFKit을 사용합니다.
+- **결과물** — 선택한 확정판에서 [공통 문서](frontend/src/studio/handoutDocument.ts)를 만들어 화면과 [PDF](frontend/src/studio/handoutPdf.ts)에 사용합니다. 첫 PDF 생성 시 앱 서버에서 한글 글꼴을 받습니다.
 
 ## 테스트와 한계
+
+**AI 초안에는 수치와 제한이 빠지거나 질문에 맞지 않는 문구가 들어갈 수 있습니다.** [원문 대조 방법](public-docs/ko/validation.md#상담-초안-검증)을 참고하세요. 메모나 수정 내용으로 모델을 자동 학습하지 않습니다. 건강 상태, 운동 허가, 현장 수행 결과와 회원의 합의는 직접 확인하세요.
 
 [GitHub Actions 실행 기록](https://github.com/ParkJsoo/exercise-plan-studio/actions)에서 커밋별 pytest, 타입 검사, 프로덕션 빌드와 Playwright 결과를 확인할 수 있습니다. [자동 검증 설정](.github/workflows/ci.yml) · [테스트 명령과 범위](public-docs/ko/validation.md)
 
@@ -99,3 +85,5 @@ flowchart TD
 - **계획과 상담** — [새 계획](public-docs/ko/plan-creation.md) · [기존 계획 검토](public-docs/ko/plan-review.md) · [대안 비교](public-docs/ko/alternatives.md) · [1회 상담](public-docs/ko/consultation.md)
 - **회원 조건** — [장소와 장비](public-docs/ko/equipment.md) · [재활](public-docs/ko/rehabilitation.md) · [체성분 입력](public-docs/ko/body-input.md)
 - **개발** — [실행과 저장](public-docs/ko/getting-started.md) · [구성도와 소스 코드](public-docs/ko/technical-architecture.md) · [검증](public-docs/ko/validation.md)
+
+[저작권과 이용 범위](public-docs/ko/license.md) · [제3자 소프트웨어·글꼴 고지](public-docs/ko/third-party-notices.md) — 자체 개발 부분에 별도 공개 라이선스를 부여하지 않았습니다.
