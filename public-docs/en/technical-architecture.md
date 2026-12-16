@@ -2,7 +2,7 @@
 
 [Project overview](../../README.en.md) · [한국어](../ko/technical-architecture.md) · [Run locally](getting-started.md)
 
-The React and TypeScript workspace builds and reviews plans, prepares consultation guides, and generates PDFs in the browser. FastAPI handles optional body composition reading and the legacy aerobic checker.
+The React and TypeScript workspace builds and reviews plans, prepares consultation guides, and generates PDFs in the browser. [FastAPI](../../backend/app/main.py) provides optional body composition report reading and a server health check.
 
 ```mermaid
 flowchart TD
@@ -60,7 +60,7 @@ The [restriction checks](../../frontend/src/studio/restrictionNotes.ts) and [exe
 | Output | [handoutDocument.ts](../../frontend/src/studio/handoutDocument.ts) maps the selected edition to a shared document for the screen and PDF. [handoutPdf.ts](../../frontend/src/studio/handoutPdf.ts) and [handoutRender.ts](../../frontend/src/studio/handoutRender.ts) use embedded Korean fonts and pdf-lib to generate files on demand. Consultation delivery is recorded separately. |
 | File transfer | [backup.ts](../../frontend/src/studio/backup.ts) encrypts one record or all saved records and checks its format, version, history and key conflicts before restoring it. [Storage](../../frontend/src/studio/vault.ts) derives a separate key with PBKDF2 and binds each record to its identifier with AES-GCM. Record types and identifiers remain visible. The app keeps the key only in the open tab’s memory. |
 
-The [start screen](../../frontend/src/main.tsx) preloads the editor during browser idle time or on task button hover or focus. When the browser reports data saving or a connection of 3G or slower, the app waits for selection. A selection during preloading reuses the same request. If the connection fails on first entry, reload and select the task again. The legacy checker loads separately.
+The [start screen](../../frontend/src/main.tsx) preloads the editor during browser idle time or on task button hover or focus. When the browser reports data saving or a connection of 3G or slower, the app waits for selection. A selection during preloading reuses the same request. If the connection fails on first entry, reload and select the task again.
 
 Only PDF generation requests the font processing module and two Korean font files from the app server. Subsequent exports on the same page reuse the fonts after a successful render. Each PDF embeds both fonts in full. After drawing the last page, the renderer writes widths and Unicode mappings for text extraction only for the glyphs used in each font. The browser compresses the two fonts asynchronously with `CompressionStream`. If this API is unavailable or compression fails, pdf-lib handles compression. Switching editions during generation cancels the previous request.
 
@@ -69,5 +69,3 @@ The build separates the PDF engine from the font processor. See `licenses/pdf-co
 ## When the local API is involved
 
 - Requesting automatic reading from [BodyInput.tsx](../../frontend/src/studio/BodyInput.tsx) sends the source to the [local API](../../backend/app/body_input.py) using `POST /api/v1/body-input/read`. The API passes the document to the [Swift reader](../../backend/app/body_reader.swift) and returns candidates for confirmation. See [Supported formats and manual entry](body-input.md).
-- The [entry point](../../frontend/src/main.tsx) opens the [legacy aerobic checker](../../frontend/src/app.tsx) at `?legacy=1`. [FastAPI](../../backend/app/main.py) separates example replay from optional [Ollama text extraction](../../backend/app/llm_parser.py) before applying the [legacy rules](../../backend/app/rules.py). Period plans and consultations do not call this model.
-- The aerobic checker uses [ruleset](../../rulesets/0.2.0.json) `0.2.0`. Requests specifying the older version are rejected. Omit `ruleset_version` in structured requests or use the current version. INT-02 defers external scale range checks and still reports explicit unit conflicts.

@@ -69,8 +69,4 @@ function Start() {
     </div>
   </main>;
 }
-const root=createRoot(document.getElementById('root')!);
-if(new URLSearchParams(location.search).has('legacy')) {
-  import('./app').then(({App})=>root.render(<App/>))
-    .catch(()=>root.render(<p role="alert">검사기를 열지 못했습니다. 연결을 확인하고 새로고침하세요.</p>));
-} else root.render(<Start/>);
+createRoot(document.getElementById('root')!).render(<Start/>);

@@ -2,7 +2,7 @@
 
 [프로젝트 소개](../../README.md) · [English](../en/technical-architecture.md) · [로컬 실행](getting-started.md)
 
-React와 TypeScript로 만든 작업실이 브라우저에서 기간 계획을 만들고 검토하며 상담 안내문과 PDF를 생성합니다. FastAPI는 선택한 체성분 결과지를 읽거나 기존 유산소 검사기를 사용할 때 관여합니다.
+React와 TypeScript로 만든 작업실이 브라우저에서 기간 계획을 만들고 검토하며 상담 안내문과 PDF를 생성합니다. [FastAPI](../../backend/app/main.py)는 선택한 체성분 결과지를 읽고 서버 상태를 알려 줍니다.
 
 ```mermaid
 flowchart TD
@@ -60,7 +60,7 @@ flowchart TD
 | 출력 | [handoutDocument.ts](../../frontend/src/studio/handoutDocument.ts)가 선택한 판을 화면과 PDF에 쓰는 문서로 변환합니다. [handoutPdf.ts](../../frontend/src/studio/handoutPdf.ts)와 [handoutRender.ts](../../frontend/src/studio/handoutRender.ts)가 필요할 때 한글 글꼴과 pdf-lib로 파일을 만듭니다. 상담의 전달 여부는 별도로 기록합니다. |
 | 파일 이동 | [backup.ts](../../frontend/src/studio/backup.ts)는 현재 작업 또는 저장본 전체를 암호화하고 복원 전에 형식과 버전, 이력, 기존 키와의 충돌을 검사합니다. [저장소](../../frontend/src/studio/vault.ts)는 별도 비밀번호에서 PBKDF2로 키를 유도하고 AES-GCM으로 작업 번호와 내용을 묶어 암호화합니다. 작업 종류와 식별자는 남고, 앱은 키를 열려 있는 탭의 메모리에만 둡니다. |
 
-[시작 화면](../../frontend/src/main.tsx)을 표시한 뒤 브라우저의 유휴 시간이나 작업 버튼에 포인터·초점이 닿는 시점에 편집기를 요청합니다. 데이터 절약 모드나 3G 이하의 느린 연결이 감지되면 실제 선택까지 기다립니다. 요청 중에 작업을 선택해도 한 번만 불러옵니다. 첫 진입 때 연결이 끊기면 새로고침 후 다시 선택하세요. 기존 검사기는 별도로 불러옵니다.
+[시작 화면](../../frontend/src/main.tsx)을 표시한 뒤 브라우저의 유휴 시간이나 작업 버튼에 포인터·초점이 닿는 시점에 편집기를 요청합니다. 데이터 절약 모드나 3G 이하의 느린 연결이 감지되면 실제 선택까지 기다립니다. 요청 중에 작업을 선택해도 한 번만 불러옵니다. 첫 진입 때 연결이 끊기면 새로고침 후 다시 선택하세요.
 
 PDF를 만들 때만 앱 서버에서 글꼴 처리 모듈과 두 개의 한글 글꼴 파일을 받습니다. 성공한 뒤에는 같은 페이지에서 글꼴을 재사용합니다. 각 PDF에는 원본 글꼴을 통째로 넣습니다. 글자 너비와 텍스트 복사에 필요한 유니코드 표는 마지막 쪽까지 그린 뒤 글꼴별로 사용한 글자만 기록합니다. 브라우저의 `CompressionStream`으로 두 글꼴을 비동기로 압축합니다. 이 기능이 없거나 압축이 실패하면 pdf-lib로 압축합니다. 도중에 다른 확정판으로 바꾸면 이전 요청은 취소됩니다.
 
@@ -69,5 +69,3 @@ PDF를 만들 때만 앱 서버에서 글꼴 처리 모듈과 두 개의 한글 
 ## 로컬 API가 관여하는 작업
 
 - [체성분 입력](../../frontend/src/studio/BodyInput.tsx)에서 자동 읽기를 요청하면 [로컬 API](../../backend/app/body_input.py)가 `POST /api/v1/body-input/read`로 받은 원본을 [Swift 리더](../../backend/app/body_reader.swift)에 전달합니다. 반환값은 확인 전 후보입니다. [지원 형식과 수기 입력](body-input.md)을 참고하세요.
-- [앱 진입점](../../frontend/src/main.tsx)은 `?legacy=1`에서 [기존 유산소 검사기](../../frontend/src/app.tsx)를 엽니다. [FastAPI](../../backend/app/main.py)는 예제 재생과 선택적 [Ollama 원문 추출](../../backend/app/llm_parser.py)을 구분한 뒤 [기존 검사 규칙](../../backend/app/rules.py)을 적용합니다. 기간 계획과 상담은 이 모델을 호출하지 않습니다.
-- 유산소 검사기의 현재 [규칙집](../../rulesets/0.2.0.json)은 `0.2.0`입니다. 이전 버전을 지정한 요청은 거부됩니다. 구조화 요청은 `ruleset_version`을 생략하거나 현재 버전을 사용하세요. INT-02는 외부 척도의 범위 판정을 보류하며 명시된 단위 충돌은 따로 표시합니다.

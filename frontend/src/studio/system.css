@@ -1,4 +1,4 @@
-/* Shared screen defaults. Keep component layouts, the legacy checker and print independent. */
+/* Shared screen defaults. Keep component layouts and print independent. */
 @media screen {
   .studio {
     --ink: #17293c;

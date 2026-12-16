@@ -10,7 +10,7 @@
 
 ## 평가 척도와 검사 자료
 
-- **Borg RPE 및 CR10**. 기존 유산소 검사기는 원문에 명시된 척도명과 수치를 보존하고, 외부 척도로 인식하면 적용 범위 판정을 보류합니다. 기간 계획과 상담은 강도 입력에서 해당 척도를 인식하면 새 확정을 보류합니다. 자체 노력도 0~10과 서로 환산하지 않습니다. [BorgPerception AB](https://borgperception.se/faq/)는 공식 척도와 지침의 저작권·상표권 및 이용허락 절차를 안내합니다. 프로젝트는 척도표, 번역문, 공식 지침 또는 [전자 구현](https://borgperception.se/electronic-version/)의 사용권을 제공하지 않습니다. 이름과 수치를 처리하는 현재 기능까지 상용으로 허가됐다고 볼 수 없습니다. 상용 제품 또는 시스템에 도입하기 전에 [해당 사용 범위](https://borgperception.se/obtain-a-license/)를 확인하세요.
+- **Borg RPE 및 CR10**. 기간 계획과 상담은 강도 입력에서 해당 척도를 인식하면 새 확정을 보류합니다. 자체 노력도 0~10과 서로 환산하지 않습니다. [BorgPerception AB](https://borgperception.se/faq/)는 공식 척도와 지침의 저작권·상표권 및 이용허락 절차를 안내합니다. 프로젝트는 척도표, 번역문, 공식 지침 또는 [전자 구현](https://borgperception.se/electronic-version/)의 사용권을 제공하지 않습니다. 이름과 수치를 처리하는 현재 기능까지 상용으로 허가됐다고 볼 수 없습니다. 상용 제품 또는 시스템에 도입하기 전에 [해당 사용 범위](https://borgperception.se/obtain-a-license/)를 확인하세요.
 - **보행 검사 TUG**. 미국 질병통제예방센터(CDC)가 개발한 [STEADI Timed Up & Go 자료](https://www.cdc.gov/steadi/media/pdfs/STEADI-Assessment-TUG-508.pdf)는 CDC에서 무료로 제공합니다. 검사 방법은 원문에서 확인하세요. 앱의 실측 대조 항목과 재확인 구간은 자체 기록용이며 공식 번역이나 CDC 판정 도구가 아닙니다. 이 자료와 링크의 사용은 CDC, ATSDR, 미국 보건복지부(HHS) 또는 미국 정부가 이 프로젝트나 제품·서비스를 승인·추천·보증함을 뜻하지 않습니다. [CDC 자료 이용 조건](https://www.cdc.gov/other/agencymaterials.html)에 따라 원자료의 내용을 임의로 변경하지 마세요. 제3자 자료와 미국 외 지역에서의 권리는 별도로 확인하세요.
 
 ## 제품명과 외부 콘텐츠

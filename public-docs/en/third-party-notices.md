@@ -2,7 +2,7 @@
 
 [Exercise Plan Studio](../../README.en.md) · [한국어](../ko/third-party-notices.md)
 
-Third-party materials remain the property of their respective rights holders. These terms apply to the individual components. The [versioned inventory](../../third-party/inventory.tsv) lists 101 npm and 22 Python entries, their declared licenses, direct or transitive relationships and distribution scope. Incorporated material can carry additional notices.
+Third-party materials remain the property of their respective rights holders. These terms apply to the individual components. The [versioned inventory](../../third-party/inventory.tsv) lists 71 npm and 22 Python entries, their declared licenses, direct or transitive relationships and distribution scope. Incorporated material can carry additional notices.
 
 ## Web distribution
 
@@ -17,11 +17,11 @@ See the [versions and original hashes](../../frontend/src/studio/fonts/SOURCE.tx
 
 ## Server and development tools
 
-The [Python installation list](../../requirements.lock) includes 17 server and five test-only packages. Direct server dependencies are FastAPI and Pydantic under MIT and HTTPX and Uvicorn under BSD-3-Clause. Shipping a complete installation includes the test tools. Preserve the matching `.dist-info/licenses/`, additional source notices, applicable licenses and disclaimers when delivering containers, installers or virtual environments. Check optparse in Click, Django-derived types in Uvicorn, Unicode data in idna, native components and the runtime.
+The [Python installation list](../../requirements.lock) includes 14 server and eight test-only packages. FastAPI and its dependency Pydantic use MIT. Uvicorn on the server and HTTPX in tests use BSD-3-Clause. Shipping a complete installation includes the test tools. Preserve the matching `.dist-info/licenses/`, additional source notices, applicable licenses and disclaimers when delivering containers, installers or virtual environments. Check optparse in Click, Django-derived types in Uvicorn, Unicode data in idna, native components and the runtime.
 
 [certifi 2026.11.20](https://pypi.org/project/certifi/2026.11.20/) is an MPL-2.0 dependency of HTTPX and httpcore. Providing copies externally has different obligations from internal server use. When providing copies, retain the certificate bundle notices and [MPL-2.0](https://www.mozilla.org/en-US/MPL/2.0/) and preserve recipients’ rights to covered sources and changes. For executable distribution, make the corresponding covered source for that version available in a timely manner and tell recipients how to obtain it. See [Mozilla’s FAQ](https://www.mozilla.org/en-US/MPL/2.0/FAQ/). This repository does not ship a server image or executable.
 
-The 81 development npm entries include Lightning CSS and its platform packages under MPL-2.0. They are absent from the current web bundle, as is pako 0.2.9 nested under unicode-trie. Review any separate distribution of developer environments, browser binaries or build tools.
+The 51 development npm entries include Lightning CSS and its platform packages under MPL-2.0. They are absent from the current web bundle, as is pako 0.2.9 nested under unicode-trie. Review any separate distribution of developer environments, browser binaries or build tools.
 
 ### Components inside packages
 

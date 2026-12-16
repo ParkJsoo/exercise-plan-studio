@@ -76,7 +76,7 @@ flowchart TD
 |---|---|
 | 화면과 계획·상담 로직 | React · TypeScript · Vite |
 | 브라우저 저장과 PDF 생성 | localStorage · pdf-lib · fontkit |
-| 선택 기능 | Python · FastAPI (기존 유산소 검사기, 체성분 자료 읽기) |
+| 선택 기능 | Python · FastAPI (체성분 결과지 자동 읽기) |
 | 체성분 OCR | 같은 Mac에서 Swift · Vision · PDFKit |
 | 테스트 | Playwright · pytest |
 

@@ -15,8 +15,8 @@ from packaging.utils import canonicalize_name
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = ROOT / "third-party/inventory.tsv"
 WEB = ROOT / "frontend"
-SERVER_ROOTS = {"fastapi", "httpx", "pydantic", "uvicorn"}
-TEST_ROOTS = {"pytest", "packaging"}
+SERVER_ROOTS = {"fastapi", "uvicorn"}
+TEST_ROOTS = {"pytest", "packaging", "httpx"}
 FONT_EXTENSIONS = {".ttf", ".woff", ".woff2", ".otf", ".ttc", ".otc", ".eot"}
 
 
@@ -46,7 +46,7 @@ def nested_notices():
     checked(len(boms) == 1, "Review pydantic-core SBOMs")
     yield from cargo_components(json.loads(boms[0].read_text(encoding="utf8")))
     cert = metadata.distribution("certifi").locate_file("certifi/cacert.pem")
-    yield ("data", "certifi/cacert.pem", "-", "MPL-2.0", "transitive", "server",
+    yield ("data", "certifi/cacert.pem", "-", "MPL-2.0", "transitive", "test",
            hashlib.sha256(cert.read_bytes()).hexdigest())
 
     # Playwright's compiled JS and WebP codec carry separate notices.

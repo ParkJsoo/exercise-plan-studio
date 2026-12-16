@@ -17,7 +17,7 @@ Open the [workspace](http://127.0.0.1:5174) and [try the example](#first-exercis
 
 ## Optional API setup
 
-Body composition report OCR, the legacy aerobic checker and the full test suite require Python 3.12 or later and the local API. OCR runs only on the same Mac as the browser. Open a second terminal at the repository root and install the dependencies in a macOS or Linux shell.
+Body composition report OCR and the full test suite require Python 3.12 or later and the local API. OCR runs only on the same Mac as the browser. Open a second terminal at the repository root and install the dependencies in a macOS or Linux shell.
 
 ```sh
 python3 -m venv .venv

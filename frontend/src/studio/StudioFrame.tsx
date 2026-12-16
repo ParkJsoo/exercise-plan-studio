@@ -5,7 +5,8 @@ export function StudioHeader({home,show,count=0}:{home?:()=>void;show?:()=>void;
   return (
     <header className="studio-header"><div className="studio-brand"><span className="brand-symbol" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round"><path d="M5 19v-4m8 4V9m8 10V4"/></svg></span><div><div className="brand-name">Exercise Plan Studio</div></div></div><div className="header-tools">
         <button className="return-start" aria-label="1 시작" onClick={home}>시작으로</button>
-        <span className="local-pill">로컬 작업 · 원본 미보관</span><a href="/?legacy=1" target="_blank" rel="noreferrer">기존 유산소 검사기</a>{count > 0 && <button onClick={show}>확정본 {count}</button>}</div></header>
+        <span className="local-pill">로컬 작업 · 원본 미보관</span>
+        {count > 0 && <button onClick={show}>확정본 {count}</button>}</div></header>
   );
 }
 

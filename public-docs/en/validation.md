@@ -73,7 +73,7 @@ This suite uses the web preview server without an API. Override the default port
 
 | Area | Example checks |
 |---|---|
-| [Backend](../../backend/tests/) | Local API responses, legacy rules, input errors |
+| [Backend](../../backend/tests/) | Server health, body composition candidates, input errors and rejection of remote requests |
 | [Period plans](../../frontend/tests/studio-mobile.spec.ts) | Panel changes, simulated rotation, edits, alternatives, review, and finalization for new and imported plans at 360, 390, 768, and 1024px |
 | [Keyboard navigation](../../frontend/tests/keyboard-navigation.spec.ts) | Moving between plans and consultations, reaching review and restoring focus after cancellation at 390, 820 and 1320px. Screen reader testing is still pending. |
 | [Touch simulation](../../frontend/tests/plan-touch.spec.ts) | Taps at 390 and 820px, clicks at 1320px, simulated rotation, resolving a time limit conflict, review, finalization, PDF page counts and reopening saved work |
@@ -82,32 +82,6 @@ This suite uses the web preview server without an API. Override the default port
 | [Planning modules](../../frontend/tests/plan-modules.spec.ts) | Runtime dependency cycles, revisions and amounts through generation, shortening, review and finalization of a two-week plan |
 
 Viewport tests leave real iOS and Android touch input, keyboards, cameras, lock and resume, printing, and PDF delivery unverified. [Automatic body composition reading](body-input.md) requires a local Mac.
-
-## Optional legacy aerobic checker
-
-The [legacy checker](http://127.0.0.1:5174/?legacy=1) checks time, rest, equipment, intensity notation, and explicit restrictions for an adult repeating a single aerobic session each week. Period plans and consultations do not use this feature.
-
-**예제로 검사** (Check an example) replays a saved extraction. **내 계획 검사** (Check my plan) requires a running local Ollama service and an installed model. Replace `YOUR_LOCAL_MODEL` with the name and tag from `ollama list`. These commands do not download or purchase a model.
-
-```sh
-npm --prefix frontend run build
-AUDITOR_SERVE_WEB=1 AUDITOR_OLLAMA_MODEL=YOUR_LOCAL_MODEL \
-  .venv/bin/python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 5184
-```
-
-Open the [checker with the local model configured](http://127.0.0.1:5184/?legacy=1) and choose **내 계획 검사**. The limits are 3,500 characters for the plan and 1,500 for constraints. The app does not write these inputs to files. Check the model provider’s retention policy separately. If Ollama uses a port other than 11434, set `AUDITOR_OLLAMA_PORT` when starting the server.
-
-### Evaluate the legacy parser
-
-Prepare a separate synthetic dataset compatible with the [evaluation runner](../../evals/llm_audit.py). Set `/path/to/corpus` to the root containing `manifest.json` and the selected split’s `cases.json`, for example `development/cases.json`.
-
-```sh
-.venv/bin/python -m evals.llm_audit --corpus /path/to/corpus --split development --model YOUR_LOCAL_MODEL
-```
-
-Use `--split validation` for validation, `--case-id` for one case, and `--port` for another Ollama port. Records default to `artifacts/llm-parser/`. Keep real member data out of public tests and general logs.
-
-Failures and withheld results are separate from completed runs. The completed count measures how many cases finished processing. It cannot establish extraction accuracy or recommendation quality for period plans.
 
 ## Simulating restrictions and rehabilitation
 

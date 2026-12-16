@@ -73,7 +73,7 @@ npm --prefix frontend run test:compat
 
 | 확인 대상 | 예시 |
 |---|---|
-| [백엔드](../../backend/tests/) | 로컬 API 응답, 기존 검사 규칙, 입력 오류 |
+| [백엔드](../../backend/tests/) | 서버 상태, 체성분 판독 후보, 입력 오류와 원격 요청 차단 |
 | [기간 계획](../../frontend/tests/studio-mobile.spec.ts) | 360·390·768·1024px에서 새 계획과 기존 계획의 패널 전환, 화면 회전 모사, 수정, 대안 적용, 재검토, 확정 |
 | [키보드 탐색](../../frontend/tests/keyboard-navigation.spec.ts) | 390·820·1320px에서 계획·상담 전환, 검토 이동, 취소 후 초점 복귀. 실제 화면 읽기 프로그램으로는 검증하지 않았습니다. |
 | [터치 모사](../../frontend/tests/plan-touch.spec.ts) | 390·820px에서 버튼 탭, 1320px에서 클릭, 회전 모사, 시간 초과 수정, 재검토, 확정 후 PDF 쪽수와 다시 연 저장본 확인 |
@@ -82,32 +82,6 @@ npm --prefix frontend run test:compat
 | [모델 모듈](../../frontend/tests/plan-modules.spec.ts) | 실행 시 순환 참조 검사, 2주 계획 생성부터 시간 단축·재검토·확정까지 버전과 분량 대조 |
 
 화면 크기 모사는 실제 iOS·Android의 터치와 키보드, 카메라, 잠금 후 복귀, 인쇄와 PDF 전달을 보증하지 않습니다. [체성분 자동 읽기](body-input.md)는 로컬 Mac에서만 지원합니다.
-
-## 선택 기능 · 기존 유산소 검사기
-
-[기존 검사기](http://127.0.0.1:5174/?legacy=1)는 일반 성인이 한 유산소 세션을 매주 반복하는 사례에서 시간, 휴식, 장비, 강도 표현과 명시한 제한을 검사합니다. 기간 계획과 상담은 이 기능을 사용하지 않습니다.
-
-**예제로 검사**는 저장된 추출 결과를 재생합니다. **내 계획 검사**는 로컬에서 실행 중인 Ollama와 설치된 모델이 필요합니다. `YOUR_LOCAL_MODEL`을 `ollama list`에 표시된 이름과 태그로 바꾸세요. 아래 명령은 모델을 다운로드하거나 구매하지 않습니다.
-
-```sh
-npm --prefix frontend run build
-AUDITOR_SERVE_WEB=1 AUDITOR_OLLAMA_MODEL=YOUR_LOCAL_MODEL \
-  .venv/bin/python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 5184
-```
-
-[로컬 모델을 설정한 검사기](http://127.0.0.1:5184/?legacy=1)에서 **내 계획 검사**를 선택하세요. 계획 원문은 3,500자, 이용 조건은 1,500자까지 입력할 수 있습니다. 앱은 이 입력을 파일에 저장하지 않습니다. 모델 제공자의 보관 정책은 별도로 확인하세요. Ollama 포트가 11434와 다르면 서버 실행 시 `AUDITOR_OLLAMA_PORT`를 지정하세요.
-
-### 기존 파서 평가
-
-[평가 실행기](../../evals/llm_audit.py)에 맞는 합성 자료를 별도로 준비하세요. `/path/to/corpus`는 `manifest.json`과 선택한 분할의 `cases.json`이 있는 루트입니다. 예를 들어 개발 사례는 `development/cases.json`에 둡니다.
-
-```sh
-.venv/bin/python -m evals.llm_audit --corpus /path/to/corpus --split development --model YOUR_LOCAL_MODEL
-```
-
-검증용은 `--split validation`, 단일 사례는 `--case-id`, 다른 Ollama 포트는 `--port`를 사용하세요. 기록은 기본적으로 `artifacts/llm-parser/`에 남습니다. 공개 테스트 자료와 일반 로그에 실제 회원 정보를 넣지 마세요.
-
-실패·보류는 완료와 구분합니다. 완료 수는 처리 과정을 끝낸 건수입니다. 추출 정확도나 기간 계획 추천 품질은 이 수치로 판단할 수 없습니다.
 
 ## 건강 제한·재활 시뮬레이션
 

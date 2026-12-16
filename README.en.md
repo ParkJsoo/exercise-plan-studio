@@ -76,7 +76,7 @@ When [shortening a session](public-docs/en/alternatives.md#fit-a-session-into-a-
 |---|---|
 | Interface, planning and consultation | React · TypeScript · Vite |
 | Browser storage and PDF generation | localStorage · pdf-lib · fontkit |
-| Optional services | Python · FastAPI (legacy aerobic checker and body composition reports) |
+| Optional service | Python · FastAPI (body composition report OCR) |
 | Report OCR | Swift · Vision · PDFKit on the same Mac |
 | Testing | Playwright · pytest |
 

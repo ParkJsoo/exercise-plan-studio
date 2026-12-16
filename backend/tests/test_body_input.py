@@ -2,14 +2,11 @@
 import asyncio
 from unittest.mock import patch
 
-from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 import pytest
 
-from backend.app.body_input import candidate_values, router
-
-app = FastAPI()
-app.include_router(router)
+from backend.app.body_input import candidate_values
+from backend.app.main import app
 
 
 def call(data=b"\x89PNG\r\n\x1a\nsynthetic", kind="image/png", host="127.0.0.1", origin=None):
