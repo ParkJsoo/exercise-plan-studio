@@ -11,6 +11,14 @@ Choose **1회 상담·실천 안내** on the start screen. You can finish a visi
 
 For example, if the visitor is waiting for a work schedule, leave the exercise list empty. Under **먼저 확인하거나 다시 상담할 내용** (what to check next), you might write “Check next week’s work schedule for available breaks.”
 
+## Enter the interview in one pass
+
+In a blank visit, choose **회원의 말로 한 번에 입력** and separate sentences with periods or line breaks. For example, “비가 와도 걸을 수 있을까요? 46살이에요. 회사 복도에서 15분 가능해요. 퇴근 직후 10분 걷고 싶어요.” distinguishes 15 minutes available from a proposed 10-minute walk after work.
+
+The browser recognizes a limited set of Korean phrases. Compare each field against the original, correct omissions or errors and choose the reason for the visit. When both current activity and exercise experience are present, **활동 여건 확인** records the circumstances as confirmed in an interview on the visit date. The proposed walk duration includes rest. Clear that duration to omit the candidate.
+
+The original remains available in **정보·측정** until you close the visit. Applied fields can be saved, and the question and action details may appear in the guide. Check and record symptoms and restrictions yourself. A candidate still requires separate observation and agreement.
+
 ## From a question to a guide
 
 1. In **오늘 어떤 점이 궁금하세요?** (What would you like to know today?), enter one question the visitor wants to resolve. Choose or type **방문 이유** (Reason for the visit). Expand **상담일** (Visit date) to check the actual date and optional organization name. The latest accepted date is today in Korea.

@@ -1,0 +1,101 @@
+import { useEffect, useRef, useState } from 'react';
+import { parseTranscript } from './visit/transcript';
+import './visitTranscript.css';
+
+type Answers = ReturnType<typeof parseTranscript>;
+type Props = { date:string; apply:(answers:Answers, reason:string, original:string)=>void };
+export const visitReasons = ['측정 결과 이해', '운동 시작', '현재 운동 조절', '생활 속 활동 방법'];
+
+export function VisitTranscript(props: Props) {
+  const [open,setOpen]=useState(false);
+  return <div className="visit-transcript">
+    <button type="button" aria-haspopup="dialog" onClick={()=>setOpen(true)}>
+      <strong>회원의 말로 한 번에 입력</strong>
+      <span>면담 내용을 적고 질문·활동·시간·장소를 함께 확인하세요.</span>
+    </button>
+    {open && <TranscriptDialog {...props} close={()=>setOpen(false)}/>}
+  </div>;
+}
+
+function TranscriptDialog({date,apply,close}:Props & {close:()=>void}) {
+  const dialog=useRef<HTMLDialogElement>(null);
+  const [text,setText]=useState('');
+  const [reason,setReason]=useState('');
+  const [corrections,setCorrections]=useState<Answers|null>(null);
+  const values=corrections ?? parseTranscript(text);
+  const walk=!!values.walkMinutes;
+  const confirm=!!values.activity?.trim() && !!values.experience?.trim();
+  useEffect(()=>{
+    const el=dialog.current!;
+    el.showModal();
+    el.querySelector('textarea')?.focus();
+    return ()=>el.close();
+  },[]);
+  useEffect(()=>{
+    const leave=(e:BeforeUnloadEvent)=>e.preventDefault();
+    if(text || corrections || reason) window.addEventListener('beforeunload',leave);
+    return ()=>window.removeEventListener('beforeunload',leave);
+  },[text,corrections,reason]);
+  function cancel(){
+    if(!(text || corrections || reason) || window.confirm('입력한 원문과 수정 내용을 버릴까요?')) close();
+  }
+  function field(key:keyof Answers,label:string,numeric=false){
+    const props={
+      value:values[key] ?? '', placeholder:'직접 보완', 'aria-label':'정리한 '+label,
+      onChange:(e:React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>)=>setCorrections({...values,[key]:e.target.value}),
+    };
+    return <label>{label}
+      {['question','activity','experience','preference','when','place'].includes(key)
+        ? <textarea rows={2} {...props}/>
+        : numeric ? <input type="number" min={key==='age'?0:1} max={key==='age'?120:undefined} {...props}/> : <input {...props}/>}
+    </label>;
+  }
+  return <dialog ref={dialog} aria-labelledby="transcript-heading" onCancel={e=>{e.preventDefault();cancel();}}>
+    <form onKeyDown={e=>{
+      if(e.key==='Enter' && e.target instanceof HTMLInputElement && !e.nativeEvent.isComposing) e.preventDefault();
+    }} onSubmit={e=>{
+      e.preventDefault();
+      if(!text.trim() || !reason || !values.question?.trim()) return;
+      apply(values,reason,text);
+      close();
+    }}>
+      <header><h2 id="transcript-heading">면담 내용 정리</h2><button type="button" onClick={cancel}>취소</button></header>
+      <div className="transcript-columns">
+        <div>
+          <label>회원이 한 말
+            <textarea rows={7} maxLength={4000} value={text} readOnly={!!corrections}
+              placeholder="예) 46살이에요. 비가 와도 걸을 수 있을까요? 평소에 출근할 때 걸어요. 작년에는 탁구를 쳤어요. 회사 복도에서 15분 가능해요. 퇴근 직후 10분 걷고 싶어요."
+              onChange={e=>setText(e.target.value)}/>
+          </label>
+          {corrections && <button type="button" onClick={()=>{
+            if(window.confirm('수정한 항목을 원문 기준으로 되돌리고 다시 입력할까요?')) setCorrections(null);
+          }}>원문 다시 편집</button>}
+          <p>회원의 말만 마침표나 줄바꿈으로 구분해 적으세요. 이름과 내부 메모는 빼 주세요. 원문은 상담을 닫으면 사라집니다. 반영한 항목만 저장할 수 있습니다.</p>
+          <b>방문 이유</b>
+          <div className="transcript-reasons">{visitReasons.map(r=><button key={r} type="button" aria-pressed={reason===r} onClick={()=>setReason(r)}>{r}</button>)}</div>
+        </div>
+        <div>
+          <b>정리한 내용</b>
+          <p>빠지거나 잘못 읽은 내용을 고쳐 주세요. 질문과 실천 내용은 안내문에 표시될 수 있습니다.</p>
+          {field('question','질문')}
+          <div className="transcript-pair">{field('age','나이',true)}{field('minutes','가능 시간 (분)',true)}</div>
+          {field('activity','현재 활동')}{field('experience','운동 경험')}
+          {field('place','가능한 장소')}{field('preference','선호·여건')}
+          {(walk || values.walkMinutes!==undefined) && <>
+            <b>걷기 후보 · 반복 실천, 합의 전</b>
+            <div className="transcript-pair">{field('when','시작 시점')}{field('walkMinutes','휴식 포함 총시간 (분)',true)}</div>
+            <p>총시간을 지우면 걷기 후보와 시작 시점을 제외합니다.</p>
+          </>}
+        </div>
+      </div>
+      <footer>
+        <span>{!text.trim() || !reason || !values.question?.trim() ? '원문과 질문을 입력하고 방문 이유를 선택하세요.' :
+          confirm ? date+' 회원 면담으로 활동 여건을 확인합니다.' : '활동과 경험이 모두 있어야 여건을 확인할 수 있습니다.'}
+          {' '}불편과 운동 제한은 다음 화면에서 별도로 확인하세요.</span>
+        <button className="primary" disabled={!text.trim() || !reason || !values.question?.trim()} type="submit">
+          {confirm?'활동 여건 확인하고':'입력한 내용으로'} {walk?'걷기 후보 추가':'계속'}
+        </button>
+      </footer>
+    </form>
+  </dialog>;
+}

@@ -1,3 +1,4 @@
+import { VisitTranscript, visitReasons } from './VisitTranscript';
 import { Answer } from './Interview';
 import { discussionCandidate } from './visit/suggest';
 import { exerciseGate, visitNote } from './visit/restrictions';
@@ -139,7 +140,8 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
         const field=e.currentTarget.closest('article')?.querySelector<HTMLElement>('[aria-label="구체적인 시작 방법"]');
         const {method,intensity,rest,alternative,adjustment}=wording;
         onChange({method,intensity,rest,alternative,adjustment});
-        requestAnimationFrame(()=>field?.focus());
+        // The method field stays mounted. Focus now so a later keystroke cannot be redirected.
+        field?.focus();
       }}>이 문구로 작성하기</button>
     </details>}
     <Note label="구체적인 시작 방법" value={action.method} onChange={method => onChange({ method })} />
@@ -212,6 +214,10 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
   </article>;
 }
 
+function interviewAnswers({member,place,preference}:VisitDraft) {
+  return [member.activity.trim(),member.experience.trim(),place.trim(),member.minutes!=null && member.minutes+'분',preference.trim()].filter(Boolean);
+}
+
 export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
   draft: VisitDraft; onChange: (next: VisitDraft) => void; onBodyDraftChange: (dirty: boolean) => void; onReview: () => void;
 }) {
@@ -234,7 +240,8 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
   const emptyFact=(fact:Member['information'])=>fact.status==='unknown' && !fact.value && !fact.source && !fact.confirmedAt;
   const canInterview=interviewDate && [information,health,restrictions].every(emptyFact) && !draft.member.rehab;
   // Each answer must remain a separate clause for the movement restriction parser.
-  const responses=[activity.trim(),experience.trim(),draft.place.trim(),draft.member.minutes!=null && draft.member.minutes+'분',draft.preference.trim()].filter(Boolean);
+  const responses=interviewAnswers(draft);
+  const [original,setOriginal]=useState('');
   const source={source:'회원 면담',confirmedAt:draft.date};
   const selected=draft.actions.filter(a=>a.status==='selected' && a.kind==='exercise');
   const fromInterview=(fact:Member['health'])=>fact.source===source.source && fact.confirmedAt===source.confirmedAt;
@@ -255,7 +262,7 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
   const canShareSource=validDate(draft.date) && draft.date<=seoulDate() &&
     [health,restrictions].every(f=>!f.source && !f.confirmedAt &&
       (f.status==='confirmed' ? !!f.value.trim() : f.status==='not_applicable' && !f.value.trim()));
-  const move = (to: Pane) => {
+  const move = (to: Pane, focusSummary=false) => {
     const trigger=document.activeElement;
     setPane(to);
     requestAnimationFrame(()=>{
@@ -263,6 +270,7 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
       if (!el?.isConnected || (document.activeElement!==trigger && document.activeElement!==document.body)) return;
       el.focus({preventScroll:true});
       el.scrollIntoView({block:'start'});
+      if(focusSummary) el.querySelector<HTMLElement>('[aria-label="오늘 상담의 요점"]')?.focus();
     });
   };
   const attributes = (key: Pane) => ({
@@ -279,6 +287,9 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
   };
   const placeCards=!draft.actions.length && draft.place.trim() && !draft.member.inventory && !exerciseGate(draft)
     ? CARDS.filter(c=>!everyday(c.id) && (c.equipment==='맨몸' || draft.member.equipment.includes(c.equipment))) : [];
+  const emptyInterview=canInterview && !draft.question && !draft.reason && !draft.place && !draft.preference &&
+    !activity && !experience && draft.member.age===null && draft.member.minutes===null && !draft.actions.length &&
+    !draft.member.inventory && !draft.handoff.active;
   const addAction = (kind: VisitAction['kind'],cardId?:string) => {
     const action=createVisitAction(kind);
     if(cardId){
@@ -304,6 +315,33 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
     <div className="visit-editor-panes">
       <div className="visit-intake-column">
       <section className="visit-pane visit-question" aria-label="오늘의 상담" {...attributes('question')}>
+        {emptyInterview && <VisitTranscript date={draft.date} apply={(a,reason,raw)=>{
+          update(v=>{
+            v.question=a.question!.trim();
+            v.reason=reason;
+            v.place=a.place?.trim() ?? '';
+            v.preference=a.preference?.trim() ?? '';
+            const m=v.member;
+            m.age=a.age ? Number(a.age) : null;
+            m.minutes=a.minutes ? Number(a.minutes) : null;
+            m.activity=a.activity?.trim() ?? '';
+            m.experience=a.experience?.trim() ?? '';
+            m.revision++;
+            if(m.activity && m.experience) m.information={...source,status:'confirmed',value:interviewAnswers(v).join('. ')};
+            if(a.walkMinutes){
+              const card=CARDS.find(c=>c.id==='walk')!;
+              v.actions.push({...createVisitAction('exercise'),cardId:card.id,title:card.name,purpose:card.purpose,
+                equipment:card.equipment,where:v.place,when:a.when?.trim() ?? '',minutes:Number(a.walkMinutes),
+                amount:'휴식 포함 총 '+a.walkMinutes+'분'});
+            }
+          });
+          setInterview(true);
+          setOriginal(raw);
+          sectionRefs.current.facts?.querySelectorAll<HTMLDetailsElement>('.visit-answer').forEach((d,i)=>{
+            d.open=i===1 || !a.activity?.trim() || !a.experience?.trim();
+          });
+          move('facts');
+        }}/>}
         <label className="visit-opening">
           <span>오늘 어떤 점이 궁금하세요?</span>
           <textarea aria-label="오늘 해결할 질문" rows={3} value={draft.question} onChange={e=>field('question', e.target.value)}
@@ -312,7 +350,7 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
         <div className="visit-topic">
           <label htmlFor="visit-reason">방문 이유</label>
           <div className="visit-reasons" role="group" aria-label="방문 이유 예시">
-            {['측정 결과 이해', '운동 시작', '현재 운동 조절', '생활 속 활동 방법'].map(reason =>
+            {visitReasons.map(reason =>
               <button type="button" key={reason} aria-pressed={draft.reason===reason}
                 onClick={() => { if (draft.reason!==reason) field('reason',reason); }}>{reason}</button>)}
           </div>
@@ -326,6 +364,12 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
       </section>
       <section className="visit-pane visit-facts" aria-label="상담 정보와 선택 자료" {...attributes('facts')}>
         <h2>상담 여건과 제한</h2><p className="visit-hint">운동을 함께 정할 때는 활동 여건과 건강 상태, 운동 제한을 확인하세요.</p>
+        {original && <details className="transcript-reference" open>
+          <summary>면담 원문 · 저장되지 않음</summary>
+          <p>{original}</p>
+          <strong>빠진 불편·운동 제한·보류 조건은 반드시 별도로 기록하세요.</strong>
+          <button type="button" onClick={()=>setOriginal('')}>원문 지우기</button>
+        </details>}
         {(canInterview || interview) && <button className="visit-interview" type="button" aria-pressed={talk} onClick={()=>{
           setInterview(!interview);
           sectionRefs.current.facts?.querySelectorAll<HTMLDetailsElement>('.visit-answer').forEach(d=>d.open=true);
@@ -412,7 +456,13 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
           </label>}
         <div className="visit-decide">
           {!draft.actions.length && <button type="button" onClick={() => move('review')}>설명만 정리하기</button>}
-          <button type="button" className="visit-next" onClick={() => move('actions')}>행동 함께 고르기 →</button>
+          <button type="button" className="visit-next" onClick={() => {
+            if(original && draft.actions.length===1){
+              const example=sectionRefs.current.actions?.querySelector<HTMLDetailsElement>('.visit-wording');
+              if(example) example.open=true;
+            }
+            move('actions');
+          }}>행동 함께 고르기 →</button>
         </div>
       </section>
       </div>
@@ -431,7 +481,7 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
           draft.actions[0].fieldCheck.trim() && draft.actions[0].when.trim() && draft.actions[0].where.trim() && !exerciseGate(draft) && !actionRestriction(draft,draft.actions[0]) &&
           <button type="button" className="primary visit-agree" onClick={()=>{
             update(v=>{v.actions[0].status='selected';});
-            move('review');
+            move('review',!draft.summary);
           }}>합의한 행동으로 선택하고 검토 준비</button>}
         <button type="button" className="visit-next" onClick={() => move('review')}>안내문 검토 준비 →</button>
       </section>

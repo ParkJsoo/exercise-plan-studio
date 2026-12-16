@@ -188,3 +188,92 @@
 @media screen {
   .studio.visit-shell .visit-actions .visit-agree + .visit-next {margin-top:6px;background:white;color:var(--accent);text-decoration:underline}
 }
+
+@media screen and (min-width: 740px) {
+  .studio.visit-shell > .studio-content {
+    max-width:1200px;
+    padding-inline:min(3vw,40px);
+  }
+  .studio.visit-shell .studio-content :is(.visit-editor,.visit-save,.visit-toolbar,.visit-conclusion) {
+    max-width:none;
+  }
+  .studio.visit-shell .studio-content .visit-toolbar { margin:0 0 8px; }
+  .studio.visit-shell .visit-editor .visit-pane-nav {
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:0;
+    margin-bottom:22px;
+    counter-reset:visit-step;
+  }
+  .studio.visit-shell .visit-editor .visit-pane-nav button {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    min-height:52px;
+    font-size:16px;
+    counter-increment:visit-step;
+  }
+  .studio.visit-shell .visit-editor .visit-pane-nav button::before {
+    content:counter(visit-step);
+    font-size:14px;
+    line-height:24px;
+    width:24px;
+    border-radius:50%;
+    background:#eff3f1;
+  }
+  .studio.visit-shell .visit-editor .visit-pane-nav button:is(:hover,[aria-pressed=true]) {
+    background:var(--accent-soft);
+  }
+  .studio.visit-shell .visit-editor .visit-pane-nav button[aria-pressed=true]::before {
+    background:var(--accent);
+    color:white;
+  }
+
+  /* Pair neighbouring inputs in their original keyboard order. Keep conditional
+     instructions, equipment and validation messages on a full row. */
+  .studio.visit-shell .visit-editor .visit-review[data-active=true],
+  .studio.visit-shell .visit-editor .visit-action,
+  .studio.visit-shell .visit-editor .visit-action > fieldset {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:start;
+    column-gap:20px;
+  }
+  .studio.visit-shell .visit-editor :is(.visit-review,.visit-action,.visit-action > fieldset) > * {
+    grid-column:1/-1;
+    min-width:0;
+    overflow-wrap:anywhere;
+  }
+  .studio.visit-shell .visit-editor :is(.visit-review,.visit-action,.visit-action > fieldset) > .studio-field {
+    grid-column:auto;
+    margin-block:8px;
+  }
+  .studio.visit-shell .visit-editor .visit-review > .studio-field:has(+ .visit-handoff),
+  .studio.visit-shell .visit-editor .visit-action > .studio-field:has(+ .visit-pair, + fieldset, + .studio-notice) {
+    grid-column:1/-1;
+  }
+  .studio.visit-shell .visit-editor .visit-action {
+    margin-block:20px;
+    padding:16px 0 0;
+  }
+  .studio.visit-shell .visit-action > header { margin-bottom:6px; }
+  .studio.visit-shell .visit-editor .visit-action > fieldset {
+    margin:16px 0 0;
+    padding:10px 18px;
+    background:#f3f7f5;
+  }
+  .studio.visit-shell .visit-editor .visit-action > fieldset > legend {
+    margin:0;
+    padding:0 6px;
+    color:var(--accent-hover);
+  }
+  .studio.visit-shell .visit-action .visit-disposition { margin-top:8px; padding-bottom:0; }
+  .studio.visit-shell .visit-editor .visit-review > h3 { margin-top:16px; padding-top:16px; }
+  .studio.visit-shell .visit-review > .visit-handoff { margin:14px 0; }
+  .studio.visit-shell .visit-review > .primary { justify-self:end; }
+  .studio.visit-shell .visit-editor .visit-review > .visit-use-place { justify-self:start; }
+  .studio.visit-shell .visit-editor .visit-review > .visit-hint { margin-bottom:0; }
+  .studio.visit-shell .visit-review .visit-prompt { margin:12px 0; }
+  .studio.visit-shell .visit-editor .visit-review > .visit-wording { margin-bottom:6px; }
+}
