@@ -11,7 +11,7 @@ export function VisitTranscript(props: Props) {
   return <div className="visit-transcript">
     <button type="button" aria-haspopup="dialog" onClick={()=>setOpen(true)}>
       <strong>회원의 말로 한 번에 입력</strong>
-      <span>면담 내용을 적고 질문·활동·시간·장소를 함께 확인하세요.</span>
+      <span>짧은 메모로 상담 요점과 안내문 초안을 만드세요.</span>
     </button>
     {open && <TranscriptDialog {...props} close={()=>setOpen(false)}/>}
   </div>;
@@ -20,10 +20,12 @@ export function VisitTranscript(props: Props) {
 function TranscriptDialog({date,apply,close}:Props & {close:()=>void}) {
   const dialog=useRef<HTMLDialogElement>(null);
   const [text,setText]=useState('');
-  const [reason,setReason]=useState('');
+  const [manualReason,setReason]=useState('');
   const [corrections,setCorrections]=useState<Answers|null>(null);
   const values=corrections ?? parseTranscript(text);
   const walk=!!values.walkMinutes;
+  const suggested=walk && /(?:걷기|운동)\s*시작\s*[?？]$/.test(values.question ?? '') ? '운동 시작' : '';
+  const reason=manualReason || suggested;
   const confirm=!!values.activity?.trim() && !!values.experience?.trim();
   useEffect(()=>{
     const el=dialog.current!;
@@ -45,7 +47,7 @@ function TranscriptDialog({date,apply,close}:Props & {close:()=>void}) {
       onChange:(e:React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>)=>setCorrections({...values,[key]:e.target.value}),
     };
     return <label>{label}
-      {['question','activity','experience','preference','when','place'].includes(key)
+      {['question','activity','experience','preference','when','place','check'].includes(key)
         ? <textarea rows={2} {...props}/>
         : numeric ? <input type="number" min={key==='age'?0:1} max={key==='age'?120:undefined} {...props}/> : <input {...props}/>}
     </label>;
@@ -64,15 +66,16 @@ function TranscriptDialog({date,apply,close}:Props & {close:()=>void}) {
         <div>
           <label>회원이 한 말
             <textarea rows={7} maxLength={4000} value={text} readOnly={!!corrections}
-              placeholder="예) 46살이에요. 비가 와도 걸을 수 있을까요? 평소에 출근할 때 걸어요. 작년에는 탁구를 쳤어요. 회사 복도에서 15분 가능해요. 퇴근 직후 10분 걷고 싶어요."
+              placeholder="예) 46세 / 퇴근 후 걷기 시작? / 출근길 걸음 / 작년 수영 / 회사 복도 / 15분 가능 / 퇴근 직후 걷기 10분 희망 / 확인: 개방 시간"
               onChange={e=>setText(e.target.value)}/>
           </label>
           {corrections && <button type="button" onClick={()=>{
             if(window.confirm('수정한 항목을 원문 기준으로 되돌리고 다시 입력할까요?')) setCorrections(null);
           }}>원문 다시 편집</button>}
-          <p>회원의 말만 마침표나 줄바꿈으로 구분해 적으세요. 이름과 내부 메모는 빼 주세요. 원문은 상담을 닫으면 사라집니다. 반영한 항목만 저장할 수 있습니다.</p>
-          <b>방문 이유</b>
+          <p>짧은 메모는 / 또는 줄바꿈으로 나누세요. 확인할 일은 ‘확인: 개방 시간’처럼 적으세요. 이름과 내부 메모는 빼 주세요. 원문은 상담을 닫으면 사라집니다. 반영한 항목만 저장할 수 있습니다.</p>
+          <b>방문 이유{!manualReason && suggested && ' · 질문에서 제안'}</b>
           <div className="transcript-reasons">{visitReasons.map(r=><button key={r} type="button" aria-pressed={reason===r} onClick={()=>setReason(r)}>{r}</button>)}</div>
+          {values.check!==undefined && field('check','안내문에 넣을 확인 사항')}
         </div>
         <div>
           <b>정리한 내용</b>
@@ -89,7 +92,7 @@ function TranscriptDialog({date,apply,close}:Props & {close:()=>void}) {
         </div>
       </div>
       <footer>
-        <span>{!text.trim() || !reason || !values.question?.trim() ? '원문과 질문을 입력하고 방문 이유를 선택하세요.' :
+        <span>{walk && <strong>걷기 후보 · 휴식 포함 총 {values.walkMinutes}분<br/></strong>}{!text.trim() || !reason || !values.question?.trim() ? '원문과 질문을 입력하고 방문 이유를 선택하세요.' :
           confirm ? date+' 회원 면담으로 활동 여건을 확인합니다.' : '활동과 경험이 모두 있어야 여건을 확인할 수 있습니다.'}
           {' '}불편과 운동 제한은 다음 화면에서 별도로 확인하세요.</span>
         <button className="primary" disabled={!text.trim() || !reason || !values.question?.trim()} type="submit">

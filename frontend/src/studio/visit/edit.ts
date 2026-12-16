@@ -1,3 +1,4 @@
+import { guideSummary } from './guideDraft';
 import { checkExecution, siteRule } from '../sideDose';
 import { everyday } from '../everyday';
 import { visitDependencies } from '../visitEquipment';
@@ -38,5 +39,9 @@ export function editVisit(draft: VisitDraft, update: (next: VisitDraft) => void)
       if (action.status === 'selected') action.status = 'candidate';
     }
   }
+  // Drop an unchanged generated sentence when its agreement changes, including
+  // after restoring a draft. Never replace text the counselor has rewritten.
+  if (draft.summary && draft.summary===next.summary && draft.summary===guideSummary(draft) &&
+      next.summary!==guideSummary(next)) next.summary='';
   return next;
 }
