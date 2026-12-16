@@ -26,7 +26,7 @@
 }
 @media screen {
   .studio .member-editor .wish-shortcut {margin:-6px 0 0;padding:0;background:none;border:0}
-  .studio .wish-shortcut summary {cursor:pointer;font-size:15px;font-weight:550;color:var(--accent);padding:8px 0}
+  .studio .wish-shortcut span {font-size:15px;color:var(--muted);margin-right:12px}
   .studio .wish-shortcut button {margin-right:6px;min-height:44px;font-size:16px}
   .studio .wish-shortcut button[aria-pressed=true] {background:var(--accent);color:white}
   @container intake (width < 590px) {
@@ -34,5 +34,21 @@
     .studio .interview .talk-row:has(>button:nth-of-type(4)) {display:grid;grid-template-columns:1fr 1fr}
     .studio .interview .talk-row > strong {grid-column:1/-1}
     .studio .interview .talk-row > span {grid-column:1/-1}
+  }
+}
+
+@media screen {
+  .studio .interview {container:answers / inline-size}
+  .studio .interview .talk-entry textarea {
+    flex:1 1 148px; min-width:0; margin:0; width:100%; resize:vertical; border:1px solid #93aaa0;
+    border-radius:6px; color:var(--ink); background:white; padding:9px 10px;
+  }
+  .studio .interview .talk-examples {display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+  .studio .interview .talk-examples button {padding-inline:10px;background:#f2f6f4;border:0;color:#234c40}
+  .studio .interview .talk-examples button[aria-pressed=true] {background:#155f4e;color:white}
+  @container answers (width < 590px) {
+    .studio .interview .talk-entry > strong {flex:0 0 82px}
+    .studio .interview .talk-examples {width:100%}
+    .studio .interview .talk-examples button {font-size:15px;flex:auto;padding-inline:6px}
   }
 }

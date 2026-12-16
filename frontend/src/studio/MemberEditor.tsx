@@ -157,14 +157,12 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
         <QuickNumber label="회당 가능 시간 (분)" prefix="한 번에" unit="분" max={240} values={[20,30,45,60]} value={member.minutes} onChange={minutes=>factual({minutes})}/>
       </div>
       {compact && !rehab && member.goal!=='rehab' && member.daysPerWeek!=null && member.daysPerWeek>1 && member.daysPerWeek<=7 &&
-        <details className="wish-shortcut">
-          <summary>가능한 횟수보다 적게 시작하기</summary>
-          <div role="group" aria-label="주당 희망 횟수 정하기">
+        <div className="wish-shortcut" role="group" aria-label="주당 희망 횟수 정하기">
+          <span>더 적게 시작하려면</span>
             {Array.from({length:member.daysPerWeek-1},(_,i)=>i+1).map(n=>
               <button type="button" key={n} aria-pressed={member.preferredDaysPerWeek===n}
                 onClick={()=>change({preferredDaysPerWeek:member.preferredDaysPerWeek===n?null:n})}>주 {n}회</button>)}
-          </div>
-        </details>}
+        </div>}
       <ScheduleWish member={member}/>
       {needsCheck && member.information.status==='unknown' && <div className="recheck-member" role="status">
         회원 정보가 바뀌어 기본 정보·환경을 다시 확인해야 합니다.

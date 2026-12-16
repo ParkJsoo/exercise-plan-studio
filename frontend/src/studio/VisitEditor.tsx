@@ -277,8 +277,17 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
     article.focus({preventScroll:true});
     article.scrollIntoView({block:'start'});
   };
-  const addAction = (kind: VisitAction['kind']) => {
-    update(v => { v.actions.push(createVisitAction(kind)); });
+  const placeCards=!draft.actions.length && draft.place.trim() && !draft.member.inventory && !exerciseGate(draft)
+    ? CARDS.filter(c=>!everyday(c.id) && (c.equipment==='맨몸' || draft.member.equipment.includes(c.equipment))) : [];
+  const addAction = (kind: VisitAction['kind'],cardId?:string) => {
+    const action=createVisitAction(kind);
+    if(cardId){
+      const card=placeCards.find(c=>c.id===cardId);
+      if(!card)return;
+      Object.assign(action,{cardId,title:card.name,purpose:card.purpose,equipment:card.equipment,where:draft.place});
+      move('actions');
+    }
+    update(v => { v.actions.push(action); });
     setCandidateMessage('');
     const trigger=document.activeElement;
     requestAnimationFrame(()=>{
@@ -393,6 +402,14 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
         {draft.body && <fieldset><legend>이번 설명에 사용할 확인 지표</legend><p className="visit-hint">{draft.body.measuredOn} 측정 · 확인자 {draft.body.confirmedBy} · 측정 조건 {draft.body.conditions || '미확인'}. 질문에 관련된 지표만 직접 선택하세요.</p>
           {draft.body.values.map(metric => <label className="visit-check" key={metric.metric}><input type="checkbox" checked={draft.selectedMetrics.includes(metric.metric)} onChange={e => update(v => { v.selectedMetrics = e.target.checked ? [...new Set([...v.selectedMetrics, metric.metric])] : v.selectedMetrics.filter(x => x !== metric.metric); })} />{metricName(metric.metric)} {metric.value} {metric.unit}</label>)}
         </fieldset>}
+        {placeCards.length>0 &&
+          <label className="studio-field visit-place-action">
+            <span>{draft.place} · 운동 후보 추가</span>
+            <select aria-label="이 장소에서 할 운동 추가" value="" onChange={e=>addAction('exercise',e.target.value)}>
+              <option value="" disabled>이 장소에서 할 운동 추가</option>
+              {placeCards.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>}
         <div className="visit-decide">
           {!draft.actions.length && <button type="button" onClick={() => move('review')}>설명만 정리하기</button>}
           <button type="button" className="visit-next" onClick={() => move('actions')}>행동 함께 고르기 →</button>
@@ -410,6 +427,12 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
           </button>)}
         </nav>}
         {draft.actions.map((action, index) => <ActionForm key={action.id} action={action} index={index} draft={draft} onApply={onChange} onChange={patch => update(v => { const target = v.actions.find(a => a.id === action.id); if (target) Object.assign(target, patch); })} />)}
+        {draft.actions.length===1 && draft.actions[0].kind==='exercise' && draft.actions[0].status==='candidate' &&
+          draft.actions[0].fieldCheck.trim() && draft.actions[0].when.trim() && draft.actions[0].where.trim() && !exerciseGate(draft) && !actionRestriction(draft,draft.actions[0]) &&
+          <button type="button" className="primary visit-agree" onClick={()=>{
+            update(v=>{v.actions[0].status='selected';});
+            move('review');
+          }}>합의한 행동으로 선택하고 검토 준비</button>}
         <button type="button" className="visit-next" onClick={() => move('review')}>안내문 검토 준비 →</button>
       </section>
       <section className="visit-pane visit-review" aria-label="상담 검토 준비" {...attributes('review')}>

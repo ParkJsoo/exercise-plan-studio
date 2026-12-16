@@ -180,3 +180,11 @@
   .studio.visit-shell .visit-wording dl>div {display:grid;grid-template-columns:3em 1fr;gap:8px;padding:6px 0}
   .studio.visit-shell .visit-wording dd {margin:0}
 }
+@media screen {
+  .studio.visit-shell .visit-place-action {margin-block:20px;overflow-wrap:anywhere}
+  .studio.visit-shell .visit-place-action select {min-height:48px;font-size:16px}
+  .studio.visit-shell .visit-agree {display:block;margin-top:14px;min-height:48px;width:100%}
+}
+@media screen {
+  .studio.visit-shell .visit-actions .visit-agree + .visit-next {margin-top:6px;background:white;color:var(--accent);text-decoration:underline}
+}

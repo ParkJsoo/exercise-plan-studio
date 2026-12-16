@@ -9,20 +9,16 @@ type Topic='information'|'health'|'restrictions';
 export function Answer({label,value,options,write,linked}:{
   label:string;value:string;options:string[];write:(value:string)=>void;linked?:boolean;
 }) {
-  const [typing,setTyping]=useState(false);
-  const input=useRef<HTMLTextAreaElement>(null);
-  const custom=typing || (!!value && !options.includes(value));
-  return <div className="talk-row" role="group" aria-label={label}>
+  // Keep the same textarea mounted while composing Korean or correcting a preset.
+  const custom=!!value && !options.includes(value);
+  return <div className="talk-row talk-entry" role="group" aria-label={label}>
     <strong>{label}</strong>
-    {custom ? <textarea aria-label={label+' 직접 기록'} rows={1} ref={input} value={value}
-      onChange={e=>{setTyping(true);write(e.target.value);}}
-      onBlur={()=>setTyping(false)} /> :
-      options.map(answer=><button key={answer} type="button" aria-pressed={value===answer}
+    <textarea aria-label={label+' 직접 기록'} placeholder="직접 입력" rows={1} value={value}
+      onChange={e=>write(e.target.value)}/>
+    {!custom && <div className="talk-examples">
+      {options.map(answer=><button key={answer} type="button" aria-pressed={value===answer}
         onClick={()=>write(value===answer?'':answer)}>{answer}</button>)}
-    {!custom && <button className="talk-more" type="button" onClick={()=>{
-      setTyping(true);
-      requestAnimationFrame(()=>input.current?.focus());
-    }}>직접 입력</button>}
+    </div>}
     {linked && <small>직접 수정하면 동작 목록과의 연결이 해제됩니다.</small>}
   </div>;
 }
@@ -45,10 +41,13 @@ export function Interview({member,factual,change}:{member:Member;factual:Changes
   }
   const info=member.information;
   const places=['집','헬스장','야외'];
-  const place=places.find(name=>info.value==='운동 장소 · '+name);
+  // Reconstruct a quick entry after opening a draft without treating other notes as a place.
+  const prefix='운동 장소 · ';
+  const place=info.value.startsWith(prefix)?info.value.slice(prefix.length):'';
   const basicNote='면담에서 나이·활동·운동 경험·가능 일정과 장비 확인';
-  const recordedHere=info.source===source && info.confirmedAt===today &&
-    (!!place || info.value===basicNote) && info.status==='unknown';
+  const localSource=info.source===source && info.confirmedAt===today;
+  const recordedHere=localSource && (!!place || info.value===basicNote) && info.status==='unknown';
+  const recordedPlace=localSource && !!place && info.status==='confirmed';
   const pendingPlace=!!place && info.status==='unknown' && !info.source && !info.confirmedAt;
   const topics=[
     ['information','기본 정보·환경','기본 정보와 운동 여건 확인',place?info.value:basicNote],
@@ -67,16 +66,10 @@ export function Interview({member,factual,change}:{member:Member;factual:Changes
       write={activity=>factual({activity})}/>
     <Answer label="운동 경험" value={member.experience} options={['운동 처음','맨몸 스쿼트 경험','웨이트 경험']}
       linked={member.experienceFromMovements} write={experience=>factual({experience,experienceFromMovements:false})}/>
-    {(blank(info) || pendingPlace || recordedHere || answers.information===info) &&
-      <div className="talk-row" role="group" aria-label="운동 장소">
-        <strong>운동 장소</strong>
-        {places.map(name=><button key={name} type="button" aria-pressed={place===name}
-          onClick={()=>{
-            const value=name===place?'':'운동 장소 · '+name;
-            change({information:{status:'unknown',source:'',confirmedAt:'',value}});
-          }}>{name}</button>)}
-        <button type="button" className="talk-more" onClick={()=>open('#member-information')}>다른 장소</button>
-      </div>}
+    {(blank(info) || pendingPlace || recordedHere || recordedPlace || answers.information===info) &&
+      <Answer label="운동 장소" value={place} options={places} write={name=>{
+        change({information:{status:'unknown',source:'',confirmedAt:'',value:name?prefix+name:''}});
+      }}/>}
     <div className="talk-row" role="group" aria-label="사용할 장비">
       <strong>사용할 장비</strong>
       {!member.inventory && ['맨몸','의자','매트'].map(item=>{

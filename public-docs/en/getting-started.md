@@ -40,10 +40,10 @@ Check for `"status":"ok"` in the [health response](http://127.0.0.1:8002/api/v1/
 
 ## Recording an interview
 
-- In **새 운동계획** (New plan), select the client's usual activity, experience, location and equipment. Choose **직접 입력** to record a different answer. Expand **가능한 횟수보다 적게 시작하기** to start below the maximum weekly frequency.
+- In **새 운동계획** (New plan), type the client's usual activity, experience and location or edit an example. Select equipment separately. To start below the maximum weekly frequency, choose a lower frequency below the schedule.
 - Record basic details, symptoms and restrictions separately as confirmed in today's interview. Check existing or conflicting entries in the detailed fields. Leave unverified answers unconfirmed.
-- When **운동 카드에서 골라 쓰기** appears in imported plan review, choose only the card wording that fits the missing fields. Compare your additions with the original text again.
-- For a new single visit, use **회원 면담으로 바로 기록** in **정보·측정**. Read and adapt any suggested instructions. Record timings, observed performance and the actual agreement separately.
+- When **운동 카드에서 골라 쓰기** appears in imported plan review, select individual lines or the full list. Check the rest value, deselect anything that does not fit and apply. Compare your additions with the original text again.
+- For a new single visit, use **회원 면담으로 바로 기록** in **정보·측정**. After checking circumstances and restrictions, add a candidate exercise for the location you entered. Observe performance again after changing execution conditions. For one agreed exercise, you can select it and move to review preparation in one step.
 
 ## First exercise
 

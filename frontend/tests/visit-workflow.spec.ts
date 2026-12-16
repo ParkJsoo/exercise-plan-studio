@@ -972,7 +972,6 @@ test('면담의 걷기 상한과 전체 가능 시간을 구분한 채 8분 걷�
   await begin(page);await intro(page);await pane(page,'정보·측정');
   await click('회원 면담으로 바로 기록');
   await f('나이 (선택)').fill('41');await f('가능 시간 (분)').fill('20');
-  await page.getByRole('group',{name:'현재 활동',exact:true}).getByText('직접 입력').click();
   await f('현재 활동 직접 기록').fill('걷기 10분 이내');
   await click('운동 처음');await click('집');
   await page.getByRole('button',{name:/이 답변으로 활동 여건 확인/}).click();
@@ -988,4 +987,37 @@ test('면담의 걷기 상한과 전체 가능 시간을 구분한 채 8분 걷�
   await f('선택 상태').selectOption('selected');
   await notes(page);await finish(page);
   await expect(f('방문자용 확정 안내문')).toContainText('8분');
+});
+
+test('면담 장소에서 운동을 고른 뒤 합의 시간이 바뀌면 현장 확인 후에만 바로 선택한다',async({page})=>{
+  await page.setViewportSize({width:820,height:1024});
+  const f=(label:string)=>field(page,label),click=(name:string)=>by(page,name).click();
+  const agree=by(page,'합의한 행동으로 선택하고 검토 준비');
+  await begin(page);await intro(page);await pane(page,'정보·측정');
+  await click('회원 면담으로 바로 기록');
+  await f('나이 (선택)').fill('46');await f('가능 시간 (분)').fill('12');
+  await f('현재 활동 직접 기록').fill('출근하는 날 버스 두 정거장 걷기');
+  await f('운동 경험 직접 기록').fill('주말 탁구');
+  await f('가능한 장소 직접 기록').fill('시청 지하 연결 통로');
+  await page.getByRole('button',{name:/이 답변으로 활동 여건 확인/}).click();
+  await click('현재 불편 없음 확인');
+  await expect(f('이 장소에서 할 운동 추가')).toHaveCount(0);
+  await click('운동 제한 없음 확인');
+  await f('이 장소에서 할 운동 추가').selectOption('walk');
+  await expect(f('어디서 할지')).toHaveValue('시청 지하 연결 통로');
+  await expect(f('선택 상태')).toHaveValue('candidate');
+  await f('언제 시작할지').fill('야간 근무 직후');
+  await page.getByText('걷기 안내 문구 선택',{exact:true}).click();
+  await click('이 문구로 작성하기');
+  await f('행동에 드는 시간 (분)').fill('10');
+  await f('현장 수행 확인').fill('대화하며 걷기 확인');
+  await expect(agree).toBeVisible();
+  await f('행동에 드는 시간 (분)').fill('7');
+  await expect(agree).toHaveCount(0);
+  await f('현장 수행 확인').fill('통로에서 멈춰 쉬기와 걷기를 다시 확인');
+  await agree.click();
+  await expect(f('오늘 상담의 요점')).toBeVisible();
+  await notes(page);await finish(page);
+  await expect(f('방문자용 확정 안내문')).toContainText('7분');
+  await expect(f('방문자용 확정 안내문')).not.toContainText('10분');
 });

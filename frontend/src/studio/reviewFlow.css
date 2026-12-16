@@ -154,3 +154,8 @@
   #work-review .review-quick-lead:has(.review-wording[data-open=true]) :is([aria-live] p,.enter-hint) { display:none; }
   #work-review .review-wording[data-open=true] + button { background:transparent; color:var(--accent); }
 }
+@media screen {
+  #work-review .review-wording .choose-wording {
+    margin-bottom:8px; color:var(--accent); border-color:var(--accent); font-size:16px;
+  }
+}

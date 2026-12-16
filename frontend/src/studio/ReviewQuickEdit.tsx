@@ -239,16 +239,24 @@ function ReviewWording({exercise,fields,apply}:{
 }) {
   const [choices,setChoices]=useState<Exercise>();
   const [selected,select]=useState<QuickField[]>([]);
+  const count=fields.filter(key=>key!=='restSeconds').length;
+  const all=selected.length===fields.length;
+  const bundle='문구 '+count+'개'+(fields.includes('restSeconds')?'와 휴식 0초':'');
   return <div className="review-wording" data-open={!!choices}>
     <button type="button" aria-expanded={!!choices} onClick={()=>{
       if(choices){setChoices(undefined);select([]);return;}
       const card=makeExercise(exercise.cardId);
       if (exercise.cardId==='walk') card.load='추가 중량 없이 걷기';
+      if (fields.includes('restSeconds')) card.restSeconds=0;
       setChoices(card);
     }}>{choices?'문구 접기':'운동 카드에서 골라 쓰기'}</button>
     {choices && <>
       <p>원문 · {exercise.sourceQuote}</p>
       <p>이번 운동에 맞는 항목만 선택하세요. 원문에는 추가되지 않습니다.</p>
+      {fields.length>1 && <button type="button" className="choose-wording"
+        onClick={()=>select(all?[]:[...fields])}>
+        {all?'선택 모두 해제':bundle+' 선택'}
+      </button>}
       {fields.map(key=><label key={key}>
         <input type="checkbox" checked={selected.includes(key)}
           onChange={e=>select(e.target.checked?[...selected,key]:selected.filter(k=>k!==key))}/>
@@ -261,6 +269,14 @@ function ReviewWording({exercise,fields,apply}:{
         apply(Object.fromEntries(selected.map(key=>[key,choices[key]])));
         lead?.focus({preventScroll:true});
         lead?.scrollIntoView({block:'start'});
+        // Only jump when there is one unambiguous remaining input in this review.
+        const panel=lead?.closest<HTMLElement>('.review-sidebar');
+        requestAnimationFrame(()=>{
+          if (panel && document.activeElement===lead &&
+              panel.querySelectorAll('.quick-review-value input[data-missing=true]').length===1) {
+            focusMissing(panel);
+          }
+        });
       }}>선택한 {selected.length}개 입력</button>
     </>}
   </div>;

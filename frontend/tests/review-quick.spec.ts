@@ -492,3 +492,25 @@ test('회원 대화 중 운동 카드에서 직접 선택한 항목만 적용하
   await sourceCheck.check();
   await expect(page.locator('.review-status')).toHaveText('현재 버전 검토 완료');
 });
+
+test('운동 문구와 휴식을 함께 선택해도 적용 전에는 바뀌지 않으며 제외한 한 칸으로 이동한다',async({page})=>{
+  const {button,sourceCheck}=await prepareImport(page,390,'2026-12-30\n점심시간 걷기 15분');
+  const choices=page.locator('.review-wording');
+  const blanks=page.locator('.quick-review-value input[data-missing=true]');
+  await button('운동 카드에서 골라 쓰기').click();
+  await button('문구 5개와 휴식 0초 선택').click();
+  await expect(blanks).toHaveCount(6);
+  await expect(page.locator(".source-review input[type=checkbox]")).toBeChecked();
+  await choices.getByRole('button',{name:'선택 모두 해제'}).click();
+  await expect(choices.locator('input:checked')).toHaveCount(0);
+  await button('문구 5개와 휴식 0초 선택').click();
+  await choices.getByRole('checkbox',{name:/수행 설명/}).uncheck();
+  await button('선택한 5개 입력').click();
+  await expect(blanks).toHaveCount(1);
+  await expect(blanks).toBeFocused();
+  await expect(page.locator(".source-review input[type=checkbox]")).not.toBeChecked();
+  await blanks.fill('매장 통로를 왕복하고 계산대 앞에서 돌아오세요');
+  await button('원문 대조 후 재검토').click();
+  await sourceCheck.check();
+  await expect(page.locator('.review-status')).toHaveText('현재 버전 검토 완료');
+});
