@@ -25,7 +25,7 @@ export function PlanOutput({document}:{document:Handout}) {
   }
   return <>
     {sessions.length>0 && <nav aria-label="확정본 회차 이동" className="plan-jump no-print">
-      <label>회차 찾기 <small>한국 시간 기준</small>
+      <label>회차 찾기 <small>전체 {sessions.length}회 · 한국 시간 기준</small>
         <select aria-label="확정본 회차 선택" value={selected} onChange={e=>setPicked(Number(e.target.value))}>
           {sessions.map((s,i)=><option key={i} value={i}>
             {s.date===today?'오늘 · ':i===next?'다음 · ':''}{i+1}회차 · {s.date} · 약 {s.duration??s.minutes+'분'}

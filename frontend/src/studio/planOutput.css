@@ -1,19 +1,94 @@
-.plan-jump {
-  display:flex;
-  align-items:flex-end;
-  gap:10px;
-  max-width:950px;
-  margin:16px auto;
-}
-.plan-jump label { flex:1; min-width:0; font-size:14px; font-weight:700; }
-.plan-jump small { color:var(--muted); font-weight:400; }
-.plan-jump select { display:block; width:100%; min-width:0; margin-top:6px; }
-.studio .plan-jump :is(select,button) { min-height:46px; }
-.plan-jump button { flex:none; }
-@media(max-width:480px) {
-  .plan-jump { flex-direction:column; align-items:stretch; gap:6px; }
-}
 @media screen {
-  [data-plan-session],.visit-delivery-heading { scroll-margin-top:24px; }
-  [data-plan-session]:focus,.visit-delivery-heading:focus { outline:2px solid var(--ink); outline-offset:5px; }
+  .studio[data-step=output] {
+    --ink: #172622;
+    --muted: #53645e;
+    --line: #dfe6e2;
+    --accent: #12644f;
+    font-size: 16px;
+    background: white;
+    color: var(--ink);
+  }
+  .studio[data-step=output] :is(.saved-versions,.output-save,.plan-jump,.member-output) {
+    max-width: 900px;
+    margin-inline: auto;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .studio[data-step=output] :is(.saved-versions,.output-save,.plan-jump) :is(button,select) {
+    background: white;
+    color: var(--ink);
+    min-height: 46px;
+    font-size: 16px;
+    border: 1px solid #bacdc4;
+    border-radius: 6px;
+  }
+  .studio[data-step=output] .saved-versions button[aria-pressed=true] {
+    background: #edf7f2;
+    color: var(--accent);
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+  .studio[data-step=output] .saved-versions .handout-actions { margin-inline-start: auto; }
+  .studio[data-step=output] .handout-actions button.primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: white;
+  }
+  .studio[data-step=output] :is(.saved-versions,.output-save,.plan-jump) button:enabled:hover {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .studio[data-step=output] .output-save {
+    border: none;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    padding: 14px 0;
+    background: white;
+    color: var(--muted);
+  }
+  .studio[data-step=output] .output-save strong { font-size: 16px; color: var(--ink); }
+  .studio .plan-jump {
+    display: flex;
+    align-items: end;
+    gap: 10px;
+    padding-block: 16px;
+    margin-block: 0 36px;
+    border-block: 1px solid var(--line);
+  }
+  .studio .plan-jump label { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; }
+  .studio .plan-jump small { color: var(--muted); font-size: 14px; font-weight: 400; }
+  .studio .plan-jump select { display: block; width: 100%; min-width: 0; margin-top: 8px; }
+  .studio[data-step=output] .plan-jump button { flex: none; color: var(--accent); border-color: var(--accent); }
+  .studio[data-step=output] .member-output {
+    border: none;
+    padding: 0;
+    font-size: 16px;
+    line-height: 1.7;
+  }
+  .studio[data-step=output] .handout-heading .eyebrow { color: var(--accent); font-size: 14px; }
+  .studio[data-step=output] .handout-section { padding-block: 20px; margin: 0; border-bottom: 1px solid var(--line); }
+  .studio[data-step=output] .handout-section h2 { font-size: 19px; letter-spacing: -.025em; line-height: 1.45; }
+  .studio[data-step=output] .handout-section p { margin: 4px 0; font-size: 16px; }
+  .studio[data-step=output] .output-exercise p:first-of-type { font-weight: 700; color: var(--accent); }
+  .studio[data-step=output] .handout-section [data-plan-session] {
+    font-size: 22px;
+    border-top: 2px solid var(--ink);
+    margin-top: 16px;
+    padding-top: 14px;
+  }
+  [data-plan-session],.visit-delivery-heading { scroll-margin-top: 24px; }
+  [data-plan-session]:focus,.visit-delivery-heading:focus { outline: 2px solid var(--ink); outline-offset: 5px; }
+}
+@media screen and (min-width: 720px) {
+  .studio[data-step=output] .output-exercise {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(0,2.6fr);
+    gap: 0 28px;
+    align-items: baseline;
+  }
+  .studio[data-step=output] .output-exercise p { grid-column: 2; }
+}
+@media screen and (max-width: 600px) {
+  .studio[data-step=output] .handout-actions { flex-basis: 100%; }
+  .studio .plan-jump { flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 24px; }
 }

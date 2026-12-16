@@ -8,7 +8,7 @@ If you already have a draft, start with **현재 계획 재검토** (Review curr
 
 1. Choose **기존 계획 검토하기** (Review an existing plan). Paste the text into **기존 계획 원문** (Original plan) using `YYYY-MM-DD` headings and one exercise per line.
 2. Check the start date and duration (1–8 weeks). The example below starts on `2026-12-14`. If the start date differs, choose **원문에서 가장 이른 날짜로 시작** to use the earliest date in the text.
-3. Select **원문 읽고 확인하기** (Read and check). Compare **이렇게 읽었어요** (What the app read) with each session. You can add [member information](plan-creation.md) before reading the text using **회원 조건 입력** (Enter member details) or later during draft review.
+3. Select **원문 읽고 확인하기** (Read and check). Compare **계획 원문 대조** (Compare with the original) with each session. You can add [member information](plan-creation.md) before reading the text using **회원 조건 입력** (Enter member details) or later during draft review.
 
 ```text
 2026-12-14
@@ -28,7 +28,7 @@ If the exercise name and **운동 종류** (exercise type) disagree, the app may
 
 When a generated general plan exceeds the session time limit, use the shortcut in the current review finding to compare options within the member’s limit. Check the retained sets and changes in duration before applying an option and reviewing the plan again.
 
-Select a session in **계획 작업실** (Plan workspace). Day, week, month and full-period views share one plan. Calendar weeks run Monday through Sunday. Frequency limits and weekly alternatives use seven-day blocks from the plan start date.
+Select a session in **운동 일정** (Exercise schedule). Day, week, month and full-period views share one plan. Calendar weeks run Monday through Sunday. Frequency limits and weekly alternatives use seven-day blocks from the plan start date.
 
 | Task | How to proceed |
 |---|---|

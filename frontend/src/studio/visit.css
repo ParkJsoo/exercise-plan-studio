@@ -81,3 +81,74 @@
     .visit-editor .visit-pair { grid-template-columns:minmax(0,1fr); gap:0; }
   }
 }
+
+@media screen {
+  .studio.visit-shell .visit-editor .visit-pane > h2,
+  .studio.visit-shell .visit-panel.visit-conclusion h2:first-child {
+    font-size:clamp(23px,3vw,28px); letter-spacing:-.04em; margin:0;
+  }
+  .studio.visit-shell .visit-pane:not(.visit-question) > .visit-hint {margin:8px 0 24px}
+  .studio.visit-shell .visit-facts > details {
+    padding:0; margin:0; border:0; border-top:1px solid var(--line); border-radius:0; background:white;
+  }
+  .studio.visit-shell .visit-facts > details > summary {
+    display:flex; align-items:center; flex-wrap:wrap; gap:6px 14px; padding:20px 0;
+    font-size:17px; color:var(--ink); list-style:none;
+  }
+  .visit-facts > details > summary::-webkit-details-marker {display:none}
+  .visit-facts > details > summary::after {
+    content:'+'; margin-left:auto; color:var(--accent); font-size:22px; line-height:1;
+  }
+  .visit-facts > details[open] > summary::after {content:'−'}
+  .studio.visit-shell .visit-facts > details[open] {padding-bottom:16px}
+  .studio.visit-shell .visit-facts > details > summary small,
+  .studio.visit-shell .visit-review h3 small {font-size:14px; color:var(--muted); font-weight:500}
+  .studio.visit-shell .visit-editor .visit-pair,.studio.visit-shell .visit-delivery .visit-pair {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 20px;
+  }
+  .studio.visit-shell .visit-editor .studio-field {min-width:0; margin-block:12px}
+  .studio.visit-shell .visit-editor .studio-field > span {font-size:16px; color:var(--ink)}
+  .studio.visit-shell .visit-pane :is(legend,h3) {font-size:19px; margin-top:24px}
+  .studio.visit-shell .visit-editor :is(.visit-action > fieldset,.source-fact) {
+    border:0; padding:0; margin:24px 0; background:transparent; min-width:0;
+  }
+  .studio.visit-shell .visit-editor .visit-action {margin-block:28px; scroll-margin-top:74px}
+  .studio.visit-shell .visit-action > header {margin-bottom:14px}
+  .studio.visit-shell .visit-action > header strong {font-size:21px; letter-spacing:-.03em}
+  .studio.visit-shell .visit-editor .visit-action-tag {font-size:14px; color:var(--accent-hover)}
+  .studio.visit-shell .visit-buttons button {font-size:15px; padding-inline:14px}
+  .studio.visit-shell .visit-buttons .visit-propose {color:var(--accent); border-color:var(--accent)}
+  .studio.visit-shell .visit-index {margin-top:22px; border-top:1px solid var(--line)}
+  .studio.visit-shell .visit-index button {
+    width:100%; display:flex; justify-content:space-between; align-items:center; gap:16px; font-size:16px;
+    border:0; border-radius:0; border-bottom:1px solid var(--line); text-align:left; padding:12px 4px;
+  }
+  .studio.visit-shell .visit-index button span:last-child {flex:none; color:var(--accent); font-weight:500}
+  .studio.visit-shell .visit-disposition {margin-top:20px; border-top:1px solid var(--line); padding:12px 0}
+  .studio.visit-shell .visit-disposition > .visit-hint {font-size:14px; margin-bottom:4px}
+  .studio.visit-shell .visit-review .visit-prompt {
+    margin:16px 0 24px; border-left:3px solid var(--accent); padding-left:16px; font-size:17px;
+  }
+  .studio.visit-shell .visit-review > .studio-field {margin:18px 0}
+  .studio.visit-shell .visit-review > h3 {
+    display:flex; align-items:baseline; flex-wrap:wrap; gap:8px 14px; border-top:1px solid var(--line);
+    margin-top:30px; padding-top:24px;
+  }
+  .studio.visit-shell .visit-review > .visit-handoff {margin:24px 0; padding:8px 16px}
+  .studio.visit-shell .visit-review > .visit-handoff legend {font-size:16px}
+  .studio.visit-shell .visit-review > .primary {display:block; margin-left:auto; width:auto; padding:12px 24px; font-size:16px}
+  @media(max-width:650px) {
+    .studio.visit-shell .visit-review > .primary {width:100%}
+    .studio.visit-shell .visit-editor .visit-pair,.studio.visit-shell .visit-delivery .visit-pair {grid-template-columns:minmax(0,1fr)}
+    .studio.visit-shell .visit-facts > details > summary {
+      display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; padding:16px 0;
+    }
+    .visit-facts > details > summary small {grid-column:1}
+    .visit-facts > details > summary small:empty {display:none}
+    .visit-facts > details > summary::after {grid-area:1 / 2 / 3}
+  }
+  @media(min-height:600px) {
+    .studio.visit-shell .visit-editor .visit-pane-nav {position:sticky; top:0; background:white; z-index:3}
+    .studio.visit-shell .visit-pane :is(button,summary,input,select,textarea) {scroll-margin-block:74px}
+  }
+}

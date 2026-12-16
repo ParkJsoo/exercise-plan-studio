@@ -104,7 +104,7 @@ test('현장 인계는 일반 종결·전달을 차단하며 저장 실패에서
 });
 
 test('기간 작업의 기존 재활 제한 유지·현장 인계 확인 중 배경 변경 금지',async({page})=>{
-  await page.goto('/');await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();await openMemberSections(page,'check');await by(page,'재활 허용 범위 입력').click();await field(page,'프로토콜·수술/상태').fill('합성 제한표');await by(page,'1 시작').click();await page.getByRole('button',{name:/1회 상담·실천 안내/}).click();await storageAction(page,'현재 계획 먼저 저장');await by(page,'같은 방문자의 상담 시작').click();await intro(page);await pane(page,'정보·측정');await page.getByText('불편·건강 상태와 운동 제한',{exact:true}).click();await expect(page.getByText(/유지한 재활 정보:/)).toContainText('합성 제한표');await notes(page);
+  await page.goto('/');await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();await openMemberSections(page,'check');await by(page,'재활 허용 범위 입력').click();await field(page,'프로토콜·수술/상태').fill('합성 제한표');await by(page,'시작으로').click();await page.getByRole('button',{name:/1회 상담·실천 안내/}).click();await storageAction(page,'현재 계획 먼저 저장');await by(page,'같은 방문자의 상담 시작').click();await intro(page);await pane(page,'정보·측정');await page.getByText('불편·건강 상태와 운동 제한',{exact:true}).click();await expect(page.getByText(/유지한 재활 정보:/)).toContainText('합성 제한표');await notes(page);
   await by(page,'다음 방문자 시작').click();await expect(page.getByRole('checkbox',{name:/담당자가 현장 대응 필요/})).toHaveCount(0);await by(page,'현재 상담 유지').click();await finish(page);await expect(page.locator('.visit-guide')).not.toContainText('합성 제한표');
 });
 
@@ -609,7 +609,7 @@ test('TUG · 같은 방문자 전환 시 작성 중인 검사도 상담에 이�
   await openMemberSections(page,'training');
   await page.getByText(/보행 검사 TUG · 선택/).first().click();await by(page,'TUG 검사 기록 추가').click();
   await field(page,'TUG 검사 상태').selectOption('측정 완료');await field(page,'TUG 실측 시간 (초)').fill('15.30');
-  await by(page,'1 시작').click();await page.getByRole('button',{name:/1회 상담·실천 안내/}).click();
+  await by(page,'시작으로').click();await page.getByRole('button',{name:/1회 상담·실천 안내/}).click();
   await expect(page.getByRole('region',{name:'상담 전환 확인'})).toContainText('작성 중인 TUG');
   await by(page,'같은 방문자의 상담 시작').click();
   await expect(page.locator('.visit-save')).toContainText('저장하지 않은 상담 변경');
@@ -630,7 +630,7 @@ test('유산소 상한 · 케이스에서 온 5분 상한을 넘는 8분 걷기�
     await f('확인 상태 · '+n).selectOption(n==='기본 정보·환경'?'confirmed':'not_applicable');
     await f('출처 · '+n).fill('합성 확인');await f('확인일 · '+n).fill('2026-12-11');
   }
-  await f('내용 · 기본 정보·환경').fill('합성 장비 확인');await click('1 시작');
+  await f('내용 · 기본 정보·환경').fill('합성 장비 확인');await click('시작으로');
   await page.getByRole('button',{name:/1회 상담·실천 안내/}).click();await click('같은 방문자의 상담 시작');
   await intro(page);await pane(page,'행동 선택');await click('운동 행동 직접 추가');await f('비교할 운동 카드').selectOption('walk');
   for(const [n,v] of Object.entries({'언제 시작할지':'퇴근 후','어디서 할지':'실내 복도','구체적인 시작 방법':'8분 연속 걷기','행동에 드는 시간 (분)':'8','강도와 척도':'대화 가능','휴식 방법':'계획된 휴식 없음','여건이 어려울 때의 대안':'보류하고 다시 확인','조절·중단·재확인 조건':'불편하면 중단','현장 수행 확인':'합성 확인'}))await f(n).fill(v);
@@ -850,4 +850,27 @@ for (const width of [390,820,1320]) test(width+'px 질문으로 상담을 시작
   await expect(page.locator('.visit-pane:visible')).toHaveCount(1);
   await pane(page,'오늘 질문');
   await expect(question).toHaveValue('결과지에서 무엇부터 읽으면 될까요?');
+});
+
+for (const width of [390,820,1320]) test(width+'px 상담에서 행동을 오가며 수정해도 다른 행동의 내용은 유지된다',async({page})=>{
+  await page.setViewportSize({width,height:820});
+  await begin(page);
+  await pane(page,'행동 선택');
+  const add=by(page,'운동 행동 직접 추가');
+  await add.click();
+  const first=page.getByRole('article',{name:'행동 1 편집'});
+  const second=page.getByRole('article',{name:'행동 2 편집'});
+  const when=first.getByLabel('언제 시작할지',{exact:true});
+  await when.fill('점심 직후');
+  await add.click();
+  await expect(second).toBeFocused();
+  await second.getByLabel('언제 시작할지',{exact:true}).fill('오후 5시');
+  const navigation=page.getByRole('navigation',{name:'행동별 편집'});
+  await navigation.getByRole('button').first().click();
+  await expect(first).toBeFocused();
+  await expect(first).toBeInViewport();
+  await expect(when).toHaveValue('점심 직후');
+  await navigation.getByRole('button').last().click();
+  await expect(second).toBeFocused();
+  await expect(second.getByLabel('언제 시작할지',{exact:true})).toHaveValue('오후 5시');
 });

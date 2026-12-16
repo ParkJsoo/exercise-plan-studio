@@ -65,7 +65,7 @@ test('머신을 기종별로 선택해 초안을 만들고, 기존 벽 밀기를
   await expect(page.locator('.exercise-card summary').filter({ hasText: '머신 체스트 프레스' })).toHaveCount(1);
   await expect(page.locator('.exercise-card summary').filter({ hasText: '벽 밀기' })).toHaveCount(0);
 
-  await button('2 케이스·정보 확인').click();
+  await button('계획 조건').click();
   await openMemberSections(page,'training');
   await machine.uncheck();
   await button('초안 구성하기').click();
@@ -129,8 +129,8 @@ test('회당 상한에 가까운 유산소 대안을 비교·적용·재검토�
   await expect(page.locator('.review-status')).toHaveText(/^확정 전 해결 [1-9]\d*건$/);
   await expect(page.getByText('운동 제한 확인 필요', { exact: true })).toBeVisible();
   await expect(page.getByText('경험·현재 활동 확인 필요', { exact: true })).toBeVisible();
-  await field('계획 확인자').fill('합성 검토자');
-  await page.getByRole('checkbox', { name: /실행량·제한·부하 결정 방법과 다음 확인 시점/ }).check();
+  await expect(field('계획 확인자')).toBeHidden();
+  await expect(page.getByRole('checkbox', { name: /실행량·제한·부하 결정 방법과 다음 확인 시점/ })).toHaveCount(0);
   await expect(button('회원용 계획 확정')).toBeDisabled();
   await button('대안 적용 전으로 되돌리고 재검토').click();
   await expect(rows.nth(0)).toContainText('약 33분');
@@ -243,9 +243,9 @@ test('선택 자료: 읽기 장애에서 수기 복구·확인값 변경시 평�
   await finish(page);
   await expect(page.locator('.member-output')).toContainText('합성 운동 직후 측정');
   const first = await page.locator('.member-output').innerText();
-  await page.getByRole('button', { name: '2 케이스·정보 확인', exact: true }).click();
+  await page.getByRole('button', { name: '계획 조건', exact: true }).click();
   await page.getByLabel('체중 값', { exact: true }).fill('71');
-  await page.getByRole('button', { name: '3 계획·대안·검토', exact: true }).click();
+  await page.getByRole('button', { name: '초안 편집', exact: true }).click();
   await expect(page.getByText('평가 갱신 필요 · 이전 결과', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '확정본 1', exact: true }).click();
   expect(await page.locator('.member-output').innerText()).toBe(first);

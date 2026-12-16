@@ -64,6 +64,8 @@ Under **계획 기간** (Plan dates), set the start date to `2026-12-14` and the
 
 ### 2. Exceed the limit and compare alternatives
 
+On wide screens, choose a session in **운동 일정** (Exercise schedule) and review it on the right. On narrow screens, switch between **계획·대안** (Plan and alternatives) and **검토·확정** (Review and finalize). Edit volume and rest directly in each exercise row. Expand **상세** (Details) to change equipment and instructions.
+
 1. In **계획·대안** (Plan and alternatives), find the first session on December 14. Change exercise 5, 걷기 (walking), from `17` to `25` minutes.
 2. Select **검토·확정 → 현재 계획 재검토** (Review and finalize → Review current plan). Look for the [time limit warning](../assets/screenshots/conflict.png).
 3. Return to **계획·대안** and open **세션 대안** (Session alternatives) for that session. Choose **저항운동 세트 유지** (Keep resistance sets). Change **단축 후 목표 시간** (Target duration) to `30` minutes. Select **운동 시간 부족 → 대안 찾기** (Too little time → Find alternatives).
@@ -72,7 +74,7 @@ Under **계획 기간** (Plan dates), set the start date to `2026-12-14` and the
 
 ### 3. Finalize and check the PDF
 
-In **검토·확정**, resolve any required items. Enter `교육용 합성 사례` under **계획 확인자** (Reviewer). Check the dose, restrictions, loading method and next review date, then tick the confirmation box. Select **회원용 계획 확정 → PDF 파일 받기** (Finalize client plan → Download PDF).
+Resolve required items and review the current plan to reveal the reviewer field. Review again after changing the plan or member information. Enter `교육용 합성 사례` under **계획 확인자** (Reviewer). Check the dose, restrictions, loading method and next review date, then tick the confirmation box. Select **회원용 계획 확정 → PDF 파일 받기** (Finalize client plan → Download PDF).
 
 Check the [sample plan](../assets/sample-outputs/plan.pdf) for four dates on page 1 and a 17 min 6 sec walk on December 14 on page 2. [Save separately](#save-and-reopen) to keep editing.
 

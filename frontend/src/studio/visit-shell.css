@@ -30,3 +30,39 @@
  .visit-guide .guide-action { break-inside:avoid; }
  .visit-guide footer { font-size:10pt; }
 }
+
+@media screen {
+  .studio.visit-shell .visit-decision,.studio.visit-shell .visit-overview,
+  .studio.visit-shell .visit-approve {
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;
+  }
+  .studio.visit-shell .visit-decision {padding:14px 0}
+  .studio.visit-shell .visit-overview {
+    padding:14px 0; border-block:1px solid var(--line); color:var(--muted);
+  }
+  .studio.visit-shell .visit-overview strong {color:var(--accent); font-size:18px}
+  .studio.visit-shell .visit-review-issues {padding:0; list-style:none; margin:0 0 24px}
+  .studio.visit-shell .visit-review-issues li {
+    border-bottom:1px solid var(--line); margin:0; padding:16px 0;
+    display:grid; grid-template-columns:minmax(160px,32%) minmax(0,1fr); gap:6px 20px;
+    align-items:baseline; font-size:16px; line-height:1.65;
+  }
+  .studio.visit-shell .visit-review-issues [data-blocked=true] b,
+  .studio.visit-shell .visit-overview[data-blocked=true] strong {color:var(--alert)}
+  .studio.visit-shell .visit-approve {margin:20px 0; padding:12px 0}
+  .studio.visit-shell .visit-approve label {display:flex; align-items:flex-start; flex:1 1 330px; font-size:16px}
+  .studio.visit-shell .visit-approve label input {flex:none; margin-top:4px}
+  .studio.visit-shell .visit-approve button {min-height:48px; font-size:16px}
+  .studio.visit-shell .studio-content .visit-guide {font-size:16px; line-height:1.75; border-radius:0}
+  .studio.visit-shell .studio-content .visit-guide footer {font-size:14px}
+  .studio.visit-shell .guide-selector .visit-control-row button {font-size:15px}
+  .studio.visit-shell .studio-content .visit-delivery {margin-top:36px; padding-top:24px; border-top:1px solid var(--line)}
+  .studio.visit-shell .visit-delivery p {color:var(--muted); font-size:15px; margin-block:10px}
+  .studio.visit-shell .visit-delivery .visit-pair {margin-top:16px}
+  .studio.visit-shell .visit-delivery .visit-pair label {min-width:0}
+  .studio.visit-shell .visit-delivery .primary {margin-top:10px; font-size:16px}
+  @media(max-width:650px) {
+    .studio.visit-shell .visit-review-issues li {grid-template-columns:minmax(0,1fr)}
+    .studio.visit-shell .visit-approve button,.studio.visit-shell .visit-delivery .primary {width:100%}
+  }
+}

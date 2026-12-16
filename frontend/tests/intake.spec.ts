@@ -115,7 +115,7 @@ test('기존 계획 검토로 전환하면 원문부터 열고 앞서 입력한 
   await click('45분');
   await click('선택 자료');
   await expect(page.locator('.body-input')).toBeVisible();
-  await click('1 시작');
+  await click('시작으로');
   await click('기존 계획 검토하기');
   await expect(page.getByLabel('기존 계획 원문',{exact:true})).toBeVisible();
   await click('회원 정보');

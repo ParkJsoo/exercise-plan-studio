@@ -44,6 +44,8 @@ export function VisitStudio({ initialContext,onExit }:{initialContext:Context;on
   const index = entries.findIndex(e=>e.final.id===shown), entry = entries[index];
   const undelivered = entries.filter(e=>!e.receipt).length;
   const current = visitReviewCurrent(review,draft);
+  const blockers=review?.findings.filter(f=>f.blocking) ?? [];
+  const findings=[...blockers,...(review?.findings.filter(f=>!f.blocking) ?? [])];
   const statusBox = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(()=>{ const leave = (e:BeforeUnloadEvent)=>{if(unsaved) e.preventDefault();}; window.addEventListener('beforeunload',leave); return ()=>window.removeEventListener('beforeunload',leave); },[unsaved]);
@@ -124,13 +126,28 @@ export function VisitStudio({ initialContext,onExit }:{initialContext:Context;on
     <div hidden={view!=='edit' || !!handoffAt} className="no-print"><VisitEditor key={`${draft.id}:${epoch}`} draft={draft} onChange={next=>{setRecord(p=>({...p,draft:next}));setAck(false);}} onBodyDraftChange={setBodyDirty} onReview={inspect}/></div>
     {handoffAt && <section className="visit-panel no-print"><h2>중단·인계 기록</h2><p>{draft.date} · {draft.professional} · {draft.handoff.procedure}</p><p>{draft.handoff.record}</p><p>일반 상담 종결·전달이 아닙니다.</p></section>}
     {draft.handoff.active && !handoffAt && <div className="visit-panel no-print"><p>현장 담당자가 확인한 기관 절차를 따르세요. 일반 안내문으로 종결하지 않습니다.</p><button onClick={handoff}>실제 인계 기록 확정</button></div>}
-    {view==='review' && review && <section className="visit-panel no-print"><h2 ref={reviewHeading} tabIndex={-1}>안내문 확정 전 검토</h2><p>이번 상담 요점: {draft.summary || '아직 작성하지 않음'}</p><p>선택 {draft.actions.filter(a=>a.status==='selected').length}개 · 보류 {draft.actions.filter(a=>a.status==='held').length}개 · {current?'현재 상담 검토':'정보가 변경되어 재검토 필요'}</p><ul className="visit-review-issues">{review.findings.map((f,i)=><li key={i}><b>{f.blocking?'확정 전 해결 · ':''}{f.title}</b> — {f.detail}</li>)}</ul>
+    {view==='review' && review && <section className="visit-panel visit-conclusion no-print">
+      <div className="visit-decision">
+        <h2 ref={reviewHeading} tabIndex={-1}>안내문 확정 전 검토</h2>
+        <button onClick={()=>setView('edit')}>상담 내용 수정</button>
+      </div>
+      <div role="status">
+      <p className="visit-overview" data-blocked={blockers.length>0}>
+        <strong>{!current ? '정보가 변경되어 재검토 필요' : blockers.length ? '확정 전 해결 '+blockers.length+'건' : '현재 상담 검토 완료'}</strong>
+        <span>선택 {draft.actions.filter(a=>a.status==='selected').length}개 · 보류 {draft.actions.filter(a=>a.status==='held').length}개</span>
+      </p>
+      <ul className="visit-review-issues">{findings.map((f,i)=>
+        <li key={i} data-blocked={f.blocking}><b>{f.blocking?'확정 전 해결 · ':''}{f.title}</b><span> {f.detail}</span></li>
+      )}</ul>
+      </div>
       {current && !draft.handoff.active && <VisitReviewContext member={draft.member} actions={draft.actions}/>}
-      {!draft.handoff.active && <VisitGuide preview final={previewGuide(draft)} version={entries.length+1}/>}<button onClick={()=>setView('edit')}>상담 내용 수정</button><label><input type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/>상담자로서 요점·선택·보류 내용과 방문자의 질문 기회를 확인했습니다</label>
-      {review.findings.some(f=>f.blocking) && <p role="status" className="visit-hint">
-        <strong>확정 전 해결 {review.findings.filter(f=>f.blocking).length}건</strong> · {review.findings.find(f=>f.blocking)?.detail}
-      </p>}
-      <button className="primary" disabled={!ack||!current||!!handoffAt||review.findings.some(f=>f.blocking)} onClick={finish}>방문자 안내문 확정</button></section>}
+      {!draft.handoff.active && <VisitGuide preview final={previewGuide(draft)} version={entries.length+1}/>}
+      <div className="visit-approve">
+        <label><input type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/>상담자로서 요점·선택·보류 내용과 방문자의 질문 기회를 확인했습니다</label>
+        {blockers.length>0 && <button type="button" onClick={()=>reviewHeading.current?.focus()}>해결할 항목 보기</button>}
+        <button className="primary" disabled={!ack||!current||!!handoffAt||blockers.length>0} onClick={finish}>방문자 안내문 확정</button>
+      </div>
+    </section>}
     {entries.length>0 && !draft.handoff.active && <div className="guide-selector no-print"><b>이 방문자의 확정 이력</b><div className="visit-control-row">{entries.map((e,i)=><button key={e.final.id} ref={e.final.id===shown?edition:null} aria-pressed={view==='guide' && entry?.final.id===e.final.id} onClick={()=>openGuide(e.final.id)}>안내문 {i+1}판 · {e.receipt?'전달 확인':'미전달'}</button>)}</div></div>}
     {view==='guide' && entry && !draft.handoff.active && <>
       <OutputSaveNotice changed={text!==saved} bodyPending={bodyDirty} save={save}/>
@@ -142,15 +159,15 @@ export function VisitStudio({ initialContext,onExit }:{initialContext:Context;on
         }}>전달 기록으로 이동</button>
       </div>
       <VisitGuide final={entry.final} version={index+1}/>
-      <section className="visit-panel no-print">
+      <section className="visit-panel visit-delivery no-print">
         <h2 ref={delivery} className="visit-delivery-heading" tabIndex={-1}>전달 기록</h2>
-        <p>PDF를 받거나 인쇄해도 전달 기록은 바뀌지 않습니다. 실제로 전달한 뒤 아래에 기록하세요.</p>
+        <p>안내문 {index+1}판 · PDF 다운로드나 인쇄 후 실제로 전달했을 때만 기록하세요.</p>
         <div className="visit-control-row"><button onClick={()=>{setView('edit');setAck(false);setReview(null);}}>현재 상담 초안 수정</button></div>{entry.receipt?<p>전달 확인 · {methods[entry.receipt.method]} · {entry.receipt.by} · {new Date(entry.receipt.at).toLocaleString('ko-KR')}</p>:<>
       {!method && !receivedBy && entry.final.draft.professional.trim() && <div>
         <p>선택한 판의 상담자와 PDF 전달 방식을 입력합니다. 아래에서 확인해야 기록됩니다.</p>
         <button type="button" onClick={()=>{setMethod('pdf');setReceivedBy(entry.final.draft.professional);}}>상담자가 PDF 전달</button>
       </div>}
-      <label>실제 전달 방식<select aria-label="실제 전달 방식" value={method} onChange={e=>setMethod(e.target.value as Receipt['method'])}><option value="">선택하세요</option>{Object.entries(methods).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><label>전달 확인자<input value={receivedBy} onChange={e=>setReceivedBy(e.target.value)}/></label><button disabled={!method || !receivedBy.trim()} onClick={delivered}>실제 전달 확인 기록</button></>}</section></>}
+      <div className="visit-pair"><label>실제 전달 방식<select aria-label="실제 전달 방식" value={method} onChange={e=>setMethod(e.target.value as Receipt['method'])}><option value="">선택하세요</option>{Object.entries(methods).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><label>전달 확인자<input value={receivedBy} onChange={e=>setReceivedBy(e.target.value)}/></label></div><button className="primary" disabled={!method || !receivedBy.trim()} onClick={delivered}>실제 전달 확인 기록</button></>}</section></>}
     <footer className="visit-save no-print">{(bodyDirty || unsaved || token.current) && <p>{bodyDirty?'확인 전 체성분 자료는 저장되지 않습니다.':unsaved?'저장하지 않은 상담 변경이 있습니다.':'현재 화면에 새 변경이 없습니다.'}</p>}
       <details><summary>상담 저장 범위</summary><p>저장하지 않은 작업은 재시작 시 복구되지 않습니다. 회원 정보·측정값, 작성 중인 TUG와 정정 이력, 상담 초안·확정본·전달 기록은 암호화한 뒤 사이트 데이터를 삭제할 때까지 이 기기에 남습니다. 체성분 원본과 확인 전 입력은 저장하지 않습니다. 공용 기기에서는 저장하지 마세요.</p></details>
       <div className="visit-control-row"><button onClick={save}>이 상담 저장</button><button onClick={()=>act(()=>{if(archive)setArchive(null);else void vault.run(async db=>setArchive(await visitChoices(db)),setError);})}>보관한 상담 열기</button><button onClick={event=>transition({kind:'next'},event.currentTarget)}>다음 방문자 시작</button>{automatic}{vault.control}<BackupButton source={{kind:"visit",key:visitPrefix+draft.id,data:record}} canExport restored={()=>setArchive(null)}/></div>

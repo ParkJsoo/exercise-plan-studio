@@ -1560,8 +1560,8 @@ test(width+'px 기존 계획 · 선택한 시작량 '+route+' 후 원문 재대�
     await move('검토·확정');
     await expect(page.locator('.review-findings')).toContainText('읽힌 계획 확인 대기');
     await expect(finding).toHaveCount(0);
-    await field('계획 확인자').fill('합성 확인자');
-    await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
+    await expect(field('계획 확인자')).toBeHidden();
+    await expect(page.getByRole('checkbox',{name:/실행량·제한·부하/})).toHaveCount(0);
     await expect(button('회원용 계획 확정')).toBeDisabled();
     await move('계획·대안');
     await button('대안 적용 전으로 되돌리고 재검토').click();
@@ -1914,7 +1914,7 @@ for(const width of [390,768,1440])test(width+'px 과거 기록 뒤 변경 · 새
   await click('원문 확인 후 버드독 시작량 연결');await approve();
   const out=page.locator('.member-output');
   await expect(out).toContainText('1세트 × 4회');
-  await page.getByRole('button',{name:/케이스·정보 확인/}).click();await move('회원 정보');
+  await page.getByRole('button',{name:'계획 조건',exact:true}).click();await move('회원 정보');
   await openMemberSections(page,'check');
   const history='지난주 '+previous+'.\n';
   const current='오늘부터 '+changed+'로 확정';
@@ -2004,7 +2004,7 @@ for(const width of [390,768,1440])test(width+'px 수행 기록 초과 · 시작�
   await issue.getByRole('button',{name:'회원 조건 확인하기'}).click();
   await click('실제 수행량을 시작량으로 선택');await f('시작 반복 (회)').fill('4');
   await f('시작 휴식 (초)').fill('129');await confirm();
-  await page.getByRole('button',{name:/케이스·정보 확인/}).click();
+  await page.getByRole('button',{name:'계획 조건',exact:true}).click();
   await generate();await expect(issue).toHaveCount(0);
   await f('계획 확인자').fill('합성 확인자');await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
   await click('회원용 계획 확정');
@@ -2122,7 +2122,7 @@ for(const width of [390,768,1440])test(width+'px 수행 반응 비교 · 통증 
   await expect(out).toContainText('지난 수행과 같은 부하');
   const file=page.waitForEvent('download');await click('PDF 파일 받기');
   const path=info.outputPath('response.pdf');await (await file).saveAs(path);await checkPrintSource(page,path);
-  await page.getByRole('button',{name:/케이스·정보 확인/}).click();await move('회원 정보');
+  await page.getByRole('button',{name:'계획 조건',exact:true}).click();await move('회원 정보');
   await openMemberSections(page,'training','check');
   await click('의자 앉았다 일어나기 반응 비교로 이동');
   await f('수행 후 피로').selectOption('high');
@@ -2147,7 +2147,7 @@ for(const width of [390,768,1440])test(width+'px 수행 반응 비교 · 통증 
   }
   await page.getByRole('button',{name:/확정본 1 ·/}).click();
   await expect(out).toContainText('2세트 × 9회');await noOverflow(page);
-  await page.getByRole('button',{name:/케이스·정보 확인/}).click();await move('회원 정보');
+  await page.getByRole('button',{name:'계획 조건',exact:true}).click();await move('회원 정보');
   await openMemberSections(page,'training','check');
   await click('의자 앉았다 일어나기 반응 비교로 이동');
   await f('실제 반복 (회)').fill('3');
@@ -2261,7 +2261,7 @@ for (const width of [390,768,1440]) test(width+'px 회원 전환 · 저장본과
   if(width===768){
     await storageAction(page,'저장한 작업 불러오기');
     await picker.getByRole('button',{name:/변경을 버리고 열기/}).click();
-    await b('4 회원용 확정본').click();
+    await b('확정본 1').click();
     await expect(output).toContainText('합성 가 회원');
     await expect(page.locator('.saved-versions button[aria-pressed]')).toHaveCount(1);
     return;
@@ -2274,7 +2274,7 @@ for (const width of [390,768,1440]) test(width+'px 회원 전환 · 저장본과
   await expect(f('세션 이름')).toHaveValue('합성 가 회원');
   if(width<1200)await panel(page,'work','검토·확정');
   await expect(f('계획 확인자')).toHaveValue('');
-  await b('4 회원용 확정본').click();
+  await b('확정본 1').click();
   await expect(output).toContainText('합성 가 회원');
   await expect(output).not.toContainText('담당 나');
   await expect(page.locator('.saved-versions button[aria-pressed]')).toHaveCount(1);
@@ -2325,9 +2325,9 @@ test('다른 탭의 같은 판번호와 충돌하면 출력한 판과 해당 날
     await expect(p.locator('.member-output')).toBeVisible();
   }
   await storageAction(other,'작업 저장');
-  await b(page,'2 케이스·정보 확인').click();
+  await b(page,'계획 조건').click();
   await page.getByLabel('계획 시작일',{exact:true}).fill('2027-01-18');
-  await b(page,'4 회원용 확정본').click();
+  await b(page,'회원용 확정본').click();
   await expect(page.locator('.case-context')).toContainText('2026-12-30');
   await storageAction(page,'저장한 작업 불러오기');
   await page.getByRole('dialog').getByRole('button',{name:/변경을 버리고 열기/}).click();
@@ -2514,13 +2514,13 @@ for(const width of [390,768,1440])test(width+'px 근력 일수 질문에서 해�
   await page.getByRole('button',{name:'초안 구성하기',exact:true}).click();
   await expect(f('세션 날짜')).toHaveValue('2026-12-30');
   await noOverflow(page);
-  await page.getByRole('button',{name:'2 케이스·정보 확인'}).click();
+  await page.getByRole('button',{name:'계획 조건'}).click();
   if(compact)await panel(page,'setup','회원 정보');
   await openMemberSections(page,'check');
   await page.locator('#setup-member .recent-sessions summary').click();
   await f('이 중 근력운동을 한 날 (일)').fill('');
   await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
-  await page.getByRole('button',{name:'3 계획·대안·검토'}).click();
+  await page.getByRole('button',{name:'초안 편집'}).click();
   if(compact)await panel(page,'work','검토·확정');
   await page.getByRole('button',{name:'현재 계획 재검토',exact:true}).click();
   await page.locator('.review-findings').getByRole('button',{name:'근력운동 일수 입력'}).click();
@@ -2588,7 +2588,7 @@ for(const width of [390,768,1440])test(width+'px 계획 준비에서 근력 일�
   await page.getByLabel('계획 확인자',{exact:true}).fill('합성 검토자');
   await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
   await expect(b('회원용 계획 확정')).toBeEnabled();
-  await b('2 케이스·정보 확인').click();
+  await b('계획 조건').click();
   if(width<1200)await panel(page,'setup','계획 준비');
   await pick('2일').click();
   await expect(pick('2회')).toHaveAttribute('aria-pressed','true');
@@ -2597,10 +2597,10 @@ for(const width of [390,768,1440])test(width+'px 계획 준비에서 근력 일�
   await expect(pick('미확인')).toHaveAttribute('aria-pressed','true');
   await pick('2일').click();
   await q.screenshot({path:info.outputPath('verified.png')});
-  await b('3 계획·대안·검토').click();
+  await b('초안 편집').click();
   if(width<1200)await panel(page,'work','검토·확정');
   await expect(b('회원용 계획 확정')).toBeDisabled();
-  await b('2 케이스·정보 확인').click();
+  await b('계획 조건').click();
   if(width<1200)await panel(page,'setup','계획 준비');
   await b('초안 구성하기').click();
   if(await card.getAttribute('open')===null)await card.locator('summary').first().click();
@@ -2800,17 +2800,17 @@ test('운동 경험 연결 후 재입력 없이 생성·확정하고 선택을 �
   await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
   await b('회원용 계획 확정').click();
   await expect(page.locator('.member-output')).toContainText('의자 앉았다 일어나기');
-  await b('2 케이스·정보 확인').click();
+  await b('계획 조건').click();
   await panel(page,'setup','회원 정보');
   await openMemberSections(page,'training');
   await b('연결한 동작 보기').click();
   await chair.uncheck();
   await expect(f('운동 경험·수행 가능한 동작')).toHaveValue('');
-  await b('3 계획·대안·검토').click();
+  await b('초안 편집').click();
   await panel(page,'work','검토·확정');
   await b('현재 계획 재검토').click();
   await expect(b('회원용 계획 확정')).toBeDisabled();
-  await b('4 회원용 확정본').click();
+  await b('확정본 1').click();
   await expect(page.locator('.member-output')).toContainText('의자 앉았다 일어나기');
 });
 
@@ -2842,8 +2842,9 @@ for(const width of [390,768,1440])test(width+'px 확정 전 대조 · 회차 이
   await ack.check();await click('건강 기록 수정');await expect(state).toBeFocused();
   await note.fill('내부 대조 기록 둘');await state.selectOption('confirmed');
   if(compact)await panel(page,'work','검토·확정');
-  await expect(context).toHaveCount(0);await expect(ack).not.toBeChecked();
+  await expect(context).toHaveCount(0);await expect(ack).toHaveCount(0);
   await click('현재 계획 재검토');await expect(context).toContainText('내부 대조 기록 둘');
+  await expect(ack).not.toBeChecked();
   await f('계획 확인자').fill('합성 확인자');await ack.check();
   await f('계획 확인자').fill('합성 인계자');await expect(ack).not.toBeChecked();
   await expect(page.getByRole('button',{name:'회원용 계획 확정',exact:true})).toBeDisabled();
@@ -2878,7 +2879,7 @@ for(const width of [390,820,1320])test(width+'px 개인 우선순위 · 두 기�
   await noOverflow(page);await storageAction(page,'작업 저장');await page.reload();await storageAction(page,'저장한 작업 불러오기');
   if(compact)await panel(page,'work','계획·대안');
   await basis.locator('summary').click();await expect(basis).toContainText('버드독 먼저 / 현재 1번째');
-  await click('2 케이스·정보 확인');if(compact)await panel(page,'setup','회원 정보');
+  await click('계획 조건');if(compact)await panel(page,'setup','회원 정보');
   await openMemberSections(page,'training');
   await open();await expect(mixed).toHaveValue('aerobic');await expect(lead).toHaveValue('bird-dog');
   await lift.uncheck();await lift.check();await expect(lead).toHaveValue('');

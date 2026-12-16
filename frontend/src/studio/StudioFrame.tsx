@@ -16,7 +16,7 @@ export function StudioHeader({home, newMember, show, count=0}:{
         <span className="brand-name">운동계획 스튜디오</span>
       </div>
       <div className="header-tools">
-        {home && <button type="button" className="return-start" aria-label="1 시작" onClick={home}>시작으로</button>}
+        {home && <button type="button" className="return-start" onClick={home}>시작으로</button>}
         {newMember && <button type="button" onClick={newMember}>새 회원 시작</button>}
         {count > 0 && <button type="button" onClick={show}>확정본 {count}</button>}
       </div>

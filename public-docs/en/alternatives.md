@@ -2,7 +2,7 @@
 
 [Project overview](../../README.en.md) · [한국어](../ko/alternatives.md) · [Create a draft](plan-creation.md) · [Review and finalize](plan-review.md)
 
-In **계획 작업실** (Plan workspace), choose the session to change. Comparing options leaves the current plan intact. Decide what can change and what must stay the same before applying an option.
+In **운동 일정** (Exercise schedule), choose the session to change. Comparing options leaves the current plan intact. Decide what can change and what must stay the same before applying an option.
 
 | Change | Where to start | What to verify |
 |---|---|---|

@@ -6,7 +6,13 @@ import { impact, pauseLabel, ranges, timeLabel } from './sideDose';
 import { TOOL_LABELS, toolKeys } from './tools';
 import { EXERCISE_FIELD_LABELS, sessionTimingReady, type Finding, type Plan, type Session, type ExerciseField } from './model';
 
-const findingLabels = { conflict: '명시 조건과 충돌', unknown: '추가 확인 필요', unsupported: '지원 밖', option: '검토 선택지', clear: '검사 범위 내 확인' };
+const findingLabels = { conflict: '조건 충돌', unknown: '추가 확인', unsupported: '지원 범위 밖', option: '선택 검토', clear: '검토 결과' };
+
+// Preserve the order of quick-edit fields and the identity of the review batch.
+function priority(finding: Finding) {
+  if (finding.blocking) return finding.status === 'unknown' ? 1 : 0;
+  return finding.status === 'clear' ? 2 : 3;
+}
 
 export function ReviewFindings({ findings, plan, onNavigate, onShorten, ...props }: QuickReviewProps & {
   onShorten: (session: Session) => void;
@@ -14,6 +20,7 @@ export function ReviewFindings({ findings, plan, onNavigate, onShorten, ...props
 }) {
   const sessions = new Map([...plan.sessions].sort((a, b) => a.date.localeCompare(b.date))
     .map((session, index) => [session.id, { session, round: index + 1 }]));
+  const ordered=[...findings].sort((a,b)=>priority(a)-priority(b));
   const quick=useReviewEdits(plan,findings,props);
   const sourcePending=plan.origin==='imported' && !plan.sourceConfirmed;
   return <>
@@ -25,11 +32,11 @@ export function ReviewFindings({ findings, plan, onNavigate, onShorten, ...props
           <p>{quick.nextFields.join(' / ')}</p>
         </>}
       </div>
-      {quick.remaining>0 && <p>Enter로 다음 빈칸, ‘이동’으로 운동 상세를 엽니다.</p>}
+      {quick.remaining>0 && <p>Enter로 다음 빈칸에 이동합니다.</p>}
       {plan.origin==='imported' && <p>수정 후 원문과 다시 대조하세요.</p>}
       {quick.remaining>0 && <button className="primary" type="button" onClick={e=>focusMissing(e.currentTarget.closest('.review-sidebar'))}>남은 입력으로 이동</button>}
     </div>}
-    <ul className="review-findings">{findings.map(finding => {
+    <ul className="review-findings" aria-label={props.current ? "현재 검토 결과" : "이전 검토 결과"}>{ordered.map(finding => {
     const entry = finding.sessionId ? sessions.get(finding.sessionId) : undefined;
     const session = entry?.session;
     const index = session?.exercises.findIndex(exercise => exercise.id === finding.exerciseId) ?? -1;
@@ -62,10 +69,10 @@ export function ReviewFindings({ findings, plan, onNavigate, onShorten, ...props
     }) : [];
     const quickFields=quick.fields(finding);
     const context=date+' '+entry?.round+'회차 '+(index+1)+'번 운동 '+name;
-    return <li key={finding.id}>
+    return <li key={finding.id} data-status={props.current ? finding.status : "previous"} data-required={props.current && finding.blocking}>
       <span className="finding-type">{!props.current && '이전 검토 · '}{findingLabels[finding.status]}{props.current && finding.blocking ? ' · 확정 전 해결' : ''}</span>
       {exercise && <div className="finding-exercise"><strong>{name}</strong><span>{date} · {entry?.round}회차 · {index + 1}번 운동</span></div>}
-      <p><strong>{finding.title}</strong></p>
+      <p className="finding-title"><strong>{finding.title}</strong></p>
       {finding.detail && <p>{finding.detail}</p>}
       {quickFields && exercise?.sourceQuote && <details className="quick-review-quote">
         <summary>해당 줄 원문</summary><p>{exercise.sourceQuote}</p>
@@ -86,7 +93,7 @@ export function ReviewFindings({ findings, plan, onNavigate, onShorten, ...props
       {props.current && finding.blocking && finding.title==='회당 시간 제한 초과' &&
         entry && plan.origin==='generated' && plan.goal!=='rehab' && !props.member.rehab &&
         props.member.goal!=='rehab' && !!props.member.minutes && sessionTimingReady(entry.session,props.member.rehab) &&
-        <button type="button" onClick={()=>onShorten(entry.session)}>{entry.round}회차 · {props.member.minutes}분 이내 대안 보기</button>}
+        <button type="button" className="shorten-session" onClick={()=>onShorten(entry.session)}>{entry.round}회차 · {props.member.minutes}분 이내 대안 보기</button>}
       {quick.repeat(finding)}
     </li>;
   })}</ul>

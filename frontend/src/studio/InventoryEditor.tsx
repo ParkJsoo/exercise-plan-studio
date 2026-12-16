@@ -138,7 +138,7 @@ export function InventoryEditor({book, names, frequency, onChange, initialQuery 
     <label className="check-line"><input type="checkbox" checked={place.complete} onChange={e=>change({complete:e.target.checked})} />이 장소의 장비 목록 확인 완료</label>
     <p>확인 전에는 빠진 장비를 미확인으로, 확인 후에는 사용 불가로 봅니다.</p>
     {book.places.length>1 && frequency && Number.isInteger(frequency) && frequency>0 && frequency<=7 ?
-      <fieldset><legend>새 계획의 주간 장소</legend><p>매주 같은 순서로 생성합니다. 기존 회차는 계획 작업실에서 변경하세요.</p>
+      <fieldset><legend>새 계획의 주간 장소</legend><p>매주 같은 순서로 생성합니다. 기존 회차는 운동 일정에서 선택해 변경하세요.</p>
         <div className="tool-fields">{Array.from({length:frequency},(_,i)=>
           <PlaceSelect key={i} book={book} label={'매주 '+(i+1)+'회차 장소'} value={book.weekly[i]} onChange={id=>{
             const weekly=Array.from({length:Math.max(book.weekly.length,frequency)},(_,j)=>j===i?id:book.weekly[j]??book.places[0].id);

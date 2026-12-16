@@ -70,13 +70,13 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await expect(notice).toContainText('마지막 저장 이후 작업 변경 없음');
     await page.reload();
     await storageAction(page,'저장한 작업 불러오기');
-    await hit('4 회원용 확정본');
+    await hit('확정본 1');
     await expect(sheet).toBeVisible();
     expect(await sheet.innerText()).toBe(text);
     await hit('초안 이어서 편집');
     page.once('dialog',d=>d.accept());
     await hit('같은 회원의 초안 복사');
-    await expect(button('4 회원용 확정본')).toHaveCount(0);
+    await expect(button('회원용 확정본')).toHaveCount(0);
     await expect(page.locator('.header-tools').getByRole('button',{name:/확정본/})).toHaveCount(0);
     await expect(page.getByText(/새 작업으로 복사했습니다/)).toBeVisible();
     await storageAction(page,'작업 저장');
@@ -87,7 +87,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await expect(page.locator('.record-line')).toHaveCount(2);
     await page.getByRole('dialog').screenshot({path:info.outputPath('plans.png')});
     await page.getByRole('button',{name:/확정 1건.*이 작업 열기/}).click();
-    await hit('4 회원용 확정본');
+    await hit('확정본 1');
     expect(await sheet.innerText()).toBe(text);
     await hit('계획 저장본 관리');
     await page.getByRole('button',{name:/ 삭제$/}).click();
@@ -102,7 +102,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     page.once('dialog',d=>d.accept());
     await hit('같은 회원의 초안 복사');
     await expect(page.getByRole('alert')).toContainText('원본이 바뀌거나 삭제');
-    await hit('4 회원용 확정본');
+    await hit('확정본 1');
     expect(await sheet.innerText()).toBe(text);
     await fits();
   });

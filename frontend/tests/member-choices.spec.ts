@@ -151,7 +151,7 @@ for(const width of [390,768,1440])test(width+'px 단발 수행 범위를 읽고 
   await move('work','검토·확정');await b('현재 계획 재검토').click();
   await expect(repeated).toContainText('처음 참고한 기록');
   await expect(confirm).toBeDisabled();
-  await b('2 케이스·정보 확인').click();
+  await b('계획 조건').click();
   await move('setup','계획 준비');
   await b('초안 구성하기').click();
   await expect(card).toHaveCount(0);

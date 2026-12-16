@@ -29,7 +29,7 @@ for (const width of [390,820,1320]) test.describe(width+'px', () => {
     if (width>1100) await skip('계획 준비로 건너뛰기');
     else await enter('계획 준비');
     await check('#setup-prepare');
-    await enter('1 시작');
+    await enter('시작으로');
     await check('#task-heading');
     await enter('기존 계획 검토하기');
     const source=page.getByLabel('기존 계획 원문',{exact:true});
@@ -69,7 +69,7 @@ for (const width of [390,820,1320]) test.describe(width+'px', () => {
     await expect(page.getByRole('button',{name:/회원 조건 확인하기.*나이/})).toBeVisible();
     await expect(page.getByRole('button',{name:/이동.*걷기 수행 설명 수정/})).toBeVisible();
     await expect(button('회원용 계획 확정')).toBeDisabled();
-    await enter('1 시작');
+    await enter('시작으로');
     await check('#task-heading');
     await enter('1회 상담·실천 안내');
     await check('[aria-label="상담 전환 확인"]');
@@ -108,8 +108,8 @@ test('펼친 회원 정보를 유지한 채 계획으로 돌아와도 초점이 
   await click('케이스로 계획 만들기');
   await click('직접 계획 작성');
   await page.getByText('회원 정보 확인·수정',{exact:true}).click();
-  await click('1 시작');
-  await click('3 계획·대안·검토');
+  await click('시작으로');
+  await click('초안 편집');
   const panel = page.locator('#work-plan');
   await expect(panel).toBeFocused();
   await expect(panel).toBeInViewport();

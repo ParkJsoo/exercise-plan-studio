@@ -59,7 +59,10 @@ export function PlanReviewContext({member,plan,onSession,onMember}:{
   const recent=confirmedRecentSessions(member);
   const names=[...new Set(sessions.flatMap(s=>s.exercises.map(ex=>ex.name)))];
   return <section className="review-context no-print" aria-label="확정 전 회원 기록 대조">
-    <strong>{GOAL_LABELS[plan.goal]} · {plan.weeks}주 {sessions.length}회</strong>
+    <strong className="review-scope">{GOAL_LABELS[plan.goal]} · {plan.weeks}주 {sessions.length}회</strong>
+    {longest && <p className="review-longest">가장 긴 회차 · {longest.date}<br/>
+      <b>예상 {briefMinutes(sessionMinutes(longest))}</b>{member.minutes!=null && ' / 상한 '+member.minutes+'분'}
+    </p>}
     <HealthContext member={member}/>
     <div className="context-actions">
       <button type="button" onClick={()=>onMember('health')}>건강 기록 수정</button>
@@ -67,7 +70,6 @@ export function PlanReviewContext({member,plan,onSession,onMember}:{
     </div>
     <h4>계획에 포함된 운동</h4>
     <p>{names.join(' · ')}</p>
-    {longest && <p>가장 긴 회차 · {longest.date}<br/>예상 {briefMinutes(sessionMinutes(longest))}{member.minutes!=null && ' / 상한 '+member.minutes+'분'}</p>}
     <details>
       <summary>회차별 운동 확인·수정</summary>
       {sessions.map((s,i)=><button type="button" key={s.id} onClick={()=>onSession(s)}>
