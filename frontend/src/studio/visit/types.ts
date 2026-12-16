@@ -14,7 +14,7 @@ export type VisitAction = {
 };
 export type VisitDraft = {
   id: string; revision: number; date: string; reason: string; question: string; summary: string; nextCheck: string;
-  fromMemo?: boolean; previousTeachBack?: string;
+  fromMemo?: boolean; suggestedSummary?: boolean; suggestedCheck?: boolean; previousTeachBack?: string;
   teachBack: string; professional: string; organization: string; member: Member; body: BodyMeasurement | null; bodyRevision: number;
   publicFacts?: string; selectedMetrics: string[]; place: string; preference: string; actions: VisitAction[]; handoff: { active: boolean; procedure: string; record: string };
 };

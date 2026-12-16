@@ -67,6 +67,17 @@ Choose **다음 방문자 시작** and check for unsaved changes and undelivered
 
 Select an edition to find its PDF and print controls above the guide. **전달 기록으로 이동** jumps to its delivery record. Downloading, printing or navigating leaves delivery status unchanged. After actual delivery, verify the person confirming it and the method before recording it.
 
+## Draft a guide from conversational notes
+
+After setting up local AI below, choose **메모로 상담 시작**, enter the visitor’s words in Korean and select **AI로 안내문 작성**.
+
+> 퇴근하면 밤이라 공원이 어두워요. 회사 근처에서 점심 먹고 산책하면 어떨까요?
+
+Edit the visitor’s question, consultation summary and follow-up separately beside the note. **AI 작성** marks model wording, **원문** a verbatim phrase and **기본 문구** prepared wording. The excerpt and reminders about quantities or corrections are for comparison. Other details may also be missing. Choose the reason for the visit and compare all three fields with the full note. Check past versus present, negation, other people’s statements, durations and restrictions. Correct mistakes and fill gaps manually.
+
+- If no action was agreed, choose **실천 미정 · 설명 안내 검토**. Record the reviewer and the actual response or opportunity to ask questions before reviewing.
+- To discuss an action, choose **문장 반영 후 여건·실천 검토**. Any displayed context candidates carry over. Check activity context, health and restrictions directly, then record dose, field observations and agreement separately. Changing the question or visit reason or agreeing on an exercise clears unedited summary and follow-up suggestions. Review any manually revised wording again as it is retained.
+
 ## Optional local AI assistance
 
 Run the [local API](getting-started.md#optional-api-setup) and Ollama on the same computer. Download the model with an internet connection and about 2.5 GB of disk space.
@@ -77,10 +88,10 @@ ollama pull qwen3:4b-instruct-2507-q4_K_M
 
 The default Ollama port is 11434. For another local port, set `STUDIO_OLLAMA_PORT` before starting the API. Open the app on the same computer and keep the default local API proxy. A separate tablet cannot access the PC model remotely.
 
-In **1회 상담·실천 안내 → 회원의 말로 한 번에 입력**, enter a Korean note and choose **로컬 AI로 정리** or press Ctrl/⌘ + Enter. This sends the entire note (up to 1,000 characters) to the local API and Ollama. Omit names, contact details and private records. The app does not persist this request separately. Check the runtime logging configuration independently.
+Both options are also available in **1회 상담·실천 안내 → 회원의 말로 한 번에 입력**. Choose **로컬 AI로 정리** or press Ctrl/⌘ + Enter to find excerpts for empty fields only. Each option sends the entire note (up to 1,000 characters) to the local API and Ollama. Omit names, contact details and private records. The app does not persist this request separately. Check the runtime logging configuration independently.
 
 > 퇴근 후 걷기 시작 고민. 출근길 계단 이용. 예전엔 수영. 점심 직후 15분 여유. 8분 걷고 싶음.
 
 **AI 인용** marks source excerpts suggested for empty fields. Even exact quotes may be misclassified. Check past activities, revised durations, locations and restrictions. Before editing, choose **기본 정리로 돌아가기** to compare. Editing the note during processing discards the previous response. The default workflow remains available on connection failure.
 
-The app assembles summaries and instructions from reviewed fields and existing wording. The model cannot determine health status, clearance, observed performance or agreement.
+Drafting a guide does not generate exercise prescriptions or execution instructions. Follow-ups use prepared wording. The model cannot determine health status, clearance, observed performance or agreement.

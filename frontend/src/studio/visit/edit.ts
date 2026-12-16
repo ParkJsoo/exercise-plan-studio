@@ -40,6 +40,18 @@ export function editVisit(draft: VisitDraft, update: (next: VisitDraft) => void)
     }
   }
   if(draft.fromMemo) {
+    // Retire the original suggestions on a change of topic or a new exercise
+    // agreement, even after a saved consultation has been reopened.
+    const newTopic=next.question!==draft.question || next.reason!==draft.reason;
+    const agreed=next.actions.some(a=>a.status==='selected' && a.kind==='exercise');
+    if(draft.suggestedSummary && (newTopic || agreed || draft.summary!==next.summary)){
+      if(draft.summary===next.summary) next.summary='';
+      delete next.suggestedSummary;
+    }
+    if(draft.suggestedCheck && (newTopic || agreed || draft.nextCheck!==next.nextCheck)){
+      if(draft.nextCheck===next.nextCheck) next.nextCheck='';
+      delete next.suggestedCheck;
+    }
     const changed=draft.actions.some(before=>{
       const after=next.actions.find(a=>a.id===before.id);
       return before.kind==='exercise' && (!after || before.minutes!==after.minutes ||

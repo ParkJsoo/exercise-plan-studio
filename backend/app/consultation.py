@@ -1,9 +1,7 @@
-"""Local, opt-in, extractive interview assistance. No model-generated decisions."""
+"""Local, opt-in interview assistance. No model-generated decisions."""
 import asyncio
 import json
 import os
-import re
-import unicodedata
 from threading import BoundedSemaphore
 
 import httpx
@@ -11,6 +9,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from .body_input import local
+from . import consultation_wording as writing
 
 router = APIRouter()
 MODEL = "qwen3:4b-instruct-2507-q4_K_M"
@@ -33,9 +32,6 @@ PROMPT = """한국어 상담 메모에서 항목별로 연속된 원문 한 구�
 """ + "\n".join(f"{k}: {v}" for k, v in FIELDS.items())
 SCHEMA = {"type": "object", "properties": {k: {"type": "string"} for k in FIELDS},
           "required": list(FIELDS), "additionalProperties": False}
-PRIVATE = re.compile(r"사번|(?:회원|고객|환자|직원)(?:번호|코드|아이디|id|명|식별)|비공개|비밀|내부|상담자|메모|"
-                     r"개인정보|연락처|전화번호|이름|성명|실명|주소|@|"
-                     r"\d{2,3}[-. ]?\d{3,4}[-. ]?\d{4}|\d{6}[- ]?\d{7}")
 
 
 def quotes(text: str, content: str) -> dict[str, str]:
@@ -52,20 +48,37 @@ def quotes(text: str, content: str) -> dict[str, str]:
     return result
 
 
-async def extract(text: str) -> dict[str, str]:
+async def generate(text: str, prompt: str, schema: dict) -> str:
     port = int(os.environ.get("STUDIO_OLLAMA_PORT", "11434"))
     async with httpx.AsyncClient(trust_env=False, timeout=28) as client:
         response = await client.post(f"http://127.0.0.1:{port}/api/chat", json={
-            "model": MODEL, "stream": False, "format": SCHEMA,
-            "messages": [{"role": "system", "content": PROMPT}, {"role": "user", "content": text}],
+            "model": MODEL, "stream": False, "format": schema,
+            "messages": [{"role": "system", "content": prompt}, {"role": "user", "content": text}],
             "options": {"temperature": 0, "num_predict": 600, "num_ctx": 4096},
         })
         response.raise_for_status()
-        return quotes(text, response.json()["message"]["content"])
+        return response.json()["message"]["content"]
+
+
+async def extract(text: str) -> dict[str, str]:
+    return quotes(text, await generate(text, PROMPT, SCHEMA))
+
+
+async def compose(text: str) -> dict:
+    return writing.wording(text, await generate(text, writing.PROMPT, writing.SCHEMA))
 
 
 @router.post("/api/v1/consultation/excerpts")
 async def excerpts(request: Request):
+    return await assist(request, False)
+
+
+@router.post("/api/v1/consultation/wording")
+async def wording(request: Request):
+    return await assist(request, True)
+
+
+async def assist(request: Request, write: bool):
     def reply(code, **body):
         return JSONResponse(body, status_code=code, headers={"Cache-Control": "no-store"})
 
@@ -86,11 +99,14 @@ async def excerpts(request: Request):
         return reply(400)
     if not text or len(text) > 1000:
         return reply(400)
-    if PRIVATE.search("".join(unicodedata.normalize("NFKC", text).lower().split())):
+    if writing.PRIVATE.search(writing.compact(text)) or (write and writing.PERSON.search(text)):
         return reply(422)
     if not slot.acquire(blocking=False):
         return reply(429)
     try:
+        if write:
+            draft = await asyncio.wait_for(compose(text), timeout=30)
+            return reply(200, draft=draft, model=MODEL)
         result = await asyncio.wait_for(extract(text), timeout=30)
         return reply(200, quotes=result, model=MODEL)
     except (httpx.HTTPError, TimeoutError, ValueError, TypeError, KeyError):

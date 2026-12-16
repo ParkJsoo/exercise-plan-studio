@@ -1,10 +1,10 @@
 import {openMemberSections} from './memberSections';
 import {expect,test} from '@playwright/test';
-import {combineInterview} from '../src/studio/visit/localInterview';
+import {combineInterview,reviewPhrases} from '../src/studio/visit/localInterview';
 import {parseTranscript} from '../src/studio/visit/transcript';
 import {applyInterview,fieldEligible,holdWording,visitorQuestion} from '../src/studio/visit/memo';
 import {serializeVisit,readVisit} from '../src/studio/visitStorage';
-import {newVisit,editVisit} from '../src/studio/visitModel';
+import {newVisit,editVisit,createVisitAction} from '../src/studio/visitModel';
 
 const night='46세 야근 비오면 우산 부담 퇴근 버스 놓칠까 걷기 시작 고민. 평소 출근일만 두 정거장 걸음. 작년 주말 탁구. 시청 별관 지하 연결 통로, 야근 후 환복 직후 12분 여유, 버스 전까지만. 걷기 10분 희망. 막차 시간과 통로 개방 여부 확인';
 const unavailable='담당자 허용 범위 모름. 구체 운동 보류.';
@@ -153,4 +153,36 @@ test('새 메모 시작으로 기존 방문자의 재활 제한이나 전환 확
   await button('정보·측정').click();
   await page.getByText('불편·건강 상태와 운동 제한',{exact:true}).click();
   await expect(page.getByText(/유지한 재활 정보/)).toContainText('합성 제한표');
+});
+
+test('안내 초안을 저장한 뒤 질문이나 실천 합의가 바뀌면 직접 수정한 문장만 보존한다',()=>{
+  const d=editVisit(base(),v=>{
+    v.fromMemo=true;
+    v.question='어떤 활동을 할 수 있나요?';
+    v.summary='운동 범위를 확인해야 합니다.';
+    v.nextCheck='담당자와 먼저 상의하세요.';
+    v.suggestedSummary=true;
+    v.suggestedCheck=true;
+  });
+  const token=serializeVisit({draft:d,entries:[],version:1,handoffAt:null});
+  const restored=readVisit({getItem:()=>token},d.id).value.draft;
+  const changed=editVisit(restored,v=>{v.question='질문 변경';});
+  expect([changed.summary,changed.nextCheck]).toEqual(['','']);
+  const edited=editVisit(restored,v=>{v.nextCheck='직접 고친 확인 사항';});
+  const agreed=editVisit(edited,v=>{v.actions.push({...createVisitAction('exercise'),status:'selected'});});
+  expect(agreed.summary).toBe('');
+  expect(agreed.nextCheck).toBe('직접 고친 확인 사항');
+  expect(agreed.suggestedSummary).toBeUndefined();
+  expect(agreed.suggestedCheck).toBeUndefined();
+});
+
+test('전달 문장에 없는 수치와 정정·미확인 표현은 대조용으로만 보여준다',()=>{
+  const written={question:'어느 시간이 좋을까요?',summary:'화요일에 시간을 내고 싶으시군요.',check:'시간을 확인하세요.'};
+  const memo='화요일 20분, 목요일 10분. 두 번 말고 오늘만. 아직 못 물어봄.';
+  expect(reviewPhrases(memo,written)).toEqual(['20분','목요일','10분','두 번','말고','오늘만','아직','못 물어']);
+  const revised={...written,summary:'15분이 필요합니다.'};
+  expect(reviewPhrases('걷기는 5분 이내, 준비는 5분',revised)).toEqual(['5분 이내','5분']);
+  expect(reviewPhrases('5분 이하',{...written,summary:'5분'})).toEqual(['5분 이하']);
+  expect(reviewPhrases('5분 이하',{...written,summary:'5 분이하'})).toEqual([]);
+  expect(written.summary).toBe('화요일에 시간을 내고 싶으시군요.');
 });

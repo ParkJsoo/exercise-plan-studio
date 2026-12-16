@@ -12,16 +12,43 @@ export function combineInterview(text:string, raw:unknown){
   return {values:{...extra,...base},added};
 }
 
-export async function askLocal(text:string, signal:AbortSignal){
+async function send(text:string, signal:AbortSignal, task:'excerpts'|'wording'){
   if(privateInterview(text)) throw new Error('이름, 연락처, 내부 기록을 빼고 다시 시도하세요.');
   if(!['localhost','127.0.0.1','[::1]'].includes(location.hostname)) throw new Error('로컬 전용');
-  const response=await fetch('/api/v1/consultation/excerpts',{
+  const response=await fetch('/api/v1/consultation/'+task,{
     method:'POST',signal,cache:'no-store',redirect:'error',credentials:'omit',
     headers:{'Content-Type':'text/plain','X-Studio-Local':'1'},body:text,
   });
   if(response.status===422) throw new Error('이름, 연락처, 내부 기록을 빼고 다시 시도하세요.');
   if(response.status===429) throw new Error('다른 메모를 처리 중입니다. 잠시 후 다시 시도하세요.');
   if(!response.ok) throw new Error('연결 실패');
-  const {quotes}=await response.json();
+  return response.json();
+}
+
+export async function askLocal(text:string, signal:AbortSignal){
+  const {quotes}=await send(text,signal,'excerpts');
   return combineInterview(text,quotes);
+}
+
+export type Wording = {question:string; summary:string; check:string};
+export type ProposedWording = Wording & {evidence:string; fallback:(keyof Wording)[]};
+
+export async function askWording(text:string, signal:AbortSignal):Promise<ProposedWording>{
+  const {draft}=await send(text,signal,'wording');
+  if(!draft || typeof draft.evidence!=='string' || !text.includes(draft.evidence) ||
+      !Array.isArray(draft.fallback) || !draft.fallback.every((k:unknown)=>k==='question'||k==='summary'||k==='check') ||
+      !['question','summary','check'].every(k=>typeof draft[k]==='string' && draft[k].length<=140 &&
+        !privateInterview(draft[k]) && !/[0-9<>@]|합의|확정|승인|시연|처방|권장/.test(draft[k])))
+    throw new Error('invalid wording');
+  return draft;
+}
+
+// Lexical reminders only. A matching phrase does not establish that its
+// meaning, attribution or time frame survived a rewrite.
+export function reviewPhrases(text:string, draft:Wording){
+  const markers=/(?:\d+(?:[.,]\d+)?|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|스무|서른|삼십)\s*(?:%p|%|kg|킬로그램|분|초|회|번|세트|시간|게임|정거장|달|개월|주일|살|세)(?:씩|만|뿐)?(?:\s*(?:이내|이하|미만|이상|초과))?|(?:월|화|수|목|금|토|일)요일|한꺼번에|처음|지난번|작년|예전|전엔|오늘만|아직|당분간|못\s*물어|안\s*물어|말고|정정|금지|보류|쉬라|지\s*말라|싫고|못해|안\s*돼/gi;
+  const normalize=(phrase:string)=>phrase.replace(/\s/g,'').toLowerCase();
+  const found=new Set([draft.question,draft.summary,draft.check].flatMap(value=>
+    (value.match(markers)??[]).map(normalize)));
+  return [...new Set((text.match(markers)??[]).filter(phrase=>!found.has(normalize(phrase))))];
 }

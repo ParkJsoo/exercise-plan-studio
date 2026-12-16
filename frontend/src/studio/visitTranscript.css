@@ -101,3 +101,17 @@
     .visit-transcript .transcript-pair:has(textarea) {grid-template-columns:1fr}
   }
 }
+@media screen {
+  .studio .local-assist .quote-only:not(:hover) {
+    color:var(--accent-hover); border:1px solid var(--control); background:white;
+  }
+  .studio .local-assist .quote-only:disabled {color:var(--muted)}
+  .studio .member-wording {gap:16px}
+  .studio .member-wording > b {font-size:20px;color:var(--accent-hover)}
+  .studio .member-wording label {gap:8px}
+  .studio .member-wording textarea {line-height:1.65}
+}
+@media screen {
+  .studio .memo-gaps {background:#fff7e6;padding:12px 14px;border-left:3px solid #af731b;overflow-wrap:anywhere}
+  .studio .memo-gaps p:first-of-type {margin:6px 0;font-weight:650;color:#74440e}
+}

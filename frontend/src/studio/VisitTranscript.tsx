@@ -3,7 +3,8 @@ import { VisitFieldNotes } from './VisitFieldNotes';
 import type { VisitDraft } from './visitModel';
 import { applyInterview, confirmFieldInterview, fieldEligible, visitorQuestion, reminderText, holdWording } from './visit/memo';
 import { interviewCaution, parseTranscript } from './visit/transcript';
-import { askLocal } from './visit/localInterview';
+import { askLocal, askWording, reviewPhrases, type ProposedWording, type Wording } from './visit/localInterview';
+import { editVisit } from './visit/edit';
 import './visitTranscript.css';
 
 type Answers = ReturnType<typeof parseTranscript>;
@@ -30,24 +31,41 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
   const [manualReason,setReason]=useState('');
   const [corrections,setCorrections]=useState<Answers|null>(null);
   const request=useRef<AbortController|null>(null);
-  const [pending,setPending]=useState(false);
+  const [pending,setPending]=useState<'quotes'|'write'|null>(null);
+  const [prose,setProse]=useState<ProposedWording>();
+  const [edits,setEdits]=useState<Partial<Wording>>({});
+  const written=prose && {...prose,...edits};
+  const reminders=written ? reviewPhrases(text,written) : [];
+  const edited=Object.keys(edits).length>0;
+  const canWrite=!draft.summary && !draft.nextCheck && !draft.teachBack;
+  function clearResult(){
+    setProse(undefined);
+    setEdits({});
+    setAi(undefined);
+    setNotice('');
+  }
   const [ai,setAi]=useState<Awaited<ReturnType<typeof askLocal>>>();
   const [notice,setNotice]=useState('');
   useEffect(()=>()=>request.current?.abort(),[]);
   function stop(){
     request.current?.abort();
     request.current=null;
-    setPending(false);
+    setPending(null);
     setNotice('');
   }
-  async function organize(){
-    if(request.current || corrections || ai || !text.trim() || text.length>1000) return;
+  async function organize(mode:'quotes'|'write'='quotes'){
+    if(request.current || corrections || ai || prose || !text.trim() || text.length>1000) return;
     const controller=new AbortController();
     request.current=controller;
-    setPending(true);
+    setPending(mode);
     setNotice('');
     const timer=window.setTimeout(()=>controller.abort(),32000);
     try {
+      if(mode==='write'){
+        const proposal=await askWording(text,controller.signal);
+        if(!controller.signal.aborted) setProse(proposal);
+        return;
+      }
       const result=await askLocal(text,controller.signal);
       if(controller.signal.aborted) return;
       setAi(result);
@@ -59,7 +77,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
       window.clearTimeout(timer);
       if(request.current===controller){
         request.current=null;
-        setPending(false);
+        setPending(null);
       }
     }
   }
@@ -69,10 +87,35 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
   const question=wording ?? visitorQuestion(values);
   const caution=interviewCaution(text);
   const reason=manualReason || suggested;
+  const canCarry=!!written && !caution && !written.fallback.includes('summary') &&
+    !interviewCaution(written.question+' '+written.summary);
+  const facts=canCarry ? [values.age && values.age+'세',values.activity,values.experience,
+    values.place,values.preference,values.minutes && '가능 '+values.minutes+'분',
+    values.walkMinutes && [values.when,'걷기 희망 '+values.walkMinutes+'분'].filter(Boolean).join(' ')].filter(Boolean) : [];
   const confirm=!!values.activity?.trim() && !!values.experience?.trim();
   const hold=!walk && !draft.summary && !draft.nextCheck && !values.check && holdWording(text);
   const quick=reason && !pending && question.trim() && wording===undefined && !caution && fieldEligible(draft,values,text);
+  const complete=written && [written.question,written.summary,written.check].every(v=>v.trim());
   function submit(path:string|null) {
+    if(written){
+      if(!complete || !reason || pending || !canWrite || (path!=='explain' && path!=='details')) return;
+      // Carry only visible candidates into the individual interview. No
+      // health answers, clearance, observations or agreement are inferred.
+      const base=path==='details' && facts.length
+        ? applyInterview(draft,{...values,question:written.question,check:undefined},reason,false) : draft;
+      const next=editVisit(base,v=>{
+        v.fromMemo=true;
+        v.reason=reason;
+        v.question=written.question.trim();
+        v.summary=written.summary.trim();
+        v.nextCheck=written.check.trim();
+        if(written.summary===prose?.summary) v.suggestedSummary=true;
+        if(written.check===prose?.check) v.suggestedCheck=true;
+      });
+      apply(next,text,false,path==='explain');
+      close();
+      return;
+    }
     if(pending || !text.trim() || !reason || !question.trim()) return;
     const next=applyInterview(draft,{...values,question},reason,path!=='hold');
     if(path==='hold' && hold){
@@ -128,7 +171,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
         <div>
           <label>회원이 한 말
             <small>이름·내부 메모 제외 · 원문은 저장되지 않습니다.</small>
-            <textarea aria-label="회원이 한 말" rows={5} maxLength={4000} value={text} readOnly={!!corrections}
+            <textarea aria-label="회원이 한 말" rows={5} maxLength={4000} value={text} readOnly={!!corrections || edited}
               onKeyDown={e=>{
                 if((e.ctrlKey || e.metaKey) && e.key==='Enter' && !e.nativeEvent.isComposing){
                   e.preventDefault();
@@ -136,15 +179,25 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
                 }
               }}
               placeholder="예) 42세 운동 시작 고민. 평소 출근길 걸음. 작년 수영. 회사 복도, 점심 직후 15분 여유. 걷기 8분 희망. 개방 시간 확인"
-              onChange={e=>{stop();setAi(undefined);setText(e.target.value);}}/>
+              onChange={e=>{stop();clearResult();setText(e.target.value);}}/>
           </label>
           {!corrections && <div className="local-assist">
             {pending ? <button type="button" onClick={stop}>정리 중단</button>
-              : ai ? <button type="button" onClick={()=>{setAi(undefined);setNotice('');}}>기본 정리로 돌아가기</button>
-              : <button type="button" disabled={!text.trim() || text.length>1000} onClick={organize}>로컬 AI로 정리</button>}
-            <p role="status">{pending ? 'Qwen3가 원문에서 관련 표현을 찾고 있습니다…' : notice ||
+              : ai || prose ? <button type="button" className="quote-only" onClick={()=>{
+                if(!edited || window.confirm('수정한 안내 문장을 버리고 원문으로 돌아갈까요?')) clearResult();
+              }}>기본 정리로 돌아가기</button>
+              : <>
+                {canWrite && <button type="button" disabled={!text.trim() || text.length>1000}
+                  onClick={()=>organize('write')}>AI로 안내문 작성</button>}
+                <button type="button" className="quote-only" disabled={!text.trim() || text.length>1000}
+                  onClick={()=>organize()}>로컬 AI로 정리</button>
+              </>}
+            <p role="status">{pending==='write' ? 'Qwen3가 회원의 질문과 요점, 확인할 내용을 쓰고 있습니다…' :
+              prose ? (edited ? '수정한 문장을 보호하고 있습니다. 원문을 바꾸려면 기본 정리로 돌아가세요.' :
+                '회원용 안내문 초안을 원문과 대조하세요. 운동량과 합의는 별도로 확인합니다.') :
+              pending ? 'Qwen3가 원문에서 관련 표현을 찾고 있습니다…' : notice ||
               (ai ? 'AI가 보완한 '+ai.added.length+'개 항목을 원문과 대조하세요. 해석이 틀릴 수 있습니다.'
-                : text.length>1000 ? 'AI 정리는 1,000자까지 가능합니다.' : '빈칸이 있으면 이 컴퓨터의 Ollama로 메모를 보내 보완하세요.')}</p>
+                : text.length>1000 ? 'AI 정리는 1,000자까지 가능합니다.' : '두 기능 모두 이 컴퓨터의 Ollama로 메모를 보냅니다. 정리는 빈칸만 보완합니다.')}</p>
           </div>}
           {corrections && <button type="button" onClick={()=>{
             if(window.confirm('수정한 항목을 원문 기준으로 되돌리고 다시 입력할까요?')) {setCorrections(null);setWording(undefined);setAi(undefined);}
@@ -152,7 +205,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
 
           <b>방문 이유{!manualReason && suggested && ' · 질문에서 제안'}</b>
           <div className="transcript-reasons">{visitReasons.map(r=><button key={r} type="button" aria-pressed={reason===r} onClick={()=>setReason(r)}>{r}</button>)}</div>
-          {text.trim() && <aside className="ai-outline">
+          {!prose && text.trim() && <aside className="ai-outline">
             <strong>상담 요점 초안</strong>
             <label>회원용 질문 · 수정 가능
               <textarea rows={2} aria-label="회원용 질문" value={question} placeholder="오늘 해결할 질문을 적으세요."
@@ -161,9 +214,32 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
             {hold && <p>{hold.summary} {hold.nextCheck}</p>}
             {values.check && <p>{reminderText(values.check)}</p>}
           </aside>}
+          {reminders.length>0 && <aside className="memo-gaps">
+            <strong>초안에 그대로 남지 않은 표현</strong>
+            <p>{reminders.join(' · ')}</p>
+            <p>누구의 말인지, 이전 기록인지 확인하고 필요한 내용만 보완하세요.</p>
+          </aside>}
+          {prose?.evidence && <aside className="ai-outline">
+            <strong>AI가 짚은 원문 · 전달 제외</strong>
+            <p>{prose.evidence}</p>
+          </aside>}
+          {!!facts.length && <aside className="ai-outline">
+            <strong>여건·실천 검토 시 가져올 후보</strong>
+            <p>{facts.join(' · ')}</p>
+          </aside>}
           {caution && <p role="alert" className="memo-warning">{caution}</p>}
         </div>
-        <div>
+        {written ? <div className="member-wording">
+          <b>회원용 안내문 초안</b>
+          <p>원문과 다른 부분을 고치고 빠진 수치나 제한을 보완하세요. 아래 내용은 회원에게 전달됩니다.</p>
+          {([['question','회원의 질문'],['summary','상담 요점'],['check','먼저 확인할 내용']] as const).map(([key,label])=>
+            <label key={key}><span>{label} <small className="ai-tag">{edits[key]!==undefined?'직접 수정':
+              !written[key]?'직접 보완':text.includes(written[key])?'원문':written.fallback.includes(key)?'기본 문구':'AI 작성'}</small></span>
+              <textarea rows={3} value={written[key]} aria-label={label} placeholder="원문을 대조하고 직접 적어 주세요."
+                onChange={e=>setEdits({...edits,[key]:e.target.value})}/>
+            </label>)}
+          {!complete && <p role="alert" className="memo-warning">근거와 표현을 확인하지 못한 문장은 비워 두었습니다.</p>}
+        </div> : <div>
           <b>원문 대조 · {ai?'기본 정리 + 로컬 AI':'기본 정리'}</b>
           <p>빠지거나 잘못 읽은 항목만 고치세요. 불편·제한과 합의는 직접 확인합니다.</p>
           {wording===undefined ? field('question','질문') : <p>회원용 질문을 직접 수정했습니다.</p>}
@@ -176,20 +252,26 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
             <p>총시간을 지우면 걷기 후보와 시작 시점을 제외합니다.</p>
           </>}
           {field('check','안내문에 넣을 확인 사항')}
-        </div>
+        </div>}
       </div>
-      <footer>
+      {written ? <footer>
+        <span>{!reason?'방문 이유를 선택하세요. ':''}원문과 세 문장을 대조한 뒤 선택하세요. 건강·제한과 실천 합의는 기록되지 않습니다.</span>
+        <div className="transcript-submit">
+          <button type="submit" name="details" disabled={!reason || !complete}>문장 반영 후 여건·실천 검토</button>
+          <button type="submit" name="explain" className="primary" disabled={!reason || !complete}>실천 미정 · 설명 안내 검토</button>
+        </div>
+      </footer> : <footer>
         <span>{date} 회원 면담<br/>{!text.trim() || !reason || !question.trim() ? '메모와 질문을 입력하고 방문 이유를 선택하세요.' :
           quick ? '현재 불편과 담당자의 운동 제한을 각각 물어보세요. 하나라도 있거나 미확인이면 개별 확인으로 진행하세요.' :
           '불편·제한은 다음 단계에서 기록하세요. 미확인 시 실천을 보류할 수 있습니다.'}</span>
         <div className="transcript-submit">
-          <button className={quick?'':'primary'} disabled={pending || !text.trim() || !reason || !question.trim()} type="submit">
+          <button className={quick?'':'primary'} disabled={!!pending || !text.trim() || !reason || !question.trim()} type="submit">
             {confirm?'활동 여건 확인하고':'입력한 내용으로'} {walk?'걷기 후보 추가':'계속'}
           </button>
-          {hold && <button type="submit" className="primary" name="hold" disabled={pending || !reason || !question.trim()}>운동 보류 · 설명 초안 검토</button>}
+          {hold && <button type="submit" className="primary" name="hold" disabled={!!pending || !reason || !question.trim()}>운동 보류 · 설명 초안 검토</button>}
           {quick && <button type="submit" name="field">활동 여건 확인 · 현재 불편과 운동 제한 모두 없음</button>}
         </div>
-      </footer>
+      </footer>}
     </form>}
   </dialog>;
 }
