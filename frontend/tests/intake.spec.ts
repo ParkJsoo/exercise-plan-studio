@@ -36,11 +36,20 @@ for(const width of [390,768,1440]) test(width+'px 회원 면담 · 가능 시간
     await expect(field('출처 · '+key)).toHaveValue('회원 면담');
     await expect(field('확인일 · '+key)).toHaveValue(seoulDate());
   }
+  await expect(field('출처 · 현재 증상·건강 확인')).toBeHidden();
+  await click('출처·확인일 수정');
+  await expect(field('출처 · 현재 증상·건강 확인')).toBeVisible();
   await field('내용 · 기본 정보·환경').fill('합성 실내 운동 공간 확인');
   for(const key of names) await field('확인 상태 · '+key).selectOption(key===names[0]?'confirmed':'not_applicable');
   await expect(page.locator('#intake-check')).toContainText('입력 완료 3 / 3');
   await click('5회');
   await expect(field('확인 상태 · 기본 정보·환경')).toHaveValue('confirmed');
+  await click('45분');
+  await expect(field('확인 상태 · 기본 정보·환경')).toHaveValue('unknown');
+  await click('60분');
+  await click('기본 정보 재확인');
+  await expect(field('확인 상태 · 기본 정보·환경')).toBeFocused();
+  await field('확인 상태 · 기본 정보·환경').selectOption('confirmed');
   const summary=page.locator('.schedule-wish');
   await expect(summary).toContainText('희망 주 2회 · 회당 30분 이내');
   await expect(summary).toContainText('가능 상한 주 5회 · 회당 60분 이내');

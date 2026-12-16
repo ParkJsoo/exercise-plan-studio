@@ -78,6 +78,14 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
     const fields = Object.keys(patch);
     if (action.status === 'selected' && !patch.status && fields.some(key => !['fieldCheck', 'holdReason', 'rationale'].includes(key))) patch.status = 'candidate';
     if (exercise && fields.some(key => ['title', 'cardId', 'sideDose', 'when', 'where', 'allocation','backup','placeId','useFrom','useUntil','recurrence','alternative', 'method', 'amount', 'minutes', 'equipment', 'intensity', 'rest', 'adjustment'].includes(key))) patch.fieldCheck = '';
+    if ('cardId' in patch && patch.cardId!==action.cardId && !(change==='detach' && !patch.cardId)) {
+      const overwritten=(Object.keys(patch) as (keyof VisitAction)[]).some(key=>{
+        if (key==='cardId' || key==='status' || (key==='title' && !patch.cardId)) return false;
+        const old=action[key];
+        return old!=null && old!=='' && old!==patch[key];
+      });
+      if(overwritten && !window.confirm('기존 행동의 기록 일부가 지워집니다. 실행 조건, 상담 이유, 대안, 조절 조건과 현장 확인을 다시 확인해야 합니다. 변경할까요?')) return;
+    }
     commit(patch);
   };
   const obstacle = objective === 'time' && Number(targetMinutes)>0 && action.minutes!=null && Number(targetMinutes)<action.minutes
@@ -103,6 +111,7 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
   const intensityField=<Field label="강도와 척도" value={action.intensity} onChange={intensity => onChange({ intensity })} />;
   return <article className="visit-action" tabIndex={-1} aria-label={`행동 ${index + 1} 편집`}>
     <header><span className="visit-action-tag">운동</span><strong>{index + 1}. {action.title || '직접 작성할 행동'}</strong></header>
+      <label className="studio-field"><span>비교할 운동 카드</span><select aria-label="비교할 운동 카드" value={action.cardId} onChange={e => { const card = CARDS.find(c => c.id === e.target.value); onChange({ cardId: card?.id ?? '', title: card?.name ?? action.title, purpose: card?.purpose ?? action.purpose, equipment: card?.equipment ?? '', amount: '', minutes: null, intensity: '', rest: '', method: card && everyday(card.id) ? card.instructions : '', fieldCheck: '', status: 'candidate' }); }}><option value="">직접 작성 / 카드 미지정</option>{choices.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     <div className="visit-pair">
     <Field label="행동 이름" value={action.title} onChange={title => onChange({ title, ...(exercise && action.cardId ? { cardId: '', fieldCheck: '', status: 'candidate' as const } : {}) })} />
     <Field label="행동 목적" value={action.purpose} onChange={purpose => onChange({ purpose })} />
@@ -111,11 +120,10 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
     {exercise ? <label className="studio-field"><span>실행 방식</span><select aria-label="실행 방식" value={action.recurrence} onChange={e => onChange({ recurrence: e.target.value as VisitAction['recurrence'] })}><option value="once">한 번 확인·실행</option><option value="repeat">반복 실천</option></select></label> : <p className="visit-hint">실행 방식: 한 번 확인</p>}
     {exercise && draft.preference.trim() && <p className="visit-hint"><strong>현재 선호·여건</strong> “{draft.preference}”</p>}
     <div className="visit-pair"><Field label="언제 시작할지" value={action.when} onChange={when => onChange({ when })} /><Field label={book?'장소 안의 세부 위치 (선택)':'어디서 할지'} value={action.where} onChange={where => onChange({ where })} /></div>
+    {!book && draft.place.trim() && !action.where && <button type="button" className="visit-use-place" onClick={()=>onChange({where:draft.place})}>가능한 장소에서 가져오기 · {draft.place}</button>}
     <Note label="구체적인 시작 방법" value={action.method} onChange={method => onChange({ method })} />
     {blocked && <p className="studio-notice error" role="alert">{blocked.detail}</p>}
     {exercise && <fieldset><legend>운동 실행 조건</legend>
-      <p className="visit-hint">운동 카드를 바꾸면 이전 실행 안내와 현장 확인이 초기화됩니다.</p>
-      <label className="studio-field"><span>비교할 운동 카드</span><select aria-label="비교할 운동 카드" value={action.cardId} onChange={e => { const card = CARDS.find(c => c.id === e.target.value); onChange({ cardId: card?.id ?? '', title: card?.name ?? action.title, purpose: card?.purpose ?? action.purpose, equipment: card?.equipment ?? '', amount: '', minutes: null, intensity: '', rest: '', method: card && everyday(card.id) ? card.instructions : '', fieldCheck: '', status: 'candidate' }); }}><option value="">직접 작성 / 카드 미지정</option>{choices.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       <div className="visit-pair"><Field label="필요 장비" value={action.equipment} onChange={equipment => onChange({ equipment })} />{!movement?.sideType && <Field label="행동에 드는 시간 (분)" type="number" min={0.1} step="any" value={action.minutes} onChange={v => onChange({ minutes: v === '' ? null : Number(v), ...(timedCard ? { amount: v === '' ? '' : `휴식 포함 총 ${v}분` } : {}) })} />}</div>
       {aerobic && <p className="visit-hint" role="status">{aerobic.problem?.detail ?? aerobic.hint}</p>}
       {movement && !book && <p className="visit-hint">정보·측정에서 장소별 장비 관리를 시작하고 장소를 확인하세요. 도구를 쓰면 규격과 수량도 등록하세요.</p>}
@@ -139,7 +147,6 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
       {movement?.sideType ? null : timedCard ? <p className="visit-hint" aria-live="polite">확인한 실행량: {action.amount || '소요 시간 확인 필요'}. 유산소 카드에는 직접 입력한 분량을 휴식 포함 총시간으로 기록합니다.</p> : <Field label="확인한 실행량" value={action.amount} onChange={amount => onChange({ amount })} />}
       {!checkExecution(movement?.sideType) && intensityField}
       {!movement?.sideType && <Field label="휴식 방법" value={action.rest} onChange={rest => onChange({ rest })} />}
-      <Note label="현장 수행 확인" value={action.fieldCheck} onChange={fieldCheck => onChange({ fieldCheck })} placeholder="직접 확인한 동작·방법·반응" />
     </fieldset>}
     <h3>실천이 어려울 때</h3>
     <Note label="여건이 어려울 때의 대안" value={action.alternative} onChange={alternative => onChange({ alternative })} />
@@ -174,7 +181,10 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
       </div>)}
     </details>}
     <div className="visit-disposition">
-      <p className="visit-hint">동작·분량·강도와 현재 제한을 확인한 뒤 선택하세요. 실행 내용을 수정하면 다시 후보가 됩니다.</p>
+      <h3>현장에서 확인하고 합의하기</h3>
+      <Note label="현장 수행 확인" value={action.fieldCheck} onChange={fieldCheck => onChange({ fieldCheck })} placeholder="직접 확인한 동작·방법·반응" />
+
+      <p className="visit-hint">실행 조건을 바꾸면 현장 확인을 다시 기록하고 선택해야 합니다.</p>
     <label className="studio-field"><span>선택 상태</span><select aria-label="선택 상태" value={action.status} onChange={e => onChange({ status: e.target.value as VisitAction['status'] })}>{Object.entries(statusNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
     {action.status === 'held' && <Note label="보류 이유와 필요한 확인" value={action.holdReason} onChange={holdReason => onChange({ holdReason })} placeholder="어떤 정보가 없어 무엇을 확인할지" />}
     </div>
@@ -271,14 +281,13 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
               ...(draft.member.trainingProfile ?? { familiarResistanceIds: [], aerobicCardId: null, maxResistanceSets: null }),
               maxAerobicMinutes: v === '' ? null : Number(v),
             } }, true)} />
-          <Field label="현재 활동" value={draft.member.activity} onChange={activity => member({ activity }, true)} />
-          <Field label="운동 경험·확인한 기능" value={draft.member.experience} onChange={experience => member({ experience,experienceFromMovements:false }, true)} />
-          <Field label="가능한 장소" value={draft.place} onChange={v => field('place', v)} /><Field label="선호·실천이 어려운 점" value={draft.preference} onChange={v => field('preference', v)} />
-          <p className="visit-hint">장비 설정은 선택한 운동의 안내문에 표시됩니다. 설정을 바꾸면 해당 운동의 현장 확인과 선택을 다시 진행하세요.</p>
-          <EquipmentEditor visit member={draft.member} onChange={patch => member(patch, true)} />
+          <div className="visit-pair"><Field label="현재 활동" value={draft.member.activity} onChange={activity => member({ activity }, true)} />
+          <Field label="운동 경험·확인한 기능" value={draft.member.experience} onChange={experience => member({ experience,experienceFromMovements:false }, true)} /></div>
+          <div className="visit-pair"><Field label="가능한 장소" value={draft.place} onChange={v => field('place', v)} /><Field label="선호·실천이 어려운 점" value={draft.preference} onChange={v => field('preference', v)} /></div>
           <FactEditor label="활동·실천 여건" fact={draft.member.information} onChange={information => member({ information })} />
+          {draft.member.information.status==='confirmed' && draft.member.information.value.trim() && !draft.member.information.source && !draft.member.information.confirmedAt && validDate(draft.date) && draft.date<=seoulDate() &&
+            <button type="button" onClick={()=>member({information:{...draft.member.information,source:'회원 면담',confirmedAt:draft.date}})}>출처에 회원 면담 · {draft.date} 입력</button>}
         </details>
-        <AssessmentEditor throughDate={draft.date} value={draft.member.assessments} onChange={assessments=>member({assessments})}/>
         <details><summary><span>불편·건강 상태와 운동 제한</span>
           <small>{draft.member.rehab && '재활 기록 · '}{[health,restrictions].some(f=>f.status==='conflict') ? '자료 상충' :
             restrictions.value.trim() ? '제한 기록 대조' : [health,restrictions].some(f=>f.status==='unknown') ? '미확인 항목 있음' : '기록 대조'}</small></summary>
@@ -293,6 +302,12 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
           </div>}
           {draft.member.rehab && <p className="visit-hint">유지한 재활 정보: {draft.member.rehab.protocol || '프로토콜 미확인'} · {statuses[draft.member.rehab.status]} · 단계 {draft.member.rehab.stage || '미확인'} · 허용/금지 {draft.member.rehab.restrictions || '미확인'} · 출처 {draft.member.rehab.source || '미확인'}. 확인되지 않은 허용 범위로 운동을 권하지 않습니다.</p>}
         </details>
+        <details className="visit-equipment">
+          <summary><span>운동 장비와 장소</span><small>{draft.member.inventory ? draft.member.inventory.places.length+'곳' : draft.member.equipment.join(' · ') || '선택'}</small></summary>
+          <p className="visit-hint">장비 설정은 선택한 운동의 안내문에 표시됩니다. 설정을 바꾸면 해당 운동의 현장 확인과 선택을 다시 진행하세요.</p>
+          <EquipmentEditor visit member={draft.member} onChange={patch => member(patch, true)} />
+        </details>
+        <AssessmentEditor throughDate={draft.date} value={draft.member.assessments} onChange={assessments=>member({assessments})}/>
         <details><summary><span>선택 측정 자료 대조·입력</span>
           {draft.body && <small>{draft.body.measuredOn} · {draft.selectedMetrics.length}개 선택</small>}</summary><BodyInput value={draft.body} onChange={changeBody} onInvalidate={() => { /* BodyInput removes the confirmed value via onChange(null) in the same event. */ }} onDraftChange={onBodyDraftChange} /></details>
         {draft.body && <fieldset><legend>이번 설명에 사용할 확인 지표</legend><p className="visit-hint">{draft.body.measuredOn} 측정 · 확인자 {draft.body.confirmedBy} · 측정 조건 {draft.body.conditions || '미확인'}. 질문에 관련된 지표만 직접 선택하세요.</p>

@@ -63,3 +63,26 @@ for(const width of [390,768,1440]) test(width+'px 회차 목록에서 세트·�
   await expect(page.locator('.alternative-panel')).toBeVisible();
   expect(await page.evaluate(()=>document.body.scrollWidth)).toBeLessThanOrEqual(width);
 });
+
+test('걷기 분량을 바꿀 때 휴식과 전환을 포함한 시간 초과를 검토 전에도 확인한다',async({page})=>{
+  await page.setViewportSize({width:1280,height:720});
+  await page.goto('/');
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  await click('케이스로 계획 만들기');
+  await page.getByLabel('실제 나이',{exact:true}).fill('44');
+  await click('3회');
+  await click('30분');
+  await click('초안 구성하기');
+  const duration=page.locator('.round-time');
+  const walk=page.getByLabel('5번 걷기 시간 (분)',{exact:true});
+  await walk.fill('22');
+  await expect(duration).toContainText('34분 54초');
+  await expect(duration).toContainText('4분 54초 초과');
+  await expect(page.locator('.dose-overrun:visible')).toHaveCount(1);
+  await walk.fill('');
+  await expect(duration).toContainText('시간 계산 대기');
+  await expect(duration).not.toContainText('초과');
+  await walk.fill('17.1');
+  await expect(duration).toContainText('예상 30분 / 30분');
+  await expect(duration).not.toContainText('초과');
+});

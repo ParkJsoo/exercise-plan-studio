@@ -106,7 +106,7 @@ Before starting a [new plan](plan-creation.md) or [consultation](consultation.md
 
 | Task | Steps and outcome |
 |---|---|
-| Save a plan | Select **이 기기에 작업 저장** (Save work on this device). This includes member entries, pasted plan text, the draft, confirmed measurements, in-progress TUG assessments and correction history, and prior finalized versions. Save again after edits. |
+| Save a plan | Select **작업 저장** (Save work). Immediately after finalizing, select **이 브라우저에 저장** (Save in this browser). This includes member entries, pasted plan text, the draft, confirmed measurements, in-progress TUG assessments and correction history, and prior finalized versions. Save again after edits. |
 | Reopen | Select **저장한 작업 불러오기** (Load saved work). Check the workspace number and start date. Loading replaces the draft and clears its active review while preserving finalized versions for the same workspace. A legacy save opens as a single workspace. Verify the member and edition. |
 | Switch members in a plan | Save first, then choose **새 회원 시작 → 빈 작업 열기** (start new member → open a blank workspace). Returning to the start screen alone keeps the current member. |
 | Keep a consultation | Use **이 상담 저장** (Save this consultation) and **보관한 상담 열기** (Open a saved consultation). The app stores each visit separately from period plans. |

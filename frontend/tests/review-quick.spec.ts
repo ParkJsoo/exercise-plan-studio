@@ -444,3 +444,23 @@ test('축약한 머신 이름의 상한도 원문을 대조하기 전에는 반�
     expect(reviewPlan(m,plan).findings.some(f=>f.blocking && f.memberField==='memoDose'),memo).toBe(true);
   }
 });
+
+test('휴대폰에서 원문만 검토하면 회원 정보 누락을 모아 보여 주고 해당 입력으로 이동한다',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  await page.goto('/');
+  await click('기존 계획 검토하기');
+  await page.getByLabel('기존 계획 원문',{exact:true}).fill('2026-12-21\n점심시간 걷기 15분');
+  await page.getByLabel('계획 시작일',{exact:true}).fill('2026-12-16');
+  await click('원문 읽고 확인하기');
+  await click('검토·확정');
+  await click('현재 계획 재검토');
+  const list=page.getByRole('list',{name:'현재 검토 결과'});
+  await expect(list.locator('.member-omission')).toHaveCount(7);
+  await expect(list).not.toContainText('확인 확인 필요');
+  await expect(list.getByText('현재 증상·건강 확인 필요',{exact:true})).toBeVisible();
+  await expect(list.getByText('읽힌 계획 확인 대기',{exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'회원용 계획 확정'})).toBeDisabled();
+  await click('운동 제한 확인하기');
+  await expect(page.getByLabel('확인 상태 · 운동 제한',{exact:true})).toBeFocused();
+});

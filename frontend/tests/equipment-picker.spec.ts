@@ -65,6 +65,7 @@ test('상담 장비 선택 · 검색을 지워도 머신 종류와 선택한 장
   const nav=page.getByRole('navigation',{name:'상담 입력 이동'});
   if(await nav.isVisible())await nav.getByRole('button',{name:'정보·측정',exact:true}).click();
   await page.getByText('활동·경험·실천 여건',{exact:true}).click();
+  await page.locator('.visit-equipment > summary').click();
   const search=page.getByRole('searchbox',{name:'전체 장비 검색'});
   await search.fill('체스트프레스');
   const chest=page.getByRole('checkbox',{name:'체스트 프레스 머신',exact:true});

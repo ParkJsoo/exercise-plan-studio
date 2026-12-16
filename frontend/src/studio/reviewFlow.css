@@ -123,3 +123,16 @@
   #work-review { max-width: 700px; padding-inline: 6px; }
   #work-review :is(button,input,summary) { scroll-margin-top: 84px; }
 }
+@media screen {
+  #work-review .review-findings > .member-omission { padding:0; }
+  #work-review .omission-heading { padding:14px 0 8px; }
+  #work-review [data-status=unknown] .omission-heading strong { color:#8c421a; }
+  #work-review .omission-heading p { font-size:14px; color:var(--muted); margin-top:4px; }
+  #work-review .omission-row {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px;
+  }
+  #work-review .omission-row button { border:0; padding:6px 4px; }
+}
+@media screen and (pointer:coarse) {
+  #work-review .enter-hint { display:none; }
+}

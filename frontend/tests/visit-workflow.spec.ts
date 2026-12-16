@@ -39,6 +39,7 @@ test('상담 운동 카드가 요구하는 머신 기종을 실천 여건에서 
   await begin(page);
   await pane(page, '정보·측정');
   await page.getByText('활동·경험·실천 여건', { exact: true }).click();
+  await page.locator('.visit-equipment > summary').click();
   await page.getByRole('checkbox', { name: '체스트 프레스 머신', exact: true }).check();
   await pane(page, '행동 선택');
   await by(page, '운동 행동 직접 추가').click();
@@ -178,6 +179,7 @@ test('장소별 대여 장비와 사용 기한을 상담 행동에서 확인하�
   const f=(name:string)=>field(page,name),click=(name:string)=>by(page,name).click();
   await page.getByText('활동·경험·실천 여건',{exact:true}).click();
   await f('나이 (선택)').fill('32');await f('현재 활동').fill('실내 걷기');await f('운동 경험·확인한 기능').fill('합성 활동 확인');
+  await page.locator('.visit-equipment > summary').click();
   await click('장소별 장비 관리 시작');
   await f('운동 장소 이름').fill('집');
   await f('등록할 장비').selectOption('자전거');await click('+ 장비 등록');
@@ -219,6 +221,7 @@ test('생활 운동 · 평밴드 간격을 확인한 뒤 고정점 없이 상담
   await f('여건이 어려울 때의 대안').fill('다른 물병 사용');
   await f('여건별 대안에 필요한 장비').selectOption('none');
   await f('조절·중단·재확인 조건').fill('물병 확인');
+  page.once('dialog',dialog=>dialog.accept());
   await f('비교할 운동 카드').selectOption('flat-pull-apart');
   for(const key of ['여건이 어려울 때의 대안','여건별 대안에 필요한 장비','조절·중단·재확인 조건'])
     await expect(f(key)).toHaveValue('');
@@ -251,6 +254,7 @@ async function startEquipmentVisit(page:Page,equipment:string,width=1360,prepare
   const f=(name:string)=>field(page,name),click=(name:string)=>by(page,name).click();
   await page.getByText('활동·경험·실천 여건',{exact:true}).click();
   await f('나이 (선택)').fill('32');await f('현재 활동').fill('실내 걷기');await f('운동 경험·확인한 기능').fill('합성 활동 확인');
+  await page.locator('.visit-equipment > summary').click();
   await click('장소별 장비 관리 시작');await f('운동 장소 이름').fill('집');
   if(['요가링','요가 스트랩','손목 중량 커프','발목 중량 커프'].includes(equipment)){
     await f('등록할 장비').selectOption(equipment==='요가 스트랩'?'매트':'의자');await click('+ 장비 등록');await f('보유 수량 (개)').fill('1');
@@ -457,6 +461,7 @@ test('손 운동 · 상담에서 이름을 수정했다 복원해도 왼손 지�
   await f('강도와 척도').fill('왼손만 2단계');
   const name=f('행동 이름'),before=await name.inputValue();
   page.once('dialog',d=>d.accept());await name.fill(before.slice(0,-1));
+  await expect(name).toHaveValue(before.slice(0,-1));
   await name.fill(before);await f('수행 방식').selectOption('right');
   await expect(f('구체적인 시작 방법')).toHaveValue('');await expect(f('강도와 척도')).toHaveValue('');
 });
@@ -662,6 +667,12 @@ test('상담 단축 불가 사유를 표시하고 다른 카드로 바꾸면 이
   await by(page,'조건에 맞는 대안 찾기').click();
   await expect(action.getByText(/시작 방법에 고정 또는 제한 지시/)).toBeVisible();
   await expect(f('구체적인 시작 방법')).toHaveValue('오늘은 반드시 6분으로 고정해 걷기');
+  page.once('dialog',dialog=>dialog.dismiss());
+  await f('비교할 운동 카드').selectOption('cycle');
+  await expect(f('비교할 운동 카드')).toHaveValue('walk');
+  await expect(f('현장 수행 확인')).toHaveValue('합성 확인');
+  await expect(f('선택 상태')).toHaveValue('selected');
+  page.once('dialog',dialog=>dialog.accept());
   await f('비교할 운동 카드').selectOption('cycle');
   for (const name of ['구체적인 시작 방법','행동에 드는 시간 (분)','여건이 어려울 때의 대안','조절·중단·재확인 조건','현장 수행 확인'])
     await expect(f(name)).toHaveValue('');
@@ -873,4 +884,38 @@ for (const width of [390,820,1320]) test(width+'px 상담에서 행동을 오가
   await navigation.getByRole('button').last().click();
   await expect(second).toBeFocused();
   await expect(second.getByLabel('언제 시작할지',{exact:true})).toHaveValue('오후 5시');
+});
+
+test('실천 여건을 확인하고 운동을 입력할 때 현장 확인은 실행 조건을 모두 작성한 뒤 진행한다',async({page})=>{
+  await page.setViewportSize({width:820,height:1024});
+  await begin(page);await pane(page,'정보·측정');
+  await page.getByText('활동·경험·실천 여건',{exact:true}).click();
+  await expect(page.getByRole('searchbox',{name:'전체 장비 검색'})).toBeHidden();
+  const f=(name:string)=>field(page,name);
+  await f('가능한 장소').fill('회사 복도');
+  await f('내용 · 활동·실천 여건').fill('퇴근 후 복도 사용 가능');
+  await f('확인 상태 · 활동·실천 여건').selectOption('confirmed');
+  await page.getByRole('button',{name:/출처에 회원 면담/}).click();
+  await expect(f('출처 · 활동·실천 여건')).toHaveValue('회원 면담');
+  await pane(page,'행동 선택');
+  await by(page,'운동 행동 직접 추가').click();
+  await f('비교할 운동 카드').selectOption('walk');
+  await by(page,'가능한 장소에서 가져오기 · 회사 복도').click();
+  await expect(f('어디서 할지')).toHaveValue('회사 복도');
+  await f('조절·중단·재확인 조건').fill('불편하면 중단하고 상담');
+  await f('이 행동을 논의하는 이유').fill('퇴근 직후 실천 가능');
+  page.once('dialog',dialog=>dialog.dismiss());
+  await f('행동 이름').fill('다른 행동');
+  await expect(f('비교할 운동 카드')).toHaveValue('walk');
+  await expect(f('이 행동을 논의하는 이유')).toHaveValue('퇴근 직후 실천 가능');
+  await expect(f('조절·중단·재확인 조건')).toHaveValue('불편하면 중단하고 상담');
+  const top=async(name:string)=>f(name).evaluate(e=>e.getBoundingClientRect().top);
+  expect(await top('비교할 운동 카드')).toBeLessThan(await top('행동 이름'));
+  expect(await top('현장 수행 확인')).toBeGreaterThan(await top('조절·중단·재확인 조건'));
+  await f('현장 수행 확인').fill('합성 확인');
+  await f('선택 상태').selectOption('selected');
+  await expect(f('현장 수행 확인')).toHaveValue('합성 확인');
+  await f('행동에 드는 시간 (분)').fill('8');
+  await expect(f('현장 수행 확인')).toHaveValue('');
+  await expect(f('선택 상태')).toHaveValue('candidate');
 });

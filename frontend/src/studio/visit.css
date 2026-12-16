@@ -152,3 +152,18 @@
     .studio.visit-shell .visit-pane :is(button,summary,input,select,textarea) {scroll-margin-block:74px}
   }
 }
+@media screen {
+  .studio.visit-shell .visit-editor .visit-use-place {
+    background:none; color:var(--accent); padding:4px 0; border:0; font-size:15px; text-align:left;
+  }
+  .studio.visit-shell .visit-disposition h3 {margin:10px 0; font-size:19px}
+  .studio.visit-shell .visit-equipment summary small {overflow-wrap:anywhere}
+}
+@media screen and (min-width:651px) {
+  .studio.visit-shell .visit-facts .source-fact {
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.45fr); gap:0 20px; min-width:0;
+  }
+  .studio.visit-shell .visit-facts .source-fact > .muted {grid-column:1;grid-row:2; margin:0}
+  .studio.visit-shell .visit-facts .source-fact > .field-pair {grid-column:1/-1;min-width:0}
+  .studio.visit-shell .visit-facts .source-fact > label {min-width:0}
+}

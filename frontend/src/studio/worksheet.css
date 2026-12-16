@@ -35,15 +35,15 @@
 .studio .plan-editor button { font-size:14px; }
 .studio .plan-editor > :is(.session-editor,.period-notes,.period-comparison) {
   border-top:1px solid var(--line);
-  margin-top:18px;
-  padding-top:22px;
+  margin-top:6px;
+  padding-top:10px;
   scroll-margin-top:90px;
 }
 .studio .plan-editor .agenda-toolbar {
   display:flex;
   gap:12px;
   align-items:center;
-  margin-bottom:14px;
+  margin-bottom:8px;
 }
 .studio .agenda-toolbar h2 { font-size:20px; margin:0; }
 .studio .agenda-toolbar > button {
@@ -104,8 +104,16 @@
 .studio .agenda .plan-metrics strong { font-size:15px; margin:0; }
 .studio .agenda-basis summary { cursor:pointer; padding-block:10px; }
 .studio .plan-editor .session-editor { container:sheet / inline-size; }
-.studio .session-editor > .section-top { flex-wrap:wrap; margin:0 0 16px; gap:10px; }
+.studio .session-editor > .section-top { flex-wrap:wrap; margin:0; gap:4px; }
 .studio .session-editor h3 { margin:2px 0 0; font-size:24px; line-height:1.35; }
+.studio .round-heading {display:flex; align-items:baseline; flex-wrap:wrap; gap:0 12px}
+.studio .round-time {font-size:15px; font-weight:600; color:var(--accent)}
+.studio .round-time[data-over=true], .studio .dose-overrun {color:var(--alert)}
+.studio .round-time strong {margin-left:8px}
+.studio .dose-overrun {display:none}
+.studio .sheet-line:has(.dose-row:focus-within) .dose-overrun {
+  display:inline-block; margin-inline-start:10px; font-size:14px; font-weight:600;
+}
 .studio .round-date { font-size:14px; color:var(--muted); font-weight:500; }
 .studio .session-editor > .section-top .button-row { gap:0; }
 .studio .session-editor > .section-top button {
@@ -118,7 +126,7 @@
 .studio .exercise-sheet {
   --numbers:clamp(66px,10cqi,84px) clamp(72px,10cqi,84px) clamp(78px,11cqi,92px) 48px;
   --pitch:clamp(8px,1.5cqi,16px);
-  margin:14px 0 20px;
+  margin:8px 0 20px;
   border-top:1px solid var(--ink);
   border-bottom:1px solid var(--line);
 }
@@ -154,7 +162,7 @@
   font-weight:650;
   width:22px;
 }
-.studio .sheet-line .exercise-card > summary { gap:10px; padding:16px 0; line-height:1.5; }
+.studio .sheet-line .exercise-card > summary { gap:10px; padding:9px 0; line-height:1.45; }
 .studio .sheet-line .exercise-card > summary strong { font-size:17px; }
 .studio .sheet-line .exercise-card > summary small { font-size:14px; margin-top:2px; color:var(--muted); }
 .studio .sheet-line .exercise-card > summary:hover strong { color:var(--accent); }
@@ -211,6 +219,17 @@
 .studio .session-editor .timing-note { margin:12px 0 20px; }
 .studio .plan-editor .period-notes h3 { margin:0 0 16px; font-size:20px; }
 
+@container worksheet (width >= 680px) {
+  .studio .agenda .schedule-list button {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:2px 6px;
+    padding:9px 12px; line-height:1.4;
+  }
+  .studio .agenda .schedule-list button > span:first-child {grid-column:1/-1}
+  .studio .agenda .schedule-list strong {margin:0}
+  .studio .agenda .schedule-list button > span:last-child {font-size:14px}
+  .studio .agenda .schedule-count {display:none}
+  .studio .agenda .schedule-list li + li {border-left:1px solid var(--line)}
+}
 @container worksheet (width < 680px) {
   .studio .plan-editor .agenda-toolbar { flex-wrap:wrap; justify-content:space-between; gap:8px; }
   .studio .agenda .view-controls { width:100%; gap:8px; flex-wrap:wrap; }
@@ -226,7 +245,7 @@
   .studio .agenda .schedule-list button > span { font-size:14px; }
   .studio .session-editor > .section-top {gap:4px; margin-bottom:4px}
   .studio .session-editor > .section-top > div:first-child {display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px}
-  .studio .session-editor .round-date {order:1}
+  .studio .session-editor .round-date {order:0}
   .studio .session-editor .exercise-sheet {margin-top:4px}
   .studio .agenda .plan-metrics { gap:4px 10px; }
   .studio .plan-editor > .session-editor { margin-top:6px; padding-top:16px; }

@@ -1037,7 +1037,7 @@ for (const width of [390,768,1440]) test(width+'px 확인 목록 · 확인 전 �
   await click('회원용 계획 확정');
   await expect(page.locator('.member-output')).toContainText('의자 앉았다 일어나기');
   await expect(page.locator('.member-output')).not.toContainText('덤벨 로우');
-  await storageAction(page,'이 기기에 작업 저장');await page.reload();await storageAction(page,'저장한 작업 불러오기');
+  await storageAction(page,'이 브라우저에 저장');await page.reload();await storageAction(page,'저장한 작업 불러오기');
   if(compact) await panel(page,'work','계획·대안');
   await expect(basis).toContainText('확인한 저항운동만 사용');
   await noOverflow(page);
@@ -2252,7 +2252,7 @@ for (const width of [390,768,1440]) test(width+'px 회원 전환 · 저장본과
     await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
     await b('회원용 계획 확정').click();
     await expect(output).toContainText('합성 '+name+' 회원');
-    if(name==='가')await storageAction(page,'작업 저장');
+    if(name==='가')await storageAction(page,'이 브라우저에 저장');
   }
   await storageAction(page,'저장한 작업 불러오기');
   await expect(picker).toContainText('저장하지 않은');
@@ -2266,7 +2266,7 @@ for (const width of [390,768,1440]) test(width+'px 회원 전환 · 저장본과
     await expect(page.locator('.saved-versions button[aria-pressed]')).toHaveCount(1);
     return;
   }
-  await storageAction(page,'작업 저장');
+  await storageAction(page,'이 브라우저에 저장');
   await storageAction(page,'저장한 작업 불러오기');
   await expect(picker.getByRole('button',{name:/시작 · 확정/})).toHaveCount(2);
   await picker.screenshot({path:info.outputPath('choices.png')});
@@ -2324,7 +2324,7 @@ test('다른 탭의 같은 판번호와 충돌하면 출력한 판과 해당 날
     await b(p,'회원용 계획 확정').click();
     await expect(p.locator('.member-output')).toBeVisible();
   }
-  await storageAction(other,'작업 저장');
+  await storageAction(other,'이 브라우저에 저장');
   await b(page,'계획 조건').click();
   await page.getByLabel('계획 시작일',{exact:true}).fill('2027-01-18');
   await b(page,'회원용 확정본').click();

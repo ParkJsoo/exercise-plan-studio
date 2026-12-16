@@ -22,7 +22,7 @@ import { assignStock, sessionEnvironment } from './sessionEquipment';
 import { setupLabel } from './tools';
 import { createEntryId } from './entryId';
 import type { Member, Exercise, ExerciseField, Plan, Session } from './model';
-import { CARDS, EXERCISE_FIELD_LABELS, defaultExerciseLoad, makeExercise, sessionTimeText, filterSessions, totals, validDate, sessionTimingReady } from './model';
+import { CARDS, EXERCISE_FIELD_LABELS, defaultExerciseLoad, makeExercise, sessionMinutes, sessionTimeText, filterSessions, totals, validDate, sessionTimingReady } from './model';
 import { Field, ToolFields } from './MemberEditor';
 import { useEffect, useRef, useState } from 'react';
 
@@ -78,6 +78,10 @@ export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, 
     (!selection.problem && selection.available.includes(card));
   const ready=(s:Session)=>sessionTimingReady(s,protocol);
   const timeLabel=(s:Session)=>ready(s)?'약 '+sessionTimeText(s):'시간 계산 대기';
+  const duration=selected && selected.exercises.length && ready(selected) ? sessionMinutes(selected) : null;
+  const cap=member.minutes;
+  const excess=duration!==null && cap!==null && cap>0 && duration>cap
+    ? secondsLabel(Math.max(1,Math.ceil((duration-cap)*60-1e-7)))+' 초과' : null;
   const book = member.inventory;
   const place = book && placeAt(book,selected?.placeId);
   function newExercise(id:string) {
@@ -162,7 +166,15 @@ export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, 
     </details>
     </div>
     </section>
-    {selected && <section className="session-editor" tabIndex={-1} aria-label="선택 세션 편집"><div className="section-top"><div><span className="round-date">{selected.date || '날짜 미확인'} · {timeLabel(selected)}</span><h3>{selected.title || '새 회차'}</h3></div><div className="button-row"><button onClick={() => onAlternative('session', selected)}>세션 대안</button>
+    {selected && <section className="session-editor" tabIndex={-1} aria-label="선택 세션 편집"><div className="section-top"><div className="round-heading">
+        <h3>{selected.title || '새 회차'}</h3>
+        <span className="round-date">{selected.date || '날짜 미확인'}</span>
+        <span className="round-time" data-over={!!excess} aria-live="polite">
+          {duration===null ? '시간 계산 대기' : '예상 '+secondsLabel(Math.ceil(duration*60-1e-7))}
+          {cap!==null && cap>0 && ' / '+cap+'분'}
+          {excess && <strong>{excess}</strong>}
+        </span>
+      </div><div className="button-row"><button onClick={() => onAlternative('session', selected)}>세션 대안</button>
       {!rehab && selected.exercises.filter(e=>e.kind==='aerobic').length===1 &&
         <button onClick={()=>onAlternative('session',selected,undefined,false,true)}>유산소 늘리기</button>}
       <button onClick={() => onAlternative('week', selected)}>주간 대안</button></div></div>
@@ -194,7 +206,9 @@ export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, 
       </div>}
       {selected.exercises.map((exercise, index) => <div key={exercise.id} className="sheet-line">
         <details className="exercise-card" tabIndex={-1} data-exercise-id={exercise.id} open={index===0 && (rehab || plan.origin!=='generated')}>
-        <summary><span className="exercise-index">{index + 1}</span><span><strong>{exercise.name || '운동 이름 확인 필요'}</strong><small>{sideOf(exercise)
+        <summary><span className="exercise-index">{index + 1}</span><span><strong>{exercise.name || '운동 이름 확인 필요'}</strong>
+          {excess && <span className="dose-overrun" aria-hidden="true">회차 {excess}</span>}
+          <small>{sideOf(exercise)
             ? (sideInfo(exercise)?.summary.replaceAll('\n',' · ') || '수행 방식 확인')+' · '
             : <span className="dose-caption">{exercise.kind === 'resistance'
               ? `${exercise.sets ?? '?'}세트 × ${exercise.reps ?? '?'}회` : `${exercise.minutes ?? '?'}분`} · </span>}

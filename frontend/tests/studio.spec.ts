@@ -164,14 +164,14 @@ test('새 케이스: 대안 적용·되돌리기·stale 차단·월 경계·이�
   await expect(page.getByRole('button', { name: '회원용 계획 확정', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: '확정본 1', exact: true }).click();
   expect(await page.locator('.member-output').innerText()).toBe(before);
-  await storageAction(page,'이 기기에 작업 저장');
+  await storageAction(page,'이 브라우저에 저장');
   await expect(page.getByRole('status')).toContainText('저장했습니다');
   await page.getByRole('button', { name: '초안 이어서 편집', exact: true }).click();
   await finish(page);
   await storageAction(page,'저장한 작업 불러오기');
   await page.getByRole('dialog').getByRole('button',{name:/변경을 버리고 열기/}).click();
   await expect(page.getByRole('button', { name: '확정본 2', exact: true })).toBeVisible();
-  await storageAction(page,'이 기기에 작업 저장');
+  await storageAction(page,'작업 저장');
   await page.reload();
   await storageAction(page,'저장한 작업 불러오기');
   await expect(page.getByRole('status')).toContainText('불러왔습니다');
@@ -190,7 +190,7 @@ test('기존 계획: 읽기 실패 복구와 수기 수정 후 대안·확정', 
   await page.getByRole('button', { name: '원문 읽고 확인하기', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('원문을 입력');
   await page.getByLabel('기존 계획 원문', { exact: true }).fill('2026-12-30\n맨몸 스쿼트 2~3세트 8~12회; 휴식 60초');
-  await storageAction(page,'이 기기에 작업 저장');
+  await storageAction(page,'작업 저장');
   await page.reload();
   await storageAction(page,'저장한 작업 불러오기');
   await expect(page.getByLabel('기존 계획 원문', { exact: true })).toHaveValue('2026-12-30\n맨몸 스쿼트 2~3세트 8~12회; 휴식 60초');
@@ -329,7 +329,7 @@ test('확인한 동작과 활동량을 반영해 일반 초안을 만들고 저�
   await expect(bike.locator('summary')).toContainText('6.5분');
   await finish(page);
   await expect(page.locator('.member-output')).toContainText('6분 30초');
-  await storageAction(page,'이 기기에 작업 저장');
+  await storageAction(page,'이 브라우저에 저장');
   await expect(page.getByRole('status')).toContainText('저장했습니다');
   await page.reload();
   await storageAction(page,'저장한 작업 불러오기');

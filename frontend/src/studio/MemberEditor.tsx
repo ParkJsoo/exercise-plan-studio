@@ -91,7 +91,15 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
     if(index>=0) input.setSelectionRange(index,index+quote.length);
     input.scrollIntoView({block:'center'});
   }
-  const factual = (patch: Partial<Member>) => change({ ...patch, information: { ...member.information, status: member.information.status==='conflict' ? 'conflict' : 'unknown' } });
+  const [needsCheck,setNeedsCheck]=useState(false);
+  const [sharedSource,setSharedSource]=useState<Fact>();
+  const grouped=sharedSource && [member.information,member.health,member.restrictions].every(
+    f=>f.source===sharedSource.source && f.confirmedAt===sharedSource.confirmedAt
+  );
+  const factual = (patch: Partial<Member>) => {
+    if(member.information.status==='confirmed') setNeedsCheck(true);
+    change({ ...patch, information: { ...member.information, status: member.information.status==='conflict' ? 'conflict' : 'unknown' } });
+  };
   const rehab = member.rehab;
   const emptyRehab = rehab?.status === 'unknown' && rehab.allowed.length === 0 && Object.entries(rehab).every(([key, value]) => key === 'status' || key === 'allowed' || value === '' || value == null);
   const profile = member.trainingProfile ?? { familiarResistanceIds: [], aerobicCardId: null, maxAerobicMinutes: null, maxResistanceSets: null };
@@ -130,7 +138,7 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
           onChange={value => changeProfile({ maxResistanceSets: value === '' ? null : Number(value) })} />
       </div>
   );
-  return <div className="member-editor">
+  return <div className="member-editor" data-shared-source={!!grouped}>
     <div id="intake-basics" tabIndex={-1}>
       <div className="field-pair intake-basics">
         <label className="member-goal">우선 목표
@@ -148,6 +156,16 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
         <QuickNumber label="회당 가능 시간 (분)" prefix="한 번에" unit="분" max={240} values={[20,30,45,60]} value={member.minutes} onChange={minutes=>factual({minutes})}/>
       </div>
       <ScheduleWish member={member}/>
+      {needsCheck && member.information.status==='unknown' && <div className="recheck-member" role="status">
+        회원 정보가 바뀌어 기본 정보·환경을 다시 확인해야 합니다.
+        <button type="button" onClick={e=>{
+          const field=e.currentTarget.closest('.member-editor')?.querySelector<HTMLElement>('select[aria-label="확인 상태 · 기본 정보·환경"]');
+          const group=field?.closest('details');
+          if(group) group.open=true;
+          field?.focus({preventScroll:true});
+          field?.scrollIntoView({block:'center'});
+        }}>기본 정보 재확인</button>
+      </div>}
       {draftError && <p className="draft-error" id="draft-error" role="alert">{draftError}</p>}
     </div>
     <div className="schedule-options">
@@ -290,11 +308,15 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
     <IntakeSection compact={compact} group="check" title="건강 상태와 운동 제한"
       status={confirmationSummary(member)}>
     <SourceShortcut member={member} onChange={patch=>{
+      if(patch.information && patch.health && patch.restrictions) setSharedSource(patch.information);
       if(patch.restrictions) setFreshRestriction(patch.restrictions);
       change(patch);
     }}/>
-    <ExerciseChoices member={member} startDate={period?.startDate} onPendingChange={onPendingChange} onChange={exerciseChoices=>factual({exerciseChoices})}/>
-    <FactEditor label="기본 정보·환경" fact={member.information} onChange={information => change({ information })} />
+    {grouped && <div className="interview-source">
+      <span>세 항목 모두 {sharedSource.source} · {sharedSource.confirmedAt}</span>
+      <button type="button" onClick={()=>setSharedSource(undefined)}>출처·확인일 수정</button>
+    </div>}
+    <FactEditor label="기본 정보·환경" fact={member.information} onChange={information => {setNeedsCheck(false);change({information});}} />
     {records.filter(hasResponse).map(row=><button key={row.cardId} type="button" onClick={()=>{
       const field=Array.from(document.querySelectorAll<HTMLElement>('[data-response]')).find(el=>el.dataset.response===row.cardId);
       const training=field?.closest<HTMLDetailsElement>('.member-training');
@@ -338,6 +360,7 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
     </section>}
     <FactEditor label="현재 증상·건강 확인" fact={member.health} onChange={health => change({ health })} />
     <FactEditor label="운동 제한" freshSource={member.restrictions===freshRestriction} fact={member.restrictions} onChange={restrictions => change({ restrictions })} />
+    <ExerciseChoices member={member} startDate={period?.startDate} onPendingChange={onPendingChange} onChange={exerciseChoices=>factual({exerciseChoices})}/>
     <section className="rehab-editor" tabIndex={-1}>
       {(rehab || member.goal==='rehab') && <>
         <h3>담당자가 확인한 재활 허용 범위</h3>

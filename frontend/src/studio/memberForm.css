@@ -150,3 +150,13 @@
     .member-section > summary::after {grid-area:1 / 2 / 3}
   }
 }
+@media screen {
+  .studio .member-editor[data-shared-source=true] .source-fact > .field-pair {display:none}
+  .studio .interview-source, .studio .recheck-member {
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    flex-wrap:wrap; margin:12px 0; padding:10px 14px; font-size:16px;
+    background:#edf7f2; color:#15503e; border-radius:6px;
+  }
+  .studio .recheck-member {background:#fff5de; color:#753f0a}
+  .studio .member-editor[data-shared-source=true] .source-fact {margin-block:12px}
+}

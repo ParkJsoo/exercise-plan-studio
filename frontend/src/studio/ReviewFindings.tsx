@@ -8,10 +8,31 @@ import { EXERCISE_FIELD_LABELS, sessionTimingReady, type Finding, type Plan, typ
 
 const findingLabels = { conflict: '조건 충돌', unknown: '추가 확인', unsupported: '지원 범위 밖', option: '선택 검토', clear: '검토 결과' };
 
+// Only collapse generic omissions. Specific clinical limits and contradictions keep their full text.
+const basicTitles=new Set([
+  '나이 확인 필요','회원 정보 확인 필요','현재 증상·건강 관련 확인 확인 필요','운동 제한 확인 필요',
+  '경험·현재 활동 확인 필요','최근 활동 확인 필요','횟수·시간 확인 필요'
+]);
+function basicOmission(item:Finding) {
+  return item.blocking && item.status==='unknown' && !!item.memberField && !item.sessionId && basicTitles.has(item.title);
+}
+function memberAction(item:Finding) {
+  switch (item.memberField) {
+    case 'recentResistanceDays': return '근력운동 일수 입력';
+    case 'restrictions': return '운동 제한 확인하기';
+    case 'experience': return '운동 경험 확인하기';
+    case 'activity': return '최근 활동 확인하기';
+    default: return '회원 조건 확인하기 · '+titleOf(item);
+  }
+}
+function titleOf(item:Finding) {
+  return item.title==='현재 증상·건강 관련 확인 확인 필요' ? '현재 증상·건강 확인 필요' : item.title;
+}
+
 // Preserve the order of quick-edit fields and the identity of the review batch.
 function priority(finding: Finding) {
-  if (finding.blocking) return finding.status === 'unknown' ? 1 : 0;
-  return finding.status === 'clear' ? 2 : 3;
+  if (finding.blocking) return finding.status !== 'unknown' ? 0 : basicOmission(finding) ? 1 : 2;
+  return finding.status === 'clear' ? 3 : 4;
 }
 
 export function ReviewFindings({ findings, plan, onNavigate, onShorten, ...props }: QuickReviewProps & {
@@ -21,6 +42,7 @@ export function ReviewFindings({ findings, plan, onNavigate, onShorten, ...props
   const sessions = new Map([...plan.sessions].sort((a, b) => a.date.localeCompare(b.date))
     .map((session, index) => [session.id, { session, round: index + 1 }]));
   const ordered=[...findings].sort((a,b)=>priority(a)-priority(b));
+  const omissions=ordered.filter(basicOmission);
   const quick=useReviewEdits(plan,findings,props);
   const sourcePending=plan.origin==='imported' && !plan.sourceConfirmed;
   return <>
@@ -32,11 +54,24 @@ export function ReviewFindings({ findings, plan, onNavigate, onShorten, ...props
           <p>{quick.nextFields.join(' / ')}</p>
         </>}
       </div>
-      {quick.remaining>0 && <p>Enter로 다음 빈칸에 이동합니다.</p>}
+      {quick.remaining>0 && <p className="enter-hint">Enter로 다음 빈칸에 이동합니다.</p>}
       {plan.origin==='imported' && <p>수정 후 원문과 다시 대조하세요.</p>}
       {quick.remaining>0 && <button className="primary" type="button" onClick={e=>focusMissing(e.currentTarget.closest('.review-sidebar'))}>남은 입력으로 이동</button>}
     </div>}
     <ul className="review-findings" aria-label={props.current ? "현재 검토 결과" : "이전 검토 결과"}>{ordered.map(finding => {
+    if(omissions.length>1 && basicOmission(finding)) {
+      return <li key={finding.id} className="member-omission" data-status={props.current?'unknown':'previous'}>
+        {finding===omissions[0] && <div className="omission-heading">
+          <strong>{!props.current && '이전 검토 · '}회원 정보 {omissions.length}건 확인 필요</strong>
+          {omissions.some(item=>['information','health','restrictions'].includes(item.memberField!)) &&
+            <p>기본 정보와 건강·제한은 확인 내용, 출처, 확인일을 함께 기록하세요.</p>}
+        </div>}
+        <div className="omission-row">
+          <span>{titleOf(finding)}</span>
+          <button type="button" aria-label={memberAction(finding)} onClick={()=>onNavigate(finding)}>확인하기</button>
+        </div>
+      </li>;
+    }
     const entry = finding.sessionId ? sessions.get(finding.sessionId) : undefined;
     const session = entry?.session;
     const index = session?.exercises.findIndex(exercise => exercise.id === finding.exerciseId) ?? -1;
@@ -72,7 +107,7 @@ export function ReviewFindings({ findings, plan, onNavigate, onShorten, ...props
     return <li key={finding.id} data-status={props.current ? finding.status : "previous"} data-required={props.current && finding.blocking}>
       <span className="finding-type">{!props.current && '이전 검토 · '}{findingLabels[finding.status]}{props.current && finding.blocking ? ' · 확정 전 해결' : ''}</span>
       {exercise && <div className="finding-exercise"><strong>{name}</strong><span>{date} · {entry?.round}회차 · {index + 1}번 운동</span></div>}
-      <p className="finding-title"><strong>{finding.title}</strong></p>
+      <p className="finding-title"><strong>{titleOf(finding)}</strong></p>
       {finding.detail && <p>{finding.detail}</p>}
       {quickFields && exercise?.sourceQuote && <details className="quick-review-quote">
         <summary>해당 줄 원문</summary><p>{exercise.sourceQuote}</p>
@@ -88,7 +123,7 @@ export function ReviewFindings({ findings, plan, onNavigate, onShorten, ...props
           {jump}
         </div>:jump;
       })}</div> : (session || (!finding.sessionId && (finding.blocking || finding.memberField==='recentResistanceDays'))) && <button onClick={() => onNavigate(finding)}>
-        {finding.planField==='schedule' && session ? date+' 날짜 수정' : finding.planField==='circuit' ? '그룹 순환표 수정' : exercise ? '해당 운동 보기' : session ? '해당 세션 보기' : finding.memberField==='recentResistanceDays'?'근력운동 일수 입력':finding.memberField==='restrictions'?'운동 제한 확인하기':finding.memberField==='activity'?'최근 활동 확인하기':finding.memberField==='experience'?'운동 경험 확인하기': finding.memberField ? <>회원 조건 확인하기<span className="visually-hidden"> · {finding.title}</span></> : '계획 항목 확인하기'}
+        {finding.planField==='schedule' && session ? date+' 날짜 수정' : finding.planField==='circuit' ? '그룹 순환표 수정' : exercise ? '해당 운동 보기' : session ? '해당 세션 보기' : finding.memberField==='recentResistanceDays'?'근력운동 일수 입력':finding.memberField==='restrictions'?'운동 제한 확인하기':finding.memberField==='activity'?'최근 활동 확인하기':finding.memberField==='experience'?'운동 경험 확인하기': finding.memberField ? <>회원 조건 확인하기<span className="visually-hidden"> · {titleOf(finding)}</span></> : '계획 항목 확인하기'}
       </button>}
       {props.current && finding.blocking && finding.title==='회당 시간 제한 초과' &&
         entry && plan.origin==='generated' && plan.goal!=='rehab' && !props.member.rehab &&
