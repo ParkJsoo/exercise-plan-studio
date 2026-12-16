@@ -80,13 +80,16 @@ Edit the visitor’s question, consultation summary and follow-up separately bes
 
 ## Optional local AI assistance
 
-Run the [local API](getting-started.md#optional-api-setup) and Ollama on the same computer. Download the model with an internet connection and about 2.5 GB of disk space.
+Run the [local API](getting-started.md#optional-api-setup) and Ollama on the same computer. Set `OLLAMA_NO_CLOUD=1` on the Ollama server and check [local-only mode](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features). The initial downloads require internet access.
 
 ```sh
+ollama pull gemma4:e4b
 ollama pull qwen3:4b-instruct-2507-q4_K_M
 ```
 
-The default Ollama port is 11434. For another local port, set `STUDIO_OLLAMA_PORT` before starting the API. Open the app on the same computer and keep the default local API proxy. A separate tablet cannot access the PC model remotely.
+- **AI로 안내문 작성** picks the first installed model in this order — `gemma4:e4b` → `qwen3.5:9b` → `qwen3:4b-instruct-2507-q4_K_M` → `qwen3:8b-q4_K_M` → `qwen3:14b-q4_K_M`. The draft shows the model used. Set `STUDIO_WRITING_MODEL` to one of these tags before starting the API to use that model exclusively. Manual editing remains available if it is missing or fails.
+- **로컬 AI로 정리** uses the original Qwen3 4B only. This model alone can run both features. Downloads on Mac were about 9.5 GB for Gemma 4 E4B and 2.5 GB for Qwen3 4B. Sizes vary by format and version. Older Ollama versions may be unable to download newer models.
+- The default port is 11434. Set `STUDIO_OLLAMA_PORT` before starting the API to use another local port. Set `STUDIO_WRITING_PORT` to run drafting on a separate local server. Use servers with locally installed models only. Open the app on the same computer and keep the default local API proxy. A separate tablet cannot access the PC model remotely.
 
 Both options are also available in **1회 상담·실천 안내 → 회원의 말로 한 번에 입력**. Choose **로컬 AI로 정리** or press Ctrl/⌘ + Enter to find excerpts for empty fields only. Each option sends the entire note (up to 1,000 characters) to the local API and Ollama. Omit names, contact details and private records. The app does not persist this request separately. Check the runtime logging configuration independently.
 
@@ -94,4 +97,4 @@ Both options are also available in **1회 상담·실천 안내 → 회원의 �
 
 **AI 인용** marks source excerpts suggested for empty fields. Even exact quotes may be misclassified. Check past activities, revised durations, locations and restrictions. Before editing, choose **기본 정리로 돌아가기** to compare. Editing the note during processing discards the previous response. The default workflow remains available on connection failure.
 
-Drafting a guide does not generate exercise prescriptions or execution instructions. Follow-ups use prepared wording. The model cannot determine health status, clearance, observed performance or agreement.
+Drafting a guide does not generate exercise prescriptions or execution instructions. The model selects a topic based on the note and the app suggests a prepared follow-up. Check the note for mismatched topics, missing quantities and omitted conditions. The model cannot determine health status, clearance, observed performance or agreement.

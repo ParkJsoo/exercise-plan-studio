@@ -56,12 +56,13 @@ def test_recheck_and_clinical_wording():
 def test_wording_uses_local_guards_and_separate_model_contract(monkeypatch):
     calls = []
 
-    async def generate(text, prompt, schema):
+    async def generate(text, prompt, schema, *, write):
+        assert write
         calls.append(text)
         assert set(schema['required']) == set(DATA)
         if text == '실패':
-            return '{'
-        return json.dumps(DATA)
+            return '{', api.MODEL
+        return json.dumps(DATA), api.MODEL
 
     monkeypatch.setattr(api, 'generate', generate)
 
@@ -160,3 +161,191 @@ def test_reported_limit_outranks_participation():
 ])
 def test_specific_follow_up_over_generic_topics(note, keyword):
     assert keyword in result(note, evidence=note, check='신청')['check']
+
+
+def test_local_writer_selection_checks_tags_and_pin(monkeypatch):
+    monkeypatch.delenv('STUDIO_WRITING_MODEL', raising=False)
+    def choose(tags):
+        return api.select_model(tags, write=True)
+
+    entries = [{'name': name, 'details': {'format': 'gguf'}} for name in reversed(api.WRITERS)]
+    assert choose({'models': entries}) == api.WRITERS[0]
+    assert choose({'models': [{'name': api.MODEL, 'details': {'format': 'gguf'}}]}) == api.MODEL
+    for tags in [None, {}, {'models': None}, {'models': [{'name': 'not-installed'}]},
+                 {'models': [{'name': api.MODEL, 'remote_host': 'https://example.org'}]},
+                 {'models': [{'name': api.MODEL, 'remote_model': 'external'}]}]:
+        with pytest.raises(ValueError):
+            choose(tags)
+    monkeypatch.setenv('STUDIO_WRITING_MODEL', 'qwen3:8b-q4_K_M')
+    assert choose({'models': entries}) == 'qwen3:8b-q4_K_M'
+    with pytest.raises(ValueError):
+        choose({'models': [{'name': api.MODEL}]})
+    monkeypatch.setenv('STUDIO_WRITING_MODEL', 'bad:cloud')
+    with pytest.raises(ValueError):
+        choose({'models': entries + [{'name': 'bad:cloud'}]})
+
+
+def test_only_send_to_selected_local_model(monkeypatch):
+    monkeypatch.setenv('STUDIO_OLLAMA_PORT', '11448')
+    monkeypatch.setenv('STUDIO_WRITING_PORT', '11459')
+    monkeypatch.setenv('STUDIO_WRITING_MODEL', 'qwen3:8b-q4_K_M')
+    calls = []
+    real_client = httpx.AsyncClient
+
+    def local(request):
+        calls.append(str(request.url))
+        if request.method == 'GET':
+            assert not request.content
+            return httpx.Response(200, json={'models': [
+                {'name': 'qwen3:8b-q4_K_M', 'details': {'format': 'safetensors'}},
+                {'name': api.MODEL, 'details': {'format': 'gguf'}}]})
+        body = json.loads(request.content)
+        if body['model'] == api.MODEL:
+            assert 'think' not in body
+        else:
+            assert body['model'] == 'qwen3:8b-q4_K_M' and body['think'] is False
+        assert body['messages'][-1] == {'role': 'user', 'content': NOTE}
+        return httpx.Response(200, json={'message': {'content': json.dumps(DATA)}})
+
+    def mock_client(**kwargs):
+        assert not kwargs['trust_env']
+        return real_client(transport=httpx.MockTransport(local), **kwargs)
+
+    monkeypatch.setattr(httpx, 'AsyncClient', mock_client)
+    proposal, tag = asyncio.run(api.compose(NOTE))
+    assert proposal == result() and tag == 'qwen3:8b-q4_K_M'
+    asyncio.run(api.generate(NOTE, api.PROMPT, api.SCHEMA))
+    assert calls == ['http://127.0.0.1:11459/api/tags', 'http://127.0.0.1:11459/api/chat',
+                     'http://127.0.0.1:11448/api/tags', 'http://127.0.0.1:11448/api/chat']
+    monkeypatch.setenv('STUDIO_WRITING_MODEL', 'invalid')
+    with pytest.raises(ValueError):
+        asyncio.run(api.compose(NOTE))
+    assert len(calls) == 5 and calls[-1].endswith('/api/tags')
+
+
+def test_preserve_both_alternatives_without_forwarding_a_third_party():
+    text = '실내는 소리가 울려요. 밖으로 갈까요, 조용한 방을 찾을까요?'
+    fields = dict(evidence='실내는 소리가 울려요', summary='실내에서는 소리가 울리는군요.', check='환경')
+    d = result(text, **fields)
+    assert d['question'] == '밖으로 갈까요, 조용한 방을 찾을까요?'
+    private = result('실내는 소리가 울려요. 제 친구 김철수는 진통제를 먹는데, 저는 어디로 갈까요?', **fields)
+    assert '김철수' not in str(private) and not private['question']
+    with pytest.raises(ValueError):
+        result(text, **fields, focus='실내 소리가 울리면 어떤 약을 먹나요?')
+    assert '약' not in result(text, evidence='실내는 소리가 울려요', check='실내 소리가 울리면 어떤 약을 먹나요?')['check']
+
+
+def test_member_checks_respect_limit_and_pacing():
+    note = '박자를 따라가면 속도가 빨라집니다. 일정한 속도를 유지할 요령이 있나요?'
+    d = result(note, evidence='속도가 빨라집니다', summary='박자를 따라가면 속도가 빨라지는 경향이 있으시군요.')
+    assert d['summary'] == '박자를 따라가면 속도가 빨라지는군요.'
+    assert '리듬' in d['check']
+    limited = result(note + ' 팔을 높이 드는 건 피하라고 들었어요.', evidence='속도가 빨라집니다')
+    assert '팔을 높이 드는 건 피하라' in limited['summary'] and '담당자' in limited['check']
+    assert '담당자' in result(note + ' 아플수록 좋은 건가요?')['check']
+
+
+@pytest.mark.parametrize('write', [True, False])
+def test_do_not_forward_to_remote_alias(monkeypatch, write):
+    monkeypatch.delenv('STUDIO_WRITING_MODEL', raising=False)
+    for extra in [{'remote_model': 'a'}, {'remote_host': 'https://example.org'}, {'details': {}}]:
+        entry = {'name': api.MODEL, 'details': {'format': 'gguf'}, **extra}
+        with pytest.raises(ValueError):
+            api.select_model({'models': [entry]}, write=write)
+
+
+def test_no_transfer_of_others_or_uncertain_restrictions():
+    for part in ('제 형 김민수가 보청기를 쓰고 있더라고요.', '동생 김민지는 달리기를 피하라고 들었어요.', '언니 김민지가 보청기를 쓰고 있더라고요.'):
+        draft = result(NOTE + ' ' + part)
+        assert '김민' not in str(draft)
+    for part in ('정정할게요. 잘못 들었어요.', '언제까지인지 확인 못 했어요.', '또 달리기는 금지래요.', '달리기는 하지 말래요.'):
+        draft = result('팔을 높이 드는 건 피하라고 들었어요. ' + part, evidence='팔을 높이 드는 건')
+        assert '피하라' not in draft['summary'] and '담당자' in draft['check']
+    draft = result('화면의 숫자가 남은 거리일까요, 실제 거리일까요?', evidence='남은 거리일까요')
+    assert '표시돼서' not in draft['summary'] and '구분' in draft['summary']
+
+
+def test_fallback_does_not_introduce_a_habit_or_a_condition():
+    for text, forbidden in [
+        ('양쪽을 번갈아 쓰는데 오늘만 오른손만 쓰고 있더라고요. 왜 그럴까요?', '평소'),
+        ('신발을 벗으면 뒤꿈치가 들떠요. 왜 그럴까요?', '신으면'),
+    ]:
+        d = result(text, evidence=text.split('.')[0], summary='')
+        assert d['summary'] and forbidden not in d['summary']
+
+
+def test_only_grounded_check_labels_enter_the_request():
+    from backend.app.consultation_wording import request_format
+
+    text = '발을 잡아 주면 어디에 힘이 들어갈까요?'
+    prompt, schema = request_format(text)
+    assert text not in prompt
+    assert schema['properties']['check']['enum'] == ['도움 유무와 동작 차이']
+    d = result(text, evidence='발을 잡아 주면', check='장소')
+    assert '운영 시간' not in d['check'] and '지탱' in d['check']
+    other = '처음 가는 운동장에 공사 중인 구역이 있어요.'
+    assert '시설 통제와 이용 범위' in request_format(other)[1]['properties']['check']['enum']
+    assert '시설 통제와 이용 범위' not in schema['properties']['check']['enum']
+    assert '담당자' in result(other + ' 의사의 제한이 있어요.', check='시설 통제와 이용 범위')['check']
+    assert '시도한 횟수' in result('여섯 개 중 끝까지 한 것은 몇 개로 세죠?', check='자료')['check']
+    assert '측정 날짜' in result('인바디 체중을 어제 기록과 비교하는 방법은요?', check='기록 비교')['check']
+
+
+def test_checks_distinguish_medicine_meals_and_incidental_words():
+    for text in ('감기약을 먹고 바로 운동을 해도 될까요?', '진통제를 먹고 운동 전에는 얼마나 기다려야 하나요?'):
+        check = result(text, check='식사와 활동 간격')['check']
+        assert '담당자' in check and '식사' not in check
+    assert '식사' in result('밥 먹고 바로 운동하면 어떤가요?')['check']
+    assert '식사' not in result('운동 시간을 자꾸 까먹어요. 어떻게 기억할까요?')['check']
+    assert '장소나 시간대' in result('공원에서 주변 시선이 신경 쓰여요. 어디로 갈까요?', check='장소')['check']
+    note = '지난번에는 신호를 기다린 시간도 포함했어요. 걸은 시간만 기록할까요?'
+    assert '일지의 시간' in result(note, check='기록 비교')['check']
+    assert '운영처' in result('수영 수업 예약 드리고 싶어요. 빈자리가 있나요?', check='신청')['check']
+
+
+def test_neutral_intent_can_outrank_an_incidental_day_but_not_a_restriction():
+    note = '토요일에 배드민턴을 치는데 셔틀콕이 자꾸 왼쪽으로 가요. 무엇이 다를까요?'
+    kwargs = dict(evidence='셔틀콕이 자꾸 왼쪽으로 가요', check='동작의 원리나 기술')
+    assert '움직임' in result(note, **kwargs)['check']
+    assert '움직임' not in result(note, **{**kwargs, 'evidence': '다른 인용'})['check']
+    assert '담당자' in result(note + ' 손목을 비트는 건 금지래요.', **kwargs)['check']
+    assert '제한' not in result('허리둘레가 운동 목표는 아니에요.', check='일상에서 필요한 능력')['check']
+    assert '제한' in result('허리둘레를 잴 때 통증이 있어요.', check='일상에서 필요한 능력')['check']
+
+
+def test_intents_requiring_an_object_and_unmentioned_measurements():
+    note = '퇴근하면 몸이 무거워요. 언제 걸을까요?'
+    assert not result(note, evidence='퇴근하면 몸이 무거워요', summary='퇴근하면 허리둘레가 늘어나는군요.')['summary']
+    for note in ('수업 예약은 어떻게 하나요?', '발을 바꿔 디딜 때 중심을 어떻게 잡나요?'):
+        for topic, word in [('도구의 특성이나 선택 기준', '제품'), ('수치나 단위의 의미', '단위'),
+                            ('외부 환경에 따른 판단', '환경 정보')]:
+            assert word not in result(note, evidence=note, check=topic)['check']
+    for text, topic, word in [('퇴근하면 십 분밖에 시간이 없어요', '외부 환경에 따른 판단', '환경 정보'),
+                              ('요가를 시작하고 싶어요', '두 방법의 차이', '두 방법')]:
+        assert word not in result(text, evidence=text, check=topic)['check']
+
+
+@pytest.mark.parametrize('symptom', ['시큰해요', '욱신거려요', '쑤셔요'])
+def test_colloquial_symptoms_take_precedence_over_skill_checks(symptom):
+    note = f'손목이 {symptom}. 라켓 잡는 법부터 배울까요?'
+    draft = result(note, evidence=note, check='동작의 원리나 기술')
+    assert '담당자' in draft['check'] and '제한' in draft['check']
+    assert 'summary' in draft['fallback']
+
+
+def test_losing_interest_is_not_a_symptom():
+    assert '제한' not in result('운동에 시큰둥해졌어요. 어떻게 하면 꾸준히 할 수 있을까요?')['check']
+
+
+@pytest.mark.parametrize('text', ['가벼운 운동만 하랬어요.', '종아리가 당겨요.', '어깨가 땅겨요.'])
+def test_restricted_options_and_pulling_sensation_are_not_technique(text):
+    note = text + ' 어떻게 하면 좋을까요?'
+    draft = result(note, evidence=text, check='동작의 원리나 기술')
+    assert '제한' in draft['check'] and '담당자' in draft['check']
+    assert '제한' not in result('의자를 당겨야 하나요?')['check']
+    assert '제한' not in result('팔 당기기 동작이 처음이에요.')['check']
+
+
+def test_pulling_as_an_action_does_not_report_symptoms():
+    for text in ['밴드 운동은 팔만 당기는 동작인가요?', '밴드를 잡고 팔만 당겨야 하나요, 몸도 같이 움직이나요?']:
+        assert '제한' not in result(text, evidence=text)['check']

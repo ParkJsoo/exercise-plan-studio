@@ -31,22 +31,26 @@ export async function askLocal(text:string, signal:AbortSignal){
 }
 
 export type Wording = {question:string; summary:string; check:string};
-export type ProposedWording = Wording & {evidence:string; fallback:(keyof Wording)[]};
+export type ProposedWording = Wording & {model?:string; evidence:string; fallback:(keyof Wording)[]};
 
 export async function askWording(text:string, signal:AbortSignal):Promise<ProposedWording>{
-  const {draft}=await send(text,signal,'wording');
+  const {draft,model}=await send(text,signal,'wording');
   if(!draft || typeof draft.evidence!=='string' || !text.includes(draft.evidence) ||
       !Array.isArray(draft.fallback) || !draft.fallback.every((k:unknown)=>k==='question'||k==='summary'||k==='check') ||
       !['question','summary','check'].every(k=>typeof draft[k]==='string' && draft[k].length<=140 &&
         !privateInterview(draft[k]) && !/[0-9<>@]|합의|확정|승인|시연|처방|권장/.test(draft[k])))
     throw new Error('invalid wording');
-  return draft;
+  const names=new Map([
+    ['qwen3:4b-instruct-2507-q4_K_M','Qwen3 4B'],['qwen3:8b-q4_K_M','Qwen3 8B'],
+    ['qwen3:14b-q4_K_M','Qwen3 14B'],['qwen3.5:9b','Qwen3.5 9B'],['gemma4:e4b','Gemma 4 E4B'],
+  ]);
+  return {...draft,model:names.get(model)};
 }
 
 // Lexical reminders only. A matching phrase does not establish that its
 // meaning, attribution or time frame survived a rewrite.
 export function reviewPhrases(text:string, draft:Wording){
-  const markers=/(?:\d+(?:[.,]\d+)?|한|두|석|넉|세|네|다섯|여섯|일곱|여덟|아홉|열|스무|서른|삼십)\s*(?:%p|%|kg|킬로그램|분|초|회|번|세트|시간|게임|정거장|달(?!리)|개월|주일|살|세)(?:씩|만|뿐)?(?:\s*(?:이내|이하|미만|이상|초과))?|(?:월|화|수|목|금|토|일)요일|한꺼번에|처음|지난번|작년|예전|전엔|오늘만|아직|당분간|못\s*물어|안\s*물어|말고|정정|금지|보류|쉬라|지\s*말라|싫고|못해|안\s*(?:돼|된대|된다고|된|됩)|(?:다고|라고|라)\s*했(?:나요|죠|던가요)/gi;
+  const markers=/(?:\d+(?:[.,]\d+)?|한|두|석|넉|세|네|다섯|여섯|일곱|여덟|아홉|열|스무|서른|삼십)\s*(?:%p|%|kg|킬로그램|분|초|회|번|세트|시간|게임|정거장|달(?!리)|개월|개(?!방)|주일|살|세)(?:씩|만|뿐)?(?:\s*(?:이내|이하|미만|이상|초과))?|(?:월|화|수|목|금|토|일)요일|한꺼번에|처음|지난번|작년|예전|전엔|오늘만|아직|당분간|못\s*물어|못\s*들었|안\s*물어|말고|정정|금지|보류|쉬라|지\s*말(?:라|랬)|피하(?:라|랬)|싫고|못해|안\s*(?:돼|된대|된다고|된|됩)|(?:다고|라고|라)\s*했(?:나요|죠|던가요)/gi;
   const normalize=(phrase:string)=>phrase.replace(/\s/g,'').toLowerCase();
   const found=new Set([draft.question,draft.summary,draft.check].flatMap(value=>
     (value.match(markers)??[]).map(normalize)));

@@ -192,7 +192,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
                 <button type="button" className="quote-only" disabled={!text.trim() || text.length>1000}
                   onClick={()=>organize()}>로컬 AI로 정리</button>
               </>}
-            <p role="status">{pending==='write' ? 'Qwen3가 회원의 질문과 요점, 확인할 내용을 쓰고 있습니다…' :
+            <p role="status">{pending==='write' ? '로컬 AI가 질문과 요점, 확인할 내용을 쓰고 있습니다. 첫 실행은 조금 더 걸릴 수 있습니다…' :
               prose ? (edited ? '수정한 문장을 보호하고 있습니다. 원문을 바꾸려면 기본 정리로 돌아가세요.' :
                 '회원용 안내문 초안을 원문과 대조하세요. 운동량과 합의는 별도로 확인합니다.') :
               pending ? 'Qwen3가 원문에서 관련 표현을 찾고 있습니다…' : notice ||
@@ -231,6 +231,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
         </div>
         {written ? <div className="member-wording">
           <b>회원용 안내문 초안</b>
+          {written.model && <small className="ai-tag">로컬 · {written.model}</small>}
           <p>원문과 다른 부분을 고치고 빠진 수치나 제한을 보완하세요. 아래 내용은 회원에게 전달됩니다.</p>
           {([['question','회원의 질문'],['summary','상담 요점'],['check','먼저 확인할 내용']] as const).map(([key,label])=>
             <label key={key}><span>{label} <small className="ai-tag">{edits[key]!==undefined?'직접 수정':

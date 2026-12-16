@@ -15,7 +15,7 @@ test('요점과 회원 안내를 따로 수정하고 설명 초안으로만 옮�
   await page.route(api,route=>{
     calls++;
     expect(route.request().postData()).toBe(note);
-    return route.fulfill({json:{draft}});
+    return route.fulfill({json:{draft,model:'qwen3:8b-q4_K_M'}});
   });
   const dialog=page.getByRole('dialog');
   const memo=page.getByLabel('회원이 한 말',{exact:true});
@@ -23,6 +23,7 @@ test('요점과 회원 안내를 따로 수정하고 설명 초안으로만 옮�
   expect(calls).toBe(0);
   await dialog.getByText('AI로 안내문 작성').click();
   await expect(dialog.getByText(draft.evidence,{exact:true})).toBeVisible();
+  await expect(dialog.getByText('로컬 · Qwen3 8B')).toBeVisible();
   const explain=dialog.getByText('실천 미정 · 설명 안내 검토');
   await expect(explain).toBeDisabled();
   await dialog.getByText('생활 속 활동 방법',{exact:true}).click();

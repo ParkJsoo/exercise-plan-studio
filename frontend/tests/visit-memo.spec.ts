@@ -184,6 +184,8 @@ test('전달 문장에 없는 수치와 정정·미확인 표현은 대조용으
   expect(reviewPhrases('걷기는 5분 이내, 준비는 5분',revised)).toEqual(['5분 이내','5분']);
   expect(reviewPhrases('5분 이하',{...written,summary:'5분'})).toEqual(['5분 이하']);
   expect(reviewPhrases('5분 이하',{...written,summary:'5 분이하'})).toEqual([]);
+  expect(reviewPhrases('여덟 개 중 다섯 개. 당분간 하지 말랬는데 기간은 못 들었음.',written))
+    .toEqual(['여덟 개','다섯 개','당분간','지 말랬','못 들었']);
   expect(written.summary).toBe('화요일에 시간을 내고 싶으시군요.');
 });
 
