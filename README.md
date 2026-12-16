@@ -6,7 +6,7 @@
 
 **트레이너와 건강운동관리사가 운동계획을 작성하고 검토하는 로컬 웹 앱입니다.** 회원의 일정·장비·운동 제한에 맞춰 1~8주 계획을 짜거나 기존 계획을 가져옵니다. 한 회차를 바꾸면 주간 운동량이 얼마나 달라질지 미리 비교할 수 있습니다.
 
-별도 API 서버나 AI 모델 없이 브라우저에서 운동계획서와 1회 상담 안내문을 작성하고 PDF로 내보냅니다.
+별도 API 서버나 AI 모델 없이 브라우저에서 운동계획서와 1회 상담 안내문을 작성하고 PDF로 내보냅니다. 1회 상담에서 [로컬 AI 메모 정리](public-docs/ko/consultation.md)를 선택할 수도 있습니다.
 
 ## 데모
 
@@ -77,7 +77,7 @@ flowchart TD
 |---|---|
 | 화면과 계획·상담 로직 | React · TypeScript · Vite |
 | 브라우저 저장과 PDF 생성 | localStorage · pdf-lib · fontkit |
-| 선택 기능 | Python · FastAPI (체성분 결과지 자동 읽기) |
+| 선택 기능 | Python · FastAPI (체성분 결과지 자동 읽기, Ollama 상담 메모 정리) |
 | 체성분 OCR | 같은 Mac에서 Swift · Vision · PDFKit |
 | 테스트 | Playwright · pytest |
 

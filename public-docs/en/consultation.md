@@ -63,3 +63,21 @@ Choose **이 상담 저장** to save manually or **이 작업 자동 저장 켜�
 Choose **다음 방문자 시작** and check for unsaved changes and undelivered guides before opening a blank visit. Use **보관한 상담 열기** and the storage number to reopen a specific visit. Consultation records are separate from plan records. Visits do not automatically become longer plans or sync to another device.
 
 Select an edition to find its PDF and print controls above the guide. **전달 기록으로 이동** jumps to its delivery record. Downloading, printing or navigating leaves delivery status unchanged. After actual delivery, verify the person confirming it and the method before recording it.
+
+## Optional local AI assistance
+
+Run the [local API](getting-started.md#optional-api-setup) and Ollama on the same computer. Download the model with an internet connection and about 2.5 GB of disk space.
+
+```sh
+ollama pull qwen3:4b-instruct-2507-q4_K_M
+```
+
+The default Ollama port is 11434. For another local port, set `STUDIO_OLLAMA_PORT` before starting the API. Open the app on the same computer and keep the default local API proxy. A separate tablet cannot access the PC model remotely.
+
+In **1회 상담·실천 안내 → 회원의 말로 한 번에 입력**, enter a Korean note and choose **로컬 AI로 정리** or press Ctrl/⌘ + Enter. This sends the entire note (up to 1,000 characters) to the local API and Ollama. Omit names, contact details and private records. The app does not persist this request separately. Check the runtime logging configuration independently.
+
+> 퇴근 후 걷기 시작 고민. 출근길 계단 이용. 예전엔 수영. 점심 직후 15분 여유. 8분 걷고 싶음.
+
+**AI 인용** marks source excerpts suggested for empty fields. Even exact quotes may be misclassified. Check past activities, revised durations, locations and restrictions. Before editing, choose **기본 정리로 돌아가기** to compare. Editing the note during processing discards the previous response. The default workflow remains available on connection failure.
+
+The app assembles summaries and instructions from reviewed fields and existing wording. The model cannot determine health status, clearance, observed performance or agreement.

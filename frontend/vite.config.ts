@@ -1,7 +1,12 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from "vite";
 
-const proxy = { "/api": process.env.AUDITOR_API_URL ?? "http://127.0.0.1:8002" };
+const api = process.env.AUDITOR_API_URL ?? "http://127.0.0.1:8002";
+const localApi = /^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?\/?$/.test(api);
+const proxy = {
+  "/api/v1/consultation": localApi ? api : "http://127.0.0.1:8002",
+  "/api": api,
+};
 
 export default defineConfig({
   resolve: {

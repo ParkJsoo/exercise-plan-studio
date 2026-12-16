@@ -6,7 +6,7 @@
 
 **A local web app for trainers and exercise professionals.** Create a plan for one to eight weeks or review an existing one against a client’s schedule, equipment and exercise restrictions. See how editing one session affects weekly training volume.
 
-Planning, single-visit consultations and PDF export run in your browser without an API server or AI model. The interface and PDFs are in Korean.
+Planning, single-visit consultations and PDF export run in your browser without an API server or AI model. The interface and PDFs are in Korean. Single visits also support [optional local AI assistance](public-docs/en/consultation.md).
 
 ## Demo
 
@@ -77,7 +77,7 @@ When [shortening a session](public-docs/en/alternatives.md#fit-a-session-into-a-
 |---|---|
 | Interface, planning and consultation | React · TypeScript · Vite |
 | Browser storage and PDF generation | localStorage · pdf-lib · fontkit |
-| Optional service | Python · FastAPI (body composition report OCR) |
+| Optional service | Python · FastAPI (body composition report OCR and Ollama interview excerpts) |
 | Report OCR | Swift · Vision · PDFKit on the same Mac |
 | Testing | Playwright · pytest |
 
