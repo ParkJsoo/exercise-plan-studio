@@ -4,6 +4,8 @@
 
 Choose **케이스로 계획 만들기** (Create from a case). The case guides the questions. Verify the member’s actual circumstances yourself. The numbers and time windows below describe how the app compares records and drafts general adult plans. For [rehabilitation](rehabilitation.md), follow the professional’s confirmed list of permitted activities.
 
+Use **편집할 회차** below the schedule to jump to a session by date across the entire plan. **이전** (previous) and **다음** (next) cross week and month boundaries. Moving to another session updates the view date and preserves your edits.
+
 ## Create a first draft
 
 1. In **새 운동계획** (New exercise plan), check the main goal and age. Select or type the available sessions per week (1–7) and minutes per session. If the member can train twice a week but wants one session, expand **최근 7일 운동·희망 일정** (Recent activity and preferences) and enter `1` for the preferred weekly frequency.

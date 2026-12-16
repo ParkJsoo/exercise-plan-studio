@@ -271,3 +271,35 @@
   .studio .dose-row .dose-minutes input { max-width:none; }
   .studio .dose-row button { background:var(--accent-soft); }
 }
+
+@media screen {
+  .studio .plan-editor .round-jump {
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) auto;
+    gap:8px;
+    align-items:center;
+    padding:8px;
+    margin-bottom:16px;
+    border-radius:10px;
+    background:var(--subtle);
+  }
+  .studio .round-jump :is(button,select) {
+    min-width:0;
+    min-height:44px;
+    padding:6px 12px;
+    font-size:16px;
+    color:var(--accent);
+    background:white;
+    border:1px solid var(--line);
+  }
+  .studio .round-jump select {
+    width:100%;
+    text-overflow:ellipsis;
+    font-weight:600;
+    color:var(--ink);
+  }
+  @container worksheet (max-width:480px) {
+    .studio .plan-editor .round-jump {gap:4px; padding:4px}
+    .studio .round-jump :is(button,select) {padding-inline:5px}
+  }
+}

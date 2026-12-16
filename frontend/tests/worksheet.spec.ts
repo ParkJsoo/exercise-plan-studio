@@ -24,6 +24,20 @@ for(const width of [390,768,1440]) test(width+'px 회차 목록에서 세트·�
   for(const [key,value] of [['세트','3'],['세트당 반복','9'],['세트 사이 휴식 (초)','75']])
     await expect(row.getByLabel(key,{exact:true})).toHaveValue(value);
   await row.locator('summary').first().click();
+  const jump=page.getByLabel('편집할 회차',{exact:true});
+  await expect(page.getByRole('button',{name:'이전 회차'})).toBeDisabled();
+  await jump.selectOption('3');
+  await expect(page.getByLabel('세션 날짜',{exact:true})).toHaveValue('2026-12-21');
+  await click('이전 회차');
+  await expect(jump).toHaveValue('2');
+  await click('다음 회차');
+  await expect(jump).toHaveValue('3');
+  await jump.selectOption('0');
+  await expect(reps).toHaveValue('9');
+  await click('일');
+  await page.getByLabel('보기 기준일',{exact:true}).fill('2026-12-15');
+  await expect(jump).toHaveValue('-1');
+  await jump.selectOption('0');
   for(const view of ['일','월','기간','주']){
     await click(view);
     await expect(reps).toHaveValue('9');
@@ -85,4 +99,23 @@ test('걷기 분량을 바꿀 때 휴식과 전환을 포함한 시간 초과를
   await walk.fill('17.1');
   await expect(duration).toContainText('예상 30분 / 30분');
   await expect(duration).not.toContainText('초과');
+});
+
+test('한 회차만 있는 계획도 빈 달에서 원래 회차를 바로 찾는다',async({page})=>{
+  await page.setViewportSize({width:1280,height:800});
+  await page.goto('/');
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  await click('케이스로 계획 만들기');
+  await page.getByLabel('실제 나이',{exact:true}).fill('40');
+  await page.getByLabel('주당 가능 횟수',{exact:true}).fill('1');
+  await click('30분');
+  await page.getByLabel('계획 시작일',{exact:true}).fill('2026-12-14');
+  await page.getByLabel('계획 기간 (주)',{exact:true}).fill('1');
+  await click('초안 구성하기');
+  await click('월');
+  await page.getByLabel('보기 기준일',{exact:true}).fill('2027-01-05');
+  const jump=page.getByLabel('편집할 회차',{exact:true});
+  await expect(jump).toHaveValue('-1');
+  await jump.selectOption('0');
+  await expect(page.getByLabel('세션 날짜',{exact:true})).toHaveValue('2026-12-14');
 });

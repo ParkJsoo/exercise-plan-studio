@@ -22,7 +22,7 @@ import { assignStock, sessionEnvironment } from './sessionEquipment';
 import { setupLabel } from './tools';
 import { createEntryId } from './entryId';
 import type { Member, Exercise, ExerciseField, Plan, Session } from './model';
-import { CARDS, EXERCISE_FIELD_LABELS, defaultExerciseLoad, makeExercise, sessionMinutes, sessionTimeText, filterSessions, totals, validDate, sessionTimingReady } from './model';
+import { CARDS, EXERCISE_FIELD_LABELS, defaultExerciseLoad, makeExercise, sessionMinutes, sessionTimeText, seoulDate, filterSessions, totals, validDate, sessionTimingReady } from './model';
 import { Field, ToolFields } from './MemberEditor';
 import { useEffect, useRef, useState } from 'react';
 
@@ -72,6 +72,16 @@ export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, 
     reveal();
     return ()=>observer.disconnect();
   },[view,selected?.id,selected?.date,anchor,plan.sessions.length]);
+  const timeline = view==='period' ? sessions : filterSessions(plan,'period',anchor);
+  const position = timeline.findIndex(s=>s.id===selected?.id);
+  const today = seoulDate();
+  function jumpTo(index:number) {
+    const target=timeline[index];
+    if(!target)return;
+    if(validDate(target.date)) setAnchor(target.date);
+    else setView('period');
+    onSelect(target.id);
+  }
   const protocol=member.rehab;
   const selection = selected && resistanceSelection(member,selected);
   const selectable = (card: typeof CARDS[number]) => !selection || card.kind!=='resistance' ||
@@ -166,6 +176,16 @@ export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, 
     </details>
     </div>
     </section>
+    {(timeline.length>1 || timeline.length===1 && !selected) && <nav className="round-jump" aria-label="전체 일정에서 회차 이동">
+      <button type="button" aria-label="이전 회차" disabled={position<=0} onClick={()=>jumpTo(position-1)}>← 이전</button>
+      <select aria-label="편집할 회차" value={position} onChange={e=>jumpTo(Number(e.target.value))}>
+        {position<0 && <option value={-1} disabled>전체 일정에서 회차 선택</option>}
+        {timeline.map((s,i)=><option key={s.id} value={i}>
+          {s.date===today?'오늘 · ':''}{i+1} / {timeline.length} · {validDate(s.date)?s.date:'날짜 확인'} · {s.title || '새 회차'}
+        </option>)}
+      </select>
+      <button type="button" aria-label="다음 회차" disabled={position<0 || position===timeline.length-1} onClick={()=>jumpTo(position+1)}>다음 →</button>
+    </nav>}
     {selected && <section className="session-editor" tabIndex={-1} aria-label="선택 세션 편집"><div className="section-top"><div className="round-heading">
         <h3>{selected.title || '새 회차'}</h3>
         <span className="round-date">{selected.date || '날짜 미확인'}</span>
