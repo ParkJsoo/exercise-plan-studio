@@ -38,7 +38,8 @@ def test_local_interview(monkeypatch):
             assert (await send("걷기", origin="https://example.org")).status_code == 403
             assert (await send("걷기", **{"x-studio-local": ""})).status_code == 403
             assert (await send("내부 메모")).status_code == 422
-            assert (await send("사번 12345")).status_code == 422
+            for text in ("사번 12345", "회원 코드 A77", "회원 ＩＤ 123", "직원아이디 99"):
+                assert (await send(text)).status_code == 422
             assert (await send("가"*3000)).status_code == 413
             assert (await send(" ")).status_code == 400
             with api.slot:

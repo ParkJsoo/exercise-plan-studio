@@ -3,6 +3,7 @@ import asyncio
 import json
 import os
 import re
+import unicodedata
 from threading import BoundedSemaphore
 
 import httpx
@@ -32,7 +33,8 @@ PROMPT = """한국어 상담 메모에서 항목별로 연속된 원문 한 구�
 """ + "\n".join(f"{k}: {v}" for k, v in FIELDS.items())
 SCHEMA = {"type": "object", "properties": {k: {"type": "string"} for k in FIELDS},
           "required": list(FIELDS), "additionalProperties": False}
-PRIVATE = re.compile(r"사번|회원\s*번호|직원\s*번호|비공개|내부|상담자|메모|개인정보|연락처|전화번호|이름|성명|주소|@|"
+PRIVATE = re.compile(r"사번|(?:회원|고객|환자|직원)(?:번호|코드|아이디|id|명|식별)|비공개|비밀|내부|상담자|메모|"
+                     r"개인정보|연락처|전화번호|이름|성명|실명|주소|@|"
                      r"\d{2,3}[-. ]?\d{3,4}[-. ]?\d{4}|\d{6}[- ]?\d{7}")
 
 
@@ -84,7 +86,7 @@ async def excerpts(request: Request):
         return reply(400)
     if not text or len(text) > 1000:
         return reply(400)
-    if PRIVATE.search(text):
+    if PRIVATE.search("".join(unicodedata.normalize("NFKC", text).lower().split())):
         return reply(422)
     if not slot.acquire(blocking=False):
         return reply(429)

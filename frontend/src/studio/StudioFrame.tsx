@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import './studioFrame.css';
 
-export type Entry='new'|'import'|'visit'|'restore'|'backup';
+export type Entry='new'|'import'|'visit'|'memo'|'restore'|'backup';
 
 export function StudioHeader({home, newMember, show, count=0}:{
   home?:()=>void; newMember?:()=>void; show?:()=>void; count?:number;

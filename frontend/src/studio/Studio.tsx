@@ -44,11 +44,15 @@ export function Studio({entry}:{entry?:Entry}) {
 function StudioSession({entry}:{entry?:Entry}) {
   const [generation,reset]=useState(0);
   const seed = useRef<VisitContext | null>(null);
-  const [visiting, setVisiting] = useState(entry==='visit');
+  const [visiting, setVisiting] = useState(entry==='visit' || entry==='memo' ? entry : null);
   useEffect(() => { if (visiting) seed.current = null; }, [visiting]);
-  return visiting ? <VisitStudio initialContext={seed.current ?? {}} onExit={()=>{reset(v=>v+1);setVisiting(false);}} /> : <PlanStudio entry={generation===0?entry:undefined} key={generation} onNew={()=>reset(v=>v+1)} onVisit={context => { seed.current = context; setVisiting(true); }} />;
+  return visiting
+    ? <VisitStudio initialContext={seed.current ?? {}} startMemo={visiting==='memo'}
+        onExit={()=>{reset(v=>v+1);setVisiting(null);}} />
+    : <PlanStudio entry={generation===0?entry:undefined} key={generation} onNew={()=>reset(v=>v+1)}
+        onVisit={(context,startMemo)=>{seed.current=context;setVisiting(startMemo?'memo':'visit');}} />;
 }
-function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onVisit: (context: VisitContext) => void }) {
+function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onVisit: (context: VisitContext, startMemo:boolean) => void }) {
   const vault=useVault();
   const [workKey,setWorkKey]=useState(newKey);
   const baseline=useRef<string|null>(null);
@@ -205,13 +209,13 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
       (member.rehab && (canonical(plan.sessions)!==canonical(draft.sessions) || draft.progression!==plan.progression))
     )) { draft.sourceConfirmed=false; draft.sourceComparedWithOrders=false; }
   })); closeComparison(); setPrevious(null); setProfessionalChecked(false); } }
-  function enterVisit() { onVisit(structuredClone({ member, body, bodyRevision })); }
-  function chooseVisit(button: HTMLButtonElement) {
+  function enterVisit(startMemo=false) { onVisit(structuredClone({ member, body, bodyRevision }),startMemo); }
+  function chooseVisit(button: HTMLButtonElement,startMemo:boolean) {
     if (canonical(member) !== canonical(blankMember()) || body || bodyDraftDirty || plan || finals.length || dirty) {
       transition.remember(button);
       setSwitching(true);
     }
-    else enterVisit();
+    else enterVisit(startMemo);
   }
   function begin(kind: 'new' | 'import') {
     setSetupPanel(kind==='import'?'prepare':'member');
@@ -490,7 +494,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
         {output && <button onClick={()=>openStage('output')}>회원용 확정본</button>}
       </nav>}
       {typeof error === 'string' && error && <p id="setup-error" role="alert" className="studio-notice error">{error}</p>}{message && <p role="status" className="studio-notice">{message}</p>}
-      {step === 'start' && <><StartChoices begin={begin} chooseVisit={chooseVisit}/>{switching && <section {...transition.panelProps} className="studio-panel" aria-label="상담 전환 확인" aria-describedby="plan-transition"><h2>현재 방문자의 상담으로 전환</h2><p id="plan-transition">현재 회원 정보·건강 제한과 확인된 측정값을 상담에 가져옵니다. 현재 계획 화면을 닫으므로 보관하려는 계획과 확정본은 먼저 저장하세요. 작성 중인 TUG와 정정 이력도 가져옵니다. 체성분 원본과 확인 전 체성분 입력은 제외합니다. 저장한 기간 계획은 유지됩니다.</p><div className="button-row"><button onClick={transition.cancel}>계획 화면 유지</button><button onClick={saveLocal}>현재 계획 먼저 저장</button><button onClick={enterVisit}>같은 방문자의 상담 시작</button></div></section>}</>}
+      {step === 'start' && <><StartChoices begin={begin} chooseVisit={chooseVisit}/>{switching && <section {...transition.panelProps} className="studio-panel" aria-label="상담 전환 확인" aria-describedby="plan-transition"><h2>현재 방문자의 상담으로 전환</h2><p id="plan-transition">현재 회원 정보·건강 제한과 확인된 측정값을 상담에 가져옵니다. 현재 계획 화면을 닫으므로 보관하려는 계획과 확정본은 먼저 저장하세요. 작성 중인 TUG와 정정 이력도 가져옵니다. 체성분 원본과 확인 전 체성분 입력은 제외합니다. 저장한 기간 계획은 유지됩니다.</p><div className="button-row"><button onClick={transition.cancel}>계획 화면 유지</button><button onClick={saveLocal}>현재 계획 먼저 저장</button><button onClick={()=>enterVisit()}>같은 방문자의 상담 시작</button></div></section>}</>}
       {step === 'setup' && <PanelNavigation kind="setup" active={setupPanel} onChange={next => movePanel('setup', next)} items={[["member", "회원 정보"], ["prepare", "계획 준비"], ["body", "선택 자료"]]} />}
       <div hidden={step !== 'setup'} className="setup-grid">
         {mode==='import' ? [prepare,memberForm] : [memberForm,prepare]}

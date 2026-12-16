@@ -62,7 +62,7 @@ function Start() {
   return <main className="studio" data-step="start" aria-busy={loading}>
     <StudioHeader/>
     <div className="studio-content" onFocus={prepare} onPointerOver={prepare}>
-      <StartChoices begin={open} chooseVisit={()=>open('visit')}/>
+      <StartChoices begin={open} chooseVisit={(_,startMemo)=>open(startMemo?'memo':'visit')}/>
       {loading && <p role="status">작업 화면을 여는 중입니다.</p>}
       {error && <p role="alert">작업 화면을 열지 못했습니다. 연결을 확인하고 새로고침하세요.</p>}
       <StudioFooter restore={()=>open('restore')} backup={<button onClick={()=>open('backup')}>백업·복원</button>}/>

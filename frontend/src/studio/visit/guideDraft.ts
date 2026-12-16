@@ -3,6 +3,11 @@ import {discussionCandidate} from './suggest';
 import {actionRestriction,exerciseGate,visitNote} from './restrictions';
 import {visitAerobicLimit} from './duration';
 
+export const deferredGuide={
+  summary:'운동을 어디까지 해도 되는지 확인이 필요해 오늘은 구체적인 실천을 정하지 않았습니다.',
+  nextCheck:'운동을 시작하기 전에 담당자에게 가능한 활동과 제한 사항을 확인하세요.',
+};
+
 // Only echo fields already intended for the visitor, never the private interview.
 export function guideSummary(draft:VisitDraft) {
   if (!draft.actions.length && draft.nextCheck.trim()) {

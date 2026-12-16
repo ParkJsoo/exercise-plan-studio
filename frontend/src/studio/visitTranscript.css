@@ -29,7 +29,7 @@
     line-height:1.45; font-size:16px; border:1px solid var(--control); border-radius:8px; background:white;
   }
   .studio .transcript-columns textarea {resize:vertical; field-sizing:content; max-height:34dvh}
-  .studio .transcript-columns > div:first-child textarea {min-height:200px; line-height:1.7}
+  .studio .transcript-columns > div:first-child > label textarea {min-height:136px; line-height:1.55}
   .studio .transcript-columns p {margin:0; color:var(--muted); line-height:1.5; font-size:14px}
   .transcript-reasons,.transcript-pair {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
   .studio .transcript-reasons button {min-height:44px}
@@ -40,7 +40,7 @@
   @media(min-width:740px) and (min-height:620px) {
     .visit-transcript footer {position:sticky;bottom:0}
     .studio .transcript-columns :is(input,textarea,button) {scroll-margin-block:96px}
-    .transcript-columns > div:first-child {position:sticky; top:0; align-self:start; max-height:calc(94dvh - 104px); overflow:auto}
+    .transcript-columns > div:first-child {position:sticky; top:0; align-self:start; max-height:calc(94dvh - 152px); overflow:auto}
   }
   @media(max-width:739px) {
     .transcript-columns {grid-template-columns:1fr}
@@ -74,4 +74,30 @@
   .ai-tag {color:var(--accent-hover); background:var(--accent-soft); padding:2px 6px; border-radius:4px}
   .ai-outline {padding:14px; border-left:3px solid var(--accent); background:#f3f8f5; overflow-wrap:anywhere}
   .studio .ai-outline p {margin-top:4px; color:var(--ink)}
+}
+@media screen {
+  .studio .visit-transcript .ai-outline textarea {min-height:72px;background:white}
+  .studio .visit-transcript .ai-outline label {margin-top:8px}
+  .studio .visit-transcript .memo-warning {color:var(--alert);font-weight:650}
+  .studio .visit-transcript footer {gap:12px;align-items:center;flex-wrap:wrap}
+  .visit-transcript footer > span {flex:1 1 200px}
+  .visit-transcript .transcript-submit {display:grid;gap:6px;max-width:100%}
+  .studio .visit-transcript .transcript-submit button {white-space:normal;min-height:44px}
+  .studio .visit-transcript button[name=field] {border-color:var(--accent);color:var(--accent-hover);background:var(--accent-soft)}
+  .studio .field-notes h3,.field-notes dl {margin:0;word-break:keep-all}
+  .field-notes dl div {display:grid;grid-template-columns:3em 1fr;padding:8px 0;border-top:1px solid var(--line)}
+  .field-notes dt {font-weight:650}
+  .field-notes dd {margin:0}
+  .field-notes .transcript-columns {line-height:1.55;overflow-wrap:anywhere}
+  .field-minutes,.field-observations {display:grid;gap:6px}
+  .field-minutes {grid-template-columns:repeat(auto-fit,minmax(58px,1fr))}
+  .studio .field-notes button {min-height:44px;white-space:normal;padding:8px}
+  .studio .field-notes button[aria-pressed=true] {background:var(--accent);color:white}
+  .studio .field-notes .field-observations button {text-align:left;padding-inline:14px}
+  @media(max-width:739px){
+    .visit-transcript footer > span {flex:auto}
+    .studio .visit-transcript footer {align-items:stretch}
+    .studio .visit-transcript footer button {max-width:100%}
+    .visit-transcript .transcript-pair:has(textarea) {grid-template-columns:1fr}
+  }
 }

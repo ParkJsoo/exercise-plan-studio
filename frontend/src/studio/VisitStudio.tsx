@@ -7,7 +7,7 @@ import { useVault } from './VaultProvider';
 import { BackupButton } from './BackupDialog';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { seoulDate, validDate } from './model';
-import { newVisit, reviewVisit, visitReviewCurrent, finalizeVisit, type VisitReview } from './visitModel';
+import { newVisit, editVisit, reviewVisit, type VisitDraft, visitReviewCurrent, finalizeVisit, type VisitReview } from './visitModel';
 import { VisitEditor } from './VisitEditor';
 import { VisitGuide, previewGuide } from './VisitGuide';
 import { visitPrefix, canonicalVisit, readVisit, serializeVisit, type Receipt, type VisitRecord } from './visitStorage';
@@ -20,12 +20,14 @@ const fresh = (context?:Context):VisitRecord => ({version:1,draft:newVisit(seoul
 const methods = { paper:'인쇄물 직접 전달', pdf:'PDF 파일 전달', screen:'확정 안내문을 방문자와 함께 읽음' } as const;
 const errorText = (e:unknown) => e instanceof Error ? e.message : '작업을 완료하지 못했습니다. 현재 상담은 유지됩니다.';
 
-export function VisitStudio({ initialContext,onExit }:{initialContext:Context;onExit:()=>void}) {
+export function VisitStudio({ initialContext,onExit,startMemo=false }:{initialContext:Context;startMemo?:boolean;onExit:()=>void}) {
   const vault=useVault();
   const [record,setRecord] = useState<VisitRecord>(()=>fresh(initialContext));
   const {draft,entries,handoffAt} = record;
   const [view,setView] = useState<'edit'|'review'|'guide'>('edit');
   const [review,setReview] = useState<VisitReview|null>(null);
+  const [signing,setSigning]=useState(false);
+  const signature=useRef<HTMLInputElement>(null);
   const [ack,setAck] = useState(false);
   const [shown,setShown] = useState('');
   const [method,setMethod] = useState<Receipt['method']|''>('');
@@ -54,7 +56,8 @@ export function VisitStudio({ initialContext,onExit }:{initialContext:Context;on
   const edition = useRef<HTMLButtonElement>(null);
   useLayoutEffect(()=>{
     const target = view === 'review' ? reviewHeading.current : view === 'guide' ? edition.current : heading.current;
-    target?.focus({preventScroll:true});
+    if(view==='review' && signature.current) signature.current.focus({preventScroll:true});
+    else target?.focus({preventScroll:true});
     window.scrollTo(0,0);
     if (view === 'guide') target?.scrollIntoView({block:'nearest'});
   },[view,epoch,shown]);
@@ -97,7 +100,15 @@ export function VisitStudio({ initialContext,onExit }:{initialContext:Context;on
       resetState(value,loaded);setMessage('선택한 상담만 열었습니다. 초안을 확정하려면 다시 검토하세요.');
     },setError);
   });}
-  function inspect(){act(()=>{setReview(reviewVisit(draft));setAck(false);setView('review');});}
+  function inspectMemo(next:VisitDraft){
+    const report=reviewVisit(next);
+    setRecord(p=>({...p,draft:next}));
+    setSigning(true);
+    setReview(report);
+    setAck(false);
+    setView('review');
+  }
+  function inspect(){act(()=>{setSigning(false);setReview(reviewVisit(draft));setAck(false);setView('review');});}
   function openGuide(id:string){
     if(view==='guide' && entry?.final.id===id) return;
     setShown(id);setMethod('');setReceivedBy('');setView('guide');setError('');setMessage('');
@@ -123,7 +134,7 @@ export function VisitStudio({ initialContext,onExit }:{initialContext:Context;on
     <div ref={statusBox} className="no-print">{error && <p className="studio-notice error" role="alert">{error}</p>}{message && <p role="status" className="studio-notice">{message}</p>}</div>
     {pending && <section {...confirmation.panelProps} className="visit-panel no-print" role="region" aria-label="방문자 전환 확인" aria-describedby="visit-transition"><h2>현재 상담을 닫을까요?</h2><p id="visit-transition">{unsaved?'저장하지 않은 변경 또는 확인 전 자료가 있습니다.':'현재 초안의 새 변경은 없습니다.'} 미전달 확정본 {undelivered}개. 체성분 원본과 확인 전 체성분 입력은 닫으면 사라집니다. 필요한 상담을 먼저 저장하세요. 시작 화면과 다음 방문자는 빈 자료로 시작하며 상담 제한을 기간 계획으로 자동 이전하지 않습니다. 명시적으로 저장한 기록은 유지합니다.</p><div className="visit-control-row"><button onClick={save}>닫기 전 상담 저장</button><button onClick={confirmation.cancel}>현재 상담 유지</button><button onClick={completeTransition}>현재 화면 닫고 전환</button></div></section>}
     <div inert={pending!==null} aria-hidden={pending ? true : undefined}>
-    <div hidden={view!=='edit' || !!handoffAt} className="no-print"><VisitEditor key={`${draft.id}:${epoch}`} draft={draft} onChange={next=>{setRecord(p=>({...p,draft:next}));setAck(false);}} onBodyDraftChange={setBodyDirty} onReview={inspect}/></div>
+    <div hidden={view!=='edit' || !!handoffAt} className="no-print"><VisitEditor startMemo={startMemo && !epoch && draft.revision===1} onMemoReview={inspectMemo} key={`${draft.id}:${epoch}`} draft={draft} onChange={next=>{setRecord(p=>({...p,draft:next}));setAck(false);}} onBodyDraftChange={setBodyDirty} onReview={inspect}/></div>
     {handoffAt && <section className="visit-panel no-print"><h2>중단·인계 기록</h2><p>{draft.date} · {draft.professional} · {draft.handoff.procedure}</p><p>{draft.handoff.record}</p><p>일반 상담 종결·전달이 아닙니다.</p></section>}
     {draft.handoff.active && !handoffAt && <div className="visit-panel no-print"><p>현장 담당자가 확인한 기관 절차를 따르세요. 일반 안내문으로 종결하지 않습니다.</p><button onClick={handoff}>실제 인계 기록 확정</button></div>}
     {view==='review' && review && <section className="visit-panel visit-conclusion no-print">
@@ -131,6 +142,9 @@ export function VisitStudio({ initialContext,onExit }:{initialContext:Context;on
         <h2 ref={reviewHeading} tabIndex={-1}>안내문 확정 전 검토</h2>
         <button onClick={()=>setView('edit')}>상담 내용 수정</button>
       </div>
+      {signing && <label className="studio-field"><span>검토 상담자 · 이름을 입력하면 다시 검사합니다</span>
+        <input ref={signature} aria-label="검토 상담자" value={draft.professional}
+          onChange={e=>inspectMemo(editVisit(draft,v=>{v.professional=e.target.value;}))}/></label>}
       <div role="status">
       <p className="visit-overview" data-blocked={blockers.length>0}>
         <strong>{!current ? '정보가 변경되어 재검토 필요' : blockers.length ? '확정 전 해결 '+blockers.length+'건' : '현재 상담 검토 완료'}</strong>

@@ -1,7 +1,7 @@
 // Interview excerpts for comparison with the original. Never return a health
 // status, a restriction decision, exercise clearance or an agreed action.
 type Field = 'question' | 'age' | 'minutes' | 'activity' | 'experience' | 'place' | 'preference' | 'when' | 'walkMinutes' | 'check';
-type Excerpts = Partial<Record<Field, string>>;
+export type Excerpts = Partial<Record<Field, string>>;
 
 const labels: Record<string, Field> = {
   질문: 'question', 궁금한점: 'question', 현재활동: 'activity', 평소활동: 'activity', 활동: 'activity',
@@ -11,14 +11,31 @@ const labels: Record<string, Field> = {
 };
 const uncertain = /아니|아닌|아뇨|아님|안\s|않|못|말고|없|금지|금물|무리|제한|주의|상한|통증|아파|불편|증상|진단|의사|중단|불가|어렵|미정|모르|이상|이하|미만|초과|최대|최소|정도|가량|[~∼～–—-]|또는|혹은|바꿔|정정|대신|거나|보류|싫/;
 const agePhrase = /^(?:(?:저는|제가|전|나이(?:는|가)?|연령|올해|만)(?:\s*[:：])?\s*){0,3}([1-9]\d{0,2})\s*(?:살|세)(?:이에요|예요|입니다|이요|이고요?|인데요?|에요|요)?$/;
-const activity = /걷|걸어|걸음|산책|뛰|달리|운동|수영|자전거|등산|요가|헬스|조깅|계단|탁구|배드민턴|축구|필라테스|러닝/;
+const activity = /걷|걸어|걸었|걸음|산책|뛰|달리|운동|수영|자전거|등산|요가|헬스|조깅|계단|탁구|배드민턴|축구|필라테스|러닝/;
 const timeCue = /근무\s*후|환복|아침|점심|저녁|출근|퇴근|매일|직후|바로|식후|주말|오전|오후|[0-9]시|끝나|마치|한 뒤/;
 
 // A noun phrase is a possible reminder, never an instruction, observation or clearance.
 const reminder = /^(?:(?:첫차|막차|버스|열차|출발|도착|개방|운영|이용|입장|예약|휴무|휴관|통로|체육관|헬스장|수영장|시설|강당|공원|운동장|복도|근무|퇴근|출근|준비물|대여|장비|교통|이동|가능|시간|요일|날씨|기상|주말|평일|위치|장소|일정|여부|과|와|및)\s*){0,12}(?:시간|시각|일정|운영일|요일|장소|위치|날씨|준비물|여부|경로|거리|시간표|개방|일자|날짜)$/;
-const privateContext = /메모|환자|병력|질환|진단|의료|상담센터|수술|처방|치료|복약|약물|혈압|혈당|투약|복용|검사결과|의무기록/;
+const privateContext = /메모|비밀|내부|상담자|개인정보|환자|병력|질환|진단|의료|상담센터|수술|처방|치료|복약|약물|혈압|혈당|투약|복용|검사결과|의무기록/;
 const placeNoun = /(?:집|거실|빈방|실내|야외|복도|통로|계단|공원|산책로|운동장|체육관|센터|회사|직장|헬스장|수영장|학교|마당|근처|체육실|강당|사무실|광장|트랙)$/;
-const sensitive = /사번|회원\s*번호|직원\s*번호|비공개|내부\s*(?:용|기록|메모)|상담자\s*(?:기록|메모)|개인\s*(?:정보|메모)|연락처|전화번호|이름\s*[:：]|성명|주소\s*[:：]|\d{2,3}[-. ]?\d{3,4}[-. ]?\d{4}|\d{6}-\d{7}|@/;
+const sensitive=/사번|(?:회원|직원|고객|환자)(?:번호|코드|아이디|id|명|식별)|비공개|비밀|내부|상담자|개인정보|개인메모|연락처|전화번호|이름|성명|실명|주소|\d{2,3}[-.]?\d{3,4}[-.]?\d{4}|\d{6}-?\d{7}|@/i;
+export const privateInterview=(text:string)=>sensitive.test(text.normalize('NFKC').replace(/\s/g,''));
+const thirdParty=/가족|엄마|아빠|부모|어머니|아버지|친구|남편|아내|아들|딸|동생|언니|오빠|누나|동료|배우자|보호자/;
+const pastActivity=/작년|예전|과거|지난|어제|한때|까진|전엔|했었|배웠|다녔/;
+
+// A warning is a request for a separate interview, never a diagnosis.
+export function interviewCaution(text:string) {
+  const compact=text.normalize('NFKC').replace(/\s/g,'').replace(/아파트/g,'');
+  if(privateInterview(text))
+    return '이름·연락처나 내부 기록을 빼고 다시 작성하세요.';
+  if(thirdParty.test(compact)) return '다른 사람에 대한 표현이 있습니다. 방문자 본인의 정보인지 개별 확인하세요.';
+  const health=/건강|불편|아프|아파|아픈|아팠|아픔|답답|가슴|흉부|흉통|숨차|숨참|숨이|호흡|저리|저린|울렁|불안|힘들|다쳤|수상|삐었|붓|부어|쓰러|실신|뻐근|찌릿|피로|두근|두통|척추|관절|질환|협심|심장|천식|당뇨|통증|증상|혈압|질병|병원|의사|무릎|허리|골절|어지|저림|부상|부종|다친|재활/;
+  const limit=/허가|허용|제한|금지|금물|금기|중단|중지|피하|삼가|주의|안됨|안돼|불가|보류|거절|원치|거부|원하지|하지말|말라고|하지않|안할|한번만|일회|오늘만|단발|금함|금합니다|말것|말래|못해|불허|이내|이하|미만|상한|최대/;
+  const conflict=/정정|수정|변경|취소|상충|미확인|미정|대신|아니|말고|철회|설명만|결과만/;
+  if(privateContext.test(compact) || health.test(compact) || limit.test(compact) || conflict.test(compact))
+    return '건강·제한, 보류 또는 정정에 관한 표현이 있습니다. 원문과 대조하고 해당 항목을 별도로 확인하세요.';
+  return '';
+}
 
 export function parseTranscript(text: string, ambiguous = new Set<Field>()): Excerpts {
   const result: Excerpts = {};
@@ -33,9 +50,9 @@ export function parseTranscript(text: string, ambiguous = new Set<Field>()): Exc
   const withheld: string[] = [];
   // Keep internal notes out of fields used by the visitor guide, including
   // adjacent clauses on the same line. The original remains available for review.
-  const parts = text.split(/\r?\n/)
-    .filter(line=>!sensitive.test(line))
-    .join('\n')
+  const publicLines=text.split(/\r?\n/).filter(line=>!privateInterview(line)).join('\n');
+  if(privateInterview(publicLines)) return {};
+  const parts = publicLines
     .replace(/(\d\s*(?:살|세)(?:이고|인데))\s+/g, '$1\n')
     .split(/(?:[\n;；,，|]+|(?<!\d)[/／]|[/／](?!\d)|(?<=[?!？！。])|(?<=\.)(?!\d))/u)
     .map(part => part.trim().replace(/[.。!！]+$/, '')).filter(Boolean);
@@ -43,6 +60,7 @@ export function parseTranscript(text: string, ambiguous = new Set<Field>()): Exc
   for (const part of parts) {
     const previous = context;
     context = '';
+    if(thirdParty.test(part)) continue;
     const labelled = part.match(/^([가-힣 ·]+)[:：]\s*(.+)$/);
     if (labelled) {
       const key = labels[labelled[1].replace(/[ ·]/g, '')];
@@ -55,6 +73,17 @@ export function parseTranscript(text: string, ambiguous = new Set<Field>()): Exc
       }
     }
     if (labelled && !/^(?:가능(?:한)?\s*시간(?:은)?|시간(?:은|이)?|하루에?|한 번에|나이|연령)$/.test(labelled[1].trim())) continue;
+    // An age at the start of a short concern is a separate fact. Keep the
+    // complete quotation for comparison, including the context before the verb.
+    const concern=/(?:걷기|운동)\s*(?:시작|조절)\s*(?:고민|문의|궁금)$/.test(part);
+    if(concern && !privateContext.test(part) && !uncertain.test(part)){
+      const intro=part.match(/^(?:만\s*)?([1-9]\d{0,2})\s*(?:세|살)\s+/);
+      if(intro && Number(intro[1])<=120) add('age',intro[1]);
+      add('question',part);
+      continue;
+    }
+    const followUp=part.match(/^(.+?)\s*확인(?:하기|필요)?$/);
+    if(followUp && reminder.test(followUp[1])) { add('check',followUp[1]); continue; }
     if (/[?？]$|(?:까요|나요|되는지|궁금해요|궁금합니다)$/.test(part)) {
       add('question', previous ? previous + '. ' + part : part);
       continue;
@@ -66,7 +95,13 @@ export function parseTranscript(text: string, ambiguous = new Set<Field>()): Exc
       withheld.push(part);
       continue;
     }
-    if (/선호|좋아해|편해요|여건|까지만\s*가능|해야 해요|해야 해$/.test(part)) {
+    const free=part.match(/^(?:(.{1,32}?(?:직후|식후|퇴근 후|출근 전|아침|점심|저녁|한 뒤))\s+)?([1-9]\d{0,2})\s*분\s*(?:여유|남음|비어 있음)$/);
+    if(free && (!free[1] || timeCue.test(free[1]) && !/과거|작년|어제|지난|예전|전엔|친구|가족|\d|분|시간|했|였/.test(free[1]))){
+      add('minutes',free[2]);
+      if(free[1] && !parts.some(other=>other!==part && /직후|식후|퇴근 후|출근 전|아침|점심|저녁|오전|오후|[0-9]시|한 뒤/.test(other))) add('when',free[1]);
+      continue;
+    }
+    if (/선호|좋아해|편해요|여건|까지만(?:\s*가능|$)|해야 해요|해야 해$/.test(part)) {
       add('preference', part);
       continue;
     }
@@ -74,7 +109,7 @@ export function parseTranscript(text: string, ambiguous = new Set<Field>()): Exc
       add('place',part);
       continue;
     }
-    if (/작년|예전|과거|전에|경험|해\s*봤|배웠|했었|다녔/.test(part) && activity.test(part)) {
+    if ((pastActivity.test(part) || /전에|경험|해\s*봤/.test(part)) && activity.test(part)) {
       add('experience', part);
       continue;
     }
@@ -112,8 +147,13 @@ export function parseTranscript(text: string, ambiguous = new Set<Field>()): Exc
   // A later correction or conflicting limit makes an earlier excerpt unsafe
   // to carry into the walk candidate. Leave it for manual clarification.
   const revisedTime=parts.some(part=>/^(?:결국|그럼|다시|아니|아니요)?\s*\d+(?:\.\d+)?\s*분(?:만|으로|으로만|\s*이내|까지|\s*이하|\s*미만)?(?:요|이요)?$/.test(part));
-  if (revisedTime) ambiguous.add('minutes');
-  if (revisedTime || /(?:운동|걷기|보행)\s*(?:은|는|이|을|를)?\s*(?:불가|제한\s*(?:이|은)?\s*(?:있|유))/.test(text)) delete result.walkMinutes;
+  if (revisedTime || /정정|번복|철회|시간.{0,12}(?:미정|다시|변경|취소|바꿔|모름)|(?:변경|취소).{0,12}시간/.test(text)) {
+    delete result.minutes;
+    delete result.walkMinutes;
+    ambiguous.add('minutes');
+    ambiguous.add('walkMinutes');
+  }
+  if (/(?:운동|걷기|보행)\s*(?:은|는|이|을|를)?\s*(?:불가|제한\s*(?:이|은)?\s*(?:있|유))/.test(text)) delete result.walkMinutes;
   if (/보류|금지|금물|중단|운동\s*제한\s*(?:있|유)|금기|거절|철회|거부|번복|정정|수정|변경|취소|연기|안\s*됨|안\s*함|안\s*해|금함|하지\s*말|하지\s*않|안\s*할|안\s*하겠|한\s*번만|1\s*회만|오늘만|이번만|이번에만|단\s*한\s*번|\d+\s*분(?:만|으로|으로만)?\s*(?:할게|할래|하겠|줄여|바꿔)/.test(text)) {
     delete result.walkMinutes;
   }
@@ -126,6 +166,16 @@ export function parseTranscript(text: string, ambiguous = new Set<Field>()): Exc
       if (/\d\s*분/.test(phrase)) delete result.minutes;
     }
   }
+  if (/원치|원하지|설명만|결과만|거부|불허|중지|하지\s*말|안\s*돼|안\s*됨|삼가|금합니다|단발|한번만|일회성/.test(text)) {
+    delete result.walkMinutes;
+    ambiguous.add('walkMinutes');
+  }
+  if (thirdParty.test(text)) {
+    delete result.age;
+    delete result.minutes;
+    delete result.walkMinutes;
+  }
+  if (ambiguous.has('minutes')) delete result.walkMinutes;
   if (!result.walkMinutes) delete result.when;
   return result;
 }
@@ -133,7 +183,7 @@ export function parseTranscript(text: string, ambiguous = new Set<Field>()): Exc
 // Never use a model to override a conflicting duration or the walk veto.
 // Reviewable quotations only. No decisions, instructions or generated prose.
 export function interviewQuotes(text:string, raw:unknown): Excerpts {
-  if (!raw || typeof raw!=='object' || sensitive.test(text) || privateContext.test(text)) return {};
+  if (privateInterview(text) || thirdParty.test(text) || !raw || typeof raw!=='object' || privateContext.test(text)) return {};
   const fields=raw as Record<string,unknown>;
   const read=(key:Field)=>{
     const s=fields[key];
@@ -156,7 +206,7 @@ export function interviewQuotes(text:string, raw:unknown): Excerpts {
   for(const k of ['activity','experience'] as const){
     const s=read(k);
     const clause=context(s);
-    const past=/작년|예전|과거|전에|전엔|지난|어제|한때|까진|경험|했었|배웠|다녔/.test(clause);
+    const past=pastActivity.test(clause) || /전에|경험/.test(clause);
     if(activity.test(s) && !rejected(clause) && !/희망|고민|걱정|시작|예정|계획|싶/.test(clause)
         && (k==='experience' ? past : !past && /요즘|평소|매일|지금|현재|출근|주\s*\d|해요|합니다/.test(clause))) out[k]=s;
   }
@@ -164,8 +214,7 @@ export function interviewQuotes(text:string, raw:unknown): Excerpts {
   if(!rejected(context(pref)) && /선호|부담|까지만|편해|원함|좋아/.test(pref)) out.preference=pref;
   const check=read('check');
   if(!rejected(context(check)) && reminder.test(check) && text.includes(check+' 확인')) out.check=check;
-  if(/가족|부모|어머니|아버지|친구|남편|아내|아들|딸/.test(text)) return {};
-  if(rejected(text) || /취소|말고|변경|보류|대신|정정|과거에는|철회|거절|다시|금지|번복|빼고|[~∼～–—-]/.test(text)) return out;
+  if(interviewCaution(text) || rejected(text) || /취소|말고|변경|보류|대신|정정|과거에는|철회|거절|다시|금지|번복|빼고|[~∼～–—-]/.test(text)) return out;
   const place=read('place');
   if(placeNoun.test(place) && place.length<=50 && !/[.。/\n;]|\d+분|작년|예전|지난|폐쇄|휴무|거나/.test(place)
       && context(place) && !/작년|예전|지난|폐쇄|휴무|못|말고/.test(context(place))

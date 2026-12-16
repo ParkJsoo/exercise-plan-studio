@@ -1,4 +1,5 @@
 import { VisitTranscript, visitReasons } from './VisitTranscript';
+import { interviewAnswers } from './visit/memo';
 import { Answer } from './Interview';
 import { guideSummary, guideWording, memoWalk } from './visit/guideDraft';
 import { exerciseGate } from './visit/restrictions';
@@ -209,12 +210,8 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
   </article>;
 }
 
-function interviewAnswers({member,place,preference}:VisitDraft) {
-  return [member.activity.trim(),member.experience.trim(),place.trim(),member.minutes!=null && member.minutes+'분',preference.trim()].filter(Boolean);
-}
-
-export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
-  draft: VisitDraft; onChange: (next: VisitDraft) => void; onBodyDraftChange: (dirty: boolean) => void; onReview: () => void;
+export function VisitEditor({ draft, startMemo, onMemoReview, onChange, onBodyDraftChange, onReview }: {
+  draft: VisitDraft; startMemo:boolean; onMemoReview:(next:VisitDraft)=>void; onChange: (next: VisitDraft) => void; onBodyDraftChange: (dirty: boolean) => void; onReview: () => void;
 }) {
   const [pane, setPane] = useState<Pane>('question');
   const [candidateMessage, setCandidateMessage] = useState('');
@@ -321,35 +318,17 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
     <div className="visit-editor-panes">
       <div className="visit-intake-column">
       <section className="visit-pane visit-question" aria-label="오늘의 상담" {...attributes('question')}>
-        {emptyInterview && <VisitTranscript date={draft.date} apply={(a,reason,raw)=>{
-          const candidate=a.walkMinutes ? createVisitAction('exercise') : undefined;
-          setMemoId(candidate?.id ?? '');
-          update(v=>{
-            if(a.check?.trim() && !v.nextCheck) v.nextCheck='미리 확인할 사항은 '+a.check.trim()+'입니다.';
-            v.question=a.question!.trim();
-            v.reason=reason;
-            v.place=a.place?.trim() ?? '';
-            v.preference=a.preference?.trim() ?? '';
-            const m=v.member;
-            m.age=a.age ? Number(a.age) : null;
-            m.minutes=a.minutes ? Number(a.minutes) : null;
-            m.activity=a.activity?.trim() ?? '';
-            m.experience=a.experience?.trim() ?? '';
-            m.revision++;
-            if(m.activity && m.experience) m.information={...source,status:'confirmed',value:interviewAnswers(v).join('. ')};
-            if(candidate && a.walkMinutes){
-              const card=CARDS.find(c=>c.id==='walk')!;
-              v.actions.push({...candidate,cardId:card.id,title:card.name,purpose:card.purpose,
-                equipment:card.equipment,where:v.place,when:a.when?.trim() ?? '',minutes:Number(a.walkMinutes),
-                amount:'휴식 포함 총 '+a.walkMinutes+'분'});
-            }
-          });
+        {emptyInterview && <VisitTranscript draft={draft} startMemo={startMemo} apply={(next,raw,review,explanation)=>{
+          setMemoId(next.actions[0]?.id ?? '');
           setInterview(true);
           setOriginal(raw);
+          if(review) {setPane('review');onMemoReview(next);return;}
+          onChange(next);
           sectionRefs.current.facts?.querySelectorAll<HTMLDetailsElement>('.visit-answer').forEach((d,i)=>{
-            d.open=i===1 || !a.activity?.trim() || !a.experience?.trim();
+            d.open=i===1 || !next.member.activity || !next.member.experience;
           });
-          move('facts');
+          if(explanation) move('review','#visit-professional');
+          else move(next.actions[0]?.method ? 'actions':'facts');
         }}/>}
         <label className="visit-opening">
           <span>오늘 어떤 점이 궁금하세요?</span>
@@ -507,6 +486,7 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
         <p className="visit-hint">{draft.actions.some(a=>a.status==='selected')
           ? '함께 선택 '+draft.actions.filter(a=>a.status==='selected').length+'개 · 실천 안내'
           : '선택한 행동 없음 · 설명과 추가 확인 안내'}{draft.actions.some(a=>a.status==='held') && ' · 보류 '+draft.actions.filter(a=>a.status==='held').length+'개'}</p>
+        {original && !draft.actions.length && <details className="transcript-reference"><summary>면담 원문 대조 · 전달 제외</summary><p>{original}</p></details>}
         {draft.question.trim() && <blockquote className="visit-prompt">{draft.question}</blockquote>}
         {excludedDirections(draft).map(message=><p className="studio-notice error" role="alert" key={message}>{message}</p>)}
         {!draft.summary && selected.length>0 && <details className="visit-wording">
@@ -524,7 +504,8 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
         <Note label="먼저 확인하거나 다시 상담할 내용" value={draft.nextCheck} onChange={v => field('nextCheck', v)} />
         <Field inputId="visit-professional" label="확인 상담자" value={draft.professional} onChange={v => field('professional', v)} />
         <h3>상담 기록 <small>안내문에 미포함</small></h3>
-        {!draft.teachBack && draft.question.trim() && <button type="button" className="visit-use-place"
+        {draft.previousTeachBack && <details><summary>조건 변경 전 회원 답변 · 전달 제외</summary><p>{draft.previousTeachBack}</p></details>}
+        {!draft.fromMemo && !draft.teachBack && draft.question.trim() && <button type="button" className="visit-use-place"
           onClick={()=>field('teachBack','방문자 질문 · '+draft.question)}>처음 질문을 방문자의 말로 기록</button>}
         <Note label="방문자가 말한 내용·질문 기회 기록" value={draft.teachBack} onChange={v => field('teachBack', v)} placeholder="실제로 나눈 내용만 기록하세요. 확인하지 않았다면 그 사실을 적으세요." />
         <fieldset className="visit-handoff"><legend>현장 대응·인계</legend><label className="visit-check"><input type="checkbox" checked={draft.handoff.active} onChange={e => update(v => { v.handoff.active = e.target.checked; })} />담당자가 현장 대응 필요를 확인했습니다</label>

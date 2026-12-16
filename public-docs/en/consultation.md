@@ -13,15 +13,18 @@ For example, if the visitor is waiting for a work schedule, leave the exercise l
 
 ## Enter the interview in one pass
 
-Choose **회원의 말로 한 번에 입력** in a blank visit. Enter sentences or separate brief notes with `/` or line breaks.
+Choose **메모로 상담 시작** (Start with a note) on the start screen, or **회원의 말로 한 번에 입력** in a blank visit. The browser organizes short Korean sentences as you type. You can separate phrases with periods, commas, line breaks or `/`.
 
-> 46세 / 퇴근 후 걷기 시작? / 평소 출근길 걸음 / 작년 수영 / 회사 복도 / 15분 가능 / 퇴근 직후 걷기 10분 희망 / 확인: 개방 시간
+> 42세 운동 시작 고민. 평소 출근길 걸음. 작년 수영. 회사 복도, 점심 직후 15분 여유. 걷기 8분 희망. 개방 시간 확인.
 
-1. Compare the question, reason, activity, location and times with the original. Here the visitor has 15 minutes available and proposes a 10-minute walk including rest. Clear the walk duration to omit the candidate. Items following **확인:** such as opening hours can appear as reminders in the guide.
-2. Confirm the circumstances and record symptoms and restrictions separately. When the required details are available, **걷기 안내 초안** shows a draft method, intensity, rest, fallback and stop conditions. Choose **이 초안으로 현장 확인** to edit the wording and record what you observed.
-3. Repeat the observation after changing execution conditions. When you agree on one exercise and proceed to review preparation, the app drafts a summary from the final action. With only a reminder and no action, choose **설명만 정리하기** for a follow-up draft. Edit the summary and reminders as needed. Recheck your edits after changes because manually revised text is preserved.
+1. Compare the fields with the note and edit the visitor-facing question and reminders. The example has 15 minutes available and a requested 8-minute walk including rest. Clear the walk duration to omit the candidate. **로컬 AI로 정리** can optionally fill gaps with source excerpts.
+2. **Ask separately** about current discomfort and restrictions set by the responsible professional. Only after checking the circumstances and receiving two negative answers, choose **활동 여건 확인 · 현재 불편과 운동 제한 모두 없음**. This option appears for some adult walking notes. If either answer is positive or unknown, use individual confirmation and record the status and source in **정보·측정**.
+3. Check the proposed method, intensity, rest, fallback and stop conditions. Select a phrase only if it matches your observation, or enter your own. Record the visitor’s actual reply. Changing the duration requires a new observation and reply. The previous reply stays out of the handout. Use **상세 수정·보류** to edit details or defer an action.
+4. Choose **회원과 …분 걷기 합의 후 검토** only after agreeing on the duration with the visitor. Enter the reviewing professional’s name and check the current preview. Changes require a fresh confirmation.
 
-The browser recognizes a limited set of Korean expressions. Check for mistakes and omissions. Personally verify health, restrictions, agreement, the opportunity to ask questions and observed performance. The original is available in **정보·측정** until you close the visit. Applied fields can be saved. The question, action details and reminders may appear in the guide. Omit names and private notes.
+If no action was agreed, use **설명만 정리하기**. Some notes explicitly stating a deferral and an unknown permitted range, such as “수술 후 운동을 어떻게 시작할까요? 담당자 허용 범위 모름. 운동 보류.”, support **운동 보류 · 설명 초안 검토** after you choose the reason for the visit. Edit the summary and follow-up text. This leaves exercise clearance and activity unconfirmed.
+
+Browser rules recognize a limited set of Korean expressions. Check amounts, restrictions, corrections and omissions. The original remains in **정보·측정** until you close the visit. Applied fields and consultation records can be saved. The question, action details and reminders may appear in the guide. Omit names and private notes.
 
 ## From a question to a guide
 

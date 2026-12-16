@@ -1,4 +1,4 @@
-import { guideSummary } from './guideDraft';
+import { deferredGuide, guideSummary } from './guideDraft';
 import { checkExecution, siteRule } from '../sideDose';
 import { everyday } from '../everyday';
 import { visitDependencies } from '../visitEquipment';
@@ -38,6 +38,22 @@ export function editVisit(draft: VisitDraft, update: (next: VisitDraft) => void)
       action.fieldCheck = '';
       if (action.status === 'selected') action.status = 'candidate';
     }
+  }
+  if(draft.fromMemo) {
+    const changed=draft.actions.some(before=>{
+      const after=next.actions.find(a=>a.id===before.id);
+      return before.kind==='exercise' && (!after || before.minutes!==after.minutes ||
+        (before.fieldCheck && !after.fieldCheck) || (before.status==='selected' && after.status!=='selected'));
+    });
+    if(draft.teachBack && changed && next.teachBack===draft.teachBack) {
+      next.previousTeachBack=draft.teachBack;
+      next.teachBack='';
+    }
+    if(next.actions.some(a=>a.status==='selected') || next.question!==draft.question || next.reason!==draft.reason) {
+      if(draft.summary===deferredGuide.summary && draft.summary===next.summary) next.summary='';
+    }
+    if(next.actions.some(a=>a.kind==='exercise' && a.status==='selected') &&
+      draft.nextCheck===deferredGuide.nextCheck && draft.nextCheck===next.nextCheck) next.nextCheck='';
   }
   // Drop an unchanged generated sentence when its agreement changes, including
   // after restoring a draft. Never replace text the counselor has rewritten.
