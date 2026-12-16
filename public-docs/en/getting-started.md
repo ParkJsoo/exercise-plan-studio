@@ -38,6 +38,13 @@ Check for `"status":"ok"` in the [health response](http://127.0.0.1:8002/api/v1/
 - When switching to a consultation or another visitor, press Escape inside the confirmation area to cancel and return to the original button. Reviewing a consultation moves focus to the review heading. Finalizing the guide focuses the selected edition.
 - If Tab skips buttons on macOS, try Option+Tab.
 
+## Recording an interview
+
+- In **새 운동계획** (New plan), select the client's usual activity, experience, location and equipment. Choose **직접 입력** to record a different answer. Expand **가능한 횟수보다 적게 시작하기** to start below the maximum weekly frequency.
+- Record basic details, symptoms and restrictions separately as confirmed in today's interview. Check existing or conflicting entries in the detailed fields. Leave unverified answers unconfirmed.
+- When **운동 카드에서 골라 쓰기** appears in imported plan review, choose only the card wording that fits the missing fields. Compare your additions with the original text again.
+- For a new single visit, use **회원 면담으로 바로 기록** in **정보·측정**. Read and adapt any suggested instructions. Record timings, observed performance and the actual agreement separately.
+
 ## First exercise
 
 **Shorten a walk to keep the first session within 30 minutes, then download the PDF.** Start in a blank workspace in a new tab. The example uses synthetic data. The app and PDF are in Korean.

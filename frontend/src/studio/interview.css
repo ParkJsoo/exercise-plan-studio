@@ -1,0 +1,38 @@
+@media screen {
+  .studio .interview {margin:8px 0 18px;color:var(--ink);font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+  .studio .interview .talk-row {display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:7px 0}
+  .studio .talk-row > strong {flex:0 0 104px}
+  .studio .interview button {min-height:44px;border:1px solid #c6d5cd;border-radius:7px;padding:8px 13px;background:white;font-size:16px;color:var(--ink);white-space:normal}
+  .studio .interview button[aria-pressed=true] {background:#155f4e;border-color:#155f4e;color:white;font-weight:650}
+  .studio .interview button:enabled:hover {box-shadow:inset 0 0 0 1px #155f4e}
+  .studio .interview button.talk-more {background:transparent;color:var(--accent);border:none;font-weight:550;padding-inline:9px;text-decoration:underline;text-underline-offset:4px}
+  .studio .interview textarea {flex:1;min-width:0;font:inherit;field-sizing:content;min-height:46px;max-height:160px;padding:10px}
+  .studio .talk-row small {flex-basis:100%;font-size:15px;color:var(--muted)}
+  .studio .talk-confirm {margin-top:14px;border-block:1px solid var(--line);padding:12px 0}
+  .studio .talk-confirm > div {display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .studio .talk-confirm .talk-origin {justify-content:start;gap:14px;margin-bottom:4px}
+  .studio .talk-origin span {color:var(--muted)}
+  .studio .talk-confirm button.talk-answer {display:flex;align-items:center;text-align:left;background:none;border:0;gap:10px;padding:5px 0;min-width:0}
+  .studio .talk-answer:before {content:'';flex:none;width:21px;height:21px;border:1px solid #79978d;border-radius:5px}
+  .studio .talk-confirm button.talk-answer[aria-pressed=true] {background:none;color:var(--accent)}
+  .studio .talk-answer[aria-pressed=true]:before {content:'✓';text-align:center;line-height:21px;background:var(--accent);color:white}
+  .studio .talk-confirm button.talk-more {flex:none}
+  @container intake (width < 590px) {
+    .studio .interview .talk-row {gap:4px}
+    .studio .talk-row > strong {flex-basis:100%}
+    .studio .interview .talk-row button {padding-inline:9px}
+    .studio .talk-confirm button.talk-more {padding-inline:4px}
+  }
+}
+@media screen {
+  .studio .member-editor .wish-shortcut {margin:-6px 0 0;padding:0;background:none;border:0}
+  .studio .wish-shortcut summary {cursor:pointer;font-size:15px;font-weight:550;color:var(--accent);padding:8px 0}
+  .studio .wish-shortcut button {margin-right:6px;min-height:44px;font-size:16px}
+  .studio .wish-shortcut button[aria-pressed=true] {background:var(--accent);color:white}
+  @container intake (width < 590px) {
+    .studio .interview .talk-row > button.talk-more:only-of-type {margin-inline-start:auto}
+    .studio .interview .talk-row:has(>button:nth-of-type(4)) {display:grid;grid-template-columns:1fr 1fr}
+    .studio .interview .talk-row > strong {grid-column:1/-1}
+    .studio .interview .talk-row > span {grid-column:1/-1}
+  }
+}

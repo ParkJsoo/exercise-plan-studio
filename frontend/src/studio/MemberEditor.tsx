@@ -1,3 +1,4 @@
+import { Interview } from "./Interview";
 import {supportsMixedPriority} from './plan/priority';
 import { useRef, useState, type ReactNode } from 'react';
 import { ExerciseChoices } from './ExerciseChoices';
@@ -155,11 +156,22 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
         <QuickNumber label="주당 가능 횟수" prefix="일주일에" unit="회" max={7} values={[2,3,4,5]} value={member.daysPerWeek} onChange={daysPerWeek=>factual({daysPerWeek})}/>
         <QuickNumber label="회당 가능 시간 (분)" prefix="한 번에" unit="분" max={240} values={[20,30,45,60]} value={member.minutes} onChange={minutes=>factual({minutes})}/>
       </div>
+      {compact && !rehab && member.goal!=='rehab' && member.daysPerWeek!=null && member.daysPerWeek>1 && member.daysPerWeek<=7 &&
+        <details className="wish-shortcut">
+          <summary>가능한 횟수보다 적게 시작하기</summary>
+          <div role="group" aria-label="주당 희망 횟수 정하기">
+            {Array.from({length:member.daysPerWeek-1},(_,i)=>i+1).map(n=>
+              <button type="button" key={n} aria-pressed={member.preferredDaysPerWeek===n}
+                onClick={()=>change({preferredDaysPerWeek:member.preferredDaysPerWeek===n?null:n})}>주 {n}회</button>)}
+          </div>
+        </details>}
       <ScheduleWish member={member}/>
       {needsCheck && member.information.status==='unknown' && <div className="recheck-member" role="status">
         회원 정보가 바뀌어 기본 정보·환경을 다시 확인해야 합니다.
         <button type="button" onClick={e=>{
-          const field=e.currentTarget.closest('.member-editor')?.querySelector<HTMLElement>('select[aria-label="확인 상태 · 기본 정보·환경"]');
+          const editor=e.currentTarget.closest('.member-editor');
+          const field=editor?.querySelector<HTMLElement>('button[data-basic=true]:enabled') ??
+            editor?.querySelector<HTMLElement>('select[aria-label="확인 상태 · 기본 정보·환경"]');
           const group=field?.closest('details');
           if(group) group.open=true;
           field?.focus({preventScroll:true});
@@ -168,6 +180,7 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
       </div>}
       {draftError && <p className="draft-error" id="draft-error" role="alert">{draftError}</p>}
     </div>
+    {compact && !rehab && member.goal!=="rehab" && <Interview member={member} factual={factual} change={change}/>}
     <div className="schedule-options">
     {!rehab && member.goal !== 'rehab' && <details className="fact-field recent-sessions" tabIndex={-1}>
       <summary><span>최근 7일 운동·희망 일정 (선택)</span>{member.recentSessions!=null && <span> · 최근 7일 {member.recentSessions}회{member.recentResistanceDays!=null && ' · 근력 '+member.recentResistanceDays+'일'}</span>}</summary>

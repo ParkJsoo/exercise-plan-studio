@@ -167,3 +167,16 @@
   .studio.visit-shell .visit-facts .source-fact > .field-pair {grid-column:1/-1;min-width:0}
   .studio.visit-shell .visit-facts .source-fact > label {min-width:0}
 }
+@media screen {
+  .studio.visit-shell .visit-interview {margin:0 0 12px;color:var(--accent)}
+  .studio.visit-shell .visit-answer-row,.studio.visit-shell .visit-wording {
+    padding:14px;display:block;background:#f2f7f4;margin:8px 0 16px;overflow-wrap:anywhere;
+  }
+  .studio.visit-shell .visit-answer-row p {margin:0 0 10px;font-size:16px}
+  .studio.visit-shell .visit-answer-row>div {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:10px 0}
+  .studio.visit-shell .visit-answer-row button[aria-pressed=true] {background:#125b47;color:white}
+  .studio.visit-shell .visit-answer-row button[aria-pressed=true]::before {content:'✓ '}
+  .studio.visit-shell .visit-wording summary {font-weight:650;color:var(--accent);cursor:pointer}
+  .studio.visit-shell .visit-wording dl>div {display:grid;grid-template-columns:3em 1fr;gap:8px;padding:6px 0}
+  .studio.visit-shell .visit-wording dd {margin:0}
+}

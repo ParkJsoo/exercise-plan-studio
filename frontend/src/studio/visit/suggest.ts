@@ -25,7 +25,7 @@ export function cardSuggestion(draft: VisitDraft, cardId: string, prior?:VisitAc
 }
 
 // These are editable prompts only. Agreement, amount, elapsed time and observed response stay blank.
-function discussionCandidate(draft: VisitDraft, id: string): VisitAction {
+export function discussionCandidate(draft: VisitDraft, id: string): VisitAction {
   const action = cardSuggestion(draft,id);
   const {trainingProfile:profile,goal,minutes} = draft.member;
   const aerobic = id === 'walk' || id === 'cycle';

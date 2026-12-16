@@ -45,8 +45,11 @@ export function ReviewFindings({ findings, plan, onNavigate, onShorten, ...props
   const omissions=ordered.filter(basicOmission);
   const quick=useReviewEdits(plan,findings,props);
   const sourcePending=plan.origin==='imported' && !plan.sourceConfirmed;
+  const recheck=quick.editing && <button className="primary quick-review-action" type="button" onClick={props.onReview}>
+    {sourcePending?'원문 대조 후 재검토':'입력한 계획 재검토'}
+  </button>;
   return <>
-    {quick.count>0 && quick.active && <div className="review-quick-lead">
+    {quick.count>0 && quick.active && <div className="review-quick-lead" tabIndex={-1}>
       <div aria-live="polite" aria-atomic="true">
         <span>{quick.remaining ? '바로 입력할 값 '+quick.remaining+'개' : '입력 완료 · 재검토 필요'}</span>
         {quick.next && <>
@@ -56,6 +59,8 @@ export function ReviewFindings({ findings, plan, onNavigate, onShorten, ...props
       </div>
       {quick.remaining>0 && <p className="enter-hint">Enter로 다음 빈칸에 이동합니다.</p>}
       {plan.origin==='imported' && <p>수정 후 원문과 다시 대조하세요.</p>}
+      {quick.wording()}
+      {!quick.remaining && recheck}
       {quick.remaining>0 && <button className="primary" type="button" onClick={e=>focusMissing(e.currentTarget.closest('.review-sidebar'))}>남은 입력으로 이동</button>}
     </div>}
     <ul className="review-findings" aria-label={props.current ? "현재 검토 결과" : "이전 검토 결과"}>{ordered.map(finding => {
@@ -132,8 +137,7 @@ export function ReviewFindings({ findings, plan, onNavigate, onShorten, ...props
       {quick.repeat(finding)}
     </li>;
   })}</ul>
-    {quick.editing && <button className="primary quick-review-action" type="button" onClick={props.onReview}>
-      {sourcePending?'원문 대조 후 재검토':'입력한 계획 재검토'}
-    </button>}
+    {quick.remaining>0 && recheck}
+
   </>;
 }

@@ -919,3 +919,73 @@ test('실천 여건을 확인하고 운동을 입력할 때 현장 확인은 실
   await expect(f('현장 수행 확인')).toHaveValue('');
   await expect(f('선택 상태')).toHaveValue('candidate');
 });
+
+test('면담 답변으로 활동 여건을 확인하고 안내 문구만 불러와도 현장 확인과 동의는 비어 있다',async({page})=>{
+  await page.setViewportSize({width:820,height:1024});
+  const f=(name:string)=>field(page,name),click=(name:string)=>by(page,name).click();
+  await begin(page);await intro(page);await pane(page,'정보·측정');
+  await click('회원 면담으로 바로 기록');
+  await f('나이 (선택)').fill('46');
+  await click('출퇴근 걷기');
+  const save=page.getByRole('button',{name:/이 답변으로 활동 여건 확인/});
+  await expect(save).toBeDisabled();
+  await click('평지 보행 가능');
+  await save.click();
+  await click('회사 복도');
+  await save.click();
+  await click('현재 불편 없음 확인');
+  await expect(by(page,'운동 제한 없음 확인')).toHaveAttribute('aria-pressed','false');
+  await click('운동 제한 없음 확인');
+  await click('항목별 출처와 상세 기록 열기');
+  await expect(f('내용 · 활동·실천 여건')).toHaveValue('출퇴근 걷기. 평지 보행 가능. 회사 복도');
+  await expect(f('출처 · 불편·건강 상태')).toHaveValue('회원 면담');
+  await pane(page,'행동 선택');await click('운동 행동 직접 추가');
+  await f('비교할 운동 카드').selectOption('walk');
+  await click('가능한 장소에서 가져오기 · 회사 복도');
+  await page.getByText('걷기 안내 문구 선택',{exact:true}).click();
+  await click('이 문구로 작성하기');
+  await expect(f('구체적인 시작 방법')).toHaveValue(/통행/);
+  for(const label of ['현장 수행 확인','행동에 드는 시간 (분)','언제 시작할지'])await expect(f(label)).toHaveValue('');
+  await expect(f('선택 상태')).toHaveValue('candidate');
+  await pane(page,'검토 준비');await click('처음 질문을 방문자의 말로 기록');
+  await expect(f('방문자가 말한 내용·질문 기회 기록')).toHaveValue(/어떤 점부터/);
+});
+
+for(const [button,label,other,unchanged] of [
+  ['불편 증상 기록·정정','불편·건강 상태','담당자 운동 제한','not_applicable'],
+  ['운동 제한 기록·정정','담당자 운동 제한','불편·건강 상태','confirmed']
+]) test('면담 중 없음 답변을 번복하면 해당 확인만 해제한다 · '+label,async({page})=>{
+  await begin(page);await pane(page,'정보·측정');
+  await by(page,'회원 면담으로 바로 기록').click();
+  await by(page,'현재 불편 없음 확인').click();
+  await by(page,'운동 제한 없음 확인').click();
+  await by(page,button).click();
+  await expect(field(page,'확인 상태 · '+label)).toBeFocused();
+  await expect(field(page,'확인 상태 · '+label)).toHaveValue('unknown');
+  await expect(field(page,'출처 · '+label)).toHaveValue('');
+  await expect(field(page,'확인 상태 · '+other)).toHaveValue(unchanged);
+  await expect(by(page,'회원 면담으로 바로 기록')).toHaveCount(0);
+});
+
+test('면담의 걷기 상한과 전체 가능 시간을 구분한 채 8분 걷기를 확정한다',async({page})=>{
+  const f=(label:string)=>field(page,label),click=(name:string)=>by(page,name).click();
+  await begin(page);await intro(page);await pane(page,'정보·측정');
+  await click('회원 면담으로 바로 기록');
+  await f('나이 (선택)').fill('41');await f('가능 시간 (분)').fill('20');
+  await page.getByRole('group',{name:'현재 활동',exact:true}).getByText('직접 입력').click();
+  await f('현재 활동 직접 기록').fill('걷기 10분 이내');
+  await click('운동 처음');await click('집');
+  await page.getByRole('button',{name:/이 답변으로 활동 여건 확인/}).click();
+  await click('현재 불편 없음 확인');await click('운동 제한 없음 확인');
+  await pane(page,'행동 선택');await click('운동 행동 직접 추가');
+  await f('비교할 운동 카드').selectOption('walk');
+  await click('가능한 장소에서 가져오기 · 집');
+  await f('언제 시작할지').fill('오늘 점심 직후');
+  await page.getByText('걷기 안내 문구 선택',{exact:true}).click();
+  await click('이 문구로 작성하기');
+  await f('행동에 드는 시간 (분)').fill('8');
+  await f('현장 수행 확인').fill('복도에서 걷기와 멈추기 확인');
+  await f('선택 상태').selectOption('selected');
+  await notes(page);await finish(page);
+  await expect(f('방문자용 확정 안내문')).toContainText('8분');
+});

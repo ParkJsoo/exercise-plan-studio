@@ -7,7 +7,7 @@ import { directed } from './rehabOrders';
 import { sideOf } from './sideMovement';
 import { toolKeys } from './tools';
 import { applyExercisePatch } from './exerciseEdit';
-import { EXERCISE_FIELD_LABELS, type Exercise, type ExerciseField, type Finding, type Member, type Plan, type Session } from './model';
+import { CARDS, makeExercise, EXERCISE_FIELD_LABELS, type Exercise, type ExerciseField, type Finding, type Member, type Plan, type Session } from './model';
 import './reviewQuickEdit.css';
 
 const numbers = ['sets','reps','minutes','restSeconds'] as const;
@@ -117,8 +117,28 @@ export function useReviewEdits(plan:Plan,findings:Finding[],props:QuickReviewPro
       });
     }}/>;
   }
+  function wording() {
+    if (!active || !next || plan.origin!=='imported') return null;
+    const {exercise,session}=next;
+    const card=CARDS.find(c=>c.id===exercise.cardId);
+    if(!card || card.name!==exercise.name || card.equipment!==exercise.equipment ||
+        card.kind!==exercise.kind || card.id.startsWith('machine-')) return null;
+    // An unresolved note may still carry meaning. Offer edits only for genuinely empty fields.
+    const fields=missing.filter(t=>t.exercise===exercise && t.session===session &&
+      (exercise[t.field]==='' || (t.field==='restSeconds' && exercise.restSeconds===null && exercise.kind==='aerobic')));
+    if (!fields.length) return null;
+    return <ReviewWording key={exercise.id+'-'+plan.revision} exercise={exercise}
+      fields={fields.map(t=>t.field)} apply={patch=>{
+        props.onFocusSession(session.id);
+        setBatch({revision:plan.revision+1,findings,member,bodyRevision});
+        onEdit(draft=>{
+          applyExercisePatch(draft,session.id,exercise.id,patch);
+          draft.sourceConfirmed=false;
+        });
+      }}/>;
+  }
   return {
-    repeat, fields:(finding:Finding)=>active ? targets.get(finding) : undefined,
+    wording, repeat, fields:(finding:Finding)=>active ? targets.get(finding) : undefined,
     update, editing, active, count:all.length, remaining:missing.length, next, nextFields,
   };
 }
@@ -209,6 +229,39 @@ function RepeatEdit({source,options,apply}:{
       <button className="primary" type="button" disabled={!ready} onClick={()=>{if (ready) apply(ids);}}>
         선택한 {ids.length}회차에 적용
       </button>
+    </>}
+  </div>;
+}
+
+// Keep the card separate from the imported exercise until the trainer chooses each line.
+function ReviewWording({exercise,fields,apply}:{
+  exercise:Exercise; fields:QuickField[]; apply:(patch:Partial<Exercise>)=>void;
+}) {
+  const [choices,setChoices]=useState<Exercise>();
+  const [selected,select]=useState<QuickField[]>([]);
+  return <div className="review-wording" data-open={!!choices}>
+    <button type="button" aria-expanded={!!choices} onClick={()=>{
+      if(choices){setChoices(undefined);select([]);return;}
+      const card=makeExercise(exercise.cardId);
+      if (exercise.cardId==='walk') card.load='추가 중량 없이 걷기';
+      setChoices(card);
+    }}>{choices?'문구 접기':'운동 카드에서 골라 쓰기'}</button>
+    {choices && <>
+      <p>원문 · {exercise.sourceQuote}</p>
+      <p>이번 운동에 맞는 항목만 선택하세요. 원문에는 추가되지 않습니다.</p>
+      {fields.map(key=><label key={key}>
+        <input type="checkbox" checked={selected.includes(key)}
+          onChange={e=>select(e.target.checked?[...selected,key]:selected.filter(k=>k!==key))}/>
+        <span><b>{key==='restSeconds'?'휴식':EXERCISE_FIELD_LABELS[key]}</b>
+          {key==='restSeconds'?'별도 휴식 없음 · 0초':choices[key]}
+        </span>
+      </label>)}
+      <button type="button" className="primary" disabled={!selected.length} onClick={e=>{
+        const lead=e.currentTarget.closest<HTMLElement>('.review-quick-lead');
+        apply(Object.fromEntries(selected.map(key=>[key,choices[key]])));
+        lead?.focus({preventScroll:true});
+        lead?.scrollIntoView({block:'start'});
+      }}>선택한 {selected.length}개 입력</button>
     </>}
   </div>;
 }

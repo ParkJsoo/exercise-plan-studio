@@ -464,3 +464,31 @@ test('휴대폰에서 원문만 검토하면 회원 정보 누락을 모아 보�
   await click('운동 제한 확인하기');
   await expect(page.getByLabel('확인 상태 · 운동 제한',{exact:true})).toBeFocused();
 });
+
+test('회원 대화 중 운동 카드에서 직접 선택한 항목만 적용하고 원문을 다시 대조한다',async({page})=>{
+  const {button,sourceCheck}=await prepareImport(page,390,'2026-12-30\n점심시간 걷기 15분');
+  const choices=page.locator('.review-wording');
+  await button('운동 카드에서 골라 쓰기').click();
+  await expect(choices).toContainText('점심시간 걷기 15분');
+  await expect(choices.getByRole('checkbox')).toHaveCount(6);
+  await expect(button('선택한 0개 입력')).toBeDisabled();
+  await choices.getByRole('checkbox',{name:/유산소 활동/}).check();
+  await button('문구 접기').click();
+  await expect(page.locator(".source-review input[type=checkbox]")).toBeChecked();
+  await button('운동 카드에서 골라 쓰기').click();
+  await expect(button('선택한 0개 입력')).toBeDisabled();
+  await choices.getByRole('checkbox',{name:/유산소 활동/}).check();
+  await button('선택한 1개 입력').click();
+  await expect(page.locator(".source-review input[type=checkbox]")).not.toBeChecked();
+  await expect(page.locator('.quick-review-value input[data-missing=true]')).toHaveCount(5);
+  await button('운동 카드에서 골라 쓰기').click();
+  await expect(choices.getByRole('checkbox')).toHaveCount(5);
+  for (const check of await choices.getByRole('checkbox').all()) await check.check();
+  await button('선택한 5개 입력').click();
+  await expect(page.locator('.review-quick-lead')).toContainText('입력 완료');
+  await expect(button('회원용 계획 확정')).toBeDisabled();
+  await button('원문 대조 후 재검토').click();
+  await expect(sourceCheck).not.toBeChecked();
+  await sourceCheck.check();
+  await expect(page.locator('.review-status')).toHaveText('현재 버전 검토 완료');
+});

@@ -136,3 +136,21 @@
 @media screen and (pointer:coarse) {
   #work-review .enter-hint { display:none; }
 }
+@media screen {
+  #work-review .review-quick-lead { scroll-margin-top:88px; }
+  #work-review .review-wording button { width:100%; min-height:44px; }
+  #work-review .review-wording p { margin:10px 0; font-size:15px; }
+  #work-review .review-wording label {
+    display:flex; align-items:flex-start; gap:10px; padding:12px;
+    background:white; border-bottom:1px solid var(--line); cursor:pointer;
+    font-size:16px; line-height:1.5; white-space:pre-wrap;
+  }
+  #work-review .review-wording label:has(:checked) { box-shadow:inset 3px 0 var(--accent); }
+  #work-review .review-wording input { margin-top:2px; }
+  #work-review .review-wording b { display:block; font-size:15px; color:var(--accent); }
+}
+@media screen {
+  #work-review .review-wording label span { font-weight:400; color:var(--ink); }
+  #work-review .review-quick-lead:has(.review-wording[data-open=true]) :is([aria-live] p,.enter-hint) { display:none; }
+  #work-review .review-wording[data-open=true] + button { background:transparent; color:var(--accent); }
+}

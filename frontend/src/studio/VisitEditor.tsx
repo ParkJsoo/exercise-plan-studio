@@ -1,3 +1,6 @@
+import { Answer } from './Interview';
+import { discussionCandidate } from './visit/suggest';
+import { exerciseGate, visitNote } from './visit/restrictions';
 import { metricName } from './bodyMeasurement';
 import { excludedDirections } from './visitDirections';
 import { actionRestriction } from './visitModel';
@@ -88,6 +91,13 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
     }
     commit(patch);
   };
+  // The counselor chooses the card and checks the example first. Never populate agreement or observations.
+  const example=exercise && ['walk','cycle','chair-squat','squat','wall-push'].includes(action.cardId) &&
+    !book && !blocked && !exerciseGate(draft) && !visitNote(draft,action).issue && !action.fieldCheck &&
+    action.status==='candidate' && !action.method && !action.intensity && !action.rest && !action.alternative && !action.adjustment
+      ? discussionCandidate({...draft,place:action.where},action.cardId) : null;
+  const wording=example && !actionRestriction(draft,{...action,method:example.method,alternative:example.alternative,
+    intensity:example.intensity,rest:example.rest,adjustment:example.adjustment}) ? example : null;
   const obstacle = objective === 'time' && Number(targetMinutes)>0 && action.minutes!=null && Number(targetMinutes)<action.minutes
     ? visitTimeObstacle(draft,action,Number(targetMinutes)) : undefined;
   const compare = () => {
@@ -121,6 +131,17 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
     {exercise && draft.preference.trim() && <p className="visit-hint"><strong>현재 선호·여건</strong> “{draft.preference}”</p>}
     <div className="visit-pair"><Field label="언제 시작할지" value={action.when} onChange={when => onChange({ when })} /><Field label={book?'장소 안의 세부 위치 (선택)':'어디서 할지'} value={action.where} onChange={where => onChange({ where })} /></div>
     {!book && draft.place.trim() && !action.where && <button type="button" className="visit-use-place" onClick={()=>onChange({where:draft.place})}>가능한 장소에서 가져오기 · {draft.place}</button>}
+    {wording && <details className="visit-wording">
+      <summary>{action.title} 안내 문구 선택</summary>
+      <dl>{[['방법',wording.method],['강도',wording.intensity],['휴식',wording.rest],['대안',wording.alternative],['중단',wording.adjustment]]
+        .map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
+      <button type="button" onClick={e=>{
+        const field=e.currentTarget.closest('article')?.querySelector<HTMLElement>('[aria-label="구체적인 시작 방법"]');
+        const {method,intensity,rest,alternative,adjustment}=wording;
+        onChange({method,intensity,rest,alternative,adjustment});
+        requestAnimationFrame(()=>field?.focus());
+      }}>이 문구로 작성하기</button>
+    </details>}
     <Note label="구체적인 시작 방법" value={action.method} onChange={method => onChange({ method })} />
     {blocked && <p className="studio-notice error" role="alert">{blocked.detail}</p>}
     {exercise && <fieldset><legend>운동 실행 조건</legend>
@@ -207,6 +228,30 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
     if (invalidateInfo && v.member.information.status !== 'conflict') v.member.information = { ...v.member.information, status: 'unknown' };
   });
   const {health,restrictions}=draft.member;
+  const [interview,setInterview]=useState(false);
+  const {activity,experience,information}=draft.member;
+  const interviewDate=validDate(draft.date) && draft.date<=seoulDate();
+  const emptyFact=(fact:Member['information'])=>fact.status==='unknown' && !fact.value && !fact.source && !fact.confirmedAt;
+  const canInterview=interviewDate && [information,health,restrictions].every(emptyFact) && !draft.member.rehab;
+  // Each answer must remain a separate clause for the movement restriction parser.
+  const responses=[activity.trim(),experience.trim(),draft.place.trim(),draft.member.minutes!=null && draft.member.minutes+'분',draft.preference.trim()].filter(Boolean);
+  const source={source:'회원 면담',confirmedAt:draft.date};
+  const selected=draft.actions.filter(a=>a.status==='selected' && a.kind==='exercise');
+  const fromInterview=(fact:Member['health'])=>fact.source===source.source && fact.confirmedAt===source.confirmedAt;
+  const talk=interview && interviewDate && !draft.member.rehab &&
+    (emptyFact(health) || (fromInterview(health) && health.status==='confirmed' && health.value==='현재 불편 없음')) &&
+    (emptyFact(restrictions) || (fromInterview(restrictions) && restrictions.status==='not_applicable' && !restrictions.value));
+  function correctAnswer(key:'health'|'restrictions') {
+    if (!talk) return;
+    member({[key]:{status:'unknown',source:'',confirmedAt:'',value:''}});
+    setInterview(false);
+    const label=key==='health'?'불편·건강 상태':'담당자 운동 제한';
+    requestAnimationFrame(()=>{
+      const field=sectionRefs.current.facts?.querySelector<HTMLElement>('select[aria-label="확인 상태 · '+label+'"]');
+      field?.focus({preventScroll:true});
+      field?.scrollIntoView({block:'center'});
+    });
+  }
   const canShareSource=validDate(draft.date) && draft.date<=seoulDate() &&
     [health,restrictions].every(f=>!f.source && !f.confirmedAt &&
       (f.status==='confirmed' ? !!f.value.trim() : f.status==='not_applicable' && !f.value.trim()));
@@ -266,13 +311,17 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
         </div>
         <details className="visit-date">
           <summary>상담일 {draft.date || '입력 필요'} · {draft.organization || '기관 추가'}</summary>
-          <div className="visit-pair"><Field label="상담일" type="date" value={draft.date} onChange={v => field('date', v)} /><Field label="기관 이름 (선택)" value={draft.organization} onChange={v => field('organization', v)} /></div>
+          <div className="visit-pair"><Field label="상담일" type="date" value={draft.date} onChange={v => {setInterview(false);field('date', v);}} /><Field label="기관 이름 (선택)" value={draft.organization} onChange={v => field('organization', v)} /></div>
         </details>
         <button type="button" className="visit-next" onClick={() => move('facts')}>정보·측정 확인 →</button>
       </section>
       <section className="visit-pane visit-facts" aria-label="상담 정보와 선택 자료" {...attributes('facts')}>
         <h2>상담 여건과 제한</h2><p className="visit-hint">운동을 함께 정할 때는 활동 여건과 건강 상태, 운동 제한을 확인하세요.</p>
-        <details><summary><span>활동·경험·실천 여건</span>
+        {(canInterview || interview) && <button className="visit-interview" type="button" aria-pressed={talk} onClick={()=>{
+          setInterview(!interview);
+          sectionRefs.current.facts?.querySelectorAll<HTMLDetailsElement>('.visit-answer').forEach(d=>d.open=true);
+        }}>{interview ? '항목별 출처와 상세 기록 열기' : '회원 면담으로 바로 기록'}</button>}
+        <details className="visit-answer"><summary><span>활동·경험·실천 여건</span>
           <small>{[draft.member.minutes!=null && draft.member.minutes+'분',draft.place, draft.member.activity && '활동 기록 있음'].filter(Boolean).join(' · ')}</small></summary>
           <div className="visit-pair"><Field label="나이 (선택)" type="number" value={draft.member.age} min={0} max={120} onChange={v => member({ age: v === '' ? null : Number(v) }, true)} />
             <Field label="가능 시간 (분)" type="number" min={1} value={draft.member.minutes} onChange={v => member({ minutes: v === '' ? null : Number(v) }, true)} /></div>
@@ -281,16 +330,46 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
               ...(draft.member.trainingProfile ?? { familiarResistanceIds: [], aerobicCardId: null, maxResistanceSets: null }),
               maxAerobicMinutes: v === '' ? null : Number(v),
             } }, true)} />
+          {talk ? <div className="interview">
+            <Answer label="현재 활동" value={activity} options={['출퇴근 걷기','산책','규칙적인 운동 없음']}
+              write={activity=>member({activity},true)}/>
+            <Answer label="운동 경험" value={experience} options={['평지 보행 가능','맨몸 운동 경험','운동 처음']}
+              linked={draft.member.experienceFromMovements} write={experience=>member({experience,experienceFromMovements:false},true)}/>
+            <Answer label="가능한 장소" value={draft.place} options={['집','회사 복도','공원']} write={v=>field('place',v)}/>
+            <Answer label="선호·여건" value={draft.preference} options={['걷기 선호','실내 운동 선호','비 오는 날 외출 어려움']} write={v=>field('preference',v)}/>
+          </div> : <>
           <div className="visit-pair"><Field label="현재 활동" value={draft.member.activity} onChange={activity => member({ activity }, true)} />
           <Field label="운동 경험·확인한 기능" value={draft.member.experience} onChange={experience => member({ experience,experienceFromMovements:false }, true)} /></div>
           <div className="visit-pair"><Field label="가능한 장소" value={draft.place} onChange={v => field('place', v)} /><Field label="선호·실천이 어려운 점" value={draft.preference} onChange={v => field('preference', v)} /></div>
-          <FactEditor label="활동·실천 여건" fact={draft.member.information} onChange={information => member({ information })} />
+          </>}
+          {talk ? <div className="visit-answer-row">
+            <p>{responses.join(' · ') || '평소 활동과 운동 경험을 알려 주세요.'}</p>
+            <button type="button" disabled={!activity.trim() || !experience.trim() || information.status==='confirmed'}
+              onClick={()=>member({information:{...source,status:'confirmed',value:responses.join('. ')}})}>
+              {information.status==='confirmed' ? '활동 여건 확인함' : '이 답변으로 활동 여건 확인'} · {draft.date}
+            </button>
+          </div> : <FactEditor label="활동·실천 여건" fact={draft.member.information} onChange={information => member({ information })} />}
           {draft.member.information.status==='confirmed' && draft.member.information.value.trim() && !draft.member.information.source && !draft.member.information.confirmedAt && validDate(draft.date) && draft.date<=seoulDate() &&
             <button type="button" onClick={()=>member({information:{...draft.member.information,source:'회원 면담',confirmedAt:draft.date}})}>출처에 회원 면담 · {draft.date} 입력</button>}
         </details>
-        <details><summary><span>불편·건강 상태와 운동 제한</span>
+        <details className="visit-answer"><summary><span>불편·건강 상태와 운동 제한</span>
           <small>{draft.member.rehab && '재활 기록 · '}{[health,restrictions].some(f=>f.status==='conflict') ? '자료 상충' :
             restrictions.value.trim() ? '제한 기록 대조' : [health,restrictions].some(f=>f.status==='unknown') ? '미확인 항목 있음' : '기록 대조'}</small></summary>
+          {talk ? <div className="visit-answer-row">
+            <p>회원 면담 · {draft.date}</p>
+            <div><strong>지금 불편한 곳이 있나요?</strong>
+              <button type="button" aria-pressed={!emptyFact(health)} onClick={()=>member({health:emptyFact(health)
+                ? {...source,value:'현재 불편 없음',status:'confirmed'} : {source:'',confirmedAt:'',value:'',status:'unknown'}})}>현재 불편 없음 확인</button>
+            </div>
+            <div><strong>담당자가 제한한 운동이 있나요?</strong>
+              <button type="button" aria-pressed={!emptyFact(restrictions)} onClick={()=>member({restrictions:emptyFact(restrictions)
+                ? {...source,value:'',status:'not_applicable'} : {source:'',confirmedAt:'',value:'',status:'unknown'}})}>운동 제한 없음 확인</button>
+            </div>
+            <div>
+              <button type="button" onClick={()=>correctAnswer('health')}>불편 증상 기록·정정</button>
+              <button type="button" onClick={()=>correctAnswer('restrictions')}>운동 제한 기록·정정</button>
+            </div>
+          </div> : <>
           <FactEditor label="불편·건강 상태" fact={draft.member.health} onChange={health => member({ health })} />
           <FactEditor label="담당자 운동 제한" fact={draft.member.restrictions} onChange={restrictions => member({ restrictions })} />
           {canShareSource && <div>
@@ -300,6 +379,7 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
               restrictions:{...restrictions,source:'회원 면담',confirmedAt:draft.date},
             })}>건강과 제한에 상담일·회원 면담 입력</button>
           </div>}
+          </>}
           {draft.member.rehab && <p className="visit-hint">유지한 재활 정보: {draft.member.rehab.protocol || '프로토콜 미확인'} · {statuses[draft.member.rehab.status]} · 단계 {draft.member.rehab.stage || '미확인'} · 허용/금지 {draft.member.rehab.restrictions || '미확인'} · 출처 {draft.member.rehab.source || '미확인'}. 확인되지 않은 허용 범위로 운동을 권하지 않습니다.</p>}
         </details>
         <details className="visit-equipment">
@@ -339,11 +419,22 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
           : '선택한 행동 없음 · 설명과 추가 확인 안내'}{draft.actions.some(a=>a.status==='held') && ' · 보류 '+draft.actions.filter(a=>a.status==='held').length+'개'}</p>
         {draft.question.trim() && <blockquote className="visit-prompt">{draft.question}</blockquote>}
         {excludedDirections(draft).map(message=><p className="studio-notice error" role="alert" key={message}>{message}</p>)}
+        {!draft.summary && selected.length>0 && <details className="visit-wording">
+          <summary>함께 정한 요점 고르기</summary>
+          {['장소를 바꿔 실천할 방법을 정했습니다.','짧은 시간에 나누어 실천할 방법을 정했습니다.','활동 중 쉬어 갈 때와 중단할 때를 구분했습니다.'].map(text=>
+            <button key={text} className="visit-use-place" type="button" onClick={e=>{
+              const fieldBox=e.currentTarget.closest('section')?.querySelector<HTMLElement>('[aria-label="오늘 상담의 요점"]');
+              field('summary',text);
+              requestAnimationFrame(()=>fieldBox?.focus());
+            }}>{text}</button>)}
+        </details>}
         <Note label="오늘 상담의 요점" value={draft.summary} onChange={v => field('summary', v)} placeholder="확인한 내용으로 설명할 수 있는 점" />
         <Note label="안내문에 담을 확인 사실·출처 (선택)" value={draft.publicFacts ?? ''} onChange={v => field('publicFacts', v)} placeholder="이번 질문에 필요한 확인 사실과 출처만 적으세요. 전체 병력이나 식별 정보는 옮기지 않습니다." />
         <Note label="먼저 확인하거나 다시 상담할 내용" value={draft.nextCheck} onChange={v => field('nextCheck', v)} />
         <Field label="확인 상담자" value={draft.professional} onChange={v => field('professional', v)} />
         <h3>상담 기록 <small>안내문에 미포함</small></h3>
+        {!draft.teachBack && draft.question.trim() && <button type="button" className="visit-use-place"
+          onClick={()=>field('teachBack','방문자 질문 · '+draft.question)}>처음 질문을 방문자의 말로 기록</button>}
         <Note label="방문자가 말한 내용·질문 기회 기록" value={draft.teachBack} onChange={v => field('teachBack', v)} placeholder="실제로 나눈 내용만 기록하세요. 확인하지 않았다면 그 사실을 적으세요." />
         <fieldset className="visit-handoff"><legend>현장 대응·인계</legend><label className="visit-check"><input type="checkbox" checked={draft.handoff.active} onChange={e => update(v => { v.handoff.active = e.target.checked; })} />담당자가 현장 대응 필요를 확인했습니다</label>
           {draft.handoff.active && <><p>일반 안내문 확정·전달 대신 기관 절차를 따릅니다. 이 도구가 증상이나 질환명으로 응급도를 판단하지 않습니다.</p><Field label="기관 절차·출처" value={draft.handoff.procedure} onChange={procedure => update(v => { v.handoff.procedure = procedure; })} /><Note label="중단·인계 기록" value={draft.handoff.record} onChange={record => update(v => { v.handoff.record = record; })} /></>}
