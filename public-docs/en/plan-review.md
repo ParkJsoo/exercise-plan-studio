@@ -6,9 +6,9 @@ If you already have a draft, start with **현재 계획 재검토** (Review curr
 
 ## Import a plan
 
-1. Choose **기존 계획 검토하기** (Review an existing plan). Enter [member information](plan-creation.md), the start date and a duration of 1–8 weeks.
-2. Paste text under **기존 계획 원문** (Original plan) using `YYYY-MM-DD` headings and one exercise per line. For the synthetic example below, set the start date to `2026-12-14`.
-3. Select **원문 읽고 확인하기** (Read and check). Compare **이렇게 읽었어요** (What the app read) with each session.
+1. Choose **기존 계획 검토하기** (Review an existing plan). Paste the text into **기존 계획 원문** (Original plan) using `YYYY-MM-DD` headings and one exercise per line.
+2. Check the start date and duration (1–8 weeks). The example below starts on `2026-12-14`. If the start date differs, choose **원문에서 가장 이른 날짜로 시작** to use the earliest date in the text.
+3. Select **원문 읽고 확인하기** (Read and check). Compare **이렇게 읽었어요** (What the app read) with each session. You can add [member information](plan-creation.md) before reading the text using **회원 조건 입력** (Enter member details) or later during draft review.
 
 ```text
 2026-12-14

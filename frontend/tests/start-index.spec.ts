@@ -1,9 +1,11 @@
+import { openMemberSections } from './memberSections';
 import {test,expect} from '@playwright/test';
 
 for(const width of [390,768,1440]) test(width+'px 시작량 찾기 · 복수 선택과 검색 복구, 수치와 확인 상태 유지',async({page},info)=>{
   await page.setViewportSize({width,height:900});
   await page.goto('/');
   await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();
+  await openMemberSections(page,'training');
   await page.getByText('확인한 동작과 시작 분량 (선택)',{exact:true}).click();
   const settings=page.locator('.resistance-settings');
   const f=(name:string)=>page.getByLabel(name,{exact:true});
@@ -25,6 +27,7 @@ for(const width of [390,768,1440]) test(width+'px 시작량 찾기 · 복수 선
   await click('맨몸 스쿼트 기록 추가');
   await click('수행 반응으로 시작량 비교');
   await f('실제 노력도 (0~10)').fill('6');
+  await openMemberSections(page,'check');
   const status=f('확인 상태 · 기본 정보·환경');
   await status.selectOption('confirmed');
   await click('유산소');

@@ -145,6 +145,8 @@ export function ExerciseChoices({member,startDate,onChange,onPendingChange}:Prop
     const field=editor?.querySelector<HTMLSelectElement|HTMLTextAreaElement>(medical?
       'select[aria-label="확인 상태 · 현재 증상·건강 확인"]':'#member-'+memo.field);
     if(!field)return;
+    const group=field.closest('details');
+    if(group)group.open=true;
     field.focus({preventScroll:true});
     if(field instanceof HTMLTextAreaElement) {
       const index=field.value.indexOf(memo.quote);

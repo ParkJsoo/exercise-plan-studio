@@ -1,3 +1,4 @@
+import { openMemberSections } from './memberSections';
 import { expect, test } from '@playwright/test';
 import { alternativeObstacle, blankMember, emptyPlan, generatePlan, makeExercise, proposeAlternatives, type Member } from '../src/studio/model';
 
@@ -103,10 +104,12 @@ for(const width of [390,820,1320]) test(width+'px 후보가 없는 운동과 회
   await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();
   await field('실제 나이').fill('38');await click('2회');await click('30분');
   await field('우선 목표 / 케이스').selectOption('strength');
+  await openMemberSections(page,'training');
   await field('의자').check();
   await page.locator('.resistance-settings summary').click();
   for(const name of ['확인한 저항운동만 사용','의자 앉았다 일어나기','벽 밀기'])await field(name).check();
   await field('확인한 운동당 세트 상한 (선택)').fill('1');
+  await openMemberSections(page,'check');
   await click('오늘 회원 면담 · 2026-12-14');
   await field('내용 · 기본 정보·환경').fill(fact.value);
   await field('확인 상태 · 기본 정보·환경').selectOption('confirmed');

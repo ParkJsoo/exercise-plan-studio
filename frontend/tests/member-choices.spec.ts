@@ -1,3 +1,4 @@
+import { openMemberSections } from './memberSections';
 import { storageAction } from './vaultTask';
 import {checkPrintSource} from './printComparison';
 import { test, expect, type Page } from '@playwright/test';
@@ -11,9 +12,11 @@ async function member(page: Page) {
   await page.getByLabel('실제 나이', { exact: true }).fill('41');
   await page.getByLabel('주당 가능 횟수', { exact: true }).fill('3');
   await page.getByLabel('회당 가능 시간 (분)', { exact: true }).fill('40');
+  await openMemberSections(page,'training');
   await page.getByLabel('운동 경험·수행 가능한 동작', { exact: true }).fill('합성 동작 직접 확인');
   await page.getByLabel('현재 활동·확인한 기능', { exact: true }).fill('합성 주 2회 걷기');
   await page.getByRole('checkbox', { name: '의자', exact: true }).check();
+  await openMemberSections(page,'check');
   for (const name of ['기본 정보·환경', '현재 증상·건강 확인', '운동 제한']) {
     await page.getByLabel(`확인 상태 · ${name}`, { exact: true }).selectOption(name === '기본 정보·환경' ? 'confirmed' : 'not_applicable');
     await page.getByLabel(`출처 · ${name}`, { exact: true }).fill('합성 확인 기록');

@@ -1,3 +1,4 @@
+import { openMemberSections } from './memberSections';
 import {test,expect} from '@playwright/test';
 import {storageAction} from './vaultTask';
 import {actions,output} from './browserTask';
@@ -10,9 +11,11 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await page.goto('/');
     await hit('케이스로 계획 만들기');
     await fill('실제 나이','35');await hit('2회');await hit('30분');
+    await openMemberSections(page,'training');
     await fill('운동 경험·수행 가능한 동작','걷기와 맨몸 스쿼트 경험');
     await fill('현재 활동·확인한 기능','출퇴근 걷기 주 3회 20분');
     await page.getByRole('checkbox',{name:'맨몸',exact:true}).check();
+    await openMemberSections(page,'check');
     for(const [label,value] of [['기본 정보·환경','실내 맨몸 운동 가능'],['현재 증상·건강 확인','현재 증상 없음'],['운동 제한','']]){
       await field('확인 상태 · '+label).selectOption(value?'confirmed':'not_applicable');
       if(value)await fill('내용 · '+label,value);
@@ -73,7 +76,8 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await hit('초안 이어서 편집');
     page.once('dialog',d=>d.accept());
     await hit('같은 회원의 초안 복사');
-    await expect(button('4 회원용 확정본')).toBeDisabled();
+    await expect(button('4 회원용 확정본')).toHaveCount(0);
+    await expect(page.locator('.header-tools').getByRole('button',{name:/확정본/})).toHaveCount(0);
     await expect(page.getByText(/새 작업으로 복사했습니다/)).toBeVisible();
     await storageAction(page,'작업 저장');
     await hit('계획 저장본 관리');

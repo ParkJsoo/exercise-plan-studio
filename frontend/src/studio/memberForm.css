@@ -1,0 +1,152 @@
+@media screen {
+  .studio[data-step] .member-editor {
+    --ink:#172622;
+    --accent:#12644f;
+    --line:#dfe6e2;
+    --muted:#52645e;
+    container:intake / inline-size;
+    color:var(--ink);
+    font-size:16px;
+  }
+  .studio[data-step] .member-editor #intake-basics {
+    display:grid;
+    gap:20px;
+    padding-block:6px 18px;
+  }
+  .studio[data-step] .member-editor :is(.intake-basics,.intake-availability) {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:12px 32px;
+  }
+  .studio[data-step] .member-editor :is(.member-age,.member-goal,.schedule-entry) {
+    display:flex;
+    align-items:center;
+    min-width:0;
+    gap:10px;
+    font-size:16px;
+    font-weight:550;
+  }
+  .studio[data-step] .member-editor #intake-basics :is(input,select) {
+    min-width:0;
+    width:84px;
+    padding:5px 2px;
+    color:var(--accent);
+    font-size:20px;
+    font-weight:700;
+    line-height:1.4;
+    border:0;
+    border-bottom:1px solid #889e95;
+    border-radius:0;
+    text-align:center;
+    background:#fff;
+  }
+  .studio[data-step] .member-editor #intake-basics select {
+    flex:1;
+    text-align:left;
+    font-size:18px;
+  }
+  .studio[data-step] .member-editor #intake-basics :is(input,select):focus-visible {
+    outline:2px solid var(--accent);
+    outline-offset:2px;
+  }
+  .studio[data-step] .member-editor .quick-number [role=group] {
+    margin:6px 0 0;
+    gap:2px;
+  }
+  .studio[data-step] .member-editor .quick-number button {
+    background:#f4f7f5;
+    border:0;
+    color:var(--muted);
+    border-radius:3px;
+    font-size:15px;
+    min-height:44px;
+  }
+  .studio[data-step] .member-editor .quick-number button:hover { background:#e2efe8; }
+  .studio[data-step] .member-editor .quick-number button[aria-pressed=true] { color:white; background:var(--accent); }
+  .studio[data-step] .member-editor .schedule-wish {
+    display:flex;
+    flex-wrap:wrap;
+    gap:2px 16px;
+    font-size:15px;
+    color:var(--muted);
+  }
+  .studio[data-step] .member-editor .schedule-wish strong { color:var(--accent); }
+  .studio[data-step] .member-editor .draft-error { color:#952d18; font-weight:650; }
+  .studio[data-step] .member-editor .schedule-options {
+    display:flex;
+    flex-wrap:wrap;
+    column-gap:24px;
+    border-block:1px solid var(--line);
+  }
+  .studio[data-step] .member-editor .schedule-options details.fact-field {
+    max-width:100%;
+    border:0;
+    padding:0;
+    background:white;
+  }
+  .studio[data-step] .member-editor .schedule-options details[open] { flex:1 0 100%; }
+  .studio[data-step] .member-editor details.fact-field > summary {
+    color:var(--muted);
+    font-size:15px;
+    font-weight:500;
+    padding:11px 0;
+  }
+  .studio[data-step] .member-editor .intake-notes { margin-top:18px; }
+  .studio[data-step] .member-editor .studio-field > span { color:var(--ink); font-size:15px; }
+  .studio[data-step] .member-editor :is(.member-memo,.source-fact input,.source-fact select,.picker-controls input,.picker-controls select) {
+    border-color:#b7c6bf;
+    border-radius:5px;
+    color:var(--ink);
+    font-size:16px;
+  }
+  .studio[data-step] .member-editor :is(.experience-jump,.picker-expand,.missing-records button) {
+    color:var(--accent);
+    background:transparent;
+    border:0;
+    padding-inline:0;
+    font-size:15px;
+  }
+  .studio[data-step] .member-editor .picker-grid label { border-color:var(--line); border-radius:5px; color:var(--ink); }
+  .studio[data-step] .member-editor .picker-grid label[data-selected=true],
+  .studio[data-step] .member-editor .source-shortcut button { color:var(--accent); background:#eef6f1; border-color:#9dbfb1; }
+  .studio[data-step] .member-editor .picker-grid input[type=checkbox] { accent-color:var(--accent); }
+  .studio[data-step] .member-editor :is(.picker-heading span,.picker-selected) { color:var(--accent); }
+  .studio[data-step] .member-editor .source-fact { background:white; padding:8px 0; border:0; margin:22px 0; }
+  .studio[data-step] .member-editor .source-fact legend { color:var(--ink); font-size:17px; padding:0; }
+  .studio[data-step] .member-editor .missing-records { display:flex; align-items:center; flex-wrap:wrap; gap:0 16px; }
+  .studio[data-step] .member-editor .missing-records button { text-decoration:underline; text-underline-offset:4px; }
+  @container intake (max-width:550px) {
+    .studio[data-step] .member-editor .intake-basics { grid-template-columns:minmax(0,1fr) auto; gap:14px; }
+    .studio[data-step] .member-editor :is(.member-goal,.member-age) { flex-direction:column; align-items:start; gap:0; }
+    .studio[data-step] .member-editor .member-age { display:grid; grid-template-columns:auto auto; align-items:center; column-gap:5px; }
+    .studio[data-step] .member-editor .member-age span { grid-column:1 / -1; }
+    .studio[data-step] .member-editor #intake-basics select { width:100%; flex:auto; }
+    .studio[data-step] .member-editor .intake-availability { grid-template-columns:1fr; }
+    .studio[data-step] .member-editor #intake-basics { gap:14px; }
+  }
+  @container intake (max-width:285px) {
+    .studio[data-step] .member-editor .intake-basics { grid-template-columns:1fr; }
+    .studio[data-step] .member-editor .member-age { display:flex; flex-direction:row; align-items:center; }
+    .studio[data-step] .member-editor .schedule-entry { flex-wrap:wrap; gap:6px; }
+  }
+}
+@media screen {
+  .member-editor details.member-section {
+    padding:0; margin:0; background:transparent; border:0; border-bottom:1px solid var(--line); border-radius:0;
+  }
+  .member-section > summary {
+    list-style:none; display:grid; grid-template-columns:auto 1fr auto; align-items:center;
+    gap:6px 16px; padding:21px 0; cursor:pointer; color:var(--ink);
+  }
+  .member-section > summary::-webkit-details-marker {display:none}
+  .member-section > summary strong {font-size:17px}
+  .member-section > summary span {color:var(--muted); font-size:14px; text-align:right; font-weight:500}
+  .member-section > summary::after {content:'+'; color:var(--accent); font-size:22px; line-height:1}
+  .member-section[open] > summary::after {content:'−'}
+  .member-section[open] {padding-bottom:20px}
+  .member-section > summary:hover strong {color:var(--accent)}
+  @media (max-width:680px) {
+    .member-section > summary {grid-template-columns:1fr auto; padding:16px 0}
+    .member-section > summary span {grid-column:1; text-align:left}
+    .member-section > summary::after {grid-area:1 / 2 / 3}
+  }
+}

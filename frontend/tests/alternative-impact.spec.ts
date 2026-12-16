@@ -1,3 +1,4 @@
+import { openMemberSections } from './memberSections';
 import { test, expect } from '@playwright/test';
 
 for (const width of [390,768,1440]) test(width+'px 단축 비교 · 주간 손익과 유지 조건을 보고 적용·복구한다',async({page},info)=>{
@@ -7,6 +8,7 @@ for (const width of [390,768,1440]) test(width+'px 단축 비교 · 주간 손�
   await page.goto('/');await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();
   await field('실제 나이').fill('36');await field('우선 목표 / 케이스').selectOption('body_composition');
   await field('주당 가능 횟수').fill('3');await field('회당 가능 시간 (분)').fill('45');
+  await openMemberSections(page,'training');
   for(const name of ['레그 프레스 머신','힙 쓰러스트 머신','체스트 프레스 머신','시티드 로우 머신'])
     await page.getByRole('checkbox',{name,exact:true}).check();
   if(await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible())await click('계획 준비');
@@ -52,6 +54,7 @@ for (const width of [390,768,1440]) test(width+'px 30분 안에 유산소 18분 
   await page.goto('/');await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();
   await field('실제 나이').fill('36');await field('우선 목표 / 케이스').selectOption('body_composition');
   await field('주당 가능 횟수').fill('3');await field('회당 가능 시간 (분)').fill('45');
+  await openMemberSections(page,'training');
   for(const name of ['레그 프레스 머신','힙 쓰러스트 머신','체스트 프레스 머신','시티드 로우 머신'])
     await page.getByRole('checkbox',{name,exact:true}).check();
   if(await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible())await click('계획 준비');

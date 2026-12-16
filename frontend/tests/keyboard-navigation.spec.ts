@@ -24,12 +24,17 @@ for (const width of [390,820,1320]) test.describe(width+'px', () => {
       await page.keyboard.press('Enter');
     };
     await page.goto('/');
-    await enter('기존 계획 검토하기');
-    await check('#setup-member');
+    await enter('케이스로 계획 만들기');
+    await check('#member-heading');
     if (width>1100) await skip('계획 준비로 건너뛰기');
     else await enter('계획 준비');
     await check('#setup-prepare');
+    await enter('1 시작');
+    await check('#task-heading');
+    await enter('기존 계획 검토하기');
     const source=page.getByLabel('기존 계획 원문',{exact:true});
+    await expect(source).toBeFocused();
+    await expect(source).toBeInViewport();
     for (const text of ['', '2026-12-14', '주의: 확인 필요']) {
       await source.fill(text);
       await enter('원문 읽고 확인하기');

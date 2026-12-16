@@ -1,3 +1,4 @@
+import { openMemberSections } from './memberSections';
 import { expect, test, type Page } from '@playwright/test';
 
 async function prepareImport(page:Page,width:number,source:string,weeks=2, gear:string[]=[]) {
@@ -6,9 +7,11 @@ async function prepareImport(page:Page,width:number,source:string,weeks=2, gear:
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
   await page.goto('/');
   await page.getByRole('button',{name:/기존 계획 검토하기/}).click();
-  await expect(page.locator('#setup-member')).toBeVisible();
+  await expect(field('기존 계획 원문')).toBeVisible();
   const nav=page.getByRole('navigation',{name:'정보 입력 이동'});
   const compact=await nav.isVisible();
+  if(compact)await button('회원 정보').click();
+  await openMemberSections(page,'training','check');
   for(const [key,value] of Object.entries({'실제 나이':'39','주당 가능 횟수':'2','회당 가능 시간 (분)':'40',
     '운동 경험·수행 가능한 동작':'합성 동작 시연','현재 활동·확인한 기능':'합성 현재 일상 이동'}))
     await field(key).fill(value);

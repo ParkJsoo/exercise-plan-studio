@@ -1,3 +1,4 @@
+import { openMemberSections } from './memberSections';
 import { expect, test } from '@playwright/test';
 
 for (const width of [390,768,1440]) test(width+'px 주 경계의 전날 목적 편집과 일정 복구를 분량 근거에 반영한다',async({page},info)=>{
@@ -10,10 +11,12 @@ for (const width of [390,768,1440]) test(width+'px 주 경계의 전날 목적 �
   await field('우선 목표 / 케이스').selectOption('strength');
   await field('주당 가능 횟수').fill('1');
   await field('회당 가능 시간 (분)').fill('30');
+  await openMemberSections(page,'training');
   await page.getByRole('checkbox',{name:'의자',exact:true}).check();
   await page.locator('.resistance-settings summary').click();
   for(const name of ['확인한 저항운동만 사용','의자 앉았다 일어나기'])
     await page.getByRole('checkbox',{name,exact:true}).check();
+  await openMemberSections(page,'check');
   await field('확인 상태 · 기본 정보·환경').selectOption('confirmed');
   await field('내용 · 기본 정보·환경').fill('의자 동작 확인');
   await field('출처 · 기본 정보·환경').fill('합성 면담');

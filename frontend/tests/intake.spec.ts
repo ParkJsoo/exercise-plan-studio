@@ -1,17 +1,21 @@
+import { openMemberSections } from './memberSections';
 import { test, expect } from '@playwright/test';
 import { seoulDate } from '../src/studio/model';
 
-for(const width of [390,768,1440]) test(width+'px 회원 면담 · 일정과 출처를 빠르게 입력하고 확인할 항목에서 해당 칸으로 이동한다',async({page},info)=>{
+for(const width of [390,768,1440]) test(width+'px 회원 면담 · 가능 시간과 희망 일정을 구분하고 면담 출처를 재사용한다',async({page},info)=>{
   await page.setViewportSize({width,height:844});
   await page.goto('/');
   const field=(name:string)=>page.getByLabel(name,{exact:true});
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   await click('케이스로 계획 만들기');
-  const nav=page.getByRole('navigation',{name:'회원 입력 바로가기'});
-  const prepare=async()=>{if(width<=1100)await click('계획 준비');};
-  await prepare();
-  await page.locator('.intake-todo').getByRole('button',{name:'나이'}).click();
-  await expect(field('실제 나이')).toBeFocused();
+  await expect(page.getByRole('navigation',{name:'회원 입력 바로가기'})).toHaveCount(0);
+  await expect(page.locator('.intake-todo')).toHaveCount(0);
+  await expect(page.locator('.schedule-wish')).toHaveCount(0);
+  await expect(field('운동 경험·수행 가능한 동작')).toBeHidden();
+  await expect(field('확인 상태 · 운동 제한')).toBeHidden();
+  await expect(field('실제 나이')).toBeInViewport();
+  await expect(field('주당 가능 횟수')).toBeInViewport();
+  await expect(field('회당 가능 시간 (분)')).toBeInViewport();
   await field('실제 나이').fill('38');
   await click('5회');await click('60분');
   await field('주당 가능 횟수').fill('6');
@@ -20,14 +24,12 @@ for(const width of [390,768,1440]) test(width+'px 회원 면담 · 일정과 출
   await page.getByText('최근 7일 운동·희망 일정 (선택)',{exact:true}).click();
   await field('희망 횟수 (주당)').fill('2');
   await field('희망 시간 이내 (회당 분)').fill('30');
+  await openMemberSections(page,'training');
   await field('운동 경험·수행 가능한 동작').fill('합성 사례 의자 동작 경험');
   await field('현재 활동·확인한 기능').fill('평일 주 2회 걷기');
-  await nav.getByRole('button',{name:'장비'}).click();
-  await expect(page.locator('#intake-gear')).toBeFocused();
   await page.getByRole('checkbox',{name:'의자',exact:true}).check();
-  await nav.getByRole('button',{name:'확인'}).click();
-  await expect(page.locator('#intake-check')).toBeFocused();
   const names=['기본 정보·환경','현재 증상·건강 확인','운동 제한'];
+  await openMemberSections(page,'check');
   await page.getByRole('button',{name:/오늘 회원 면담/}).click();
   for(const key of names) {
     await expect(field('확인 상태 · '+key)).toHaveValue('unknown');
@@ -37,14 +39,12 @@ for(const width of [390,768,1440]) test(width+'px 회원 면담 · 일정과 출
   await field('내용 · 기본 정보·환경').fill('합성 실내 운동 공간 확인');
   for(const key of names) await field('확인 상태 · '+key).selectOption(key===names[0]?'confirmed':'not_applicable');
   await expect(page.locator('#intake-check')).toContainText('입력 완료 3 / 3');
-  await nav.getByRole('button',{name:'기본'}).click();
   await click('5회');
   await expect(field('확인 상태 · 기본 정보·환경')).toHaveValue('confirmed');
-  await prepare();
-  const summary=page.locator('.setup-summary');
+  const summary=page.locator('.schedule-wish');
   await expect(summary).toContainText('희망 주 2회 · 회당 30분 이내');
   await expect(summary).toContainText('가능 상한 주 5회 · 회당 60분 이내');
-  await expect(page.locator('.intake-todo')).toHaveCount(0);
+  if(width<=1100)await click('계획 준비');
   await field('계획 기간 (주)').fill('1');
   await page.screenshot({path:info.outputPath('intake.png')});
   expect(await page.evaluate(()=>document.body.scrollWidth)).toBeLessThanOrEqual(width);
@@ -61,6 +61,7 @@ test('출처 복사는 기존 기록과 상충을 보존하며 이전 제한 기
   const field=(name:string)=>page.getByLabel(name,{exact:true});
   await page.goto('/');
   await page.getByRole('button',{name:'케이스로 계획 만들기'}).click();
+  await openMemberSections(page,'check');
   await field('출처 · 운동 제한').fill('합성 지시');
   await field('확인 상태 · 현재 증상·건강 확인').selectOption('conflict');
   await page.getByRole('button',{name:/오늘 회원 면담/}).click();
@@ -72,12 +73,27 @@ test('출처 복사는 기존 기록과 상충을 보존하며 이전 제한 기
   await field('확인 상태 · 운동 제한').selectOption('not_applicable');
   await expect(field('확인 상태 · 운동 제한')).toHaveValue('unknown');
   await expect(field('출처 · 운동 제한')).toHaveValue('합성 지시');
+  await field('내용 · 운동 제한').fill('달리기 금지');
+  page.once('dialog',d=>d.accept());
+  await field('확인 상태 · 운동 제한').selectOption('not_applicable');
+  const summary=page.locator('.member-check > summary');
+  await summary.click();
+  await expect(summary).toContainText('제한 기록 대조 필요');
+  await expect(summary).not.toContainText('제한 없음 확인');
+  await summary.click();
+  await expect(field('내용 · 운동 제한')).toHaveValue('달리기 금지');
+  await field('내용 · 운동 제한').fill('');
+  await expect(summary).toContainText('제한 추가 확인 필요');
+  await field('출처 · 운동 제한').fill('합성 재확인');
+  await field('확인일 · 운동 제한').fill(seoulDate());
+  await expect(summary).toContainText('제한 없음 확인');
 });
 
-test('계획 준비에서 확인 상태 이후에도 남은 내용·출처·확인일로 바로 이동한다',async({page})=>{
+test('확인 기록에서 상태를 고른 뒤에도 남은 내용·출처·확인일로 바로 이동한다',async({page})=>{
   await page.setViewportSize({width:1366,height:840});
   await page.goto('/');
   await page.getByRole('button',{name:'케이스로 계획 만들기'}).click();
+  await openMemberSections(page,'check');
   const label='기본 정보·환경';
   await page.getByLabel('확인 상태 · '+label,{exact:true}).selectOption('confirmed');
   for(const [key,value] of [['내용','합성 환경 확인'],['출처','회원 진술'],['확인일',seoulDate()]]){
@@ -91,7 +107,7 @@ test('계획 준비에서 확인 상태 이후에도 남은 내용·출처·확�
   await expect(page.getByLabel('확인 상태 · 운동 제한',{exact:true})).toHaveValue('unknown');
 });
 
-test('시작 경로 전환 시 체성분 패널 대신 회원 정보를 열고 입력한 값은 보존한다',async({page})=>{
+test('기존 계획 검토로 전환하면 원문부터 열고 앞서 입력한 회원 정보는 보존한다',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto('/');
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
@@ -101,7 +117,22 @@ test('시작 경로 전환 시 체성분 패널 대신 회원 정보를 열고 �
   await expect(page.locator('.body-input')).toBeVisible();
   await click('1 시작');
   await click('기존 계획 검토하기');
+  await expect(page.getByLabel('기존 계획 원문',{exact:true})).toBeVisible();
+  await click('회원 정보');
   await expect(page.locator('#setup-member')).toBeVisible();
   await expect(page.getByLabel('회당 가능 시간 (분)',{exact:true})).toHaveValue('45');
   await expect(page.locator('.body-input')).toBeHidden();
+});
+
+test('운동 조건의 원문 수정은 접힌 운동 경험을 열고 해당 문장으로 이동한다',async({page})=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'케이스로 계획 만들기'}).click();
+  await openMemberSections(page,'training');
+  const experience=page.locator('#member-experience');
+  await experience.fill('머신 체스트 프레스 제외');
+  await page.locator('.member-training > summary').click();
+  await openMemberSections(page,'check');
+  await page.locator('.exercise-choices').getByRole('button',{name:'원문 수정',exact:true}).click();
+  await expect(experience).toBeFocused();
+  await expect(experience).toBeInViewport();
 });

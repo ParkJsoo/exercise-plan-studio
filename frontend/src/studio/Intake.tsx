@@ -2,11 +2,15 @@ import { addDays, confirmedRecentSessions, confirmedResistanceDays, resistanceHi
 import { unresolved } from './tools';
 import { Field } from './EquipmentFields';
 
-export function QuickNumber({label,values,value,onChange,max,unit,min=1}:{
-  label:string;values:number[];value:number|null;onChange:(value:number|null)=>void;max:number;unit:string;min?:number;
+export function QuickNumber({label,values,value,onChange,max,unit,min=1,prefix}:{
+  label:string;values:number[];value:number|null;onChange:(value:number|null)=>void;max:number;unit:string;min?:number;prefix?:string;
 }){
   return <div className="quick-number">
-    <Field type="number" min={min} max={max} value={value} label={label} onChange={n=>onChange(n===''?null:Number(n))}/>
+    {prefix ? <label className="schedule-entry">{prefix}
+      <input aria-label={label} type="number" inputMode="numeric" min={min} max={max}
+        value={value??''} onChange={e=>onChange(e.target.value===''?null:Number(e.target.value))}/>
+      {unit}까지
+    </label> : <Field type="number" min={min} max={max} value={value} label={label} onChange={n=>onChange(n===''?null:Number(n))}/>}
     <div role="group" aria-label={label+' 빠른 선택'}>{values.map(n=><button type="button" key={n}
       aria-pressed={n===value} onClick={()=>{if(value!==n)onChange(n);}}>{n}{unit}</button>)}</div>
   </div>;
@@ -76,25 +80,6 @@ export function StrengthHistory({member,startDate,change,openHistory}:{
   </section>;
 }
 
-export function IntakeLinks({member}:{member:Member}){
-  const rehab=member.rehab || member.goal==='rehab';
-  const links=[
-    ['기본','#intake-basics'],
-    ['장비','#intake-gear'],
-    ...(rehab?[]:[['시작량','.resistance-settings']]),
-    ['확인','#intake-check'],
-    ['재활','.rehab-editor']
-  ];
-  return <nav className="intake-links" aria-label="회원 입력 바로가기">
-    {links.map(([text,selector])=><button type="button" key={text} onClick={e=>{
-      const element=e.currentTarget.closest('.member-editor')?.querySelector<HTMLElement>(selector);
-      if(element instanceof HTMLDetailsElement)element.open=true;
-      element?.focus({preventScroll:true});
-      element?.scrollIntoView({block:'start'});
-    }}>{text}</button>)}
-  </nav>;
-}
-
 const factNames={information:'기본 정보·환경',health:'현재 증상·건강 확인',restrictions:'운동 제한'};
 const keys=['information','health','restrictions'] as const;
 
@@ -102,6 +87,23 @@ function factComplete(member:Member,key:typeof keys[number]){
   const fact=member[key];
   return factReady(fact,key!=='information') &&
     !(key==='restrictions' && fact.status==='not_applicable' && fact.value.trim());
+}
+
+export function confirmationSummary(member:Member) {
+  const labels={information:'기본 정보', health:'건강', restrictions:'제한'};
+  const parts=keys.map(key=>{
+    const {status,value}=member[key];
+    const label=labels[key];
+    if (status==='conflict') return label+' 자료 상충';
+    if (status==='unknown') return label+' 미확인';
+    if (key==='restrictions' && status==='not_applicable' && value.trim()) return '제한 기록 대조 필요';
+    if (!factComplete(member,key)) return label+' 추가 확인 필요';
+    if (key==='restrictions') return status==='not_applicable' ? '제한 없음 확인' : '제한 있음';
+    return label+(status==='not_applicable' ? ' 해당 없음' : ' 확인됨');
+  });
+  if (member.rehab) parts.push('재활 기록 있음');
+  else if (member.goal==='rehab') parts.push('재활 범위 입력 필요');
+  return parts.join(' · ');
 }
 
 function recordTarget(member:Member,key:typeof keys[number]){
@@ -116,30 +118,16 @@ function recordTarget(member:Member,key:typeof keys[number]){
   return [label+' '+field,'input[aria-label="'+field+' · '+label+'"]'];
 }
 
-export function SetupSummary({member,goal,move}:{member:Member;goal:string;move:(target:string)=>void}){
-  const general=!member.rehab && member.goal!=='rehab';
-  function schedule(days?:number|null,minutes?:number|null){
+export function ScheduleWish({member}:{member:Member}) {
+  if (member.rehab || member.goal==='rehab' || (member.preferredDaysPerWeek==null && member.preferredMinutes==null)) return null;
+  function schedule(days?:number|null,minutes?:number|null) {
     return [days==null?'':'주 '+days+'회',minutes==null?'':'회당 '+minutes+'분 이내'].filter(Boolean).join(' · ');
   }
-  const wish=general && schedule(member.preferredDaysPerWeek,member.preferredMinutes);
   const available=schedule(member.daysPerWeek,member.minutes);
-  const missing=[
-    ...(!Number.isInteger(member.age) || !member.age || member.age<18 || member.age>120 ? [['나이','.intake-basics input']] : []),
-    ...(!Number.isInteger(member.daysPerWeek) || !member.daysPerWeek || member.daysPerWeek<1 || member.daysPerWeek>7 ? [['주당 횟수','.intake-availability input']] : []),
-    ...(!member.minutes || member.minutes<=0 ? [['회당 시간','.intake-availability .quick-number:last-child input']] : []),
-    ...(unresolved(member.experience)?[['운동 경험','#member-experience']]:[]),
-    ...(unresolved(member.activity)?[['현재 활동','#member-activity']]:[]),
-    ...keys.filter(k=>!factComplete(member,k)).map(k=>recordTarget(member,k))
-  ];
-  return <div className="setup-summary">
-    <strong>{goal}</strong>
-    {wish && <b>희망 {wish}</b>}
+  return <p className="schedule-wish">
+    <strong>희망 {schedule(member.preferredDaysPerWeek,member.preferredMinutes)}</strong>
     {available && <span>가능 상한 {available}</span>}
-    {missing.length>0 ? <div className="intake-todo">
-      <span>회원 정보에서 확인할 항목 · {missing.length}</span>
-      {missing.map(([label,target])=><button type="button" key={label} onClick={()=>move(target)}>{label}</button>)}
-    </div> : <button type="button" onClick={()=>move('#intake-check')}>확인 기록 보기 →</button>}
-  </div>;
+  </p>;
 }
 
 export function SourceShortcut({member,onChange}:{member:Member;onChange:(patch:Partial<Member>)=>void}){
@@ -155,11 +143,23 @@ export function SourceShortcut({member,onChange}:{member:Member;onChange:(patch:
     for(const key of empty)patch[key]={...member[key],source,confirmedAt};
     onChange(patch);
   }
-  const count=keys.filter(key=>factComplete(member,key)).length;
+  const incomplete=keys.filter(key=>!factComplete(member,key));
+  const pending=incomplete.filter(k=>member[k].status==='confirmed' || member[k].status==='not_applicable');
   return <div id="intake-check" tabIndex={-1}>
-    <h3>확인 기록 <small>입력 완료 {count} / 3</small></h3>
+    <h3>확인 기록 <small>입력 완료 {keys.length-incomplete.length} / 3</small></h3>
+    {pending.length>0 && <div className="missing-records">
+      <span>더 필요한 정보</span>
+      {pending.map(key=>{
+        const [label,target]=recordTarget(member,key);
+        return <button type="button" key={key} onClick={e=>{
+          const field=e.currentTarget.closest('.member-editor')?.querySelector<HTMLElement>(target);
+          field?.focus({preventScroll:true});
+          field?.scrollIntoView({block:'center'});
+        }}>{label}</button>;
+      })}
+    </div>}
     {empty.length>0 && <div className="source-shortcut">
-      <p>{empty.map(key=>names[key]).join(' · ')}에 출처와 날짜만 채웁니다. 확인 상태는 각각 선택하세요.</p>
+      <p>{empty.map(key=>names[key]).join(' · ')}에 출처와 날짜만 함께 입력합니다.</p>
       <button type="button" onClick={()=>apply({source:'회원 면담',confirmedAt:today})}>오늘 회원 면담 · {today}</button>
       {factReady(first) && <button type="button" onClick={()=>apply(first)}>기본 정보와 동일 · {first.source} · {first.confirmedAt}</button>}
     </div>}

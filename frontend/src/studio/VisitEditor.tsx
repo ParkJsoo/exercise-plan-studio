@@ -220,19 +220,32 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
     setCandidateMessage(newActions.length ? `${newActions.length}개 후보를 추가했습니다. 방문자와 논의한 행동만 선택하세요.` : '새로 추가할 후보가 없습니다. 질문·확인 정보와 이미 있는 행동을 살피거나 직접 작성하세요.');
   };
   return <div className="visit-editor">
-    <nav className="visit-pane-nav" aria-label="상담 입력 이동">{panes.map(([id, label], i) => <button type="button" key={id} aria-label={label} aria-pressed={pane === id} onClick={() => move(id)}><small>0{i + 1}</small>{label}</button>)}</nav>
+    <nav className="visit-pane-nav" aria-label="상담 입력 이동">{panes.map(([id, label]) => <button type="button" key={id} aria-label={label} aria-pressed={pane === id} onClick={() => move(id)}>{label}</button>)}</nav>
     <div className="visit-editor-panes">
       <div className="visit-intake-column">
       <section className="visit-pane visit-question" aria-label="오늘의 상담" {...attributes('question')}>
-        <h2>오늘의 상담</h2><p className="visit-hint">이름·연락처나 회원 등록 없이 시작합니다. 오늘 다룰 질문을 한 가지 골라 보세요.</p>
-        <Field label="방문 이유" value={draft.reason} onChange={v => field('reason', v)} />
-        <div className="visit-reasons" role="group" aria-label="방문 이유 예시">{['측정 결과 이해', '운동 시작', '현재 운동 조절', '생활 속 활동 방법'].map(reason => <button type="button" key={reason} aria-pressed={draft.reason===reason} onClick={() => { if (draft.reason!==reason) field('reason',reason); }}>{reason}</button>)}</div>
-        <Note label="오늘 해결할 질문" value={draft.question} onChange={v => field('question', v)} placeholder="예: 출근하는 날에도 할 수 있는 활동은 무엇일까요?" />
-        <div className="visit-pair"><Field label="상담일" type="date" value={draft.date} onChange={v => field('date', v)} /><Field label="기관 이름 (선택)" value={draft.organization} onChange={v => field('organization', v)} /></div>
+        <label className="visit-opening">
+          <span>오늘 어떤 점이 궁금하세요?</span>
+          <textarea aria-label="오늘 해결할 질문" rows={3} value={draft.question} onChange={e=>field('question', e.target.value)}
+            placeholder="예) 점심시간에 10분 정도 걸을 수 있는데, 어떻게 시작하면 좋을까요?" />
+        </label>
+        <div className="visit-topic">
+          <label htmlFor="visit-reason">방문 이유</label>
+          <div className="visit-reasons" role="group" aria-label="방문 이유 예시">
+            {['측정 결과 이해', '운동 시작', '현재 운동 조절', '생활 속 활동 방법'].map(reason =>
+              <button type="button" key={reason} aria-pressed={draft.reason===reason}
+                onClick={() => { if (draft.reason!==reason) field('reason',reason); }}>{reason}</button>)}
+          </div>
+          <input id="visit-reason" value={draft.reason} onChange={e=>field('reason',e.target.value)} placeholder="또는 직접 입력" />
+        </div>
+        <details className="visit-date">
+          <summary>상담일 {draft.date || '입력 필요'} · {draft.organization || '기관 추가'}</summary>
+          <div className="visit-pair"><Field label="상담일" type="date" value={draft.date} onChange={v => field('date', v)} /><Field label="기관 이름 (선택)" value={draft.organization} onChange={v => field('organization', v)} /></div>
+        </details>
         <button type="button" className="visit-next" onClick={() => move('facts')}>정보·측정 확인 →</button>
       </section>
       <section className="visit-pane visit-facts" aria-label="상담 정보와 선택 자료" {...attributes('facts')}>
-        <h2>알고 있는 정보 확인</h2><p className="visit-hint">결과 설명만 원한다면 운동량과 장비를 모두 채울 필요가 없습니다. 운동 실행을 논의할 때는 관련 여건·제한을 확인하세요.</p>
+        <h2>알고 있는 정보 확인</h2><p className="visit-hint">운동을 함께 정할 때는 활동 여건과 건강 상태, 운동 제한을 확인하세요.</p>
         <details><summary>활동·경험·실천 여건</summary>
           <div className="visit-pair"><Field label="나이 (선택)" type="number" value={draft.member.age} min={0} max={120} onChange={v => member({ age: v === '' ? null : Number(v) }, true)} />
             <Field label="가능 시간 (분)" type="number" min={1} value={draft.member.minutes} onChange={v => member({ minutes: v === '' ? null : Number(v) }, true)} /></div>
@@ -265,11 +278,14 @@ export function VisitEditor({ draft, onChange, onBodyDraftChange, onReview }: {
         {draft.body && <fieldset><legend>이번 설명에 사용할 확인 지표</legend><p className="visit-hint">{draft.body.measuredOn} 측정 · 확인자 {draft.body.confirmedBy} · 측정 조건 {draft.body.conditions || '미확인'}. 질문에 관련된 지표만 직접 선택하세요.</p>
           {draft.body.values.map(metric => <label className="visit-check" key={metric.metric}><input type="checkbox" checked={draft.selectedMetrics.includes(metric.metric)} onChange={e => update(v => { v.selectedMetrics = e.target.checked ? [...new Set([...v.selectedMetrics, metric.metric])] : v.selectedMetrics.filter(x => x !== metric.metric); })} />{metricName(metric.metric)} {metric.value} {metric.unit}</label>)}
         </fieldset>}
-        <button type="button" className="visit-next" onClick={() => move('actions')}>행동 함께 고르기 →</button>
+        <div className="visit-decide">
+          {!draft.actions.length && <button type="button" onClick={() => move('review')}>설명만 정리하기</button>}
+          <button type="button" className="visit-next" onClick={() => move('actions')}>행동 함께 고르기 →</button>
+        </div>
       </section>
       </div>
       <section className="visit-pane visit-actions" aria-label="상담 행동 선택" {...attributes('actions')}>
-        <h2>함께 정할 행동</h2><p className="visit-hint">운동 후보의 강도·휴식·대안은 수정할 수 있는 초안입니다. 시작 시점과 실행량은 함께 정하고 현장 반응을 확인한 뒤 선택하세요. 행동 없이 설명만 마쳐도 됩니다.</p>
+        <h2>함께 정할 행동</h2><p className="visit-hint">운동은 시작 시점과 실행량을 합의하고 현장 반응을 확인한 뒤 선택하세요.</p>
         <div className="visit-buttons"><button type="button" onClick={propose}>현재 정보로 후보 제안</button><button type="button" onClick={() => addAction('check')}>비운동 확인 행동 추가</button><button type="button" onClick={() => addAction('exercise')}>운동 행동 직접 추가</button></div>
         {candidateMessage && <p className="visit-hint" role="status">{candidateMessage}</p>}
         {draft.actions.map((action, index) => <ActionForm key={action.id} action={action} index={index} draft={draft} onApply={onChange} onChange={patch => update(v => { const target = v.actions.find(a => a.id === action.id); if (target) Object.assign(target, patch); })} />)}

@@ -1,3 +1,4 @@
+import { openMemberSections } from './memberSections';
 import { storageAction } from './vaultTask';
 import { test, expect } from '@playwright/test';
 
@@ -5,6 +6,7 @@ for(const width of [390,768,1440])test(width+'px 장비 선택 · 범주와 전�
   await page.setViewportSize({width,height:920});
   await page.goto('/');
   await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();
+  await openMemberSections(page,'training');
   const root=page.getByRole('region',{name:'사용 가능한 장비',exact:true});
   const search=root.getByRole('searchbox',{name:'전체 장비 검색'});
   const box=(name:string)=>root.getByRole('checkbox',{name,exact:true});
@@ -78,6 +80,7 @@ test('저장본을 불러오면 이전 검색 조건은 지우고 저장된 장�
   await page.goto('/');
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   await click('케이스로 계획 만들기');
+  await openMemberSections(page,'training');
   const search=page.getByRole('searchbox',{name:'전체 장비 검색'});
   await search.fill('힙 쓰러스트');
   const machine=page.getByRole('checkbox',{name:'힙 쓰러스트 머신'});
@@ -86,6 +89,7 @@ test('저장본을 불러오면 이전 검색 조건은 지우고 저장된 장�
   await search.fill('다른 합성 사례의 검색어');
   await expect(machine).toHaveCount(0);
   await storageAction(page,'저장한 작업 불러오기');
+  await openMemberSections(page,'training');
   await expect(search).toHaveValue('');
   await expect(machine).toBeChecked();
   await expect(page.locator('.picker-grid input').first()).toHaveAccessibleName('힙 쓰러스트 머신');

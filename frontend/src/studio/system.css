@@ -1,17 +1,17 @@
 /* Shared screen defaults. Keep component layouts and print independent. */
 @media screen {
   .studio {
-    --ink: #17293c;
-    --muted: #53657a;
-    --line: #dbe3ec;
+    --ink: #172622;
+    --muted: #53645e;
+    --line: #dfe6e2;
     --paper: #fff;
-    --accent: #1657c5;
-    --accent-hover: #10449e;
-    --accent-soft: #edf4ff;
-    --canvas: #f5f7fb;
-    --subtle: #f7f9fc;
-    --control: #b4c4d8;
-    --label: #354d65;
+    --accent: #12644f;
+    --accent-hover: #0b4e3d;
+    --accent-soft: #edf6f2;
+    --canvas: #f7f9f8;
+    --subtle: #f6f9f7;
+    --control: #b8c9c1;
+    --label: #374f45;
     --alert: #943520;
     --warning: #774611;
     --gap: 16px;
@@ -199,7 +199,6 @@
   .studio .studio-footer .button-row { gap: 8px; }
 }
 @media screen and (max-width: 360px) {
-  .studio[data-step] .intake-links { position: static; }
   .studio[data-step] .setup-footer { flex-direction: column; }
   .studio .step-number { margin-right: 4px; }
   .studio.visit-shell .visit-buttons button { flex-basis: 100%; }
@@ -233,7 +232,7 @@
   }
   .studio .primary:disabled, .studio[data-step] .primary:disabled:hover {
     background:#e4eaf3;
-    border-color:#dbe3ec;
+    border-color:#dfe6e2;
     color:#50647d;
     opacity:1;
   }

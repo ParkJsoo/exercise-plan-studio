@@ -1,3 +1,4 @@
+import { openMemberSections } from './memberSections';
 import { expect, test } from '@playwright/test';
 
 for (const width of [390,768,1440]) test(width+'px 대안의 전후 비교 · 바뀐 날짜와 조건, 검토에서 바로 복구',async({page},info)=>{
@@ -51,6 +52,7 @@ test('단축 대안에서 운동별 세트·휴식과 주간 합계를 펼쳐 �
   await f('주당 가능 횟수').fill('3');
   await f('회당 가능 시간 (분)').fill('45');
   await f('우선 목표 / 케이스').selectOption('body_composition');
+  await openMemberSections(page,'training');
   for (const name of ['레그 프레스 머신','힙 쓰러스트 머신','체스트 프레스 머신','시티드 로우 머신'])
     await page.getByRole('checkbox',{name,exact:true}).check();
   await click('계획 준비');
@@ -83,6 +85,7 @@ test('운동 교체로 비워지는 실행량과 장비 변경을 적용 전에 
   await f('실제 나이').fill('32');
   await f('주당 가능 횟수').fill('2');
   await f('회당 가능 시간 (분)').fill('35');
+  await openMemberSections(page,'training');
   for (const name of ['의자','덤벨']) await page.getByRole('checkbox',{name,exact:true}).check();
   await f('계획 시작일').fill('2026-12-14');
   await click('초안 구성하기');
@@ -127,6 +130,7 @@ test('가져온 계획의 보류 부하는 미확인으로 남고 대조를 마�
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   await page.goto('/');
   await page.getByRole('button',{name:/기존 계획 검토하기/}).click();
+  await click('회원 정보');
   await f('실제 나이').fill('32');
   await f('주당 가능 횟수').fill('2');
   await f('회당 가능 시간 (분)').fill('45');

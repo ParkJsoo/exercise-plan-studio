@@ -1,3 +1,4 @@
+import { openMemberSections } from './memberSections';
 import { expect, test, type Page } from '@playwright/test';
 import { PDFDocument } from 'pdf-lib';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -85,8 +86,10 @@ test('1회 상담의 시간 대안을 확정하고 이전 실천 안내문을 �
   await page.getByRole('button', { name: /1회 상담·실천 안내/ }).click();
   await field(page, '방문 이유').fill('점심시간에 할 수 있는 활동 찾기');
   await field(page, '오늘 해결할 질문').fill('점심 뒤 짧은 시간에 어떻게 걷기를 시작할까요?');
+  await page.locator('.visit-date summary').click();
   await field(page, '상담일').fill('2026-12-12');
   await field(page, '기관 이름 (선택)').fill('교육용 합성 사례');
+  await button(page, '정보·측정').click();
   await page.getByText('활동·경험·실천 여건', { exact: true }).click();
   await field(page, '나이 (선택)').fill('38');
   await field(page, '가능 시간 (분)').fill('12');
@@ -98,6 +101,7 @@ test('1회 상담의 시간 대안을 확정하고 이전 실천 안내문을 �
   await confirmFact(page, '불편·건강 상태');
   await confirmFact(page, '담당자 운동 제한');
 
+  await button(page, '행동 선택').click();
   await button(page, '운동 행동 직접 추가').click();
   const action = page.getByRole('article', { name: '행동 1 편집' });
   const edit = (name: string) => action.getByLabel(name, { exact: true });
@@ -119,6 +123,7 @@ test('1회 상담의 시간 대안을 확정하고 이전 실천 안내문을 �
   await edit('조절·중단·재확인 조건').fill('새로운 불편이 생기면 걸음을 멈추고 다음 실천 전에 상담자와 상의하세요.');
   await edit('현장 수행 확인').fill('함께 복도를 왕복하며 편하게 대화하고 쉬는 방법을 확인했습니다.');
   await edit('선택 상태').selectOption('selected');
+  await button(page, '검토 준비').click();
   await field(page, '오늘 상담의 요점').fill('점심 뒤 복도에서 휴식 포함 8분 걷기를 해 보기로 했습니다.');
   await field(page, '안내문에 담을 확인 사실·출처 (선택)').fill('오늘 대화에서 점심 뒤 실내 복도를 이용할 수 있다고 확인했습니다.');
   await field(page, '먼저 확인하거나 다시 상담할 내용').fill('두 번 실천한 뒤 편했던 속도와 쉬어 간 횟수를 다음 상담에서 알려주세요.');
@@ -129,6 +134,7 @@ test('1회 상담의 시간 대안을 확정하고 이전 실천 안내문을 �
   await page.getByRole('checkbox', { name: /상담자로서 요점/ }).check();
   await expect(button(page,'방문자 안내문 확정')).toBeDisabled();
   await button(page, '상담 내용 수정').click();
+  await button(page, '행동 선택').click();
   await expect(edit('강도와 척도')).toHaveValue('Borg CR10 12');
   const effort='대화를 편하게 이어갈 수 있는 속도';
   await edit('강도와 척도').fill(effort);
@@ -136,6 +142,7 @@ test('1회 상담의 시간 대안을 확정하고 이전 실천 안내문을 �
   await expect(edit('현장 수행 확인')).toHaveValue('');
   await edit('현장 수행 확인').fill('수정한 속도로 함께 걸으며 편하게 대화를 이어갈 수 있음을 확인했습니다.');
   await edit('선택 상태').selectOption('selected');
+  await button(page, '검토 준비').click();
   await finalizeVisit(page);
   const guide = page.getByLabel('방문자용 확정 안내문', { exact: true });
   await expect(guide).toContainText('8분');
@@ -172,10 +179,12 @@ test('2주 근력 계획을 수정·확정하고 첫 판의 다회차 실행계�
   await field(page, '실제 나이').fill('42');
   await field(page, '주당 가능 횟수').fill('2');
   await field(page, '회당 가능 시간 (분)').fill('40');
+  await openMemberSections(page,'training');
   await field(page, '운동 경험·수행 가능한 동작').fill('덤벨과 의자로 앉았다 일어서기를 현장에서 확인');
   await field(page, '현재 활동·확인한 기능').fill('주 2회 걷기와 가벼운 근력운동을 실천');
   await page.getByRole('checkbox', { name: '의자', exact: true }).check();
   await page.getByRole('checkbox', { name: '덤벨', exact: true }).check();
+  await openMemberSections(page,'check');
   await confirmFact(page, '기본 정보·환경', '의자와 덤벨을 쓸 수 있는 환경과 동작을 현장에서 확인');
   await confirmFact(page, '현재 증상·건강 확인');
   await confirmFact(page, '운동 제한');

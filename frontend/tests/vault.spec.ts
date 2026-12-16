@@ -1,3 +1,4 @@
+import { openMemberSections } from './memberSections';
 import {test,expect} from '@playwright/test';
 import {blankMember} from '../src/studio/model';
 import {startTug} from '../src/studio/assessment';
@@ -21,6 +22,7 @@ test('TUG · 이전 초안의 관찰 항목은 삭제 확인을 취소하면 저
   await page.evaluate(data=>Object.assign(localStorage,data),{[id]:JSON.stringify(saved)});
   const open=async()=>{
     await storageAction(page,'저장한 작업 불러오기');
+    await openMemberSections(page,'training');
     await page.getByText(/보행 검사 TUG · 선택/).first().click();
     await page.getByText(/다시 확인할 구간과 관찰 기록/).click();
   };
@@ -281,7 +283,7 @@ test('읽기 전용 탭은 다른 탭이 다른 암호로 설정해도 원래 �
 test('암호 확인 중 새 잠금 신호가 오면 뒤늦은 결과로 화면을 열지 않는다',async({page})=>{
   await page.goto('/');
   await page.getByRole('button',{name:'케이스로 계획 만들기'}).click();
-  await storageAction(page,'작업 저장');
+  await storageAction(page,'이 기기에 작업 저장');
   await page.getByRole('button',{name:'저장소 잠그기'}).click();
   await page.getByRole('button',{name:'입력 유지하고 잠그기'}).click();
   await page.evaluate(key=>{

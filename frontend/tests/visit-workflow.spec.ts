@@ -1,3 +1,4 @@
+import { openMemberSections } from './memberSections';
 import { storageAction } from './vaultTask';
 import { readFile } from 'node:fs/promises';
 import { PDFDocument } from 'pdf-lib';
@@ -16,6 +17,7 @@ test('한국시간 미래 상담일의 확정과 다운로드가 막히고 실�
   await page.clock.setFixedTime(new Date('2026-12-12T14:30:00Z'));
   await begin(page);
   await intro(page);
+  await page.locator('.visit-date summary').click();
   await field(page, '상담일').fill('2026-12-13');
   await notes(page);
   await by(page, '현재 상담 내용 검토').click();
@@ -24,7 +26,9 @@ test('한국시간 미래 상담일의 확정과 다운로드가 막히고 실�
   await expect(by(page, '방문자 안내문 확정')).toBeDisabled();
   await expect(by(page, 'PDF 파일 받기')).toHaveCount(0);
   await by(page, '상담 내용 수정').click();
+  await pane(page, '오늘 질문');
   await field(page, '상담일').fill('2026-12-12');
+  await pane(page, '검토 준비');
   await finish(page);
   const [file] = await Promise.all([page.waitForEvent('download'), by(page, 'PDF 파일 받기').click()]);
   expect(file.suggestedFilename()).toBe('상담안내문_2026-12-12_1판.pdf');
@@ -100,7 +104,7 @@ test('현장 인계는 일반 종결·전달을 차단하며 저장 실패에서
 });
 
 test('기간 작업의 기존 재활 제한 유지·현장 인계 확인 중 배경 변경 금지',async({page})=>{
-  await page.goto('/');await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();await by(page,'재활 허용 범위 입력').click();await field(page,'프로토콜·수술/상태').fill('합성 제한표');await by(page,'1 시작').click();await page.getByRole('button',{name:/1회 상담·실천 안내/}).click();await storageAction(page,'현재 계획 먼저 저장');await by(page,'같은 방문자의 상담 시작').click();await intro(page);await pane(page,'정보·측정');await page.getByText('불편·건강 상태와 운동 제한',{exact:true}).click();await expect(page.getByText(/유지한 재활 정보:/)).toContainText('합성 제한표');await notes(page);
+  await page.goto('/');await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();await openMemberSections(page,'check');await by(page,'재활 허용 범위 입력').click();await field(page,'프로토콜·수술/상태').fill('합성 제한표');await by(page,'1 시작').click();await page.getByRole('button',{name:/1회 상담·실천 안내/}).click();await storageAction(page,'현재 계획 먼저 저장');await by(page,'같은 방문자의 상담 시작').click();await intro(page);await pane(page,'정보·측정');await page.getByText('불편·건강 상태와 운동 제한',{exact:true}).click();await expect(page.getByText(/유지한 재활 정보:/)).toContainText('합성 제한표');await notes(page);
   await by(page,'다음 방문자 시작').click();await expect(page.getByRole('checkbox',{name:/담당자가 현장 대응 필요/})).toHaveCount(0);await by(page,'현재 상담 유지').click();await finish(page);await expect(page.locator('.visit-guide')).not.toContainText('합성 제한표');
 });
 
@@ -118,7 +122,7 @@ test('PDF 뷰어가 없으면 인쇄 실패를 알리고 자동 다운로드 없
 
 for (const action of ['인쇄','PDF 파일 받기']) test(`이전 방문자의 PDF가 늦게 준비되어도 새 상담 화면에서 ${action} 요청이 이어지지 않는다`,async({page})=>{
   await page.clock.setFixedTime(new Date('2026-12-14T00:00:00Z'));
-  await begin(page);await intro(page);await field(page,'상담일').fill('2026-12-12');await notes(page);await finish(page);
+  await begin(page);await intro(page);await page.locator('.visit-date summary').click();await field(page,'상담일').fill('2026-12-12');await notes(page);await finish(page);
   let release!:()=>void;
   const gate=new Promise<void>(resolve=>{release=resolve;});
   await page.route(/\/assets\/handoutPdf-[^/]+\.js$/,async route=>{await gate;await route.continue();},{times:1});
@@ -128,7 +132,7 @@ for (const action of ['인쇄','PDF 파일 받기']) test(`이전 방문자의 P
   await by(page,'다음 방문자 시작').click();await by(page,'현재 화면 닫고 전환').click();
   const deliveredModule=page.waitForResponse(/\/assets\/handoutPdf-[^/]+\.js$/);
   release();await (await deliveredModule).finished();
-  await intro(page);await notes(page);await field(page,'상담일').fill('2026-12-13');await finish(page);expect(downloads).toEqual([]);
+  await intro(page);await page.locator('.visit-date summary').click();await field(page,'상담일').fill('2026-12-13');await notes(page);await finish(page);expect(downloads).toEqual([]);
   const [newFile]=await Promise.all([page.waitForEvent('download'),by(page,'PDF 파일 받기').click()]);
   await expect(page.locator('iframe[title="확정본 PDF 인쇄"]')).toHaveCount(0);
   expect(await newFile.failure()).toBeNull();expect(downloads).toEqual(['상담안내문_2026-12-13_1판.pdf']);
@@ -602,6 +606,7 @@ for (const width of [390,768,1440]) test(width+'px TUG · 중단 기록을 저�
 test('TUG · 같은 방문자 전환 시 작성 중인 검사도 상담에 이어지고 저장 여부가 표시된다',async({page})=>{
   await page.setViewportSize({width:1440,height:900});
   await page.goto('/');await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();
+  await openMemberSections(page,'training');
   await page.getByText(/보행 검사 TUG · 선택/).first().click();await by(page,'TUG 검사 기록 추가').click();
   await field(page,'TUG 검사 상태').selectOption('측정 완료');await field(page,'TUG 실측 시간 (초)').fill('15.30');
   await by(page,'1 시작').click();await page.getByRole('button',{name:/1회 상담·실천 안내/}).click();
@@ -616,6 +621,7 @@ test('TUG · 같은 방문자 전환 시 작성 중인 검사도 상담에 이�
 test('유산소 상한 · 케이스에서 온 5분 상한을 넘는 8분 걷기는 수정 후 다시 합의해야 한다',async({page},info)=>{
   page.setDefaultTimeout(5000);await page.goto('/');await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();
   const f=(n:string)=>field(page,n),click=(n:string)=>by(page,n).click();
+  await openMemberSections(page,'training','check');
   for(const [name,v] of Object.entries({'실제 나이':'36','주당 가능 횟수':'3','회당 가능 시간 (분)':'45','운동 경험·수행 가능한 동작':'합성 걷기 확인','현재 활동·확인한 기능':'합성 주 3회 걷기'}))await f(name).fill(v);
   await page.getByText('확인한 동작과 시작 분량 (선택)',{exact:true}).click();
   await f('현재 수행을 확인한 유산소 운동 (선택)').selectOption('walk');
@@ -826,4 +832,22 @@ for(const width of [390,768,1440]) test(width+'px 상담 요점의 보류 운동
   await finish(page);
   await expect(page.locator('.visit-guide')).not.toContainText('7분 걸으세요');
   await expect(page.locator('.visit-guide .guide-action')).toHaveCount(0);
+});
+
+for (const width of [390,820,1320]) test(width+'px 질문으로 상담을 시작하고 행동 없이 설명을 정리한다', async ({page})=>{
+  await page.setViewportSize({width,height:900});
+  await begin(page);
+  const question=field(page,'오늘 해결할 질문');
+  await expect(page.locator('.visit-editor textarea').first()).toHaveAccessibleName('오늘 해결할 질문');
+  await expect(page.locator('.visit-pane:visible')).toHaveCount(1);
+  await expect(field(page,'기관 이름 (선택)')).toBeHidden();
+  await question.fill('결과지에서 무엇부터 읽으면 될까요?');
+  await by(page,'측정 결과 이해').click();
+  await expect(field(page,'방문 이유')).toHaveValue('측정 결과 이해');
+  await by(page,'정보·측정 확인 →').click();
+  await by(page,'설명만 정리하기').click();
+  await expect(field(page,'오늘 상담의 요점')).toBeVisible();
+  await expect(page.locator('.visit-pane:visible')).toHaveCount(1);
+  await pane(page,'오늘 질문');
+  await expect(question).toHaveValue('결과지에서 무엇부터 읽으면 될까요?');
 });

@@ -18,11 +18,11 @@
 .studio .agenda { grid-row:1/4; }
 .studio .agenda .section-top { margin-bottom:8px; gap:4px; }
 .studio .agenda .section-top h2 { font-size:18px; }
-.studio .agenda .section-top button { color:#1657c5; border:0; padding-inline:2px; }
+.studio .agenda .section-top button { color:var(--accent); border:0; padding-inline:2px; }
 .studio .agenda .view-controls { display:block; }
 .studio .agenda .segmented { background:#edf1f7; }
 .studio .agenda .segmented button { flex:1; min-width:0; padding:6px 3px; }
-.studio .agenda .segmented button[aria-pressed=true] { color:#1657c5; background:white; }
+.studio .agenda .segmented button[aria-pressed=true] { color:var(--accent); background:white; }
 .studio .agenda .view-controls label { max-width:none; }
 .studio .agenda .plan-metrics { gap:5px 14px; padding:6px 0 14px; font-variant-numeric:tabular-nums; }
 .studio .agenda .plan-metrics strong { font-size:15px; }
@@ -32,7 +32,7 @@
   overflow-wrap:anywhere; align-items:start;
 }
 .studio .agenda .schedule-list button[aria-pressed=true] {
-  background:#edf4ff; border-color:#85aff5; color:#144899; box-shadow:inset 3px 0 #1657c5;
+  background:var(--accent-soft); border-color:#88b7a6; color:var(--accent-hover); box-shadow:inset 3px 0 var(--accent);
 }
 .studio .agenda-basis { color:var(--muted); font-size:12px; }
 .studio .agenda-basis summary { cursor:pointer; padding-block:10px; }
@@ -57,7 +57,7 @@
 .studio .sheet-line summary { gap:6px; padding:14px 4px; line-height:1.45; }
 .studio .sheet-line summary strong { font-size:15px; }
 .studio .sheet-line summary small { font-size:12px; margin-top:3px; color:var(--muted); }
-.studio .sheet-line summary:hover strong { color:#1657c5; }
+.studio .sheet-line summary:hover strong { color:var(--accent); }
 .sheet-toggle { margin:0 8px 4px auto; width:7px; height:7px; border:solid #506782; border-width:0 1.5px 1.5px 0; transform:rotate(45deg); flex:none; }
 [open] > summary .sheet-toggle { transform:rotate(225deg); }
 .dose-row { grid-template-columns:var(--numbers); }
@@ -71,7 +71,7 @@
 .studio .dose-row input::-webkit-inner-spin-button { appearance:none; }
 .studio .dose-row input::placeholder { font-size:12px; color:#87531c; }
 .studio .dose-row input:placeholder-shown { background:#fff8ec; border-color:#deba7e; }
-.studio .dose-row button { color:#1657c5; padding:6px 0; border:0; font-size:13px; }
+.studio .dose-row button { color:var(--accent); padding:6px 0; border:0; font-size:13px; }
 .studio .plan-editor .period-comparison { margin:0; }
 @media(min-width:1101px) {
   .studio .studio-workspace { grid-template-columns:minmax(0,1fr) minmax(302px,25%); gap:16px; }
@@ -116,7 +116,7 @@
   .dose-row .dose-minutes { display:block; }
   .studio .dose-row .dose-minutes input { max-width:none; }
   .studio .dose-row :is(input,button) { min-height:44px; }
-  .studio .dose-row button { background:#edf4ff; }
+  .studio .dose-row button { background:var(--accent-soft); }
 }
 .studio .exercise-card .studio-field textarea.exercise-cue {
   field-sizing:content;

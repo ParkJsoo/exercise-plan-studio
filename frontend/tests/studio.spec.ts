@@ -1,3 +1,4 @@
+import { openMemberSections } from './memberSections';
 import { storageAction } from './vaultTask';
 import { suspensionDose, impactDose,coneWalk,inputMovement,confirmConditions} from './equipmentTask';
 import {checkPrintSource} from './printComparison';
@@ -11,10 +12,12 @@ async function fillMember(page: Page, mode: 'new' | 'import' = 'new') {
   await page.getByLabel('실제 나이', { exact: true }).fill('32');
   await page.getByLabel('주당 가능 횟수', { exact: true }).fill('2');
   await page.getByLabel('회당 가능 시간 (분)', { exact: true }).fill('35');
+  await openMemberSections(page,'training');
   await page.getByLabel('운동 경험·수행 가능한 동작', { exact: true }).fill('합성: 입문, 동작 직접 확인');
   await page.getByLabel('현재 활동·확인한 기능', { exact: true }).fill('합성: 주 2회 걷기');
   await page.getByRole('checkbox', { name: '의자', exact: true }).check();
   await page.getByRole('checkbox', { name: '덤벨', exact: true }).check();
+  await openMemberSections(page,'check');
   await confirmMember(page);
   await page.getByLabel('계획 시작일', { exact: true }).fill('2026-12-30');
   await page.getByLabel('계획 기간 (주)', { exact: true }).fill('2');
@@ -63,6 +66,7 @@ test('머신을 기종별로 선택해 초안을 만들고, 기존 벽 밀기를
   await expect(page.locator('.exercise-card summary').filter({ hasText: '벽 밀기' })).toHaveCount(0);
 
   await button('2 케이스·정보 확인').click();
+  await openMemberSections(page,'training');
   await machine.uncheck();
   await button('초안 구성하기').click();
   await page.getByText('회원 정보 확인·수정', { exact: true }).click();

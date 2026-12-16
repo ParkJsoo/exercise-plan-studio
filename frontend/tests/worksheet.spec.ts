@@ -1,3 +1,4 @@
+import { openMemberSections } from './memberSections';
 import { expect,test } from '@playwright/test';
 
 for(const width of [390,768,1440]) test(width+'px 회차 목록에서 세트·반복·휴식을 고쳐 다른 보기와 상세 설정에 반영한다', async({page})=>{
@@ -7,6 +8,7 @@ for(const width of [390,768,1440]) test(width+'px 회차 목록에서 세트·�
   await click('케이스로 계획 만들기');
   await page.getByLabel('실제 나이',{exact:true}).fill('40');
   await click('3회');await click('45분');
+  await openMemberSections(page,'training');
   await page.getByRole('checkbox',{name:'의자',exact:true}).check();
   if(width<1101)await click('계획 준비');
   await page.getByLabel('계획 시작일',{exact:true}).fill('2026-12-14');

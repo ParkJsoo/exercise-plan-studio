@@ -1,9 +1,11 @@
+import { openMemberSections } from './memberSections';
 import { expect, test, type Page } from '@playwright/test';
 
 async function start(page:Page,width:number) {
   await page.setViewportSize({width,height:850});
   await page.goto('/');
   await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();
+  await openMemberSections(page,'check');
   await page.getByRole('button',{name:'재활 허용 범위 입력',exact:true}).click();
 }
 

@@ -1,3 +1,4 @@
+import { openMemberSections } from './memberSections';
 import { expect, test } from '@playwright/test';
 import { alternativeObstacle, compareAlternatives, applyAlternative, blankMember, editPlan, finalizePlan, generatePlan, proposeAlternatives,
   restorePlan, reviewPlan, type Member, type Plan } from '../src/studio/model';
@@ -106,9 +107,11 @@ for (const width of [390,820,1320]) test(width+'px 주간 간격 조정 · 두 �
   await field('실제 나이').fill('35');await click('2회');await click('30분');
   await page.getByText('운동 가능 요일 · 미지정',{exact:true}).click();
   for(const day of ['월','목','금'])await click(day+'요일 가능');
+  await openMemberSections(page,'training');
   await field('운동 경험·수행 가능한 동작').fill(member.experience);
   await field('현재 활동·확인한 기능').fill(member.activity);
   await page.getByRole('checkbox',{name:'맨몸',exact:true}).check();
+  await openMemberSections(page,'check');
   await click('오늘 회원 면담 · 2026-12-14');
   for(const [label,value] of [['기본 정보·환경','실내 맨몸 운동 가능'],['현재 증상·건강 확인','현재 증상 없음'],['운동 제한','']]){
     await field('확인 상태 · '+label).selectOption(value?'confirmed':'not_applicable');

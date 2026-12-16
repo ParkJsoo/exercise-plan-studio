@@ -6,10 +6,10 @@ Choose **케이스로 계획 만들기** (Create from a case). The case guides t
 
 ## Create a first draft
 
-1. In **회원 정보** (Member information), enter the goal, actual age, exercise experience, current activity and function. Select or type the available sessions per week (1–7) and minutes per session.
-2. Under **장비** (Equipment), find [available equipment](equipment.md) by name or category. Open **선택 자료** (Optional data) for [body composition](body-input.md) only if needed.
-3. Under **확인** (Verification), check the basic information and environment, symptoms and health, and exercise restrictions. Distinguish confirmed, unknown, not applicable and conflicting information. Record the source and date. **오늘 회원 면담** (Today’s interview) fills in the source and date only for unconfirmed items where both are blank. Set each status separately.
-4. In **계획 준비** (Plan setup), select a missing item to jump to its field. Set the start date and duration (1–8 weeks). Choose **초안 구성하기** (Generate draft) or add sessions manually under **직접 계획 작성** (Write a plan).
+1. In **새 운동계획** (New exercise plan), check the main goal and age. Select or type the available sessions per week (1–7) and minutes per session. If the member can train twice a week but wants one session, expand **최근 7일 운동·희망 일정** (Recent activity and preferences) and enter `1` for the preferred weekly frequency.
+2. Expand **운동 경험과 장비** (Experience and equipment). Record **운동 경험** (Exercise experience) and **현재 활동** (Current activity). Search **사용 가능한 장비** ([Available equipment](equipment.md)) by name or category. Open [body composition data](body-input.md) only if needed.
+3. Expand **건강 상태와 운동 제한** (Health and restrictions). Under **확인 기록** (Verification records), check the basic information and environment, symptoms and health, and exercise restrictions. Distinguish confirmed, unknown, not applicable and conflicting information. Record the source and date. **오늘 회원 면담** (Today’s interview) fills in the source and date only for unconfirmed items where both are blank. Set each status separately.
+4. Under **계획 기간** (Plan dates), set the start date and duration (1–8 weeks). On narrow screens, open **계획 준비** (Plan setup). Select **초안 구성하기** (Generate draft). If prompted, enter the adult’s age, weekly availability or minutes per session and try again. To add sessions manually, choose **직접 계획 작성** (Write a plan).
 
 > Choose **운동 제한 없음 확인** (No exercise restrictions verified) only after checking directly. If health notes and restriction status disagree, compare them with the original source first. Automatic checks can miss restrictions. See [review and finalization](plan-review.md).
 

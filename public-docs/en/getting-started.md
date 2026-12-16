@@ -34,7 +34,7 @@ Check for `"status":"ok"` in the [health response](http://127.0.0.1:8002/api/v1/
 
 ## Keyboard navigation
 
-- Opening a plan focuses the active input panel. On a wide screen, press Tab from the client or plan panel to reveal **계획 준비로 건너뛰기** (Skip to plan setup) or **검토 의견으로 건너뛰기** (Skip to review findings). Press Enter to jump. On narrow screens use the panel buttons at the top.
+- A new plan opens with focus on **새 운동계획** (New exercise plan). Importing a plan focuses **기존 계획 원문** (Original plan text). On wide screens, press Tab from the new plan heading or the plan panel to reveal **계획 준비로 건너뛰기** (Skip to plan setup) or **검토 의견으로 건너뛰기** (Skip to review findings). Press Enter to jump. On narrow screens use the panel buttons at the top.
 - When switching to a consultation or another visitor, press Escape inside the confirmation area to cancel and return to the original button. Reviewing a consultation moves focus to the review heading. Finalizing the guide focuses the selected edition.
 - If Tab skips buttons on macOS, try Option+Tab.
 
@@ -44,23 +44,23 @@ Check for `"status":"ok"` in the [health response](http://127.0.0.1:8002/api/v1/
 
 ### 1. Create a two-week plan
 
-Choose **케이스로 계획 만들기** (Create from a case). Under **회원 정보** (Client information), enter the following values and leave other options at their defaults.
+Choose **케이스로 계획 만들기** (Create from a case). In **새 운동계획** (New exercise plan), start with the goal and schedule, then expand **운동 경험과 장비** (Experience and equipment) to enter exercise experience, current activity and equipment. Leave other options at their defaults.
 
 | Field | Value |
 |---|---|
-| 우선 목표 / 케이스 · 실제 나이 (goal and age) | 체력 증진 (fitness) · 35 |
-| 주당 가능 횟수 · 회당 가능 시간 (schedule) | 2 sessions per week · 30 minutes each |
-| 운동 경험·수행 가능한 동작 (experience) | 걷기와 맨몸 스쿼트 경험 |
-| 현재 활동·확인한 기능 (current activity) | 출퇴근 걷기 주 3회 20분 |
+| 우선 목표 · 나이 (goal and age) | 체력 증진 (fitness) · 35 |
+| 일주일에 · 한 번에 (availability) | Up to 2 sessions per week · up to 30 minutes each |
+| 운동 경험 (experience) | 걷기와 맨몸 스쿼트 경험 |
+| 현재 활동 (current activity) | 출퇴근 걷기 주 3회 20분 |
 | 사용 가능한 장비 (equipment) | 맨몸 (bodyweight) only |
 
-For each of the three records below, enter `교육용 합성 사례` as 출처 (source) and `2026-12-14` as 확인일 (date checked).
+Expand **건강 상태와 운동 제한** (Health and restrictions). For each of the three records below, enter `교육용 합성 사례` as 출처 (source) and `2026-12-14` as 확인일 (date checked).
 
 - **기본 정보·환경** (Basic information and environment) — select **확인됨** (Confirmed) and enter `실내 맨몸 운동 가능` in 내용 (details).
 - **현재 증상·건강 확인** (Symptoms and health) — select **확인됨** and enter `현재 증상 없음`.
 - **운동 제한** (Restrictions) — select **운동 제한 없음 확인** (No restrictions confirmed). For real cases, check the source and the scope of any restrictions.
 
-In **계획 준비** (Plan setup), set the start date to `2026-12-14` and the length to `2` weeks. Select **초안 구성하기** (Generate draft). On narrow screens, use the tabs at the top to switch panels.
+Under **계획 기간** (Plan dates), set the start date to `2026-12-14` and the length to `2` weeks. Select **초안 구성하기** (Generate draft). On narrow screens, open **계획 준비** (Plan setup) to set the dates.
 
 ### 2. Exceed the limit and compare alternatives
 
@@ -80,8 +80,8 @@ Check the [sample plan](../assets/sample-outputs/plan.pdf) for four dates on pag
 
 Try importing a fictional plan. You can leave member information and body measurements blank for this exercise.
 
-1. Select **기존 계획 검토하기** (Review an existing plan). In **계획 준비** (Plan setup), set the start date to `2026-12-14` and the duration to one week.
-2. Paste these three lines into **기존 계획 원문** (Original plan text).
+1. Choose **기존 계획 검토하기** (Review an existing plan).
+2. Paste these three lines into the first field, **기존 계획 원문** (Original plan text).
 
    ```text
    2026-12-14
@@ -89,7 +89,7 @@ Try importing a fictional plan. You can leave member information and body measur
    걷기 15~20분; 휴식 0초
    ```
 
-3. Select **원문 읽고 확인하기** (Read and check). The squat shows two sets of eight reps. The walking duration stays blank because the source gives a range.
+3. Set the start date to `2026-12-14` and the duration to one week. If the start date differs, choose **원문에서 가장 이른 날짜로 시작** (Use the earliest date in the text). Select **원문 읽고 확인하기** (Read and check). The squat shows two sets of eight reps. The walking duration stays blank because the source gives a range.
 4. On narrow screens, open **검토·확정** (Review and finalize). Select **현재 계획 재검토** (Review current plan) and locate the missing walking duration. For this example, assume the agreed duration was 15 minutes. Enter `15` in the walking time field and run the review again. Other gaps, including member details and intensity, remain open.
 
 If the app cannot read the source or the start date or duration is invalid, focus moves to the affected field. Your entries stay in place. Correct the error and select **원문 읽고 확인하기** (Read and check) again.
