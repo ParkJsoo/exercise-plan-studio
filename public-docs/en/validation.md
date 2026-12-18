@@ -43,6 +43,21 @@ The [2026-12-18 snapshot](../../data/evidence/2026-12-18.jsonl) lists six instit
 - `mean-difference` is the difference from the comparator, with 95% confidence limits in `ci_low` and `ci_high`. Distinguish it from an activity target in the same minutes/week unit. Separate one contact from pooled interventions and device measures from self-reports. Unclear differences do not establish equivalence.
 - `--save` creates the complete database at a new path regardless of filters. Check versions and SHA-256 in `snapshot`. Changes to the knowledge file or latest catalogue block new builds pending review. Existing exports do not update automatically. `--archive DIRECTORY` checks all archived catalogue files and selected web and article anchors. Check PDF page contents and citation support manually.
 
+## Checking citations in Korean answers
+
+The [literature checker](../../tools/check_answer.py) uses knowledge v1. Run the first command from the repository root and open the new offline HTML file in a browser. The second command runs the same [rules](../../tools/literature.mjs) with Node.js 22.12 or newer and prints JSON.
+
+```sh
+.venv/bin/python -m tools.check_answer --html /tmp/literature-v1.html
+printf '%s\n' '국내 만 19~64세 성인의 근력운동 권고 빈도는 주 2일 이상이다. [kr/kr-strength-days@v1]' | .venv/bin/python -m tools.check_answer --age 35
+```
+
+- Use **등록 문장과 인용 둘러보기** to insert a sample or enter one Korean claim and one citation per line. `[sourceID/claimID@v1]` identifies a fixed source edition and location. Avoid source excerpts, personal data and real member notes. Limits are 100,000 bytes, 200 lines and 1,500 UTF-16 code units per line.
+- `supported` indicates agreement between a recognized statement and its citation. `contradicted` indicates a mismatch in numbers, units or direction under the same conditions. Try changing 2일 to 2회. Missing or mismatched citations, changed comparisons and unrecognized wording produce `insufficient`. Unrecognized statements may still be correct.
+- Use `--age` or a target such as `--scope kr-adult` to check the cited population. A different scope code or age outside explicit bounds produces `out_of_scope`. Supplying an age without a known lower bound produces `insufficient`. Held, withdrawn, conflicting or different editions produce `held`. Lines beginning with markers such as `회원 발언:`, `시설 운영:` or `운동 허가:` are routed to `separate` without checking their truth.
+- The checker covers controlled sentences for 39 records and selected variants. It cannot establish arbitrary prose meaning, cross-sentence consistency, personal suitability or professional approval. Expand the evidence and exclusions for inspection. Recheck after edits. CLI exit code 0 indicates successful execution. Read the `verdict` for each line.
+- HTML embeds a fixed snapshot. Save to a new path and regenerate after catalogue changes. Add `--archive DIRECTORY` to verify archived files during export or checking. External sites are contacted only when you open their links.
+
 ## Checking consultation drafts
 
 Use the [synthetic example](consultation.md#draft-a-guide-from-conversational-notes) to check each field separately. Model wording may vary.

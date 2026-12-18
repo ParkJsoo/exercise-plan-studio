@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>문헌 기반 답변 검증</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;color:#183536;background:#f3f6f5;word-break:keep-all;overflow-wrap:anywhere}
+header{background:#103b3e;color:white;padding:27px 0}main,.wrap{max-width:1240px;margin:auto;padding:0 32px}header small{color:#95e2cf;letter-spacing:.04em;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,4vw,36px);margin:5px 0;letter-spacing:-.04em}h2{font-size:20px;letter-spacing:-.03em}header p{color:#d0e7e3}main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:20px;margin:25px auto 50px;align-items:start}
+.panel,article{background:white;border:1px solid #d5e1de;border-radius:12px;padding:21px}article{margin-top:12px;padding:17px 20px;border-left:4px solid var(--tone)}
+.flex,.filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.flex{justify-content:space-between}label,summary{font-weight:600}
+textarea,input,select,button{border:1px solid #9cb5b1;font:inherit;min-height:44px;background:white;color:inherit;border-radius:7px;padding:8px 11px;max-width:100%}
+textarea{display:block;resize:vertical;width:100%;min-height:238px;padding:13px;line-height:1.65;margin:12px 0}button,summary{cursor:pointer}button{font-weight:600;color:#13594f}button:hover{background:#eef8f4}
+:focus-visible{outline:3px solid #13968a;outline-offset:2px}#run{color:white;background:#10685b;border:none;flex:1}#run:hover{background:#0d5147}
+.filters{margin:12px 0 17px}.filters label{display:grid;gap:5px;font-size:14px}.filters label:first-child{flex:1;min-width:155px}
+select,input{font-size:16px;font-weight:400;width:100%}#age{width:110px}
+.hint,small,details{color:#4b6666;font-size:14px}.hint{margin-top:8px}summary{padding:11px 0;min-height:44px;color:#176657}details{margin-top:12px;border-top:1px solid #dce6e3}
+#chooser{margin-bottom:9px}#sample{margin:4px 0 10px}#status{color:#3f5b59;font-size:15px;margin:5px 0 0}
+article{--tone:#8a530a}article[data-state=supported]{--tone:#156452}article[data-state=contradicted]{--tone:#a6322b}article[data-state=separate]{--tone:#466079}
+h3{font-size:15px;color:var(--tone)}.quote{font-weight:600;margin:7px 0}.message{font-size:15px;color:var(--tone)}.ref{font-size:14px;margin-top:10px;color:#435f5b}
+a{color:#086158;text-underline-offset:3px}details p{margin:6px 0}#reset{border-color:transparent}#list:empty{display:none}
+@media(max-width:930px){main{grid-template-columns:1fr;max-width:750px}.wrap{max-width:750px}textarea{min-height:190px}}
+@media(max-width:550px){main,.wrap{padding:0 13px}main{margin-top:14px;gap:14px}header{padding:20px 0}.panel,article{padding:15px}#age{width:84px}header p{font-size:15px}.filters label:first-child{min-width:130px}textarea{min-height:220px}#reset{padding:6px 3px}}
+</style>
+<header><div class="wrap"><small id="version"></small><h1>문헌 기반 답변 검증</h1>
+<p>인용한 문헌이 문장 전체를 뒷받침하는지 확인합니다. 개인의 운동 허가나 전문가 승인을 판단하지 않습니다.</p></div></header>
+<main><section class="panel">
+<div class="flex"><h2><label for="answer">검사할 답변</label></h2><button id="reset">입력 지우기</button></div>
+<p class="hint">한 줄에 주장 하나와 인용 하나를 적으세요. 등록된 한국어 표현만 판정하며 나머지는 확인 대상으로 남깁니다.</p>
+<textarea id="answer" rows="8" spellcheck="false" autocomplete="off" placeholder="아래에서 문헌 예시를 선택해 시작하세요."></textarea>
+<div class="filters">
+<label>대상 조건<select id="scope"><option value="">문장에 명시한 대상</option></select></label>
+<label>만 나이<input id="age" type="number" min="0" placeholder="선택"></label>
+</div>
+<div class="flex"><button id="run">답변 검사</button><button id="demo">합성 예시 불러오기</button></div>
+<details id="examples"><summary>등록 문장과 인용 둘러보기</summary>
+<label for="chooser">출처와 주장</label><select id="chooser"></select><p id="sample"></p><button id="add">한 줄 추가</button>
+</details>
+<details><summary>판정 기준과 한계</summary>
+<p>수치·단위·결론이 어긋나면 반박, 다른 대상이면 범위 밖으로 표시합니다. 출처가 맞아도 비교 조건이 다르거나 문장을 온전히 대조할 수 없으면 정보 부족입니다.</p>
+<p>‘회원 발언’, ‘시설 운영’, ‘운동 허가’ 뒤에 쌍점을 붙인 줄은 따로 확인합니다. 운동 허가·처방·진단·합의는 문헌으로 확정할 수 없습니다.</p>
+<p>선택한 대상은 해당 연구의 범위 코드와 일치해야 합니다. 연령 경계가 없는 자료에 나이를 지정하면 정보 부족으로 남깁니다. 개별 질환과 제외 조건을 직접 대조하세요.</p>
+<p id="fingerprint"></p><p>오프라인 고정판입니다. 새 판본·정정·철회를 자동으로 확인하지 않습니다. 입력은 외부로 보내지 않습니다.</p>
+</details>
+</section>
+<section id="output" tabindex="-1" aria-label="판정 결과"><div class="panel"><h2>문장별 판정</h2><p id="status" role="status"></p></div>
+<div id="list"></div></section>
+</main>
+<script type="application/json" id="library"><!-- DATA --></script>
+<script type="module">
+/* ENGINE */
+const $ = id => document.getElementById(id)
+const lib = JSON.parse($('library').textContent)
+const index = new Map(lib.rows.map(r => [r.id, r]))
+const subjects = {'kr-adult':'국내 성인 지침','who-adult':'WHO 성인 지침','acsm-healthy':'ACSM 건강한 성인',
+  network:'지역사회 성인 · 네트워크 분석',rest:'건강한 성인 · 세트 간 휴식',brief:'영국 일차의료 상담',
+  behaviour:'영국 행동 변화 중재','care-trials':'성인 일차의료 연구',rehabilitation:'재활 단계별 처방'}
+for (const [code, title] of Object.entries(subjects)) $('scope').add(new Option(title, code))
+for (const row of lib.rows.filter(r => !r.conflict)) {
+  $('chooser').add(new Option(subjects[row.scope] + ' · ' + row.ko.slice(0, 24) + ' (' + row.id + ')', row.id))
+}
+$('version').textContent = '운동계획 스튜디오　/　연구용 v1　·　' + lib.snapshot.registry
+$('fingerprint').textContent = '지식 DB SHA-256　' + lib.snapshot.claims_sha256
+function build(parent, tag, text, cls = '') {
+  const child = document.createElement(tag)
+  child.className = cls
+  child.textContent = text
+  parent.append(child)
+  return child
+}
+function render(result, lines) {
+  const card = build($('list'), 'article', '')
+  card.dataset.state = result.verdict
+  build(card, 'h3', result.line + '행　·　' + labels[result.verdict])
+  build(card, 'p', lines[result.line-1], 'quote')
+  build(card, 'p', result.message, 'message')
+  if (!result.source) return
+  const first = result.evidence[0]
+  const ref = build(card, 'p', '', 'ref')
+  const link = build(ref, 'a', result.source.notice ? '정정·철회 공지' : (first ? subjects[first.scope] : result.source.id) + ' ↗')
+  link.href = result.source.notice || result.source.url
+  link.target = '_blank'
+  link.rel = 'noopener noreferrer'
+  ref.append('　' + result.source.version)
+  if (first) build(ref, 'span', '　' + first.location).style.display = 'inline-block'
+  if (!first) return
+  const details = build(card, 'details', '')
+  build(details, 'summary', first.conflict ? '상충하는 두 표기 확인' : '인용한 근거와 적용 한계')
+  build(details, 'p', first.title)
+  if (!first.conflict) build(details, 'p', '대조 문장　' + example(first))
+  for (const row of result.evidence) {
+    const ci = row.ci_low == null ? '' : ' (95% CI ' + row.ci_low + ' ~ ' + row.ci_high + ')'
+    const quantity = row.value == null ? '' : row.operator + ' ' + row.value +
+      (row.upper_value == null ? '' : ' ~ ' + row.upper_value) + ' ' + row.unit + ci
+    build(details, 'p', row.location + '　' + row.ko + ' ' + quantity)
+  }
+  build(details, 'p', '대상　' + first.population.split(' / ')[0] + '　·　' + first.population_location)
+  build(details, 'p', '기간　' + first.period.split(' / ')[0])
+  build(details, 'p', '한계　' + first.exclusion.split(' / ')[0])
+}
+function clearResults() {
+  $('list').replaceChildren()
+  $('status').textContent = '입력이나 대상 조건을 바꾼 뒤 다시 검사하세요.'
+}
+function run() {
+  clearResults()
+  try {
+    if (!$('age').validity.valid) throw Error('만 나이를 0 이상의 정수로 입력하세요.')
+    const answer = $('answer').value
+    const age = $('age').value === '' ? null : $('age').valueAsNumber
+    const report = check(lib, {answer, age, scope: $('scope').value || null})
+    const lines = answer.split(/\r\n?|\n/)
+    $('status').textContent = Object.entries(report.counts).filter(([,n]) => n)
+      .map(([k,n]) => labels[k] + ' ' + n + '건').join('　·　')
+    report.results.forEach(r => render(r, lines))
+  } catch (error) {
+    $('list').replaceChildren()
+    $('status').textContent = error.message
+  }
+}
+function reset() {
+  $('answer').value = $('age').value = $('scope').value = ''
+  clearResults()
+}
+function demo() {
+  reset()
+  $('answer').value = [example(index.get('kr-moderate')), example(index.get('kr-strength-days')).replace('2일', '2회'),
+    '순발력 훈련량의 경계는 24다. [pmid-41843416/power-table@v1]'].join('\n')
+  run()
+}
+for (const id of ['answer','age','scope']) $(id).oninput = clearResults
+$('run').onclick = () => { run(); if (innerWidth <= 930) $('output').scrollIntoView() }
+$('reset').onclick = () => { reset(); $('answer').focus() }
+$('demo').onclick = () => {
+  if (!$('answer').value || confirm('현재 입력과 대상 조건을 예시로 바꿀까요?')) demo()
+}
+$('chooser').onchange = () => { $('sample').textContent = example(index.get($('chooser').value)) }
+$('chooser').onchange()
+$('add').onclick = () => {
+  $('answer').value += ($('answer').value ? '\n' : '') + $('sample').textContent
+  clearResults()
+}
+demo()
+</script></html>
