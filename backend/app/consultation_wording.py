@@ -205,6 +205,12 @@ def topics(source: str) -> list[str]:
         return ["환경"]
     if re.search(r"기록|일지", source) and "시간" in source and re.search(r"기다|멈|신호|걸은시간|움직인시간", source):
         return ["활동 기록"]
+    # Counted time and advice about taking a break are different questions.
+    if source.count("?") == 1 and re.search(
+            r"(?:운동|활동|걷기)(?:기록|일지)(?:에(?:도|는)?|은|는)?"
+            r"(?:\d+(?:[.,]\d+)?(?:시간|분|초)(?:으로|로|을|를)?(?:썼어요|적었어요|기록했어요|입력했어요)[.。!])?"
+            r"(?:쉬는|휴식)시간(?:도|을|까지)?포함(?:하나요|할까요|되나요|해야하나요|해야할까요|해요|돼요)\?", source):
+        return ["활동 기록"]
     specific = [key for key, (patterns, _) in CONTEXT_CHECKS.items()
                 if all(re.search(pattern, source) for pattern in patterns)]
     general = [key for key, (cue, _) in CHECKS.items() if re.search(cue, source)]

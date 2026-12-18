@@ -320,6 +320,33 @@ def test_checks_distinguish_medicine_meals_and_incidental_words():
     assert '운영처' in result('수영 수업 예약 드리고 싶어요. 빈자리가 있나요?', check='신청')['check']
 
 
+@pytest.mark.parametrize('note, ask', [
+    ('운동 기록에 25분으로 썼어요. 쉬는 시간도 포함하나요? 실제로 움직인 건 18분이에요.', '쉬는 시간도 포함하나요?'),
+    ('운동 기록에 25.5분으로 썼어요. 쉬는 시간도 포함하나요?', '쉬는 시간도 포함하나요?'),
+    ('운동 일지에 휴식 시간까지 포함해야 할까요?', '운동 일지에 휴식 시간까지 포함해야 할까요?'),
+])
+def test_rest_in_recorded_duration_is_not_a_request_for_rest_advice(note, ask):
+    assert phrases.request_format(note)[1]['properties']['check']['enum'] == ['활동 기록']
+    draft = result(note, evidence=ask, check='휴식')
+    assert draft['question'] == ask
+    if draft.get('sourceQuote'):
+        assert draft['summary'] == f'“{note.removesuffix(ask).strip()}”'
+    else:
+        assert '전체 경과 시간' in draft['summary']
+    assert '전체' in draft['check'] and '시간' in draft['check']
+    assert '제한' in result(note + ' 수술 후 제한이 있어요.', evidence=ask)['check']
+
+
+def test_recording_context_does_not_override_a_separate_rest_question():
+    note = '운동 기록에 쉬는 시간도 포함했어요. 얼마나 쉬어야 하나요?'
+    assert phrases.topics(phrases.compact(note)) == ['휴식']
+    assert '쉬어야' in result(note, evidence='얼마나 쉬어야 하나요?', check='휴식')['check']
+    other = '운동 일지는 따로 써요. 강습에 쉬는 시간도 포함하나요?'
+    assert phrases.topics(phrases.compact(other)) != ['활동 기록']
+    changed = '운동 일지는 따로 쓰고, 오늘 강습은 한 시간이에요. 쉬는 시간도 포함하나요?'
+    assert phrases.topics(phrases.compact(changed)) != ['활동 기록']
+
+
 def test_neutral_intent_can_outrank_an_incidental_day_but_not_a_restriction():
     note = '토요일에 배드민턴을 치는데 셔틀콕이 자꾸 왼쪽으로 가요. 무엇이 다를까요?'
     kwargs = dict(evidence='셔틀콕이 자꾸 왼쪽으로 가요', check='동작의 원리나 기술')
