@@ -19,14 +19,16 @@ After [local AI setup](getting-started.md#local-ai-setup), try this synthetic ex
 
 1. Choose **메모로 상담 시작** and enter the Korean note once in **회원이 한 말** (What the client said). Omit names, contact details and private records. **AI로 안내문 작성** sends the entire note to the local API and Ollama on this computer.
 2. Under **방문 이유** (Reason for the visit), choose **현재 운동 조절** (Adjust current exercise). Check **회원의 질문** (question), **상담 요점** (summary) and **먼저 확인할 내용** (follow-up) against the note. Fill any empty fields.
-3. In this example, the draft omitted the number of attempts and the number that went all the way down. Clarify which attempts “the others” refers to in the question. Restore both counts in the summary as the client’s account. Results can vary by model and environment.
+3. This draft quotes the statement before the question under **원문 인용**. Clarify what “the others” refers to and distinguish eight attempts from five full repetitions in the summary. Results can vary by model and environment.
 
-![Gemma draft beside the Korean note, with the missing counts of eight and five highlighted](../assets/screenshots/memo-draft.png)
+![Draft quoting both counts from the Korean note with a checkbox to confirm the comparison](../assets/screenshots/memo-draft.png)
 
 - **Edited question**　팔굽혀펴기를 할 때 끝까지 내려가지 않은 경우도 횟수에 넣을까요? (Do push-ups count if I did not go all the way down?)
 - **Edited summary**　팔굽혀펴기를 여덟 번 시도했고, 영상으로 보니 끝까지 내려간 건 다섯 번이었다고 말씀하셨습니다. (You told us you attempted eight push-ups and, on reviewing the video, saw that you went all the way down five times.)
 
 **AI 작성** marks model wording, **원문** a verbatim phrase and **기본 문구** prepared text. **초안에 그대로 남지 않은 표현** flags some amounts and corrections missing from the draft. [Check omissions, corrections and restrictions](validation.md#checking-consultation-drafts) even if nothing is flagged.
+
+When **원문 인용** appears, keep only what the visitor should see. Check amounts, units, corrections and restrictions against the original, then tick the checkbox to continue. Editing a sentence clears the check. Quoted text can appear in saved records and the handout. Clearing the reference note leaves the text you applied in place. Multiple questions or unclear speakers can prevent the app from quoting even a short note.
 
 ### Finalize the guide
 

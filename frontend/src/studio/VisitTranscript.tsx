@@ -34,6 +34,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
   const [pending,setPending]=useState<'quotes'|'write'|null>(null);
   const [prose,setProse]=useState<ProposedWording>();
   const [edits,setEdits]=useState<Partial<Wording>>({});
+  const [quoteChecked,setQuoteChecked]=useState(false);
   const written=prose && {...prose,...edits};
   const reminders=written ? reviewPhrases(text,written) : [];
   const edited=Object.keys(edits).length>0;
@@ -41,6 +42,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
   function clearResult(){
     setProse(undefined);
     setEdits({});
+    setQuoteChecked(false);
     setAi(undefined);
     setNotice('');
   }
@@ -95,7 +97,8 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
   const confirm=!!values.activity?.trim() && !!values.experience?.trim();
   const hold=!walk && !draft.summary && !draft.nextCheck && !values.check && holdWording(text);
   const quick=reason && !pending && question.trim() && wording===undefined && !caution && fieldEligible(draft,values,text);
-  const complete=written && [written.question,written.summary,written.check].every(v=>v.trim());
+  const complete=written && (!written.sourceQuote || quoteChecked) &&
+    [written.question,written.summary,written.check].every(v=>v.trim());
   function submit(path:string|null) {
     if(written){
       if(!complete || !reason || pending || !canWrite || (path!=='explain' && path!=='details')) return;
@@ -170,7 +173,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
       <div className="transcript-columns">
         <div>
           <label>회원이 한 말
-            <small>이름·내부 메모 제외 · 원문은 저장되지 않습니다.</small>
+            <small>이름과 내부 기록은 빼세요. 안내문에 옮긴 문장은 저장됩니다.</small>
             <textarea aria-label="회원이 한 말" rows={5} maxLength={4000} value={text} readOnly={!!corrections || edited}
               onKeyDown={e=>{
                 if((e.ctrlKey || e.metaKey) && e.key==='Enter' && !e.nativeEvent.isComposing){
@@ -219,7 +222,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
             <p>{reminders.join(' · ')}</p>
             <p>누구의 말인지, 이전 기록인지 확인하고 필요한 내용만 보완하세요.</p>
           </aside>}
-          {prose?.evidence && <aside className="ai-outline">
+          {prose?.evidence && !prose.sourceQuote && <aside className="ai-outline">
             <strong>AI가 짚은 원문 · 전달 제외</strong>
             <p>{prose.evidence}</p>
           </aside>}
@@ -235,11 +238,17 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
           <p>원문과 다른 부분을 고치고 빠진 수치나 제한을 보완하세요. 아래 내용은 회원에게 전달됩니다.</p>
           {([['question','회원의 질문'],['summary','상담 요점'],['check','먼저 확인할 내용']] as const).map(([key,label])=>
             <label key={key}><span>{label} <small className="ai-tag">{edits[key]!==undefined?'직접 수정':
-              !written[key]?'직접 보완':text.includes(written[key])?'원문':written.fallback.includes(key)?'기본 문구':'AI 작성'}</small></span>
-              <textarea rows={3} value={written[key]} aria-label={label} placeholder="원문을 대조하고 직접 적어 주세요."
-                onChange={e=>setEdits({...edits,[key]:e.target.value})}/>
+              !written[key]?'직접 보완':written.sourceQuote && key==='summary'?'원문 인용':
+              text.includes(written[key])?'원문':written.fallback.includes(key)?'기본 문구':'AI 작성'}</small></span>
+              <textarea rows={written.sourceQuote && key==='summary'?5:3} value={written[key]} aria-label={label} placeholder="원문을 대조하고 직접 적어 주세요."
+                onChange={e=>{setQuoteChecked(false);setEdits({...edits,[key]:e.target.value});}}/>
             </label>)}
-          {!complete && <p role="alert" className="memo-warning">근거와 표현을 확인하지 못한 문장은 비워 두었습니다.</p>}
+          {written.sourceQuote && <label className="quote-review">
+            <input type="checkbox" checked={quoteChecked} onChange={e=>setQuoteChecked(e.target.checked)}/>
+            <span>회원에게 보여 줄 문장만 남겼고, 수치와 제한을 원문과 대조했습니다.</span>
+          </label>}
+          {[written.question,written.summary,written.check].some(v=>!v.trim()) &&
+            <p role="alert" className="memo-warning">근거와 표현을 확인하지 못한 문장은 비워 두었습니다.</p>}
         </div> : <div>
           <b>원문 대조 · {ai?'기본 정리 + 로컬 AI':'기본 정리'}</b>
           <p>빠지거나 잘못 읽은 항목만 고치세요. 불편·제한과 합의는 직접 확인합니다.</p>

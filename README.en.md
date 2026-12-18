@@ -10,9 +10,9 @@ The core features run in the browser. For a single visit, an optional local mode
 
 > I said I did eight push-ups, but watching the video, I only went all the way down five times. Do the others count?
 
-In this example, the trainer chooses **메모로 상담 시작** (Start with a note) and **AI로 안내문 작성** (Draft with AI). The trainer adds the two missing counts as reported by the client. With no exercise agreed, the guide asks the client to clarify what counts as a repetition.
+In this example, the trainer chooses **메모로 상담 시작** (Start with a note) and **AI로 안내문 작성** (Draft with AI). The trainer checks both counts in the quoted note and clarifies which attempts went all the way down. With no exercise agreed, the guide asks the client to clarify what counts as a repetition.
 
-![A Korean sample note is entered once. The trainer restores the eight attempts and five full repetitions, reviews the explanation and finalizes the guide.](public-docs/assets/demo/memo-guide.gif)
+![A Korean sample note is entered once. The trainer checks the quoted counts of eight attempts and five full repetitions, reviews the explanation and finalizes the guide.](public-docs/assets/demo/memo-guide.gif)
 
 [View the draft](public-docs/assets/screenshots/memo-draft.png) · [Follow the consultation](public-docs/en/consultation.md#draft-a-guide-from-conversational-notes) · [Edited guide PDF](public-docs/assets/sample-outputs/memo-guide.pdf)
 

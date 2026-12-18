@@ -353,10 +353,10 @@ export function VisitEditor({ draft, startMemo, onMemoReview, onChange, onBodyDr
       <section className="visit-pane visit-facts" aria-label="상담 정보와 선택 자료" {...attributes('facts')}>
         <h2>상담 여건과 제한</h2><p className="visit-hint">운동을 함께 정할 때는 활동 여건과 건강 상태, 운동 제한을 확인하세요.</p>
         {original && <details className="transcript-reference" open>
-          <summary>면담 원문 · 저장되지 않음</summary>
+          <summary>면담 원문 대조 · 옮긴 문장만 저장됩니다</summary>
           <p>{original}</p>
           <strong>빠진 불편·운동 제한·보류 조건은 반드시 별도로 기록하세요.</strong>
-          <button type="button" onClick={()=>setOriginal('')}>원문 지우기</button>
+          <button type="button" onClick={()=>setOriginal('')}>대조용 원문만 지우기</button>
         </details>}
         {(canInterview || interview) && <button className="visit-interview" type="button" aria-pressed={talk} onClick={()=>{
           setInterview(!interview);
@@ -486,7 +486,7 @@ export function VisitEditor({ draft, startMemo, onMemoReview, onChange, onBodyDr
         <p className="visit-hint">{draft.actions.some(a=>a.status==='selected')
           ? '함께 선택 '+draft.actions.filter(a=>a.status==='selected').length+'개 · 실천 안내'
           : '선택한 행동 없음 · 설명과 추가 확인 안내'}{draft.actions.some(a=>a.status==='held') && ' · 보류 '+draft.actions.filter(a=>a.status==='held').length+'개'}</p>
-        {original && !draft.actions.length && <details className="transcript-reference"><summary>면담 원문 대조 · 전달 제외</summary><p>{original}</p></details>}
+        {original && !draft.actions.length && <details className="transcript-reference"><summary>면담 원문 대조 · 안내문에 옮긴 문장은 전달됩니다</summary><p>{original}</p></details>}
         {draft.question.trim() && <blockquote className="visit-prompt">{draft.question}</blockquote>}
         {excludedDirections(draft).map(message=><p className="studio-notice error" role="alert" key={message}>{message}</p>)}
         {!draft.summary && selected.length>0 && <details className="visit-wording">

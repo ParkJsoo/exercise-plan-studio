@@ -77,3 +77,55 @@ test('확인용 문구는 운동 제한이나 실천을 자동 확정하지 않�
   await expect(page.getByText('미확인 항목 있음')).toBeVisible();
   await expect(page.getByLabel('오늘 해결할 질문')).toHaveValue(draft.question);
 });
+
+const quote={evidence:'수영 강습은 50분',question:'운동 일지에는 몇 분으로 써요?',
+  summary:'“수영 강습은 50분인데 움직인 건 25분이에요.”',check:'일지의 시간 기준을 확인하세요.',
+  sourceQuote:true,fallback:['summary','question','check']};
+const account=quote.summary.slice(1,-1)+' '+quote.question;
+
+test('질문과 수치가 있는 인용은 검토 후에만 옮기고 편집 시 확인을 해제한다',async({page})=>{
+  await page.route(api,r=>r.fulfill({json:{draft:quote}}));
+  const dialog=page.getByRole('dialog');
+  await dialog.getByLabel('회원이 한 말',{exact:true}).fill(account);
+  await dialog.getByText('AI로 안내문 작성').click();
+  await expect(dialog.getByText('원문 인용')).toBeVisible();
+  await dialog.getByText('현재 운동 조절',{exact:true}).click();
+  const explain=dialog.getByText('실천 미정 · 설명 안내 검토');
+  const details=dialog.getByText('문장 반영 후 여건·실천 검토');
+  const confirm=dialog.getByRole('checkbox',{name:/회원에게 보여 줄/});
+  await expect(explain).toBeDisabled();
+  await expect(details).toBeDisabled();
+  await confirm.check();
+  await expect(details).toBeEnabled();
+  await dialog.getByLabel('먼저 확인할 내용').fill('운동 일지의 시간 기준을 확인하세요.');
+  await expect(confirm).not.toBeChecked();
+  await expect(explain).toBeDisabled();
+  await confirm.check();
+  await explain.click();
+  await expect(page.getByLabel('오늘 상담의 요점')).toHaveValue(quote.summary);
+  await expect(page.getByLabel('오늘 해결할 질문')).toHaveValue(quote.question);
+});
+
+test('숫자를 바꾸거나 앞부분을 잘라낸 인용과 생성 수치는 거부하고 메모를 보존한다',async({page})=>{
+  const dialog=page.getByRole('dialog');
+  const memo=dialog.getByLabel('회원이 한 말',{exact:true});
+  await memo.fill(account);
+  for(const patch of [{summary:quote.summary.replace('25','35')},{summary:'“움직인 건 25분이에요.”'},
+    {question:'몇 분으로 써요?'},{sourceQuote:undefined},{check:'걷기 20분을 해보세요.'}]){
+    await page.route(api,r=>r.fulfill({json:{draft:{...quote,...patch}}}),{times:1});
+    await dialog.getByText('AI로 안내문 작성').click();
+    await expect(dialog.getByText(/연결하지 못했습니다/)).toBeVisible();
+    await expect(memo).toHaveValue(account);
+    await expect(dialog.getByText('회원용 안내문 초안')).toHaveCount(0);
+  }
+});
+
+test('소수점을 인용 경계로 바꾸어 수치를 잘라내지 않는다',async({page})=>{
+  const dialog=page.getByRole('dialog');
+  const memo='오늘은 2.5km 걸어도 될까요?';
+  await page.route(api,r=>r.fulfill({json:{draft:{...quote,evidence:'오늘은',summary:'“오늘은 2.”',question:'5km 걸어도 될까요?'}}}));
+  await dialog.getByLabel('회원이 한 말',{exact:true}).fill(memo);
+  await dialog.getByText('AI로 안내문 작성').click();
+  await expect(dialog.getByText(/연결하지 못했습니다/)).toBeVisible();
+  await expect(dialog.getByLabel('회원이 한 말',{exact:true})).toHaveValue(memo);
+});

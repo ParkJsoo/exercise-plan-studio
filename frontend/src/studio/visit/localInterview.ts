@@ -31,14 +31,29 @@ export async function askLocal(text:string, signal:AbortSignal){
 }
 
 export type Wording = {question:string; summary:string; check:string};
-export type ProposedWording = Wording & {model?:string; evidence:string; fallback:(keyof Wording)[]};
+export type ProposedWording = Wording & {model?:string; evidence:string; fallback:(keyof Wording)[]; sourceQuote?:boolean};
+
+// Only an entire statement and its original final question can carry numbers.
+// A substring match would allow dropping a negation or trimming a digit.
+function exactAccount(text:string, draft:ProposedWording){
+  const note=text.trim();
+  if(!draft.evidence || !/^“[^“”?]+(?:(?:요|죠|니다)\.|[라다]는데)”$/.test(draft.summary) ||
+      !/^[^?]+[?]$/.test(draft.question) || !note.endsWith(draft.question)) return false;
+  const context=note.slice(0,-draft.question.length).trimEnd();
+  if(/[가-힣]\./.test(draft.question) || (!context.endsWith('.') && !note.startsWith(context+' '))) return false;
+  return draft.summary==='“'+context+'”' && draft.fallback.includes('summary') &&
+    draft.fallback.includes('question') && !/합의|승인|시연|처방|권장/.test(note);
+}
 
 export async function askWording(text:string, signal:AbortSignal):Promise<ProposedWording>{
   const {draft,model}=await send(text,signal,'wording');
   if(!draft || typeof draft.evidence!=='string' || !text.includes(draft.evidence) ||
       !Array.isArray(draft.fallback) || !draft.fallback.every((k:unknown)=>k==='question'||k==='summary'||k==='check') ||
       !['question','summary','check'].every(k=>typeof draft[k]==='string' && draft[k].length<=140 &&
-        !privateInterview(draft[k]) && !/[0-9<>@]|합의|확정|승인|시연|처방|권장/.test(draft[k])))
+        !privateInterview(draft[k]) && !/[<>@]/.test(draft[k])) ||
+      (draft.sourceQuote!==undefined && (draft.sourceQuote!==true || !exactAccount(text,draft))) ||
+      ['question','summary','check'].some(k=>(k==='check' || !draft.sourceQuote) &&
+        /[0-9]|합의|확정|승인|시연|처방|권장/.test(draft[k])))
     throw new Error('invalid wording');
   const names=new Map([
     ['qwen3:4b-instruct-2507-q4_K_M','Qwen3 4B'],['qwen3:8b-q4_K_M','Qwen3 8B'],

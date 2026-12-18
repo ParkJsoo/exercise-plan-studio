@@ -110,6 +110,11 @@
   .studio .member-wording > b {font-size:20px;color:var(--accent-hover)}
   .studio .member-wording label {gap:8px}
   .studio .member-wording textarea {line-height:1.65}
+  .studio .member-wording .quote-review {
+    display:flex;align-items:center;min-height:48px;padding:12px;
+    background:var(--accent-soft);border-radius:8px;line-height:1.5;cursor:pointer;
+  }
+  .studio .member-wording .quote-review input {width:20px;height:20px;flex:none}
 }
 @media screen {
   .studio .memo-gaps {background:#fff7e6;padding:12px 14px;border-left:3px solid #af731b;overflow-wrap:anywhere}
