@@ -26,6 +26,20 @@
 
 로컬 모델을 비교할 때는 같은 합성 메모를 사용하고 모델명, 첫 응답과 이후 대기 시간, 빠지거나 추가된 사실, 수정한 칸과 총 입력량을 기록하세요. 예시로 연습한 메모와 처음 보는 메모의 결과는 따로 비교하세요.
 
+### 합성 상담 자료 검사와 검수 문장 내보내기
+
+[오프라인 도구](../../evals/consultation.py)는 모델을 호출하거나 학습하지 않습니다. 실제 회원 정보는 넣지 마세요. 이름과 연락처 필터는 모든 개인정보를 찾지 못합니다. 합성 사례를 로컬 전용 폴더에 준비해 다음 명령으로 검사합니다.
+
+```sh
+.venv/bin/python -m evals.consultation .local/examples
+.venv/bin/python -m evals.consultation .local/examples --reviews .local/approved.jsonl --output .local/export
+```
+
+- `train.jsonl`, `valid.jsonl`, `test.jsonl`에 한 줄에 한 사례씩 넣습니다. 계열과 그 변형은 한 파일에만 둡니다. 세 파일을 확정하면 각 파일의 바이트를 SHA-256으로 해시하고 `lock.json`에 `train`, `valid`, `test`를 키로, 소문자 16진수 해시를 값으로 저장합니다.
+- 각 사례에는 `id`, `family`(영문·숫자·하이픈), `memo`(원문), `facts`(태그와 원문 인용 두 항목을 담은 배열의 목록), `forbidden`(금지할 추론 목록), `target`(각 140자 이내인 `question`, `summary`, `check`), `reason`(수정 근거)을 넣습니다. 인용은 공백을 제외한 원문 전체를 순서대로 덮어야 합니다. `intent`는 필수이고 정정은 `withdrawn` 다음에 `corrected`를 씁니다. [검사 예시](../../backend/tests/test_consultation_dataset.py)를 참고하세요.
+- 두 번째 명령은 전문가가 승인한 학습·검증 사례만 새 폴더에 대화 형식으로 내보냅니다. 검수 파일의 각 줄에는 `id`, `lock`(전체 해시 객체), `reviewer`(영문자로 시작하는 영문·숫자·하이픈 별칭 2~32자), `status`(`expert-approved`), 검수한 `target`과 `reason`을 넣습니다. 평가 사례와 이름 필터에 걸린 원문은 제외해야 합니다.
+- 도구는 검수자 자격을 인증하지 않습니다. 원문 인용, 숫자 집합과 일부 중복을 검사합니다. 단위, 수치의 의미와 관계, 문장 적합성, 바꿔 쓴 유사 사례는 직접 검토하세요. 내보낸 세 문장은 오프라인 연구용이며 앱의 주제 선택 응답 형식과 다릅니다.
+
 ## 가상 회원 시뮬레이션
 
 저장소 루트에서 프런트엔드 의존성을 설치한 뒤 실행합니다.
