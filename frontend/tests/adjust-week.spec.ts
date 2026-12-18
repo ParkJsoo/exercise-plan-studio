@@ -149,7 +149,7 @@ for (const width of [390,820,1320]) test(width+'px 주간 간격 조정 · 두 �
   await expect(card.locator('.impact-same').first()).toContainText('2026-12-28 유지');
   await expect(card.locator('.impact-dates .impact-pair')).toContainText('2026-12-31 → 2027-01-01');
   await expect(card.locator('.impact-goals')).toContainText('합성 직접 입력 목표');
-  await expect(card.locator('summary')).toHaveText('옮기는 회차의 실행량');
+  await expect(card.locator('summary')).toHaveText(['옮기는 회차의 실행량','적용 전 주차별 분량과 문헌 비교']);
   await card.evaluate(el=>el.scrollIntoView({block:'center'}));
   await card.screenshot({path:info.outputPath('week.png')});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);

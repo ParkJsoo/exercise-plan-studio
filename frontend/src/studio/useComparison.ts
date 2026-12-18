@@ -1,11 +1,14 @@
-import { useEffect, useReducer } from 'react';
+import { useEffect, useLayoutEffect, useReducer } from 'react';
+import { editionState } from './plan/evidence';
 import { comparisonGoal, comparisonReducer } from './comparisonState';
 import { sessionEnvironment } from './sessionEquipment';
 import { aerobicConfirmation, differentStart, compareAlternatives, proposeAlternatives, daysBetween,
   sessionMinutes, sessionTimingReady, type Member, type Plan, type AlternativeRequest, type Session, type Exercise } from './model';
 
-export function useComparison(member:Member,plan:Plan|null,bodyRevision:number,goalLabel:string,setError:(value:string)=>void) {
+export function useComparison(member:Member,plan:Plan|null,bodyRevision:number,goalLabel:string,setError:(value:string)=>void,today:string) {
   const [state,dispatch]=useReducer(comparisonReducer,null);
+  const edition=editionState(today);
+  useLayoutEffect(()=>dispatch({type:'invalidate'}),[edition]);
   const alternativeRequest=state?.request;
   const alternatives=state?.results?.options??null;
   const spacing=state?.results?.spacing;

@@ -15,6 +15,14 @@ Use **편집할 회차** below the schedule to jump to a session by date across 
 
 > Choose **운동 제한 없음 확인** (No exercise restrictions verified) only after checking directly. If health notes and restriction status disagree, compare them with the original source first. Automatic checks can miss restrictions. See [review and finalization](plan-review.md).
 
+## Compare a draft with references before applying it
+
+Open **초안과 근거 미리보기** (Preview draft and sources) to inspect exercises and equipment by date and totals by week. Select **초안 검사와 문헌 대조** (Check draft and references) to check time, units, equipment and restrictions. Resolve any required issues before applying the preview. Closing it preserves the current draft. To replace the entire draft, save any work you need first, check the replacement box below the results and select **현재 초안 교체** (Replace current draft). **초안 구성하기** still opens a draft directly for editing.
+
+Expand **적용 전 주차별 분량과 문헌 비교** on an alternative to compare the same weeks before and after a proposed change. Each week spans seven days from the plan start. Aerobic time includes all intensities. Multiple resistance sessions on one date count as one day. After editing, select **현재 계획 재검토** (Review current plan) and check **주차별 분량과 문헌** (Weekly totals and sources) again.
+
+The app displays bundled general guidance by activity for ages 18–64 (WHO) and 19–64 (Korean guidance). It withholds references for unresolved required checks, restrictions other than confirmed “not applicable”, rehabilitation plans and expired material. Professionals determine individual goals and exercise clearance. Source links open external sites. The professional record **전문가용 · 확정 당시 문헌 기록** is excluded from member session views and PDFs. When an older edition cannot be verified, the app displays a notice.
+
 ## Set frequency and workout days
 
 Under **최근 7일 운동·희망 일정** (Recent week and preferred schedule), enter the preferred frequency and session time range. You can request less time than the member has available.

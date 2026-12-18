@@ -1,3 +1,4 @@
+import { CandidateEvidence } from './PeriodEvidence';
 import { useState } from 'react';
 import { daysBetween, executionSets, sessionTimingReady, totals, validDate, type Alternative, type Exercise, type Member, type Plan, type Session } from './model';
 import { sideInfo } from './sideMovement';
@@ -206,6 +207,7 @@ export function AlternativeCard({index,member,plan,option:base,onChoose}:Compari
       <p>{option.changed}</p>
     </details>}
     <p className="impact-caution"><strong>확인할 점</strong> · {option.tradeoff}</p>
+    <CandidateEvidence member={member} before={plan} plan={option.plan}/>
     <p className="impact-action-note">적용 후 전체 계획을 다시 검토합니다.{reconfirm && ' 원문을 다시 대조해야 합니다.'}</p>
     <div className="impact-buttons">
       <button type="button" className="primary" onClick={()=>onChoose(true,option)}>적용하고 검토로 이동</button>
