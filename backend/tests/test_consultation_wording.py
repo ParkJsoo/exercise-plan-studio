@@ -5,6 +5,7 @@ import httpx
 import pytest
 
 from backend.app import consultation as api
+from backend.app import consultation_wording as phrases
 from backend.app.consultation_wording import wording
 from backend.app.main import app
 
@@ -16,6 +17,22 @@ DATA = dict(evidence="퇴근하면 동네 공원은 어두워요", question="점
 
 def result(note=NOTE, **changes):
     return wording(note, json.dumps({**DATA, **changes}))
+
+
+def test_follow_up_templates_pass_the_privacy_filter():
+    # A rejected follow-up prevents the browser from showing the entire draft.
+    messages = [text for _, text in phrases.CHECKS.values()]
+    messages.extend(text for _, text in phrases.CONTEXT_CHECKS.values())
+    messages.extend(phrases.INTENT_CHECKS.values())
+    for message in messages:
+        assert not phrases.PRIVATE.search(phrases.compact(message)), message
+
+
+def test_recalled_correction_preserves_a_displayable_follow_up():
+    draft = result("아까 산책한다고 했나요? 실제로는 걷기예요.", evidence="실제로는 걷기예요")
+    assert not draft["question"]
+    assert "달라졌는지" in draft["check"]
+    assert not phrases.PRIVATE.search(phrases.compact(draft["check"]))
 
 
 def test_fields_and_evidence():
