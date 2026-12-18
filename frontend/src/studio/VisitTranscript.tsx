@@ -5,6 +5,7 @@ import { applyInterview, confirmFieldInterview, fieldEligible, visitorQuestion, 
 import { interviewCaution, parseTranscript } from './visit/transcript';
 import { askLocal, askWording, reviewPhrases, type ProposedWording, type Wording } from './visit/localInterview';
 import { editVisit } from './visit/edit';
+import { sourcePair } from './visit/sourcePair';
 import './visitTranscript.css';
 
 type Answers = ReturnType<typeof parseTranscript>;
@@ -82,6 +83,15 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
         setPending(null);
       }
     }
+  }
+  const pair=canWrite && !draft.question && !corrections && !pending && !ai && !edited &&
+    !prose?.sourceQuote && sourcePair(text);
+  function useSource(){
+    if(!pair || request.current) return;
+    setQuoteChecked(false);
+    // A check chosen for the previous interpretation might no longer apply.
+    setProse({...pair,sourceQuote:true,evidence:'',check:'',fallback:['question','summary']});
+    setNotice('');
   }
   const values=corrections ?? ai?.values ?? parseTranscript(text);
   const walk=!!values.walkMinutes;
@@ -200,8 +210,14 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
                 '회원용 안내문 초안을 원문과 대조하세요. 운동량과 합의는 별도로 확인합니다.') :
               pending ? 'Qwen3가 원문에서 관련 표현을 찾고 있습니다…' : notice ||
               (ai ? 'AI가 보완한 '+ai.added.length+'개 항목을 원문과 대조하세요. 해석이 틀릴 수 있습니다.'
-                : text.length>1000 ? 'AI 정리는 1,000자까지 가능합니다.' : '두 기능 모두 이 컴퓨터의 Ollama로 메모를 보냅니다. 정리는 빈칸만 보완합니다.')}</p>
+                : text.length>1000 ? 'AI 정리는 1,000자까지 가능합니다.' : '두 AI 기능은 이 컴퓨터의 Ollama로 메모를 보냅니다. 정리는 빈칸만 보완합니다.')}</p>
           </div>}
+          {pair && <aside className="source-pair">
+            <strong>원문 속 마지막 질문</strong>
+            <p>{pair.question}</p>
+            <button type="button" onClick={useSource}>원문으로 질문과 요점 채우기</button>
+            <p>앞 문장은 요점에 그대로 인용합니다. {prose?'현재 초안을 바꾸고 확인할 내용은 비웁니다.':'AI 호출 없이 확인할 내용은 직접 적습니다.'}</p>
+          </aside>}
           {corrections && <button type="button" onClick={()=>{
             if(window.confirm('수정한 항목을 원문 기준으로 되돌리고 다시 입력할까요?')) {setCorrections(null);setWording(undefined);setAi(undefined);}
           }}>원문 다시 편집</button>}

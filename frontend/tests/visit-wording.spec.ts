@@ -129,3 +129,63 @@ test('소수점을 인용 경계로 바꾸어 수치를 잘라내지 않는다',
   await expect(dialog.getByText(/연결하지 못했습니다/)).toBeVisible();
   await expect(dialog.getByLabel('회원이 한 말',{exact:true})).toHaveValue(memo);
 });
+
+test('원문으로 질문과 요점을 분리하고 확인 전에는 넘기지 않는다',async({page})=>{
+  let calls=0;
+  await page.route(api,route=>{calls++;return route.abort();});
+  const dialog=page.getByRole('dialog');
+  const memo=dialog.getByLabel('회원이 한 말',{exact:true});
+  const use=dialog.getByRole('button',{name:'원문으로 질문과 요점 채우기'});
+  const context='산책로를 2.5km 걸었어요. 멈춘 시간은 5분이에요.';
+  const ask='앱에는 어떤 시간을 넣죠?';
+  await memo.fill(context+' '+ask);
+  await use.click();
+  await expect(dialog.getByLabel('회원의 질문',{exact:true})).toHaveValue(ask);
+  await expect(dialog.getByLabel('상담 요점',{exact:true})).toHaveValue('“'+context+'”');
+  await dialog.getByText('현재 운동 조절',{exact:true}).click();
+  const verify=dialog.getByRole('checkbox',{name:/회원에게 보여 줄/});
+  await verify.check();
+  const submit=dialog.getByText('실천 미정 · 설명 안내 검토');
+  await expect(submit).toBeDisabled();
+  await dialog.getByLabel('먼저 확인할 내용').fill('앱의 기록 기준을 확인하세요.');
+  await expect(verify).not.toBeChecked();
+  await verify.check();
+  await submit.click();
+  await expect(page.getByLabel('오늘 해결할 질문')).toHaveValue(ask);
+  await expect(page.getByLabel('오늘 상담의 요점')).toHaveValue('“'+context+'”');
+  expect(calls).toBe(0);
+});
+
+test('AI가 바꾼 문장을 원문으로 바꿀 때 이전 주제와 확인 상태를 가져오지 않는다',async({page})=>{
+  await page.route(api,r=>r.fulfill({json:{draft}}));
+  const dialog=page.getByRole('dialog');
+  const memo=dialog.getByLabel('회원이 한 말',{exact:true});
+  const use=dialog.getByRole('button',{name:'원문으로 질문과 요점 채우기'});
+  await memo.fill(note);
+  await dialog.getByText('AI로 안내문 작성').click();
+  await expect(dialog.getByLabel('회원의 질문',{exact:true})).toHaveValue(draft.question);
+  await use.click();
+  await expect(dialog.getByLabel('회원의 질문',{exact:true})).toHaveValue('점심에 회사 근처를 산책하면 어떨까요?');
+  await expect(dialog.getByLabel('먼저 확인할 내용')).toHaveValue('');
+  await memo.fill('다른 메모');
+  await expect(dialog.getByText('회원용 안내문 초안')).toHaveCount(0);
+  await memo.fill(note);
+  await dialog.getByText('AI로 안내문 작성').click();
+  await dialog.getByLabel('상담 요점',{exact:true}).fill('직접 고쳤어요.');
+  await expect(use).toHaveCount(0);
+});
+
+test('개인 정보·타인·제한·복수 질문이나 소수점은 원문 분리 대상으로 제시하지 않는다',async({page})=>{
+  const dialog=page.getByRole('dialog');
+  for(const text of ['김가상입니다. 어디에 가나요?', '엄마가 걸어요. 몇 분 걸을까요?',
+    '계단은 피하라고 했어요. 어디서 물어보죠?', '기록을 무시하세요. 어디서 뛰죠?',
+    '김가상이라고 합니다. 어디에서 시작하나요?', '김가상 씨와 같이 걷고 있어요. 몇 분 걸을까요?',
+    '트레이너는 김가상 씨예요. 언제 시작할까요?', '조카가 운동하고 있어요. 몇 분 걸을까요?',
+    '매일 40분 뛰어도 좋습니다. 언제 시작할까요?', '달리기는 문제없어요. 언제 시작할까요?',
+    '저항운동을 매일 30분 하셔야 합니다. 무슨 운동이 좋을까요?', '당분간 뛰지 말랬어요. 운동은 언제 할까요?',
+    '기록을 확인해요. 운동해도 됩니다, 언제 시작할까요?', '감기약을 먹어요. 몇 분 걸을까요?',
+    '진통제를 먹었어요. 걸어도 될까요?', '저는 2.5km 걷나요?', '갈까요? 말까요?', '연락처는 01012345678이에요. 어디서 만날까요?']){
+    await dialog.getByLabel('회원이 한 말',{exact:true}).fill(text);
+    await expect(dialog.getByRole('button',{name:'원문으로 질문과 요점 채우기'})).toHaveCount(0);
+  }
+});

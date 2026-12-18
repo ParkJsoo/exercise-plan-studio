@@ -26,6 +26,8 @@ After [local AI setup](getting-started.md#local-ai-setup), try this synthetic ex
 - **Edited question**　팔굽혀펴기를 할 때 끝까지 내려가지 않은 경우도 횟수에 넣을까요? (Do push-ups count if I did not go all the way down?)
 - **Edited summary**　팔굽혀펴기를 여덟 번 시도했고, 영상으로 보니 끝까지 내려간 건 다섯 번이었다고 말씀하셨습니다. (You told us you attempted eight push-ups and, on reviewing the video, saw that you went all the way down five times.)
 
+For short notes ending in a single question, **원문으로 질문과 요점 채우기** (use the original question and context) may appear. This copies the preceding sentences into the summary and leaves the follow-up for you to write. The button makes no AI call. Using it after AI drafting replaces the draft and clears the follow-up. It is unavailable after manual edits. Review other speakers and health restrictions against the original yourself.
+
 **AI 작성** marks model wording, **원문** a verbatim phrase and **기본 문구** prepared text. **초안에 그대로 남지 않은 표현** flags some amounts and corrections missing from the draft. [Check omissions, corrections and restrictions](validation.md#checking-consultation-drafts) even if nothing is flagged.
 
 When **원문 인용** appears, keep only what the visitor should see. Check amounts, units, corrections and restrictions against the original, then tick the checkbox to continue. Editing a sentence clears the check. Quoted text can appear in saved records and the handout. Clearing the reference note leaves the text you applied in place. Multiple questions or unclear speakers can prevent the app from quoting even a short note.
