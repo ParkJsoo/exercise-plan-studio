@@ -83,11 +83,15 @@ def validate(r, checked):
 
 
 def read(path):
+    return parse(path, path.read_bytes())
+
+
+def parse(path, raw):
     checked = date.fromisoformat(path.stem)
     require(path.stem == checked.isoformat(), "Use YYYY-MM-DD.jsonl")
     records = {}
     seen = {k: set() for k in ("id", "doi", "pmcid", "url", "sha256")}
-    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+    for line_no, line in enumerate(raw.decode("utf-8").splitlines(), 1):
         try:
             r = json.loads(line, object_pairs_hook=unique_keys)
             validate(r, checked)

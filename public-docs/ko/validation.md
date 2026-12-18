@@ -27,6 +27,22 @@
 - 새 판은 이전 파일을 유지하고 확인일을 붙인 JSONL로 추가합니다. 같은 논문의 PMID와 DOI를 유지하고 별도 출판물은 새 ID로 연결합니다. `--previous 이전파일`로 추가 자료와 바뀐 필드를 확인합니다. 기본값은 파일명 기준 최신 판입니다.
 - `--verify 폴더`는 동일한 수집 시점의 로컬 파일이 있을 때만 사용합니다. ID에 `.pdf`, `.html` 또는 `.xml`을 붙인 파일의 SHA-256을 검사합니다. 초록은 개별 PubMed XML 레코드 기준입니다. 다시 받은 웹페이지나 다른 형식의 사본은 해시가 다를 수 있습니다. 파일 일치 검사는 외부 사이트의 갱신·철회 여부를 확인하지 않습니다.
 
+## 운동과학 지식 데이터베이스
+
+[지식 자료 v1](../../data/knowledge/v1.json)은 8개 출처에서 성인 신체활동, 건강한 성인의 저항운동, 일차의료 상담과 행동 변화에 관한 권고와 연구 결과를 추렸습니다. [조회 도구](../../tools/knowledge.py)는 인터넷 연결 없이 JSON으로 결과를 출력합니다. 앱의 운동 처방이나 상담 AI에는 연결되지 않습니다.
+
+```sh
+.venv/bin/python -m tools.knowledge --domain activity --age 18
+.venv/bin/python -m tools.knowledge --source pmid-35197242 --outcome mvpa-device
+.venv/bin/python -m tools.knowledge --audit --outcome power
+.venv/bin/python -m tools.knowledge --save /tmp/exercise-v1.sqlite
+```
+
+- 기본 조회와 SQLite의 `research` 뷰에는 39건이 있습니다. `--audit`과 `audit` 뷰는 원문 내 단위·경계값·신뢰구간이 일치하지 않는 3쌍까지 총 45건을 보여 줍니다. 같은 `conflict`의 두 표기를 함께 검토하세요. `related` 표의 연결은 출처 대장의 ID를 참조합니다. 관련 고찰의 결과를 독립된 연구 수로 더하지 마세요.
+- `--age`는 명시된 연령 구간에만 적용되며 경계가 없는 자료를 제외합니다. 연령이 맞아도 대상, 환경, 기간, 제외 조건을 확인하세요. `location`은 해당 주장, `population_location`은 대상 기준의 위치입니다. `grade`가 비어 있으면 해당 권고의 등급을 기록하지 않은 것입니다.
+- `mean-difference`는 비교군과의 평균 차이이며 `ci_low`와 `ci_high`는 95% 신뢰구간입니다. 같은 분/주 단위의 활동 목표와 구분하세요. 1회 상담과 전체 중재, 기기 측정과 자기보고를 구분하며 차이가 불명확해도 동등성이 입증되지는 않습니다.
+- `--save`는 필터와 무관하게 전체 DB를 새 경로에만 만듭니다. `snapshot`에서 판본과 SHA-256을 확인하세요. 자료 또는 최신 대장이 바뀌면 재검토할 때까지 새 DB 생성이 중단됩니다. 기존 파일은 자동 갱신되지 않습니다. `--archive 폴더`는 출처 대장의 보관 파일 전체와 일부 웹·논문 위치를 검사합니다. PDF 쪽 내용과 인용의 적합성은 직접 대조해야 합니다.
+
 ## 상담 초안 검증
 
 [합성 메모 예시](consultation.md#구어체-메모로-안내문-초안-쓰기)로 다음 세 가지를 따로 확인하세요. 모델의 문구는 매번 다를 수 있습니다.

@@ -27,6 +27,22 @@ The [2026-12-18 snapshot](../../data/evidence/2026-12-18.jsonl) lists six instit
 - Keep prior files and add a JSONL snapshot dated on the day of review. Preserve the PMID and DOI of the same paper and link distinct publications under separate IDs. Use `--previous earlier-file` to list additions and changed fields. The default snapshot is the latest by filename.
 - Use `--verify directory` only with local files from the same collection. It compares SHA-256 digests using the ID plus `.pdf`, `.html` or `.xml`. Abstracts use individual PubMed XML records. Refetched pages and different formats can have different hashes. This check does not detect updates or withdrawals on external sites.
 
+## Exercise science knowledge database
+
+[Knowledge v1](../../data/knowledge/v1.json) selects guidance and findings from eight sources on adult physical activity, resistance training in healthy adults, primary care counselling and behaviour change. The [query tool](../../tools/knowledge.py) returns JSON offline. The app's exercise prescriptions and consultation AI do not use this database.
+
+```sh
+.venv/bin/python -m tools.knowledge --domain activity --age 18
+.venv/bin/python -m tools.knowledge --source pmid-35197242 --outcome mvpa-device
+.venv/bin/python -m tools.knowledge --audit --outcome power
+.venv/bin/python -m tools.knowledge --save /tmp/exercise-v1.sqlite
+```
+
+- Default queries and the SQLite `research` view contain 39 records. `--audit` and the `audit` view show all 45, including three pairs with inconsistent units, boundaries or confidence limits within a publication. Check both entries sharing a `conflict`. The `related` table refers to catalogue IDs. Avoid counting overlapping reviews as independent studies.
+- `--age` matches explicit age ranges and skips sources without a numeric lower bound. Check population, setting, period and exclusions even when age matches. `location` points to the claim and `population_location` to eligibility criteria. A null `grade` means no grade was recorded for that statement.
+- `mean-difference` is the difference from the comparator, with 95% confidence limits in `ci_low` and `ci_high`. Distinguish it from an activity target in the same minutes/week unit. Separate one contact from pooled interventions and device measures from self-reports. Unclear differences do not establish equivalence.
+- `--save` creates the complete database at a new path regardless of filters. Check versions and SHA-256 in `snapshot`. Changes to the knowledge file or latest catalogue block new builds pending review. Existing exports do not update automatically. `--archive DIRECTORY` checks all archived catalogue files and selected web and article anchors. Check PDF page contents and citation support manually.
+
 ## Checking consultation drafts
 
 Use the [synthetic example](consultation.md#draft-a-guide-from-conversational-notes) to check each field separately. Model wording may vary.
