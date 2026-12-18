@@ -23,7 +23,8 @@ INDIRECT = re.compile(
 )
 
 
-def _ranges(memo):
+def sentence_ranges(memo):
+    """Return source offsets before deciding whether a sentence can be split further."""
     if (not isinstance(memo, str) or len(memo) > 280 or not clean(memo)
             or PERSON.search(memo) or INJECTION.search(compact(memo))
             or re.search(r"<\||[\x00-\x08\x0b\x0c\x0e-\x1f]", memo)):
@@ -36,9 +37,14 @@ def _ranges(memo):
         if part.strip():
             ranges.append((match.start() - len(part.lstrip()), start + len(part.rstrip())))
         start = match.end()
-    if not 2 <= len(ranges) <= 12 or any(b - a > 140 for a, b in ranges):
+    if len(ranges) > 12 or any(b - a > 140 for a, b in ranges):
         return []
     return ranges
+
+
+def _ranges(memo):
+    ranges = sentence_ranges(memo)
+    return ranges if len(ranges) >= 2 else []
 
 
 def messages(memo):
