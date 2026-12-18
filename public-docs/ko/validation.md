@@ -88,6 +88,19 @@ printf '%s\n' '국내 만 19~64세 성인의 근력운동 권고 빈도는 주 2
 - 두 번째 명령은 전문가가 승인한 학습·검증 사례만 새 폴더에 대화 형식으로 내보냅니다. 검수 파일의 각 줄에는 `id`, `lock`(전체 해시 객체), `reviewer`(영문자로 시작하는 영문·숫자·하이픈 별칭 2~32자), `status`(`expert-approved`), 검수한 `target`과 `reason`을 넣습니다. 평가 사례와 이름 필터에 걸린 원문은 제외해야 합니다.
 - 도구는 검수자 자격을 인증하지 않습니다. 원문 인용, 숫자 집합과 일부 중복을 검사합니다. 단위, 수치의 의미와 관계, 문장 적합성, 바꿔 쓴 유사 사례는 직접 검토하세요. 내보낸 세 문장은 오프라인 연구용이며 앱의 주제 선택 응답 형식과 다릅니다.
 
+### 확장한 합성 상담 자료 재검증
+
+[재검증 도구](../../evals/consultation_audit.py)는 고정한 합성 자료와 저장된 응답을 대조하고 분할별 집계만 출력합니다. Python과 Node.js가 필요합니다. 입력 파일은 로컬에서 준비하세요. 학습·내보내기·새 모델 호출은 수행하지 않습니다.
+
+```sh
+.venv/bin/python -m evals.consultation_audit .local/edition .local/prior.jsonl .local/addition.jsonl
+```
+
+- 앞 절의 세 분할과 `lock.json`에 같은 형식의 `development.jsonl`을 추가합니다. 기존·추가 JSONL에는 각 사례의 수정 전 필드와 `split`, `origin=synthetic`, `target_status=ai-proposed`, `spans`(태그와 시작·끝 위치), `status`, `raw`, `processed`를 보존합니다. 이름 필터에 걸린 `blocked` 사례는 두 응답이 모두 null입니다. `ok`는 저장한 원출력으로 현재 후처리를 재현해야 합니다.
+- 판본 폴더의 `annotations.jsonl`에는 ID별 `id`, 주 확인 경로 `route`(personal, operations, authority, science), 수정 전 후보의 `target_issues`, 후처리 뒤의 `processed_issues`, 일반 지식 주장이 있는 필드명 목록 `claims`(raw, processed, target 각각), 별도 문헌 대조 사례 `probe`(null 또는 text, expected)를 둡니다. 코드와 파일 구성은 [테스트 예시](../../backend/tests/test_consultation_audit.py)를 참고하세요.
+- `audit-lock.json`에는 기존·추가·주석 파일의 SHA-256을 `prior`, `addition`, `annotations`에, 네 분할별 해시를 `splits`에 기록합니다. `knowledge`와 `checker`는 지식 자료와 문헌 검사 모듈의 해시입니다. 원문·분할·계열·기존 평가판을 보존하세요. `--archive 폴더`로 보관 원문도 검사할 수 있습니다.
+- 판정은 기록한 검토 의견에 의존합니다. 필드 하나에 주장 하나를 표시하며, 빈 목록은 검토자가 일반 주장을 찾지 못했다는 뜻입니다. `probe`는 별도 합성 문장입니다. 모델의 지지율과 합산하지 마세요. 수치와 일부 단위 집합의 차이는 진단용입니다. 역할과 부정·정정의 의미는 별도 검토가 필요합니다. 검사 통과는 전문가 승인을 부여하지 않습니다.
+
 ## 가상 회원 시뮬레이션
 
 저장소 루트에서 프런트엔드 의존성을 설치한 뒤 실행합니다.

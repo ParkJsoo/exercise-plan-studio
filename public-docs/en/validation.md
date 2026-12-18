@@ -88,6 +88,19 @@ The [offline tool](../../evals/consultation.py) neither calls nor trains a model
 - The second command writes only expert-approved training and validation examples as chat messages to a new folder. Each review line contains `id`, `lock` (full hash object), `reviewer` (2–32 ASCII letters, digits or hyphens starting with a letter), `status` (`expert-approved`), the reviewed `target` and `reason`. Exclude test cases and notes flagged by the name filter.
 - The tool checks verbatim evidence, numeric token sets and some duplicates. Reviewer credentials, units, relationships between quantities, appropriate wording and paraphrase overlap require manual review. The three exported sentences are for offline experiments. The app expects a different response format with a topic label.
 
+### Rechecking an expanded synthetic consultation set
+
+The [audit tool](../../evals/consultation_audit.py) compares frozen synthetic cases with saved responses and prints aggregate results by split. Prepare local files and install Python and Node.js. The command does not train, export or call a model.
+
+```sh
+.venv/bin/python -m evals.consultation_audit .local/edition .local/prior.jsonl .local/addition.jsonl
+```
+
+- Add a matching `development.jsonl` to the three splits and `lock.json` above. Prior and additional JSONL files retain each original case plus `split`, `origin=synthetic`, `target_status=ai-proposed`, `spans` (tag, start and end), `status`, `raw` and `processed`. Both responses must be null for a name-filtered `blocked` case. For `ok`, the stored raw response must reproduce current postprocessing.
+- In the edition folder, `annotations.jsonl` records `id`, primary verification `route` (personal, operations, authority, science), original candidate `target_issues`, postprocessing `processed_issues`, field names with general claims in `claims` (separate lists for raw, processed and target), and a separate literature `probe` (null or text and expected). See the [tests](../../backend/tests/test_consultation_audit.py) for codes and file layout.
+- In `audit-lock.json`, set `prior`, `addition` and `annotations` to the SHA-256 hashes of the corresponding files. Put the four split hashes under `splits`. Use `knowledge` and `checker` for the knowledge data and literature module hashes. Preserve source notes, splits, families and the previous evaluation set. Use `--archive DIRECTORY` to verify archived materials too.
+- Results depend on the recorded reviews. Mark one claim per field. An empty list means the reviewer found no general claim. Count synthetic probes separately from model citation support. Differences in sets of numbers and selected units are diagnostic. Roles, negations and corrections need separate review. A successful check grants no professional approval.
+
 ## Simulating members
 
 Install the frontend dependencies and run these commands from the repository root.
