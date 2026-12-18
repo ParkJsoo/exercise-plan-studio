@@ -73,18 +73,25 @@ def restore_context(memo, proposal=None):
     return {"question": question, "summary": context}
 
 
-def predictions(cases, records):
+def verified_records(cases, records):
     """Require exactly one result per source, including failures (empty raw)."""
-    raw, guarded = {}, {}
+    seen = set()
     for record in records:
         key = record["id"]
-        require(key in cases and key not in raw, "Unexpected or duplicate case")
+        require(key in cases and key not in seen, "Unexpected or duplicate case")
         memo = cases[key]["memo"]
         require(hashlib.sha256(memo.encode()).hexdigest() == record["sha256"], "Different source")
         require(isinstance(record["raw"], str), "Expected a string")
-        raw[key] = extract(record["raw"])
+        seen.add(key)
+        yield key, memo, record["raw"]
+    require(cases and cases.keys() == seen, "Missing predictions")
+
+
+def predictions(cases, records):
+    raw, guarded = {}, {}
+    for key, memo, content in verified_records(cases, records):
+        raw[key] = extract(content)
         guarded[key] = reconstruct(memo, raw[key])
-    require(cases and cases.keys() == raw.keys(), "Missing predictions")
     return raw, guarded
 
 
