@@ -58,6 +58,20 @@ printf '%s\n' '국내 만 19~64세 성인의 근력운동 권고 빈도는 주 2
 - The checker covers controlled sentences for 39 records and selected variants. It cannot establish arbitrary prose meaning, cross-sentence consistency, personal suitability or professional approval. Expand the evidence and exclusions for inspection. Recheck after edits. CLI exit code 0 indicates successful execution. Read the `verdict` for each line.
 - HTML embeds a fixed snapshot. Save to a new path and regenerate after catalogue changes. Add `--archive DIRECTORY` to verify archived files during export or checking. External sites are contacted only when you open their links.
 
+## Finding evidence with a Korean question
+
+The [local search tool](../../tools/search_evidence.py) uses eight sources from knowledge database v1. Open the file created by the first command in a browser, or send one Korean question on standard input with the second command for JSON output. CLI search requires Node.js 22.12 or later.
+
+```sh
+.venv/bin/python -m tools.search_evidence --html /tmp/evidence-search-v1.html
+printf '%s\n' '국내 성인 주간 중강도 유산소 권고량' | .venv/bin/python -m tools.search_evidence --age 35 --source kr
+```
+
+- Ask one general question without personal information, up to 400 UTF-16 code units. Source ID and age in completed years are optional. Select **상충 사례** (conflict example) to see two source locations with the claim withheld.
+- When `status` is `answer`, `hits` includes related sentences with sources, editions, locations, populations and limitations. Use **인용 문장 복사** (copy citation) to paste a sentence into the checker above. [Search rules](../../tools/retrieval.mjs) match Korean expressions and conditions. The citation check covers only the registered sentence. Review the premise of the question and individual applicability separately.
+- The tool gives a reason for empty results, including missing evidence, population mismatch, recognized personal facts or clearance requests, conflicts, pending corrections, withdrawals and edition issues. Specifying an age also excludes records without a stated age boundary. The rules can miss new wording or return unrelated sentences. Keep real consultation data out and do not use this for exercise clearance.
+- Searches run offline. External links connect only when opened. Use `--archive DIRECTORY` to verify archived copies too. The research cutoff is 90 days after the catalogue check, inclusive, using the device clock in Korean time. Corrections and withdrawals are not fetched automatically. Review the materials and regenerate the file at a new path after catalogue changes or expiry.
+
 ## Checking consultation drafts
 
 Use the [synthetic example](consultation.md#draft-a-guide-from-conversational-notes) to check each field separately. Model wording may vary.
