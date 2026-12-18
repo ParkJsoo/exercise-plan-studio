@@ -74,6 +74,20 @@ Check numbers, units, superseded statements, past restrictions and ambiguous phr
 
 When comparing local models, use the same synthetic notes. Record the model name, initial and subsequent wait times, missing or invented facts, fields edited and total input. Report familiar examples separately from previously unseen notes.
 
+### Checking synthetic cases and exporting reviewed wording
+
+The [offline tool](../../evals/consultation.py) neither calls nor trains a model. Use only synthetic examples in a local directory. Name and contact filters can miss personal data.
+
+```sh
+.venv/bin/python -m evals.consultation .local/examples
+.venv/bin/python -m evals.consultation .local/examples --reviews .local/approved.jsonl --output .local/export
+```
+
+- Put one case per line in `train.jsonl`, `valid.jsonl` and `test.jsonl`. Keep each family and its variants in one file. Freeze the files by storing their lowercase SHA-256 hex digests over the exact bytes in `lock.json` under `train`, `valid` and `test`.
+- Each case contains `id`, `family` (ASCII letters, digits and hyphens), `memo` (source), `facts` (a list of tag and verbatim quote pairs), `forbidden` (inferences to avoid), `target` (`question`, `summary`, `check`, up to 140 characters each) and `reason` (rationale). Quotes must cover the entire source in order except intervening whitespace. Include `intent` and pair each `withdrawn` with a subsequent `corrected`. See [test cases](../../backend/tests/test_consultation_dataset.py).
+- The second command writes only expert-approved training and validation examples as chat messages to a new folder. Each review line contains `id`, `lock` (full hash object), `reviewer` (2–32 ASCII letters, digits or hyphens starting with a letter), `status` (`expert-approved`), the reviewed `target` and `reason`. Exclude test cases and notes flagged by the name filter.
+- The tool checks verbatim evidence, numeric token sets and some duplicates. Reviewer credentials, units, relationships between quantities, appropriate wording and paraphrase overlap require manual review. The three exported sentences are for offline experiments. The app expects a different response format with a topic label.
+
 ## Simulating members
 
 Install the frontend dependencies and run these commands from the repository root.
