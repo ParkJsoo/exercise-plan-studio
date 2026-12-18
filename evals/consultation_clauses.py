@@ -20,30 +20,35 @@ PROMPT = """운동 상담 원문을 순서대로 나눈 구절 목록입니다. 
 # or the alternatives of a single comparison question.
 BREAK = re.compile(
     r"(?:[가-힣](?:는데요?|은데|인데|던데|지만|라서|해서|여서|이고|했고요?|았고|었고|"
-    r"됐고|있고|없고|거든요|어요|아요|예요|해요|네요|습니다|입니다)|얘기고|이야기고"
-    r"|궁금(?:하고|한데|해요)|알고\s*싶(?:고|은데)|문의(?:하고|하며|함))"
+    r"됐고|있고|없고|거든요|어요|아요|예요|해요|네요|습니다|입니다|중이라|이라|"
+    r"해서요|져서|어서|아서|다며|다면서|으며|하며|했으나|하니)"
+    r"|돼서|얘기고|이야기고|궁금(?:하고|한데|해요)|알고\s*싶(?:고|은데)|문의(?:하고|하며|함))"
     r"(?:[,，;；]|(?=\s))|[,，;；](?!\d)"
 )
 QUESTION = re.compile(
-    r"(?:[?？]|궁금(?:해요|해|합니다|하다|함|한데|하고|해서|한데요)?|"
-    r"(?:알|확인하|묻|여쭙)고\s*싶(?:어요|습니다|다|음|은데|고|어서)|"
-    r"(?:알려|가르쳐|설명해|확인해)\s*(?:주세요|줄래요|주시면 좋겠어요)|"
-    r"(?:문의|질문|확인\s*요청|요청)(?:합니다|드립니다|함|하고|하며)?|"
-    r"부탁(?:해요|드립니다)|[가-힣](?:나요|까요|는지요|을지요|습니까|죠))"
+    r"(?:[?？]|궁금(?:해요|해|합니다|하다|함|한데|하고|해서|한데요|하네요)?|"
+    r"(?:알|확인하|묻|여쭙|물어보|여쭤보|알아보)고\s*싶(?:어요|습니다|다|음|은데|고|어서|네요|은데요)|"
+    r"(?:알려|가르쳐|설명해|확인해)\s*(?:주세요|줄래요|주시면 좋겠어요|줘요|주셨으면 해요)|"
+    r"(?:문의|질문|확인\s*요청|요청|부탁)(?:합니다|드립니다|함|하고|하며|드려요|해요|하심|드림)?|"
+    r"(?:여쭤|물어)(?:봅니다|봐요|보려고요)|[가-힣](?:나요|까요|는지요|을지요|습니까|죠))"
     r"[.。!！,，;；]?$"
 )
 WH = re.compile(r"언제|어디|어떻|어떡|어떤|어느|얼마|몇|무엇|뭘|뭐|누구|왜")
-COORDINATED = re.compile(r"(?:지|가요|나요|까요|는가|고요?|며)[,，]?\s+")
+# Two interrogative clauses can be joined by -지, unlike a deadline in -까지.
+COORDINATED = re.compile(r"(?:(?<!까)지|가요|나요|까요|는가|고요?|며)[,，]?\s+")
 REPORTED = re.compile(r"""[?？]\s*(?:라[고며는]|하고|["'”’])|궁금(?:하다|해)고\s*(?:했|말)""")
 
 
 def _cut(left, right):
     # A comma between items in a list is not evidence of a new request.
+    if re.search(r"(?:아서|어서|여서|해서|돼서|져서)[,，]?$", left):
+        if not re.search(r"\s", left) or (WH.search(left) and not WH.search(right)):
+            return False
     if left.endswith((",", "，", ";", "；")):
         stem = left[:-1].rstrip()
-        if re.search(r"(?:지|거나|아니면|부터|에서|보다|가요|나요|까요)$", stem):
+        if re.search(r"(?:인지|는지|할지|갈지|을지|거나|아니면|부터|에서|보다|가요|나요|까요)$", stem):
             return False
-        if not re.search(r"(?:데|요|다|만|서|고|며|함|음|중|보류|미정|미확인|금지|제한|취소|완료|불가|가능|정정)$", stem):
+        if not re.search(r"(?:데|요|다|만|서|고|며|라|니|함|음|중|보류|미정|미확인|금지|제한|취소|완료|불가|가능|정정)$", stem):
             return False
     return bool(QUESTION.search(left) or QUESTION.search(right) or WH.search(right))
 
@@ -103,6 +108,9 @@ def _evidence(memo, ranges):
         text = memo[a:b]
         if re.search(r"(?:(?<!\d)\.|\.(?!\d)|[!?。？！．])(?=.)", text):
             return "ambiguous", 0
+        # A declarative ending ("전에 다녔죠.") is not by itself a request.
+        if re.search(r"죠[.。]?$", text) and not WH.search(text):
+            continue
         if QUESTION.search(text):
             marked.append(i)
     if len(marked) > 1:
