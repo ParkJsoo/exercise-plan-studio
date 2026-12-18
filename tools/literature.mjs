@@ -297,9 +297,9 @@ export function check(lib, {answer, age = null, scope = null}) {
   return {snapshot: lib.snapshot, age, scope, counts, results}
 }
 
-if (typeof window === 'undefined' && process.argv[1] &&
-    import.meta.url === (await import('node:url')).pathToFileURL(process.argv[1]).href) {
-  const {readFileSync} = await import('node:fs')
+if (typeof process !== 'undefined' && typeof window === 'undefined' && process.argv[1] &&
+    import.meta.url === process.getBuiltinModule('url').pathToFileURL(process.argv[1]).href) {
+  const {readFileSync} = process.getBuiltinModule('fs')
   const [lib, request] = JSON.parse(readFileSync(0, 'utf8'))
   process.stdout.write(JSON.stringify(check(lib, request)))
 }

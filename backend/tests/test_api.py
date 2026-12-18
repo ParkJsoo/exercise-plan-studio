@@ -15,6 +15,7 @@ def test_studio_api_exposes_current_local_routes():
             assert set(schema["paths"]) == {
                 "/api/v1/health", "/api/v1/body-input/read",
                 "/api/v1/consultation/excerpts", "/api/v1/consultation/wording",
+                "/api/v1/consultation/locate", "/api/v1/consultation/library",
             }
             for path in ("cases", "rulesets"):
                 assert (await client.get(f"/api/v1/{path}")).status_code == 404

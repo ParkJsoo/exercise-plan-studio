@@ -45,7 +45,7 @@ flowchart TD
     R --> F["Review and finalize the visit"]
 ```
 
-[Default rules](../../frontend/src/studio/visit/transcript.ts) run in the browser as you type. Choosing an AI option in the [note dialog](../../frontend/src/studio/VisitTranscript.tsx) triggers a [local request](../../frontend/src/studio/visit/localInterview.ts) with the whole note, up to 1,000 characters. The two options make separate requests. Ctrl/⌘ + Enter in the note field also requests excerpts.
+[Default rules](../../frontend/src/studio/visit/transcript.ts) run in the browser as you type. Choosing an AI option in the [note dialog](../../frontend/src/studio/VisitTranscript.tsx) triggers a [local request](../../frontend/src/studio/visit/localInterview.ts) with the whole note. Drafts and excerpts accept up to 1,000 characters. Question location accepts one line up to 280 characters. Ctrl/⌘ + Enter in the note field also requests excerpts.
 
 ### Source excerpts
 
@@ -59,9 +59,15 @@ Qwen3 4B finds passages. The server checks that they appear in the note. The bro
 
 The installed drafting model proposes a source passage, question, summary and follow-up topic. [Wording checks](../../backend/app/consultation_wording.py) may substitute source text or prepared wording, or leave a field blank. The app supplies the follow-up from prepared text.
 
+### Question location and evidence search
+
+`POST /api/v1/consultation/locate` validates the index selected by Qwen3 4B with the [source location checks](../../backend/app/consultation_location.py). It returns the question and surrounding source text, or `null` for `note` on abstention.
+
+`GET /api/v1/consultation/library` provides a [validated catalogue](../../tools/check_answer.py). [Browser search](../../frontend/src/studio/VisitEvidence.tsx) checks the note and edits locally. Retrieval runs without a model or AI processing slot.
+
 ### Requests and storage
 
-The [consultation API](../../backend/app/consultation.py) checks for a local request and matching origin, then connects to Ollama over loopback. It checks supported installed tags and skips entries marked with a remote model or host. See [model setup](getting-started.md#local-ai-setup). Both features share one processing slot per server process. A concurrent request receives `429`. Model unavailability or a timeout returns `503`.
+The [consultation API](../../backend/app/consultation.py) checks for a local request and matching origin, then connects to Ollama over loopback. It checks supported installed tags and skips entries marked with a remote model or host. See [model setup](getting-started.md#local-ai-setup). The three AI features share one processing slot per server process. A concurrent request receives `429`. Model unavailability or a timeout returns `503`.
 
 Editing the note or cancelling the request discards the previous response. The app does not save the original note as a separate visit field. Applied text and excerpts may appear in saved records or PDFs. Check server and model logging separately. The app does not automatically train on notes or edits. See [edit handling](../../frontend/src/studio/visit/edit.ts) and [draft checks](validation.md#checking-consultation-drafts).
 

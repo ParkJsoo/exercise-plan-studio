@@ -45,7 +45,7 @@ flowchart TD
     R --> F["상담 검토 후 확정"]
 ```
 
-[기본 정리](../../frontend/src/studio/visit/transcript.ts)는 입력 중 브라우저에서 실행됩니다. [상담 창](../../frontend/src/studio/VisitTranscript.tsx)에서 AI 기능을 선택하면 [로컬 요청 모듈](../../frontend/src/studio/visit/localInterview.ts)이 메모 전체를 보냅니다. 최대 1,000자이며 두 기능은 따로 요청합니다. 메모 입력란의 Ctrl/⌘ + Enter도 원문 인용 요청입니다.
+[기본 정리](../../frontend/src/studio/visit/transcript.ts)는 입력 중 브라우저에서 실행됩니다. [상담 창](../../frontend/src/studio/VisitTranscript.tsx)에서 AI 기능을 선택하면 [로컬 요청 모듈](../../frontend/src/studio/visit/localInterview.ts)이 메모 전체를 보냅니다. 작성과 빈칸 정리는 최대 1,000자, 질문 찾기는 한 줄 280자까지 지원합니다. 메모 입력란의 Ctrl/⌘ + Enter도 원문 인용 요청입니다.
 
 ### 원문 인용
 
@@ -59,9 +59,15 @@ Qwen3 4B가 원문 구절을 찾습니다. 서버에서 원문에 있는지 검�
 
 설치된 작성 모델이 근거 구절, 질문, 요점과 확인 주제를 제안합니다. [문장 검사](../../backend/app/consultation_wording.py)를 거쳐 원문이나 기본 문구를 사용하거나 칸을 비울 수 있습니다. 확인 문구는 앱에서 준비한 표현을 사용합니다.
 
+### 질문 위치와 문헌 검색
+
+`POST /api/v1/consultation/locate`는 Qwen3 4B가 선택한 번호를 [질문 구간 검사기](../../backend/app/consultation_location.py)로 검증합니다. 질문과 그 앞뒤의 원문을 반환하며 보류하면 `note`가 `null`입니다.
+
+`GET /api/v1/consultation/library`는 [검증된 자료 목록](../../tools/check_answer.py)을 제공합니다. [브라우저 검색](../../frontend/src/studio/VisitEvidence.tsx)은 메모와 수정 내용을 로컬에서만 대조합니다. 문헌 조회에는 모델과 AI 처리 슬롯이 필요하지 않습니다.
+
 ### 요청과 저장 범위
 
-[상담 API](../../backend/app/consultation.py)는 로컬 요청과 출처를 확인하고 루프백 주소의 Ollama에 연결합니다. 지원하는 설치 태그를 확인하며 원격 모델이나 호스트로 표시된 항목은 제외합니다. [모델 설정](getting-started.md#로컬-ai-설정)을 참고하세요. 서버 프로세스마다 두 기능이 처리 슬롯 하나를 공유합니다. 처리 중 추가 요청은 `429`, 모델을 사용할 수 없거나 시간이 초과되면 `503`을 반환합니다.
+[상담 API](../../backend/app/consultation.py)는 로컬 요청과 출처를 확인하고 루프백 주소의 Ollama에 연결합니다. 지원하는 설치 태그를 확인하며 원격 모델이나 호스트로 표시된 항목은 제외합니다. [모델 설정](getting-started.md#로컬-ai-설정)을 참고하세요. 서버 프로세스마다 세 AI 기능이 처리 슬롯 하나를 공유합니다. 처리 중 추가 요청은 `429`, 모델을 사용할 수 없거나 시간이 초과되면 `503`을 반환합니다.
 
 원문 변경이나 취소 후에는 이전 응답을 적용하지 않습니다. 원문 전체를 별도 상담 필드로 저장하지 않지만 반영한 문장과 인용은 상담 저장본이나 PDF에 포함될 수 있습니다. 서버와 모델의 로그 설정은 별도로 확인하세요. 앱이 메모나 수정본으로 모델을 자동 학습하지 않습니다. [수정 처리](../../frontend/src/studio/visit/edit.ts)와 [초안 검증](validation.md#상담-초안-검증)을 참고하세요.
 

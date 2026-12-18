@@ -12,7 +12,7 @@ export function combineInterview(text:string, raw:unknown){
   return {values:{...extra,...base},added};
 }
 
-async function send(text:string, signal:AbortSignal, task:'excerpts'|'wording'){
+async function send(text:string, signal:AbortSignal, task:'excerpts'|'wording'|'locate'){
   if(privateInterview(text)) throw new Error('이름, 연락처, 내부 기록을 빼고 다시 시도하세요.');
   if(!['localhost','127.0.0.1','[::1]'].includes(location.hostname)) throw new Error('로컬 전용');
   const response=await fetch('/api/v1/consultation/'+task,{
@@ -23,6 +23,27 @@ async function send(text:string, signal:AbortSignal, task:'excerpts'|'wording'){
   if(response.status===429) throw new Error('다른 메모를 처리 중입니다. 잠시 후 다시 시도하세요.');
   if(!response.ok) throw new Error('연결 실패');
   return response.json();
+}
+
+export type Located={before:string;question:string;after:string};
+export async function askLocation(text:string,signal:AbortSignal):Promise<Located|null>{
+  const compact=text.normalize('NFKC').toLowerCase().replace(/\s/g,'');
+  if(/담당|기록[:=]|작성자|기록자|방문자|내담자|신청인|코치|트레이너|강사|선생|보호자/.test(compact) ||
+      /님|씨(?:는|가|의|에게|께|도|[.,]|$)|라고(?:해요|합니다)|내부|메모|회원|고객|성함|번호|관리용|아이디|코드|차트|연락|전화|카톡|계좌|비번|\d{5}|[a-z]{1,8}[-_]?\d{3,}/.test(compact))
+    throw new Error('이름, 연락처, 내부 기록을 빼고 다시 시도하세요.');
+  const {note,model}=await send(text,signal,'locate');
+  if(model!=='qwen3:4b-instruct-2507-q4_K_M') throw Error();
+  if(note===null) return null;
+  const {before,question,after}=note;
+  if(![before,question,after].every(s=>typeof s==='string' && !privateInterview(s) && !/[<>@]/.test(s))
+      || before+question+after!==text.trim() || !question.trim() || question.length>140
+      || (/\d$/.test(before) && /^\d/.test(question)) || (/\d$/.test(question) && /^\d/.test(after))
+      || ![before,after].join('').trim() || quoteContext(note).length>140) throw Error();
+  return {before,question,after};
+}
+
+export function quoteContext({before,after}:Located){
+  return '“'+[before.trim(),after.trim()].filter(Boolean).join(' ')+'”';
 }
 
 export async function askLocal(text:string, signal:AbortSignal){

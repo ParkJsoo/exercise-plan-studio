@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { VisitFieldNotes } from './VisitFieldNotes';
+import { VisitEvidence } from './VisitEvidence';
+import { askLocation, quoteContext, type Located } from './visit/localInterview';
 import type { VisitDraft } from './visitModel';
 import { applyInterview, confirmFieldInterview, fieldEligible, visitorQuestion, reminderText, holdWording } from './visit/memo';
 import { interviewCaution, parseTranscript } from './visit/transcript';
@@ -32,7 +34,8 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
   const [manualReason,setReason]=useState('');
   const [corrections,setCorrections]=useState<Answers|null>(null);
   const request=useRef<AbortController|null>(null);
-  const [pending,setPending]=useState<'quotes'|'write'|null>(null);
+  const [pending,setPending]=useState<'quotes'|'write'|'locate'|null>(null);
+  const [located,setLocated]=useState<Located>();
   const [prose,setProse]=useState<ProposedWording>();
   const [edits,setEdits]=useState<Partial<Wording>>({});
   const [quoteChecked,setQuoteChecked]=useState(false);
@@ -41,6 +44,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
   const edited=Object.keys(edits).length>0;
   const canWrite=!draft.summary && !draft.nextCheck && !draft.teachBack;
   function clearResult(){
+    setLocated(undefined);
     setProse(undefined);
     setEdits({});
     setQuoteChecked(false);
@@ -51,19 +55,29 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
   const [notice,setNotice]=useState('');
   useEffect(()=>()=>request.current?.abort(),[]);
   function stop(){
+    setLocated(undefined);
     request.current?.abort();
     request.current=null;
     setPending(null);
     setNotice('');
   }
-  async function organize(mode:'quotes'|'write'='quotes'){
+  async function organize(mode:'quotes'|'write'|'locate'='quotes'){
     if(request.current || corrections || ai || prose || !text.trim() || text.length>1000) return;
+    if(mode==='locate' && (!canWrite || draft.question || text.length>280)) return;
+    setLocated(undefined);
     const controller=new AbortController();
     request.current=controller;
     setPending(mode);
     setNotice('');
     const timer=window.setTimeout(()=>controller.abort(),32000);
     try {
+      if(mode==='locate'){
+        const proposal=await askLocation(text,controller.signal);
+        if(request.current!==controller || controller.signal.aborted) return;
+        if(proposal) setLocated(proposal);
+        else setNotice('한 가지 질문과 배경을 분리하지 못했습니다. 질문을 나누거나 직접 입력하세요.');
+        return;
+      }
       if(mode==='write'){
         const proposal=await askWording(text,controller.signal);
         if(!controller.signal.aborted) setProse(proposal);
@@ -84,7 +98,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
       }
     }
   }
-  const pair=canWrite && !draft.question && !corrections && !pending && !ai && !edited &&
+  const pair=canWrite && !draft.question && !corrections && !pending && !ai && !edited && !located &&
     !prose?.sourceQuote && sourcePair(text);
   function useSource(){
     if(!pair || request.current) return;
@@ -99,6 +113,9 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
   const question=wording ?? visitorQuestion(values);
   const caution=interviewCaution(text);
   const reason=manualReason || suggested;
+  const evidenceQuestion=written?.question ?? located?.question ?? question;
+  const evidenceContext=[text,...Object.values(corrections ?? {}).map(String),written?.summary ?? '',written?.check ?? '',
+    values.age ? values.age+'세' : '',draft.member.age===null?'':draft.member.age+'세'];
   const canCarry=!!written && !caution && !written.fallback.includes('summary') &&
     !interviewCaution(written.question+' '+written.summary);
   const facts=canCarry ? [values.age && values.age+'세',values.activity,values.experience,
@@ -202,16 +219,31 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
               : <>
                 {canWrite && <button type="button" disabled={!text.trim() || text.length>1000}
                   onClick={()=>organize('write')}>AI로 안내문 작성</button>}
+                {canWrite && !draft.question && <button type="button" className="quote-only"
+                  disabled={!text.trim() || text.length>280} onClick={()=>organize('locate')}>
+                  AI로 원문 질문 찾기</button>}
                 <button type="button" className="quote-only" disabled={!text.trim() || text.length>1000}
                   onClick={()=>organize()}>로컬 AI로 정리</button>
               </>}
-            <p role="status">{pending==='write' ? '로컬 AI가 질문과 요점, 확인할 내용을 쓰고 있습니다. 첫 실행은 조금 더 걸릴 수 있습니다…' :
+            <p role="status">{pending==='locate'?'Qwen3가 원문에서 질문의 위치를 찾고 있습니다…':
+              pending==='write' ? '로컬 AI가 질문과 요점, 확인할 내용을 쓰고 있습니다. 첫 실행은 조금 더 걸릴 수 있습니다…' :
               prose ? (edited ? '수정한 문장을 보호하고 있습니다. 원문을 바꾸려면 기본 정리로 돌아가세요.' :
                 '회원용 안내문 초안을 원문과 대조하세요. 운동량과 합의는 별도로 확인합니다.') :
               pending ? 'Qwen3가 원문에서 관련 표현을 찾고 있습니다…' : notice ||
               (ai ? 'AI가 보완한 '+ai.added.length+'개 항목을 원문과 대조하세요. 해석이 틀릴 수 있습니다.'
-                : text.length>1000 ? 'AI 정리는 1,000자까지 가능합니다.' : '두 AI 기능은 이 컴퓨터의 Ollama로 메모를 보냅니다. 정리는 빈칸만 보완합니다.')}</p>
+                : text.length>1000 ? 'AI 정리는 1,000자까지 가능합니다.' : 'AI 기능은 이 컴퓨터의 Ollama로 메모를 보냅니다. 질문 찾기는 한 줄 280자까지 가능합니다.')}</p>
           </div>}
+          {located && canWrite && !draft.question && !corrections && !prose && <aside className="source-pair">
+            <strong>Qwen3가 찾은 질문 · 원문 대조</strong>
+            <p>{located.before}<mark>{located.question}</mark>{located.after}</p>
+            <p>강조한 구절 외의 내용은 요점으로 인용됩니다. 다른 질문이나 내부 기록이 섞였는지 확인하세요.</p>
+            <button type="button" onClick={()=>{
+              setProse({question:located.question,summary:quoteContext(located),check:'',model:'Qwen3 4B',
+                sourceQuote:true,evidence:'',fallback:['question','summary']});
+              setLocated(undefined);
+              setQuoteChecked(false);
+            }}>선택한 구절로 초안 채우기</button>
+          </aside>}
           {pair && <aside className="source-pair">
             <strong>원문 속 마지막 질문</strong>
             <p>{pair.question}</p>
@@ -247,6 +279,9 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
             <p>{facts.join(' · ')}</p>
           </aside>}
           {caution && <p role="alert" className="memo-warning">{caution}</p>}
+          {!pending && text.trim() && <VisitEvidence
+            key={JSON.stringify([evidenceQuestion,evidenceContext,reason,corrections,draft.revision])}
+            question={evidenceQuestion} context={evidenceContext}/>}
         </div>
         {written ? <div className="member-wording">
           <b>회원용 안내문 초안</b>

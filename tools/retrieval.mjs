@@ -310,9 +310,43 @@ export function retrieve(lib, {query, source = null, age = null}, today = seoulD
   return response('answer', hits)
 }
 
-if (typeof window === 'undefined' && process.argv[1] &&
-    import.meta.url === (await import('node:url')).pathToFileURL(process.argv[1]).href) {
-  const {readFileSync} = await import('node:fs')
+// Context may narrow a lookup, never supply a topic or turn a personal
+// question into an answer. Keep numbers from different fields separate.
+export function reviewQuestion(lib, query, context, today = seoulDay()) {
+  const hold = status => ({status, message: explanations[status], hits: []})
+  const result = retrieve(lib, {query}, today)
+  if (result.status !== 'answer') return result
+  let hits = result.hits
+  for (const raw of [query, ...context]) {
+    const text = raw.normalize('NFKC').toLowerCase()
+    const q = text.replace(/[\s·,.():/]/g, '')
+    if (excluded.test(q)) return hold('outside')
+    if (/부상|복약|진료|통증|제한|의사|승인|철회|정정|미확인|상충|취소|약물|허가|금지|운동처방|아프|아파|아픈|다친|다쳤|골절|치료|복용|운동중지|운동중단|쉬라|하지말|말래|피하라|금기|안된대/.test(q))
+      return hold('separate')
+    if (/\d[\s·,.():/]+\d/.test(text) || /\d+학년|[가-힣]살(?:이|인|입|에|도|때|[.!?]|$)|(?:십|백|스물|서른|마흔|쉰|예순|일흔|여든|아흔|열)[가-힣]{0,3}(?:세(?!트)|살|대)/.test(q))
+      return hold('ambiguous')
+    const bounds = ages(q, null)
+    if (!bounds) return hold('ambiguous')
+    if (bounds.length) {
+      hits = hits.filter(h => eligible(h, bounds))
+      if (!hits.length) return hold(result.hits.some(h => h.age_min === null) ? 'unknown_age' : 'outside')
+    }
+    const sources = aliases.filter(([re]) => re.test(q)).map(([, id]) => id)
+    for (const [, pmid] of q.matchAll(/pmid-?([0-9]+)/g)) sources.push('pmid-' + pmid)
+    if ((sources.length || /nice|영국/.test(q)) && /말고|빼고|제외|아닌|아니|대신|말아|쓰지|무시/.test(q))
+      return hold('ambiguous')
+    if (/nice|영국/.test(q)) hits = hits.filter(h => h.source_id.startsWith('nice'))
+    for (const id of sources) hits = hits.filter(h => h.source_id === id)
+    for (const [year] of text.matchAll(/(?<!\d)(?:19|20)\d{2}(?!\d)/g))
+      hits = hits.filter(h => h.year === Number(year))
+    if (!hits.length) return hold('ambiguous')
+  }
+  return {...result, hits}
+}
+
+if (typeof process !== 'undefined' && typeof window === 'undefined' && process.argv[1] &&
+    import.meta.url === process.getBuiltinModule('url').pathToFileURL(process.argv[1]).href) {
+  const {readFileSync} = process.getBuiltinModule('fs')
   const [library, request] = JSON.parse(readFileSync(0, 'utf8'))
   process.stdout.write(JSON.stringify(retrieve(library, request)))
 }

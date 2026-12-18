@@ -130,3 +130,16 @@
   .studio .source-pair p:first-of-type {color:var(--ink);font-size:16px;white-space:pre-wrap}
   .studio .source-pair button {min-height:44px;white-space:normal}
 }
+
+@media screen {
+  .studio .source-pair mark {background:#ffe4a3; color:var(--ink);font-weight:700}
+  .studio .visit-evidence {
+    display:grid; gap:10px; min-width:0; padding:14px; background:white;
+    border-radius:10px; border:1px solid var(--line); overflow-wrap:anywhere;
+  }
+  .visit-evidence > div {display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .studio .visit-evidence article {display:grid;gap:6px;padding-top:10px;border-top:1px solid var(--line);line-height:1.55}
+  .studio .visit-evidence small {color:var(--muted);font-size:13px}
+  .studio .visit-evidence button {min-height:44px;color:var(--accent-hover);background:var(--accent-soft);white-space:normal}
+  .studio .visit-evidence a {display:flex;align-items:center;color:var(--accent-hover);min-height:44px;font-size:14px}
+}

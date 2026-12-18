@@ -28,6 +28,10 @@ After [local AI setup](getting-started.md#local-ai-setup), try this synthetic ex
 
 For short notes ending in a single question, **원문으로 질문과 요점 채우기** (use the original question and context) may appear. This copies the preceding sentences into the summary and leaves the follow-up for you to write. The button makes no AI call. Using it after AI drafting replaces the draft and clears the follow-up. It is unavailable after manual edits. Review other speakers and health restrictions against the original yourself.
 
+**AI로 원문 질문 찾기** finds one question in a single line of up to 280 characters. Try “평소에 걷고 있어요. WHO 성인 중강도 유산소 활동 시간은 몇 분인가요?” Check the highlighted passage and choose **선택한 구절로 초안 채우기** to quote the surrounding text in the summary. Edit manually if there are multiple questions or an incorrect suggestion. Write the follow-up yourself and repeat the source check after edits.
+
+**이 질문의 근거 찾기** downloads the catalogue from the local API and searches it in the browser. This request contains neither the query nor the note. You can also search a manually entered question without AI. Search again after editing the note, question or population details. Edition and location links open external sites. Check the [search limitations and review deadline](validation.md). Evidence is for professional review and stays out of saved records and handouts unless you enter it yourself. Verify health status and exercise clearance separately. Default rules and manual entry remain available if search or AI fails.
+
 **AI 작성** marks model wording, **원문** a verbatim phrase and **기본 문구** prepared text. **초안에 그대로 남지 않은 표현** flags some amounts and corrections missing from the draft. [Check omissions, corrections and restrictions](validation.md#checking-consultation-drafts) even if nothing is flagged.
 
 When **원문 인용** appears, keep only what the visitor should see. Check amounts, units, corrections and restrictions against the original, then tick the checkbox to continue. Editing a sentence clears the check. Quoted text can appear in saved records and the handout. Clearing the reference note leaves the text you applied in place. Multiple questions or unclear speakers can prevent the app from quoting even a short note.
@@ -104,10 +108,10 @@ Select an edition to find its PDF and print controls above the guide. **전달 �
 See [local AI setup](getting-started.md#local-ai-setup) for installation and startup. **AI로 안내문 작성** drafts the three guide fields. **로컬 AI로 정리** looks for excerpts to fill gaps. Choose an option before editing the default fields.
 
 - **AI로 안내문 작성** picks the first installed model in this order — `gemma4:e4b` → `qwen3.5:9b` → `qwen3:4b-instruct-2507-q4_K_M` → `qwen3:8b-q4_K_M` → `qwen3:14b-q4_K_M`. The draft shows the model used. Set `STUDIO_WRITING_MODEL` to one of these tags before starting the API to use that model exclusively. Manual editing remains available if it is missing or fails.
-- **로컬 AI로 정리** uses the original Qwen3 4B only. This model alone can run both features.
+- **로컬 AI로 정리** and **AI로 원문 질문 찾기** require Qwen3 4B. This model alone can run all three AI features.
 - The default port is 11434. Set `STUDIO_OLLAMA_PORT` before starting the API to use another local port. Set `STUDIO_WRITING_PORT` to run drafting on a separate local server. Use servers with locally installed models only. Run the web app and API [at the same address](getting-started.md#optional-api-setup) on the same computer. A separate tablet cannot access the PC model remotely.
 
-Both options are also available in a blank visit under **1회 상담·실천 안내 → 회원의 말로 한 번에 입력**. Choose **로컬 AI로 정리** or press Ctrl/⌘ + Enter to find excerpts for empty fields only. Each option sends the entire note (up to 1,000 characters) to the local API and Ollama. Omit names, contact details and private records. The app does not persist this request separately. Check the runtime logging configuration independently.
+The AI options are also available in a blank visit under **1회 상담·실천 안내 → 회원의 말로 한 번에 입력**. Choose **로컬 AI로 정리** or press Ctrl/⌘ + Enter to find excerpts for empty fields only. AI drafting and excerpt extraction send the entire note up to 1,000 characters to the local API and Ollama. Question location sends one line up to 280 characters. Omit names, contact details and private records. The app does not persist this request separately. Check the runtime logging configuration independently.
 
 > 퇴근 후 걷기 시작 고민. 출근길 계단 이용. 예전엔 수영. 점심 직후 15분 여유. 8분 걷고 싶음.
 

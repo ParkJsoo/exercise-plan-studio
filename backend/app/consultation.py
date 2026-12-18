@@ -2,6 +2,7 @@
 import asyncio
 import json
 import os
+import sqlite3
 from threading import BoundedSemaphore
 
 import httpx
@@ -10,6 +11,8 @@ from fastapi.responses import JSONResponse
 
 from .body_input import local
 from . import consultation_wording as writing
+from . import consultation_location as location
+from tools.check_answer import library
 
 router = APIRouter()
 MODEL = "qwen3:4b-instruct-2507-q4_K_M"
@@ -85,7 +88,7 @@ async def generate(text: str, prompt: str, schema: dict, *, write: bool = False)
             "model": model, "stream": False, "format": schema,
             **({"think": False} if model != MODEL else {}),
             "messages": [{"role": "system", "content": prompt}, {"role": "user", "content": text}],
-            "options": {"temperature": 0, "num_predict": 600, "num_ctx": 4096},
+            "options": {"temperature": 0, "num_predict": 32 if schema is location.CHOICE else 600, "num_ctx": 4096},
         })
         response.raise_for_status()
         result = response.json()
@@ -117,7 +120,41 @@ async def wording(request: Request):
     return await assist(request, True)
 
 
-async def assist(request: Request, write: bool):
+@router.get("/api/v1/consultation/library")
+def evidence_library():
+    # No member data is required for the browser to search the local catalogue.
+    try:
+        return JSONResponse(library(), headers={"Cache-Control": "no-store"})
+    except (ValueError, OSError, sqlite3.Error, KeyError):
+        return JSONResponse({}, status_code=503, headers={"Cache-Control": "no-store"})
+
+
+@router.post("/api/v1/consultation/locate")
+async def locate(request: Request):
+    return await assist(request, False, locate_question=True)
+
+
+async def connected_location(request: Request, text: str):
+    # The request body is already consumed. Stop inference and release the
+    # shared slot even if the browser leaves during a slow first vote.
+    async def vote(*args):
+        if await request.is_disconnected():
+            raise ConnectionAbortedError
+        job = asyncio.create_task(generate(*args))
+        try:
+            while not job.done():
+                await asyncio.wait({job}, timeout=0.1)
+                if await request.is_disconnected():
+                    raise ConnectionAbortedError
+            return job.result()
+        finally:
+            job.cancel()
+            await asyncio.gather(job, return_exceptions=True)
+
+    return await location.locate(text, vote)
+
+
+async def assist(request: Request, write: bool, *, locate_question: bool = False):
     def reply(code, **body):
         return JSONResponse(body, status_code=code, headers={"Cache-Control": "no-store"})
 
@@ -136,19 +173,24 @@ async def assist(request: Request, write: bool):
         text = raw.decode().strip()
     except UnicodeError:
         return reply(400)
-    if not text or len(text) > 1000:
+    if not text or len(text) > (280 if locate_question else 1000):
         return reply(400)
     if writing.PRIVATE.search(writing.compact(text)) or (write and writing.PERSON.search(text)):
+        return reply(422)
+    if locate_question and not location.permitted(text):
         return reply(422)
     if not slot.acquire(blocking=False):
         return reply(429)
     try:
+        if locate_question:
+            note = await asyncio.wait_for(connected_location(request, text), timeout=30)
+            return reply(200, note=note, model=MODEL)
         if write:
             draft, model = await asyncio.wait_for(compose(text), timeout=30)
             return reply(200, draft=draft, model=model)
         result = await asyncio.wait_for(extract(text), timeout=30)
         return reply(200, quotes=result, model=MODEL)
-    except (httpx.HTTPError, TimeoutError, ValueError, TypeError, KeyError):
+    except (httpx.HTTPError, TimeoutError, ConnectionAbortedError, ValueError, TypeError, KeyError):
         return reply(503)
     finally:
         slot.release()
