@@ -91,6 +91,7 @@ def test_all_registered_locations_and_citations(library):
 CAUTIONS = [
     ("ACSM 근력 훈련 주당 횟수는?", "conflict"),
     ("순발력 운동량과 반복 수의 경계", "conflict"),
+    ("순발력 운동에서 총 운동량", "conflict"),
     ("일차의료 중재 전체 자기보고 신뢰구간", "conflict"),
     ("국내 고강도 운동은 만 18세에도 같은가요?", "outside"),
     ("WHO 만 18~65세 중강도 유산소 운동 시간", "outside"),
@@ -300,3 +301,51 @@ def test_personal_and_facility_questions_take_precedence(library):
     results = batch(library, [{"request": {"query": q}} for q in questions])
     for q, result in zip(questions, results, strict=True):
         assert result["status"] == "separate" and not result["hits"], q
+
+
+def test_related_intents_keep_their_own_conditions(library):
+    cases = [
+        ("국내 지침에서 성인의 한 주 중간 세기 유산소 활동 시간은?", "kr-moderate"),
+        ("WHO 성인 건강에 더 큰 이득을 위한 중강도 권고", "who-extra"),
+        ("WHO 성인 한 주에 더 많은 이점을 위한 중강도 신체활동량은?", "who-extra"),
+        ("저항훈련을 안 한 사람과 한 사람의 근력 차이", "rt-strength"),
+        ("근력 강화를 위해 해당 동작을 마지막에 하는 게 나은가요?", "rt-strength-order"),
+        ("근력을 기를 운동의 우선순위를 세션에서 어떻게 정하나요?", "rt-strength-order"),
+        ("근육 두께를 늘릴 때 총 훈련량을 맞추고 더 자주 훈련하면?", "rt-growth-frequency"),
+        ("운동량이 같아도 빈도가 다르면 근비대가 달라지나요?", "rt-growth-frequency"),
+        ("같은 신체 부위의 근력을 위한 무게는?", "rt-strength-load"),
+        ("근비대 훈련은 반복이 불가능할 때까지 하나요?", "rt-growth-failure"),
+        ("NICE PH44 상담 중 운동할 곳에 대한 정보도 주나요?", "visit-local"),
+        ("신체 활동 상담 뒤 다시 만나면 목표 이행 여부도 살피나요?", "visit-follow"),
+        ("운동 상담 때 개인별 목표를 반영하나요?", "visit-priorities"),
+        ("행동 변화 상담에서 무엇부터 할지 함께 정하나요?", "plan-steps"),
+        ("활동 상담에서 목표를 지키기 어려울 상황에 대비하나요?", "plan-barrier"),
+    ]
+    results = batch(library, [{"request": {"query": q}} for q, _ in cases])
+    for (q, key), result in zip(cases, results, strict=True):
+        assert [h["id"] for h in result["hits"]] == [key], q
+
+
+def test_do_not_use_a_matching_topic_to_infer_an_unsupported_target(library):
+    queries = [
+        "국내 좌식 시간의 상한은 몇 시간인가요?", "좌식 생활 중 몇 분마다 일어나나요?",
+        "앉아 있을 때 권장 자세는?", "시니어의 중간 세기 유산소 권고량",
+        "친구의 근력 운동 순서는?", "장애인 근육 두께와 운동량",
+        "한 세트에 반복 빈도를 늘리면 근비대에 유리한가요?",
+        "반복 횟수를 늘리면 근비대에 도움이 되나요?",
+        "1세트에 반복 횟수를 늘리면 근비대에 좋나요?",
+        "근비대에 총 운동량을 맞추지 않고 더 자주 훈련하면?",
+        "세트 수가 달라도 근육 두께에 더 자주 훈련한 효과가 있나요?",
+        "근비대 훈련에서 세트 수를 맞추고 부하를 비교한 결과는?",
+        "근력 향상에 마지막 세트가 중요할까?",
+        "근력 훈련 중 정적 수축과 동적 수축의 차이는?",
+        "운동 권유가 자기효능감에 미친 효과는?", "운동 권유가 체력에 미친 효과는?",
+        "NICE 상담 목표는 누가 정하고 지역 활동은 어떻게 찾나요?",
+        "NICE 상담에서 어떻게 목표를 합의하고 추후 확인하나요?",
+        "훈련량 차이를 두고 운동 빈도를 늘릴 때 근비대 영향",
+        "근육 두께를 위한 반복 빈도", "근력 훈련 단계에서 초기에는 어떻게 시작하나요?",
+        "NICE 상담 시 근처 프로그램 이용 비용", "근력 운동의 순서와 부하",
+        "근육 두께에 미치는 영향은 총 운동량이 다르면 빈도에 따라 다른가요?",
+    ]
+    for q, result in zip(queries, batch(library, [{"request": {"query": q}} for q in queries]), strict=True):
+        assert not result["hits"], q

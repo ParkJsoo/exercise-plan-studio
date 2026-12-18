@@ -26,7 +26,7 @@ const aliases = [
   [/currier|커리어/, 'pmid-37414459'],
   [/singer|싱어/, 'pmid-39205815'],
 ]
-const excluded = /소아|어린이|아동|청소년|유아|유치원|학생|초등|중학교|고등학교|미성년|고령|노인|노년|어르신|임신|임산|산후|재활|수술|부상|환자|당뇨|고혈압|심장병|관절염|골다공증|암생존|질환|장애인|심장질|심혈관|뇌졸중|비만|과체중|선수|엘리트|군인/
+const excluded = /소아|어린이|아동|청소년|유아|유치원|학생|초등|중학교|고등학교|미성년|고령|노인|노년|어르신|임신|임산|산후|재활|수술|부상|환자|당뇨|고혈압|심장병|관절염|골다공증|암생존|질환|장애인|심장질|심혈관|뇌졸중|비만|과체중|선수|엘리트|군인|시니어|고교생|중고생|십대|10대|산모|유소년/
 const personal = [
   /우리(?:동네|센터|헬스장|시설|병원|구청|수업|팀)|동네(?:체육관|센터|헬스장)|영업일|운영일|정원|가격|요금|시간표|개방|좌석|빈자리|모집|강습|휴무|선착순|환불|이용권|등록할|출전|대회|심판|반칙|득점/,
   /회원|내담자|고객|방문자|본인이했던|지난(?:번|주|달|상담|면담)|저번|아까|어제|오늘|내일|이번주|다음주|기억나|기억해|말한|말씀|들었|했었|했죠|했지|했더라|하셨|한다던데|했대|했다던데|원했|선호|동의한|합의한적|사실인지|상담일지|운동일지|개인기록/,
@@ -40,11 +40,18 @@ const unrelated = /단백질|영양|보충제|식단|칼로리|체지방|체중�
 // Normalize vocabulary only after checking the original population, age,
 // personal context and requested edition. Keep quantities and units intact.
 function terms(q) {
-  return q.replace(/중간(?:정도의?)?강도|적당히강한|보통세기|중등도/, '중강도')
+  return q.replace(/중간(?:정도의?)?(?:강도|세기)|적당히강한|보통세기|중등도/, '중강도')
+    .replace(/센강도|높은세기|강한세기/, '고강도')
+    .replace(/한주(?:일)?(?:동안|에)|매주/, '주당')
     .replace(/격렬하게|격렬히|격렬한|강한강도|강도가높은|상대적으로센/, '고강도')
     .replace(/근육을?강화|근육단련|근육을단련/, '근력강화')
     .replace(/근육(?:을크게|이굵어|이자라|의?부피|을불리|을기르|을증가|을발달)|근육키우기|근육비대|근육의비대/, '근비대')
-    .replace(/최대근력|힘을기르|힘을늘리/, '근력')
+    .replace(/최대근력|근육의?힘|최대의?힘/, '근력')
+    .replace(/힘(?:을|이)?(?:기르|늘리|세지|강해지|커지|키우)/, '근력향상')
+    .replace(/근육(?:을|이)?(?:키울|커질|늘릴|발달시킬)|근육사이즈|근육두께|근육을?불릴|근육이?자랄|근육의?굵기|근매스/, '근비대')
+    .replace(/전체(?:운동|훈련)량|총(?:운동|훈련)량|세트총수/, '총량')
+    .replace(/주당(?:운동|훈련)?(?:일수|회수)|주몇차례|얼마나빈번|며칠씩|훈련횟수를?늘|더자주/, '빈도')
+    .replace(/같은(?:신체)?부위|동일근군/, '같은근육')
     .replace(/저항성?트레이닝|저항성훈련|웨이트트레이닝/, '저항훈련')
     .replace(/동일(?:한)?(?:부위|근육군?)/, '같은근육')
     .replace(/근파워|폭발적인힘|근육의파워/, '순발력')
@@ -53,18 +60,19 @@ function terms(q) {
     .replace(/활동량계|활동계측정|활동측정기|측정장비|측정기구|기계로|장비로|기계적측정/, '기기')
     .replace(/일회성|단일회기|한회기/, '단회')
     .replace(/일차보건|일차진료|일차의료기관|1차의료기관|진료현장/, '일차의료')
+    .replace(/활동권유|운동권유|생활습관지도|행동개선/, '상담')
 }
 
 function topics(q, source) {
   if (/삶의질|불안|우울|정신건강|걸음수|보행수|보행속도|체력검사|낙상|골밀도|(?<!전)체중|감량|지방감소|부상률|근지구력|부상예방|부상위험|최대중량계산|1rm(?:을|의)?(?:계산|추정|측정)|계산식|산출법/.test(q)) return []
-  const resistance = /근력|저항운동|저항훈련|웨이트|근육운동|근육강화|근강화|근력강화|무산소|중량운동|저항성/.test(q)
+  const resistance = /근력|저항운동|저항훈련|웨이트|근육운동|근육강화|근강화|근력강화|무산소|중량운동|저항성|근육훈련|근육을쓰는운동/.test(q)
   const growth = /근비대|근육(의)?(양|량|성장|발달|크기|증가|키우|커지|늘리)|근육을(키|늘)|근량|근육량|근육이(커|늘)|근성장|hypertrophy/.test(q)
   const strength = /근력|힘을?키|힘이|힘향상|최대힘|strength/.test(q)
   const power = /순발력|폭발력|파워/.test(q)
   const load = /부하|무게|중량|1rm|무겁|무거운|가벼운저항|상대강도|몇퍼센트|몇%|강도범위/.test(q)
   const frequency = /빈도|며칠|몇일|일수|몇회|몇번|몇차례|주당횟수|주간횟수|운동횟수|강화활동횟수|주몇번|주(당)?[0-9]+(회|일)|회차|얼마나자주/.test(q)
   const weekly = /주간|주당|일주일|권고|권장|지침|기준/.test(q)
-  const network = /네트워크|순위|상위|랭킹/.test(q) || source === 'pmid-37414459'
+  const network = /네트워크|(?<!우선)순위|상위|랭킹/.test(q) || source === 'pmid-37414459'
   const care = /상담|일차(의료|진료)|1차(의료|진료)|중재|진료실|행동변화|보건의료|조언|nice|ph44|ph49|면담|행동수정|의료진|의료인/.test(q)
     || ['nice44', 'nice49', 'pmid-35197242'].includes(source)
   const device = /기기|기계측정|가속도|웨어러블|장치로|객관적측정|센서/.test(q)
@@ -73,8 +81,9 @@ function topics(q, source) {
   const options = []
   const add = (...ids) => options.push(ids)
   if (care) {
+    if (/치료효과|시설이용|비용|운영주체|예산|교육기간|교육시간|자기효능|체력|자존감|만족도|동기|근육|삶의만족|순응도|참여율|실천율/.test(q)) return []
     if (resistance || strength || growth || power || /균형|통증|부상률/.test(q)) return []
-    const effect = device || report || /효과|차이|증가|신뢰구간|늘었|늘어|활동량변화|몇분|mvpa|중고강도|측정방법|측정방식|통상진료|대조군|활동시간변화/.test(q)
+    const effect = device || report || /효과|차이|증가|신뢰구간|늘었|늘어|활동량변화|몇분|mvpa|중고강도|측정방법|측정방식|통상진료|대조군|활동시간변화|활동량에미친|활동시간에미친/.test(q)
     if (effect) {
       // The measured endpoint is combined moderate-to-vigorous activity.
       if (/좌식|앉아|앉는|앉은|서있는|걷기|걸은|저강도|가벼운운동|매일|하루|일일/.test(q) ||
@@ -89,16 +98,21 @@ function topics(q, source) {
       if (report) add(...(brief ? ['brief-report'] : ['care-report-results', 'care-report-discussion']))
       if (!report && !device) add(...(brief ? ['brief-device', 'brief-report'] : ['care-overall']))
     } else {
-      const writing = /서면|글로|문서|종이|적어주|써주|안내문|문자로|글이나|글을|글과/.test(q)
+      const writing = /서면|글로|문서|종이|적어주|써주|안내문|문자로|글이나|글을|글과|글씨|글에담/.test(q)
+      const follow = /후속|재방문|다음(?:번|에|방문|상담|진료|접점|만남)|추적|추후|후에다시|진행상황|나중에|경과확인|이후(?:접촉|접점|다시|만남)|다시(?:만|방문|접촉)|얼마나실천|진척|이행여부|실천여부/.test(q)
       if (writing) add('visit-writing')
-      else if (/기록|남겨|남기/.test(q)) add('visit-record')
-      if (/후속|재방문|다음(방문|상담|진료|접점|만남)|추적|추후|후에다시|진행상황|나중에|경과확인/.test(q)) add('visit-follow')
-      if (/지역|동네|주변시설|가까운(?:운동|시설|프로그램)|인근/.test(q)) add('visit-local')
-      if (/대처|중단|실패|재발|끊기|지키지못|좌절|차질|어긋|실천이어려워|무너질|흔들릴/.test(q)) add('plan-barrier')
-      else if (/우선|실행계획|실천계획|행동계획|먼저(?:실천|할|시작)|행동순서|첫행동/.test(q)) add('plan-steps')
-      else if (/장벽|장애물|장애요인|걸림돌|어려움|방해|개인의?목표|목표에맞/.test(q)) add('visit-priorities')
-      else if (!writing && /목표|당사자|함께정|합의|누구와정/.test(q)) add('plan-agreement')
-      if (/건강상태|현재(?:의)?(?:신체)?활동|활동수준|수행능력|조언(?:을제공하기|하기)?전|상담전|활동능력|신체능력/.test(q)) add('visit-context')
+      else if (/기록|남겨|남기|기재/.test(q)) add('visit-record')
+      if (follow) add('visit-follow')
+      const local = /지역|동네|주변(?:시설|운동|활동|프로그램)|가까운(?:운동|시설|프로그램)|인근|근처|거주지|이용가능한(?:활동|시설)|운동할(?:장소|곳)|활동기회/.test(q)
+      if (local) add('visit-local')
+      const barriers = /장벽|장애물|장애요인|걸림돌|어려움|방해|제약|막는요인|가로막|실천하기어려|힘든이유/.test(q)
+      if (/대처|중단|실패|재발|끊기|지키지못|못지|좌절|차질|어긋|실천이어려워|무너질|흔들릴|대비|무산|포기|계획대로안|다시시작|재개|대응|깨질|지키기어려|실천하지못|유지하지못|무너|실천이안|계획이틀|계획을지키|지키기힘|장애가생|예상되는문제|미리준비|실천이막|못할때|못했을때|어려워지|실천을못|계획이깨|계획에차질|방해받|실천이끊/.test(q)
+          || (barriers && source === 'nice49')) add('plan-barrier')
+      else if (/우선|실행계획|실천계획|행동계획|먼저(?:실천|할|시작|무엇)|행동순서|첫행동|첫걸음|무엇부터|뭐부터|어떤행동부터/.test(q)) add('plan-steps')
+      else if (barriers || /개인의?목표|목표에맞|목표를?고려|목표와장애|목표를?반영|개인사정|생활여건|개인여건|각자의목표|우선과제|실천의어려운점|목표에따라|개인별목표/.test(q)) add('visit-priorities')
+      else if (/누가정|누구와정|합의하|합의할|함께정하/.test(q) ||
+          (!writing && !follow && !local && /목표|당사자|함께정|합의/.test(q))) add('plan-agreement')
+      if (/건강상태|현재(?:의)?(?:신체)?활동|활동수준|수행능력|조언(?:을제공하기|하기)?전|상담전|활동능력|신체능력|평소활동|지금의?활동량/.test(q)) add('visit-context')
     }
     return options
   }
@@ -113,19 +127,22 @@ function topics(q, source) {
       !/근력|힘|균형|순발력|파워|속도|지구력|피로|체력|수행|부하|반복/.test(q) &&
       /휴식|쉬는|쉬면|쉬어|간격/.test(q)) return [['rt-rest-growth']]
   if (growth) {
+    if (/(?:세트당|매세트|한세트에).{0,6}(?:반복|회수|빈도)/.test(q)) return []
     if (/몇kg|몇킬로|세트당무게|세트당중량|1rm|세션간|회차간|운동일간|휴식일|며칠쉬|쉬는날|세트당(몇회|몇번|반복)|(?:한|1)세트(?:에서|에)(몇회|몇번)|반복횟수/.test(q)) return []
-    if (/(총량|운동량|훈련량|볼륨).{0,5}(다르|다른|다를|다르게|차이|달리|달라|같지않)/.test(q)) return []
+    const quantity = /총량|운동량|훈련량|볼륨|세트수/
+    if (/반복빈도/.test(q) || (quantity.test(q) && load)) return []
+    if (/(?:총량|운동량|훈련량|볼륨|세트수)(?:을|를|이|가|은|는|에도|에)?(?:서로|각각|일부러)?(?:다르|다른|다를|차이|달리|달라|달랐|같지|동일하지|맞추지|안맞|불일치|통제하지|고정하지)/.test(q)) return []
     if (/휴식|쉬는|쉬어|쉬면|간격|회복시간/.test(q)) add('rt-rest-growth')
-    if (/실패|한계|못할때|끝까지|탈진|반복할수없|더못하|더이상할수없/.test(q)) add('rt-growth-failure')
+    if (/실패|한계|못할때|끝까지|탈진|반복할수없|더못하|더이상할수없|지칠때|소진|더는못|더이상못|더이상반복|반복이불가능|반복하지못|한번도더|더들수없|더할수없|더이상.{0,6}(?:못|불가|없)|더이상할수없는|반복불가|한번더.{0,4}못/.test(q)) add('rt-growth-failure')
     if (options.length) return options
     if (network) add('network-growth')
-    else if (frequency || /총량이같|총량을같|동일한운동량/.test(q)) add('rt-growth-frequency')
+    else if (frequency || /(?:총량|볼륨|세트수|운동량|훈련량).{0,5}(?:같|맞추|맞춘|동일|고정|일정)|(?:같은|동일한)(?:운동량|훈련량|총량|세트수)|나눠서|나누어|분산/.test(q)) add('rt-growth-frequency')
     else if (/세트|셋트|볼륨|총량|운동량|훈련량/.test(q)) add('rt-growth-volume')
     else if (resistance && !load && !/반복|속도|유산소/.test(q)) add('rt-growth')
     return options
   }
   if (power) {
-    if (/훈련량|운동량|경계|24|반복|세트|볼륨/.test(q)) add('power-table', 'power-text')
+    if (/훈련량|운동량|총량|경계|24|반복|세트|볼륨/.test(q)) add('power-table', 'power-text')
     if (load || /강도/.test(q)) add('rt-power-load')
     return options
   }
@@ -135,13 +152,15 @@ function topics(q, source) {
   }
   if (resistance || strength || /세트당|한세트의?반복|같은근육/.test(q)) {
     const equipment = /머신|운동기구|기구유형|기구종류|자유중량|프리웨이트|덤벨|바벨/.test(q)
-    const order = /순서|배치|처음에|앞쪽|앞부분|끝에|전반부|후반부|먼저|앞에|초반|후반|맨앞|맨뒤/.test(q)
+    const order = /순서|배치|처음에|앞쪽|앞부분|끝에|전반부|후반부|먼저|앞에|초반|후반|맨앞|맨뒤|앞서|시작부분|마지막|우선순위|앞뒤|나중에|첫번째|앞으로당|뒤로미/.test(q)
     if ((frequency || /주간|주당|일주일/.test(q)) && (load || equipment || order)) return []
     if (/세트사이|세트간|휴식시간|쉬는시간|운동시간|운동속도|훈련속도|몇kg|몇분|몇시간|총시간|지속시간/.test(q)) return []
+    if ((equipment && order) || (order && load && !equipment)) return []
+    if (order && /세트|반복/.test(q)) return []
     if (equipment) add('rt-strength-equipment')
     else if (network) add('network-strength')
     else if (order) add('rt-strength-order')
-    else if (/같은(근육|부위|근육군)|휴식일|쉬는날|며칠쉬/.test(q)) add('kr-rest-days')
+    else if (!load && /같은(근육|부위|근육군)|휴식일|쉬는날|며칠쉬/.test(q)) add('kr-rest-days')
     else if (/여러세트|세트만|세트수|몇세트|(?:[2-9]|\d{2,})세트/.test(q)) return []
     else if (/세트당|세트(?:에서|마다|에|의|별로)?(?:몇회|몇번|반복)|반복횟수|반복수/.test(q)) {
       if (/주당|주간|일주일|주(?:에)?(?:몇|\d|한번|두번|세번)|며칠|빈도|얼마나자주/.test(q)) return []
@@ -152,19 +171,24 @@ function topics(q, source) {
       if (source === 'pmid-41843416' || /향상|근력증가|연구|근력개선|근력을키|효과적인근력/.test(q))
         add('rt-strength-sessions', 'rt-strength-days')
       else add('kr-strength-days', 'who-strength-days')
-    } else if (strength && /효과|증가|향상|개선|변화|좋아|도움|세지|강해|길러|늘어|커지|미치는영향/.test(q)) add('rt-strength')
+    } else if (strength && /효과|증가|향상|개선|변화|좋아|도움|세지|강해|길러|늘어|커지|영향|변하|늘까|느나|높아|좋은지|좋나요|안한|하지않|대조군/.test(q) &&
+        !/수축|정적|동적|비교군끼리|방식|운동끼리|종류|편심|구심|등척|등속|등장성/.test(q)) add('rt-strength')
     return options
   }
   if (/인터벌|hiit|기술훈련|스프린트|등산|무산소성/.test(q)) return []
   if (/회복|한번에몇분|판별|정의|구분법|측정법|판단기준|어떤운동|운동종류|운동예시/.test(q)) return []
-  if (/좌식|앉아|앉는|앉은|앉을|앉기/.test(q)) add('kr-sitting')
+  if (/좌식|앉아|앉는|앉은|앉을|앉기/.test(q)) {
+    // The catalogue has substitution guidance, not a numeric sitting limit.
+    if (/몇|시간마다|분마다|최대|상한|하한|제한시간|허용시간|한도|빈도|얼마나|[0-9]+(?:분|시간|회)|자세|의자|중강도|고강도/.test(q)) return []
+    add('kr-sitting')
+  }
   else if (/처음시작|처음운동|운동을처음|시작할때|처음부터|점진|늘려가|늘리는방법|비활동|시작하는|활동이적|운동을안하던|운동하지않던|조금씩늘/.test(q) && !/중강도|고강도/.test(q))
     add('who-start')
   else if ((/환산|합산|섞어|혼합|조합|바꿔계산|합쳐|섞을|맞먹|섞는/.test(q) && /강도|유산소/.test(q)) ||
       (/고강도1분/.test(q) && /중강도/.test(q) && /몇분|같|해당/.test(q))) add('kr-combination')
   else {
     if (/중강도|보통강도|적당한강도/.test(q)) {
-      if (/추가(적인)?(건강상?)?(이득|효과|혜택|이점|편익)|초과|더많은|300분(넘|이상)/.test(q)) add('who-extra')
+      if (/추가.{0,8}(이득|효과|혜택|이점|편익|건강|유익)|건강.{0,6}(추가|더)|더(?:큰|많은|나은)(?:건강|이득|혜택|효과|이점|편익)|초과|300분(?:을|보다)?(?:더|넘|이상)|조건부/.test(q)) add('who-extra')
       else add('kr-moderate', 'who-moderate')
     }
     if (/고강도|격렬한|높은강도/.test(q)) add('kr-vigorous', 'who-vigorous')
