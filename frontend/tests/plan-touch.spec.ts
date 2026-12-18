@@ -8,6 +8,8 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     isMobile:async({browserName},use)=>use(width<1000&&browserName!=='firefox')});
   test('기간 계획을 회전 후 수정하고 시간 초과를 해소하여 확정·재열기',async({page},info)=>{
     const {hit,button,field,fill,fits}=actions(page);
+    // In Seoul the UTC evening is already the following day.
+    await page.clock.setFixedTime(new Date(width===390?'2026-12-13T16:00:00Z':width===820?'2026-12-15T00:00:00Z':'2027-01-01T00:00:00Z'));
     await page.goto('/');
     await hit('케이스로 계획 만들기');
     await fill('실제 나이','35');await hit('2회');await hit('30분');
@@ -44,8 +46,6 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await fill('계획 확인자','교육용 합성 사례');
     const ack=page.getByRole('checkbox',{name:/실행량·제한·부하/});
     if(width<1000)await ack.tap();else await ack.check();
-    // In Seoul the UTC evening is already the following day.
-    await page.clock.setFixedTime(new Date(width===390?'2026-12-13T16:00:00Z':width===820?'2026-12-15T00:00:00Z':'2027-01-01T00:00:00Z'));
     await hit('회원용 계획 확정');
     const sheet=page.locator('.member-output');
     await expect(sheet).toContainText('17분 6초');

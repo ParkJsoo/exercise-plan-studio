@@ -1,6 +1,7 @@
 import { isAssessmentList } from './assessment';
 import { isCircuit } from './circuit';
 import { freezeSnapshot as deepFreeze } from "./snapshot";
+import { citationHistory } from './plan/review';
 import { metrics, validReading, type BodyMeasurement } from "./bodyMeasurement";
 import { EXERCISE_FIELD_LABELS, refreshDraftLoadGuidance, validDate, type FinalizedPlan, type Member, type Plan } from "./model";
 
@@ -194,7 +195,10 @@ const finding = object({
   blocking: boolean, title: text, detail: text, memberField: optional(short), planField: optional(enumeration("circuit", "setup", "source", "period", "schedule")), sessionId: optional(short), exerciseId: optional(short),
   exerciseFields: optional(array(enumeration(...exerciseFields), exerciseFields.length)),
 });
-const review = object({ key: string(MAX_WORKSPACE_BYTES), policyVersion: short, reviewedAt: short, findings: array(finding, 5000) });
+const review = object({
+  key: string(MAX_WORKSPACE_BYTES), policyVersion: short, reviewedAt: short, findings: array(finding, 5000),
+  evidence: optional(object({registry:short, digest:short, status:short, citations:array(short, 32)})),
+});
 const final = object({
   id: short, confirmedAt: short, confirmedBy: short, member, plan, review, bodyRevision: counter,
 });
@@ -237,6 +241,8 @@ export function decodeWorkspace(value: unknown): SavedWorkspace {
   for (const entry of result.finals) {
     if (!entry.snapshot.id.trim() || finalIds.has(entry.snapshot.id)) throw malformed();
     finalIds.add(entry.snapshot.id);
+    if (citationHistory(entry.snapshot) === 'invalid')
+      throw new Error('확정본의 문헌 기록이 해당 판본과 일치하지 않습니다. 현재 작업은 그대로 유지됩니다.');
     confirmedMeasurement(entry.body);
     deepFreeze(entry);
   }

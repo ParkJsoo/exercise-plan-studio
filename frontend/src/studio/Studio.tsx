@@ -1,4 +1,5 @@
 import { PlanReviewContext } from './ReviewContext';
+import { useSeoulDay } from './useSeoulDay';
 import { ReviewFindings } from './ReviewFindings';
 import { useTransitionFocus } from './useTransitionFocus';
 import { createEntryId } from './entryId';
@@ -142,8 +143,9 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
       element?.focus({ preventScroll: true });
     });
   }
+  const today = useSeoulDay();
   const current = useMemo(()=>!choicePending && plan ? reviewIsCurrent(review,member,plan,bodyRevision) : false,
-    [choicePending,review,member,plan,bodyRevision]);
+    [choicePending,review,member,plan,bodyRevision,today]);
   const [repeatedReview,acceptRepeated]=useState<Review|null>(null);
   const repeated=useMemo(()=>current && plan ? repeatedObservations(member,plan) : [],[current,member,plan]);
   const needsRepeat=repeated.length>0 && repeatedReview!==review;

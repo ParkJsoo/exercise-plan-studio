@@ -93,7 +93,11 @@ export type Finding = {
   blocking: boolean; title: string; detail: string; memberField?: string; planField?: "circuit" | "setup" | "source" | "period" | "schedule"; sessionId?: string; exerciseId?: string;
   exerciseFields?: ExerciseField[];
 };
-export type Review = { key: string; policyVersion: string; reviewedAt: string; findings: Finding[] };
+export type Review = {
+  key: string; policyVersion: string; reviewedAt: string; findings: Finding[];
+  // Editions saved before the literature comparison have no record.
+  evidence?: {registry:string; digest:string; status:string; citations:string[]};
+};
 export type AlternativeObjective = "use_start" | "replace_exercise" | "shorten_session" | "extend_aerobic" | "reschedule_week" | "redistribute_week" | "manual";
 
 export type AlternativeRequest = {

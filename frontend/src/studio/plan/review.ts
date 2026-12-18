@@ -4,7 +4,9 @@ import { externalIntensity, externalIntensityNotice } from '../importIntensity';
 import { aerobicNoteIssue, aerobicNotes } from '../aerobicNotes';
 import { tugDoseFields, tugMention, tugNotice, tugSourceMention } from '../assessment';
 import { circuitFindings } from '../circuit';
-import { daysBetween, validDate } from '../dates';
+import { daysBetween, seoulDate, validDate } from '../dates';
+import { editionState, evidenceRecord, planEvidence } from './evidence';
+import { edition } from './references';
 import { everyday, movementName, sideTimingHint, timingHint } from '../everyday';
 import { choiceIssue, choiceProblem, forbidden, writtenChoiceIssue } from '../exerciseChoicesModel';
 import {
@@ -51,15 +53,34 @@ import type { ExerciseField, Finding, Member, Plan, Review, Session } from './ty
 import { adjacentSessions, observationScheduleIssue, unusedPreferences, weekForMove, weekIncreases, weeklyResistance } from './weekly';
 
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-15.104";
+export const POLICY_VERSION = "studio-2026-12-19.105";
 
-export function reviewKey(member: Member, plan: Plan, bodyRevision = 0): string {
+function policyAt(today:string) {
+  return [POLICY_VERSION, edition.digest, editionState(today)].join('/');
+}
+
+export function reviewKey(member: Member, plan: Plan, bodyRevision = 0, today = seoulDate()): string {
   // Compare the complete input as well as counters: caller mistakes cannot revive stale results.
-  return JSON.stringify({ policy: POLICY_VERSION, member, plan, bodyRevision });
+  return JSON.stringify({ policy: policyAt(today), member, plan, bodyRevision });
 }
 
 export function reviewIsCurrent(review: Review | null, member: Member, plan: Plan, bodyRevision = 0): boolean {
-  return !!review && review.key === reviewKey(member, plan, bodyRevision) && review.policyVersion === POLICY_VERSION;
+  const today = seoulDate();
+  if (!review || review.key !== reviewKey(member, plan, bodyRevision, today) || review.policyVersion !== policyAt(today)) return false;
+  const expected = evidenceRecord(planEvidence(member, plan, review.findings.some(f=>f.blocking), today));
+  return JSON.stringify(review.evidence) === JSON.stringify(expected);
+}
+
+// Historical records never become live recommendations. Compare only the
+// citations from a known release, using the original review date.
+export function citationHistory({member,plan,review}: import('./types').FinalizedPlan) {
+  if (!review.policyVersion.startsWith(POLICY_VERSION+'/'+edition.digest+'/')) return 'historical';
+  const time = new Date(review.reviewedAt);
+  if (!Number.isFinite(time.getTime())) return 'invalid';
+  const day = seoulDate(time);
+  const expected = evidenceRecord(planEvidence(member, plan, false, day));
+  return review.policyVersion === policyAt(day) && JSON.stringify(review.evidence) === JSON.stringify(expected)
+    ? 'matched' : 'invalid';
 }
 
 export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review {
@@ -489,5 +510,8 @@ export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review
   }
   if (member.goal === "body_composition") add("option", false, "체성분 재확인", "확인된 측정일·조건이 있는 수치만 비교합니다. 체성분만으로 부하·통증 원인·기능·재활 단계를 정하지 않습니다.");
   if (!findings.some((finding) => finding.blocking)) add("clear", false, "확인한 명시 조건에서 충돌 없음", "계산·일정·실행 항목·입력 제한을 검사했습니다. 추천 품질·개별 적합성·임상 안전성 검증이 아닙니다.");
-  return { key: reviewKey(member, plan, bodyRevision), policyVersion: POLICY_VERSION, reviewedAt: new Date().toISOString(), findings };
+  const now = new Date(), today = seoulDate(now);
+  const evidence = evidenceRecord(planEvidence(member, plan, findings.some(f=>f.blocking), today));
+  return { key: reviewKey(member, plan, bodyRevision, today), policyVersion: policyAt(today),
+    reviewedAt: now.toISOString(), findings, evidence };
 }
