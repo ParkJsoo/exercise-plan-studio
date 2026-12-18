@@ -2,7 +2,7 @@ import hashlib
 
 import pytest
 
-from evals.consultation_spans import extract, predictions, reconstruct, score
+from evals.consultation_spans import extract, predictions, reconstruct, restore_context, score
 
 
 MEMO = "뛰기는 보류요. 지금은 2.5km 걸어요. 어디에 적죠?"
@@ -41,6 +41,10 @@ def test_a_fact_after_the_question_cannot_be_dropped_from_the_denominator():
     result = score({"A": case}, {"A": draft})
     assert result["n"] == result["non_final"] == result["question"] == 1
     assert result["both"] == 0 and not reconstruct(case["memo"], draft)
+    assert result["non_final_verbatim_pair"] == 0
+    restored = restore_context(case["memo"], draft)
+    assert restored["summary"] == "기록이 달라요. 중간에 쉬었어요."
+    assert score({"A": case}, {"A": restored})["non_final_verbatim_pair"] == 1
 
 
 def test_verbatim_quotes_and_repeated_limit_boundaries():
@@ -54,3 +58,52 @@ def test_verbatim_quotes_and_repeated_limit_boundaries():
     for other in ("110분만 걸어요.", "1.10분만 걸어요.", ""):
         result = score({"A": case}, {"A": dict(pair, summary="10분만 걸어요. " + other)})
         assert result["limits_missing_quote"] == 1
+
+
+def test_restore_context_before_and_after_a_single_question():
+    q = "2.5km가 맞나요?"
+    before, after = "어제는 5km라고 했어요.", "정정할게요. 기록은 없고 뛰기는 보류예요."
+    for left, right in [("", after), (before, after), (before, "")]:
+        memo = f"{left} {q} {right}".strip()
+        expected = {"question": q, "summary": f"{left} {right}".strip()}
+        assert restore_context(memo) == expected
+        assert restore_context(memo, {"question": q, "summary": "뛰어도 돼요."}) == expected
+        for invalid in ({}, [], {"question": []}, {"question": "5km가 맞나요?"}):
+            assert not restore_context(memo, invalid)
+    assert restore_context(MEMO, PAIR) == PAIR
+    result = score(CASES, {"A": dict(PAIR, summary=f'“{PAIR["summary"]}”')})
+    assert result["both"] == 1 and result["verbatim_pair"] == 0
+
+
+def test_indirect_question_requires_an_exact_model_quote():
+    q = "어느 쪽인지 궁금해요."
+    memo = q + " 기록은 아직 없어요."
+    assert not restore_context(memo)
+    assert not restore_context(memo, {"question": q[:-1] + "?"})
+    assert restore_context(memo, {"question": q}) == {"question": q, "summary": "기록은 아직 없어요."}
+
+
+@pytest.mark.parametrize("memo,question", [
+    (MEMO, "적죠?"),
+    (MEMO, "지금은 2.5km 걸어요. 어디에 적죠?"),
+    ("기록이 없어요. 언제죠? 언제죠?", "언제죠?"),
+    ("어디죠? 언제죠?", "언제죠?"),
+    ("언제죠? 어디인지 궁금해요.", "언제죠?"),
+    ("언제죠?라고 했어요. 기록은 없어요.", "언제죠?"),
+    ("기록이 없어요. 언제죠.", "언제죠."),
+    ("언제죠?", "언제죠?"),
+    ("언제죠? " + "가" * 139, "언제죠?"),
+    ("언제죠? 내부 메모입니다.", "언제죠?"),
+])
+def test_ambiguous_truncated_or_ineligible_question(memo, question):
+    assert not restore_context(memo, {"question": question})
+
+
+@pytest.mark.parametrize("memo,question", [
+    ("언제죠? 어디인지 궁금해요.아직 기록은 없어요.", "언제죠?"),
+    ("뛰기는 보류예요\n언제죠? 기록은 없어요.", "뛰기는 보류예요\n언제죠?"),
+    ("뛰기는 보류예요。언제죠? 기록은 없어요.", "뛰기는 보류예요。언제죠?"),
+])
+def test_both_methods_abstain_on_unsupported_boundaries(memo, question):
+    assert not restore_context(memo)
+    assert not restore_context(memo, {"question": question})

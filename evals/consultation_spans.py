@@ -3,7 +3,7 @@ from collections import Counter
 import hashlib
 import re
 
-from evals.consultation import parse, require, spans
+from evals.consultation import PERSON, clean, parse, require, spans
 from evals.consultation_audit import quantities
 
 
@@ -27,6 +27,47 @@ def reconstruct(memo, proposal):
             or any(end in question for end in ("요.", "다.", "죠."))):
         return {}
     context = memo[:-len(question)].rstrip()
+    if not context or len(context) > 138:
+        return {}
+    return {"question": question, "summary": context}
+
+
+def _context(memo, start, end):
+    return " ".join(filter(None, [memo[:start].rstrip(), memo[end:].lstrip()]))
+
+
+def restore_context(memo, proposal=None):
+    """Offline single-question experiment. None runs the explicit '?' baseline.
+
+    Model proposals must quote a whole sentence, even for an indirect question.
+    Reconstruct both sides from the source. This does not establish semantics.
+    """
+    if (not isinstance(memo, str) or len(memo) > 280 or not clean(memo)
+            or PERSON.search(memo) or len(memo.splitlines()) != 1
+            or re.search(r"[？。．！]|[가-힣][.?!]\S", memo)):
+        return {}
+    sentences = re.split(r"(?<=[가-힣][.?!])\s+", memo.strip())
+    explicit = [s for s in sentences if s.endswith("?")]
+    indirect = [s for s in sentences if re.search(
+        r"(?:궁금해요|궁금합니다|알고 싶어요|알고 싶습니다|나요|까요)\.?$", s)]
+    if len(explicit) != memo.count("?") or len(explicit) + len(indirect) != 1:
+        return {}
+    if proposal is None:
+        if not explicit:
+            return {}
+        question = explicit[0]
+    elif isinstance(proposal, dict):
+        question = proposal.get("question")
+    else:
+        return {}
+    if (not isinstance(question, str) or not 2 <= len(question) <= 140
+            or question != (explicit or indirect)[0] or memo.count(question) != 1
+            or re.search(r"(?<!\d)\.|\.(?!\d)|[?!？！]", question[:-1])):
+        return {}
+    if explicit and not re.search(r"[가-힣]\?$", question):
+        return {}
+    start = memo.index(question)
+    context = _context(memo, start, start + len(question))
     if not context or len(context) > 138:
         return {}
     return {"question": question, "summary": context}
@@ -59,11 +100,16 @@ def score(cases, outputs):
         memo = case["memo"]
         # Retain notes with a fact after the question in the denominator.
         # The suffix-only reconstruction cannot recover this ordering.
-        expected = " ".join(filter(None, [memo[:start].rstrip(), memo[end:].lstrip()]))
+        expected = _context(memo, start, end)
         require(expected, "Missing context")
         counts["non_final"] += end < len(memo.rstrip())
         q, context = (outputs[key].get(field, "") for field in ("question", "summary"))
         require(isinstance(q, str) and isinstance(context, str), "Invalid fields")
+        # Existing scores allow wrapping quotation marks. Keep a strict measure
+        # as well, broken down by whether any facts follow the question.
+        exact = q == memo[start:end] and context == expected
+        counts["verbatim_pair"] += exact
+        counts["non_final_verbatim_pair"] += exact and end < len(memo.rstrip())
         if context != expected and context.startswith("“") and context.endswith("”"):
             context = context[1:-1]
         question_ok = q == memo[start:end]
