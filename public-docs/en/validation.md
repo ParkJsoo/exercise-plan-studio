@@ -10,6 +10,23 @@
 - Adjust the load and volume in general drafts using a professionally confirmed method and observed responses. Text alone cannot establish that a restriction has been lifted.
 - Professional workflow efficiency, recommendation quality, clinical outcomes, and recognition accuracy on real body composition reports each need separate evaluation.
 
+## Exercise science source catalogue
+
+The [2026-12-18 snapshot](../../data/evidence/2026-12-18.jsonl) lists six institutional resources and 22 papers with bibliographic details, checked locations, populations and limitations. The [offline tool](../../tools/evidence.py) checks the catalogue. This selected bibliography does not drive app recommendations, exercise clearance or clinical validation. Source documents and abstracts are excluded from the repository.
+
+```sh
+.venv/bin/python -m tools.evidence
+.venv/bin/python -m tools.evidence --topic strength --lang en
+.venv/bin/python -m tools.evidence --id pmid-26473759
+.venv/bin/python -m tools.evidence --snapshot data/evidence/2026-12-18.jsonl --id kr
+```
+
+- The filename records the check date. `year` is the publication year and `version` identifies the edition or journal issue. Online publication may precede the issue year. `author` names the organisation or first author. Use `related` to identify linked records. An overview of a guideline should not count as an independent study.
+- `material` distinguishes guideline PDFs, HTML pages, article XML (`jats`) and PubMed abstract records (`abstract`). The `locator` identifies the checked section or PDF page counted from one. Full text availability does not imply full appraisal or endorsement.
+- `catalogued` records bibliographic inclusion. `hold` requires review, for example after a correction. `withdrawn` identifies withdrawals. Both retain a `notice` link. `rights` records a licence label when identified, with `unchecked` for unresolved terms. Check conditions separately for reproduction, figures, indexing, training and commercial use.
+- Keep prior files and add a JSONL snapshot dated on the day of review. Preserve the PMID and DOI of the same paper and link distinct publications under separate IDs. Use `--previous earlier-file` to list additions and changed fields. The default snapshot is the latest by filename.
+- Use `--verify directory` only with local files from the same collection. It compares SHA-256 digests using the ID plus `.pdf`, `.html` or `.xml`. Abstracts use individual PubMed XML records. Refetched pages and different formats can have different hashes. This check does not detect updates or withdrawals on external sites.
+
 ## Checking consultation drafts
 
 Use the [synthetic example](consultation.md#draft-a-guide-from-conversational-notes) to check each field separately. Model wording may vary.
