@@ -67,6 +67,7 @@ The [local search tool](../../tools/search_evidence.py) uses eight sources from 
 printf '%s\n' '국내 성인 주간 중강도 유산소 권고량' | .venv/bin/python -m tools.search_evidence --age 35 --source kr
 ```
 
+- Select the Korean activity guideline under **출처** (source) and try “중간 강도로 신체활동을 하면 한 주에 얼마나?” for a weekly amount at moderate intensity. Weekly evidence is not converted to a daily prescription.
 - Ask one general question without personal information, up to 400 UTF-16 code units. Source ID and age in completed years are optional. Select **상충 사례** (conflict example) to see two source locations with the claim withheld.
 - When `status` is `answer`, `hits` includes related sentences with sources, editions, locations, populations and limitations. Use **인용 문장 복사** (copy citation) to paste a sentence into the checker above. [Search rules](../../tools/retrieval.mjs) match Korean expressions and conditions. The citation check covers only the registered sentence. Review the premise of the question and individual applicability separately.
 - The tool gives a reason for empty results, including missing evidence, population mismatch, recognized personal facts or clearance requests, conflicts, pending corrections, withdrawals and edition issues. Specifying an age also excludes records without a stated age boundary. The rules can miss new wording or return unrelated sentences. Keep real consultation data out and do not use this for exercise clearance.

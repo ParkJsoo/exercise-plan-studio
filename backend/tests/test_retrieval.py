@@ -216,3 +216,87 @@ def test_offline_file_and_stdin(tmp_path, library):
 def test_reject_invalid_requests(query, args):
     result = cli(query, *args)
     assert result.returncode == 2 and not result.stdout
+
+
+# Development paraphrases. A question may name a guideline in the text or
+# select it separately. Neither path may discard an incompatible qualifier.
+PARAPHRASES = [
+    ("who", "WHO에서 권하는 근력 운동 횟수", "who-strength-days"),
+    ("who", "비활동 성인의 주간 권장 고강도 운동 시간은?", "who-vigorous"),
+    ("kr", "중간 강도로 신체활동을 하면 한 주에 얼마나?", "kr-moderate"),
+    ("who", "격렬하게 하는 신체 활동은 일주일에 몇 분?", "who-vigorous"),
+    ("kr", "고강도 1분은 중강도 몇 분과 같나요?", "kr-combination"),
+    ("kr", "근육을 강화하는 운동은 한 주에 며칠?", "kr-strength-days"),
+    ("kr", "근력 운동 1세트에 몇 번씩 드나요?", "kr-strength-reps"),
+    ("kr", "국내 근력 운동을 한 세트에서 몇 번 반복하나요?", "kr-strength-reps"),
+    ("kr", "근력 운동 한 세트마다 몇 회 반복하나요?", "kr-strength-reps"),
+    ("kr", "동일 부위를 다시 단련하려면 며칠 쉬나요?", "kr-rest-days"),
+    ("kr", "오래 앉을 때 신체활동으로 대체하는 권고", "kr-sitting"),
+    ("who", "평소 활동이 적던 성인은 어떻게 시작하나요?", "who-start"),
+    ("who", "추가 건강상 이점을 위한 중강도 유산소 시간", "who-extra"),
+    ("pmid-41843416", "웨이트를 하면 힘이 더 세지나요?", "rt-strength"),
+    ("pmid-41843416", "근력을 높이려면 얼마나 무겁게 들어야 하나요?", "rt-strength-load"),
+    ("pmid-41843416", "근력 향상에는 세션 초반이 나은가요 후반이 나은가요?", "rt-strength-order"),
+    (None, "저항 훈련 시 프리 웨이트와 기계식 장비에 따른 근력 차이", "rt-strength-equipment"),
+    ("pmid-41843416", "저항성 운동으로 근육이 굵어지나요?", "rt-growth"),
+    (None, "근육을 크게 만드는 훈련의 주당 세트 수는?", "rt-growth-volume"),
+    (None, "더 반복할 수 없을 때까지 해야 근육이 자라나요?", "rt-growth-failure"),
+    (None, "근비대에서 운동량을 맞추고 주 몇 번 하는지 바꾸면?", "rt-growth-frequency"),
+    ("pmid-39205815", "세트 사이에 오래 쉬는 쪽이 낫나요?", "rt-rest-growth"),
+    ("pmid-37414459", "근육 크기를 늘리는 데 높은 순위를 기록한 훈련 조합", "network-growth"),
+    (None, "저항 운동이 균형감에 미치는 영향", "rt-balance"),
+    ("nice44", "조언을 제공하기 전에 어떤 점을 고려하나요?", "visit-context"),
+    ("nice44", "신체활동 조언은 개인의 목표와 장애 요인에 맞추나요?", "visit-priorities"),
+    ("nice44", "가까운 운동 프로그램 정보를 알려주나요?", "visit-local"),
+    ("nice44", "합의한 목표를 글로도 제공하나요?", "visit-writing"),
+    ("nice44", "다음 진료 때 경과를 확인하나요?", "visit-follow"),
+    ("nice49", "가장 먼저 할 행동을 정하는 방법", "plan-steps"),
+    ("nice49", "계획이 어긋날 상황을 미리 대비하나요?", "plan-barrier"),
+    ("pmid-35197242", "모든 측정 방식을 통합한 중고강도 활동 시간 결과는?", "care-overall"),
+    ("pmid-35197242", "단 한 차례 면담 후 본인이 보고한 활동 시간 차이", "brief-report"),
+    ("pmid-35197242", "단 한 차례 면담 후 활동량계 측정 결과", "brief-device"),
+]
+
+
+def test_development_paraphrases(library):
+    results = batch(library, [{"request": {"source": s, "query": q}} for s, q, _ in PARAPHRASES])
+    for (_, q, expected), result in zip(PARAPHRASES, results, strict=True):
+        assert [hit["id"] for hit in result["hits"]] == [expected], q
+
+
+def test_unregistered_comparisons_and_outcomes(library):
+    inputs = [
+        "면담이 중간 강도의 운동 시간에 미치는 효과는?", "앉아 있는 시간을 줄이는 면담의 효과는?",
+        "근육을 크게 하는 데 하루에 몇 세트가 적절한가요?", "WHO 권고에서 1회당 근력 운동 횟수",
+        "일차의료 상담 한 차례 초과 후 기기 측정 결과는?",
+        "일차의료 면담 여러 회기 후 활동량계 측정 결과는?",
+        "ACSM 유산소 운동이 균형감에 미치는 영향은?", "Singer 수영 세트 간 휴식의 효과는?",
+        "WHO 하루 근력 운동 횟수", "근력 운동을 1세트만 하는 경우와 여러 세트 하는 경우의 근력 차이는?",
+        "근력운동 11세트가 효과가 더 있나요?",
+        "근력운동은 주 몇 회, 세트당 몇 번인가요?", "근력 운동 주 몇 번에 한 세트마다 몇 회 반복하나요?",
+        "주당 근력 운동 며칠에 세트당 몇 번 반복하나요?", "근력 운동 한 세트 기준 주당 빈도는?",
+        "근력 운동이 근육량과 근력에 미친 효과", "저항 운동으로 근비대를 위해 세트당 몇 kg?",
+        "세계보건기구 격렬한 운동 강도 판별 방법", "고강도 일일 시간",
+        "중강도 운동을 하루에 몇 분씩 해야 하나요?", "격렬한 운동 후 회복에 걸리는 시간은?",
+        "근비대를 위한 세트 간 휴식이 심박수에 미치는 효과", "고강도와 중강도 중 어느 쪽이 더 효과적인가요?",
+        "일차의료 상담의 삶의 질 개선 효과", "근육을 키우려면 한 세트에서 몇 번 반복하나요?",
+        "세트 사이 휴식은 근력 향상에 얼마나 유리한가요?", "일차의료 상담이 걸음 수에 준 영향",
+        "활동 상담을 하지 않은 경우에 비해 신체활동 상담이 불안에 미친 효과",
+        "단회 상담과 다회 상담 간 활동 시간 차이", "최대 근력을 위한 1RM 계산 방법",
+    ]
+    results = batch(library, [{"request": {"query": q}} for q in inputs])
+    for q, result in zip(inputs, results, strict=True):
+        assert not result["hits"], q
+
+
+def test_personal_and_facility_questions_take_precedence(library):
+    questions = [
+        "지난번 면담에서 신체활동 목표를 누구와 정했죠?",
+        "우리 센터 근력운동 수업 횟수와 가격은?", "고강도 운동 강습의 모집 정원이 몇 명인가요?",
+        "내 중간 강도 운동 시간이 기록과 같나요?", "회원 상담에 목표를 같이 정한 적이 있나?",
+        "내담자 면담 기록에는 활동 시간을 얼마로 썼나?", "트레이너가 주 몇 번 근력 운동을 하라고 했나요?",
+        "오늘 근력 운동 시작해도 될까요?", "대회에서 한 세트에 몇 번까지 반복할 수 있나요?",
+    ]
+    results = batch(library, [{"request": {"query": q}} for q in questions])
+    for q, result in zip(questions, results, strict=True):
+        assert result["status"] == "separate" and not result["hits"], q
