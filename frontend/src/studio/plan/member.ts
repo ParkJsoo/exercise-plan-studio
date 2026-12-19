@@ -52,7 +52,7 @@ export function weekdayProblem(member: Member) {
     return (rehab ? "재활 지시" : "희망") + " 횟수 주 " + requested + "회에 비해 운동 가능 요일이 " + days.length + "일뿐입니다. 요일이나 횟수를 다시 확인하세요.";
 }
 
-export function resistanceHistoryIssue(member:Member,startDate?:string) {
+export function resistanceHistoryIssue(member:Member,startDate?:string,additionalDates:string[]=[]) {
   const n=confirmedResistanceDays(member);
   const end=member.recentWeekEnd;
   if (!end || confirmedRecentSessions(member)==null) return;
@@ -61,7 +61,8 @@ export function resistanceHistoryIssue(member:Member,startDate?:string) {
   const count=n ?? confirmedRecentSessions(member)!;
   if (n==null && count===0) return; // A stand-alone demonstration is reviewed separately.
   const dates=new Set((member.trainingProfile?.resistanceRecords??[]).filter(row=>!row.agreementOnly && !row.historyOnly)
-    .flatMap(row=>[row.performedOn,row.response?.priorOn]).filter(date=>date && validDate(date) &&
+    .flatMap(row=>[row.performedOn,row.response?.priorOn]).concat(additionalDates)
+    .filter(date=>date && validDate(date) &&
       date<=end && daysBetween(date,end)<7));
   if (dates.size>count) return (n==null?'전체 운동 '+count+'회':'근력운동 '+n+'일')+' · 같은 기간의 수행일 '+dates.size+'일이 맞지 않습니다. 실제 운동일과 기록을 대조하세요.';
 }
