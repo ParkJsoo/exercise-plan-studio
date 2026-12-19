@@ -1,3 +1,4 @@
+import {needsIndividualReview} from './restrictions';
 import type {Review} from '../../../../tools/retrieval.mjs';
 import {edition} from '../plan/references';
 import {editionState} from '../plan/evidence';
@@ -6,12 +7,6 @@ import {interviewCaution, privateAttribution} from './transcript';
 import type {VisitDraft} from './types';
 
 export type Answer = {summary:string;check:string;reference?:{author:string;sentence:string}};
-
-export function needsIndividualReview({member:{health,restrictions,rehab}}:VisitDraft) {
-  const noSymptoms=health.status==='confirmed' && health.value.trim()==='현재 불편 없음';
-  return !!rehab || health.status==='conflict' || (!noSymptoms && (health.status==='confirmed' || !!health.value.trim())) ||
-    restrictions.status==='conflict' || restrictions.status==='confirmed' || !!restrictions.value.trim();
-}
 
 // Offer a reply only to a complete, current question, never a model's
 // paraphrase or an isolated fragment of a longer request.

@@ -7,6 +7,12 @@ import { unresolved } from '../tools';
 import { CARDS, seoulDate, factReady } from '../model';
 import { type VisitAction, type VisitDraft, type Issue, issue } from './types';
 
+export function needsIndividualReview({member:{health,restrictions,rehab}}:VisitDraft) {
+  const noSymptoms=health.status==='confirmed' && health.value.trim()==='현재 불편 없음';
+  return !!rehab || health.status==='conflict' || (!noSymptoms && (health.status==='confirmed' || !!health.value.trim())) ||
+    restrictions.status==='conflict' || restrictions.status==='confirmed' || !!restrictions.value.trim();
+}
+
 export function exerciseGate(draft: VisitDraft, today=seoulDate()): Issue | null {
   const m = draft.member;
   if (/설명만|운동(?:은|을)?(?:없이|보류|제외|안함|원하지않)|결과만/.test([draft.reason,draft.question,draft.preference].join(' ').replace(/\s/g,'')))

@@ -1,4 +1,3 @@
-import { needsIndividualReview } from './answer';
 import { editionState } from '../plan/evidence';
 import { edition } from '../plan/references';
 import { freezeSnapshot } from '../snapshot';
@@ -20,7 +19,7 @@ import { ambiguousIntensity, CARDS, seoulDate, validDate } from '../model';
 import { validReading, type BodyMeasurement } from '../bodyMeasurement';
 import { type VisitAction, type VisitDraft, type VisitFinding, type VisitReview, type VisitFinal, type Issue, issue } from './types';
 import { VISIT_POLICY, copy, nonblank, visitKey, visitReviewCurrent, approvedCheck } from './draft';
-import { exerciseGate, actionRestriction } from './restrictions';
+import { exerciseGate, actionRestriction, needsIndividualReview } from './restrictions';
 import { isWalkAction, walkingLimits, walkingPreference, statedMinutes, noBreak, visitAerobicLimit, otherMovementIssue } from './duration';
 
 function selectedBody(draft: VisitDraft): BodyMeasurement | null {
