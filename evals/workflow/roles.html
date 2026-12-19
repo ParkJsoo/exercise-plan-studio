@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; form-action 'none'; base-uri 'none'">
+<title>합성 사례 관찰과 평가</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="roles.js"></script>
+<main>
+  <header>EXERCISE PLAN STUDIO　/　합성 사례</header>
+  <h1 id="heading">역할별 기록지</h1>
+  <nav id="links" hidden>
+    <p>진행자는 역할별로 별도 창과 무작위 자료 코드를 준비하세요. 같은 결과물에는 같은 코드를 사용하세요. 각 사람은 배정받은 역할의 자료만 봅니다.</p>
+    <section>
+      <h2>역할 선택</h2>
+      <a href="roles.html?role=observer">작성 과정 관찰</a>
+      <a href="roles.html?role=reader">회원 역할의 안내문 읽기</a>
+      <a href="roles.html?role=expert">독립 전문가 검토</a>
+    </section>
+    <a href="index.html">기존 2주 계획 시간 비교 열기</a>
+  </nav>
+  <noscript>이 기록지를 사용하려면 자바스크립트를 켜세요.</noscript>
+  <form id="sheet" autocomplete="off" hidden>
+    <p id="instructions"></p>
+    <p>합성 자료만 사용하세요. 이름·연락처·실제 회원 정보는 적지 마세요. 응답을 보내거나 자동으로 저장하지 않습니다.</p>
+    <section id="identity">
+      <h2>기록 구분</h2>
+      <label>측정 종류
+        <select name="mode">
+          <option value="practice">연습 · 합성 리허설</option>
+          <option value="observed">동의한 참여자의 수행</option>
+        </select>
+      </label>
+      <label hidden id="consent"><input type="checkbox" disabled>참여 동의와 자료 처리 조건을 확인했습니다.</label>
+      <label>자료 코드 · 영문 대문자와 숫자 6자리
+        <input name="packet" pattern="[A-Z0-9]{6}" required spellcheck="false" autocapitalize="characters">
+      </label>
+      <label>응답자 순번 (1~999)
+        <input name="number" required type="number" min="1" max="999">
+      </label>
+    </section>
+    <button id="begin" type="button">배정 확인 후 기록 시작</button>
+    <section id="questions" hidden></section>
+    <section id="follow" hidden></section>
+    <p id="notice" role="alert"></p>
+    <button id="download" type="submit" hidden>응답 파일 받기</button>
+    <button id="saved" class="quiet" type="button" hidden>저장한 파일을 확인하고 이 기록 닫기</button>
+  </form>
+  <footer>한 창에 한 건씩 작성합니다. 중단하면 이유를 밝히지 않아도 됩니다. 응답을 남기지 않으려면 파일을 받지 않고 창을 닫으세요.</footer>
+</main>
+</html>

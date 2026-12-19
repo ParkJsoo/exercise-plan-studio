@@ -16,3 +16,9 @@ button:disabled { opacity: .65; cursor: default }
 .clock { font: bold 2rem/1.4 monospace }
 footer, #results { font-size: .94rem; color: #385067 }
 #notice { color: #a22d10 }
+a { display: block; color: #075f57; padding: .65rem 0; font-weight: 650 }
+textarea { width: 100%; padding: .7rem; border: 1px solid #8fa4ae; border-radius: .55rem; font: inherit; color: inherit; resize: vertical }
+textarea:read-only, .assignment { background: #ebf5f2 }
+.assignment { padding: .8rem; border-radius: .55rem; color: #075f57; font-weight: bold }
+#consent { display: flex; gap: .65rem; align-items: center }
+#consent input { width: 1.35rem; height: 1.35rem; flex: none }

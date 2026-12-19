@@ -147,6 +147,18 @@ Download the repository and open the [observer sheet](../../evals/workflow/index
 
 Read completions alongside attempts and the number of completed app plans with zero edits. For participants who completed both tasks, the sheet reports median paired differences in seconds and edits (manual minus app). Positive values indicate a reduction with the app. Consider sample size, order effects and observer judgment. Zero edits alone cannot establish appropriateness or client comprehension.
 
+## Compare tasks and outcomes by role
+
+Open the Korean [role sheets](../../evals/workflow/roles.html) with `roles.js` and `style.css` in the same directory. These sheets cover single visits and period plans separately from the original two-week timer. The JSON formats are incompatible.
+
+Prepare two synthetic cases A and B, the original and corrected inputs, and the member handouts separately. Practice is the default. Only select observed participation after checking consent and data handling arrangements. Use a separate window per role and response. Select **배정 확인 후 기록 시작** to lock the sequence number, mode and assignment before entering answers. Assign a random six-character code of uppercase letters and digits to each output and keep separate sequence numbers (1–999) per role. Exclude names and real member data.
+
+- On the [observer sheet](../../evals/workflow/roles.html?role=observer), enter the writer’s number and task order. Methods and cases are counterbalanced over four numbers. Repeat the same number with a different case and method for the second task. Use a separate timer to record cumulative seconds from case disclosure to first draft, review and approval, and handout check or interruption. Include waits in elapsed time. At 20 minutes record a timeout. Distinguish unobserved values from zero.
+- Give [readers](../../evals/workflow/roles.html?role=reader) only the handout. Have them put it aside and lock their recall before reopening it and answering the follow-up questions.
+- Give [independent reviewers](../../evals/workflow/roles.html?role=expert) only the original inputs, corrections and handout content. The facilitator must conceal the method, timing and other responses. Have two reviewers submit separately. Retain both records and document reasons for resolving disagreements separately.
+
+Downloading locks the response. Retry the same file if needed and verify its contents before closing the record. Files are unencrypted. A stop-only download excludes unfinished reader and reviewer answers. There is no server, automatic save or automatic aggregation. Check for duplicate mode, role, output code and number combinations. Retain incomplete attempts. Compare times only for writers who completed both methods. The [examples](../../frontend/tests/role-evaluation.spec.ts) test the recording process.
+
 ## Software regression tests
 
 [GitHub Actions](../../.github/workflows/ci.yml) installs dependencies with Python 3.12 and Node.js 24 on pushes and pull requests targeting `main`, then runs pytest, type checks, the production build and the full Playwright suite. On Ubuntu, Chromium runs the full suite while Firefox and WebKit run the compatibility tests below in parallel. All three simulate viewport sizes. Physical mobile devices and macOS Vision OCR are outside this check.
