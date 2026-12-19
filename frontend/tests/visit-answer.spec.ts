@@ -58,7 +58,7 @@ test('여러 요청과 제한, 철회, 내부 기록에는 답변을 붙이지 �
   const memo=d.getByLabel('회원이 한 말',{exact:true});
   await memo.fill(ask);
   await expect(d.getByText(button)).toBeVisible();
-  for(const text of [ask+' 어디에 맡기나요?', '운동 제한이 있어요. '+ask,
+  for(const text of [ask+' 어디에 맡기나요?', '운동 제한이 있어요. '+ask, '손이 저려요. '+ask,
     ask+' 더 궁금한 건 없어요.', '내부 기록. '+ask,'오늘 장비를 반납했어요.',
     '운동이 수면에 미치는 영향에 대한 연구 자료가 있나요?', '체육관 주차장에 빈자리가 있나요?', '수강료는 언제 돌려주나요?']){
     await memo.fill(text);

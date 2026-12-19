@@ -419,3 +419,19 @@ def test_guideline_and_restart_questions_do_not_imply_schedule_or_comparison():
         assert not result(ask, evidence=ask, check=topic)["check"]
     ask = "운동을 한동안 쉬면 어떻게 다시 시작할지 미리 정할 수 있나요?"
     assert not result(ask, evidence=ask, check="두 방법의 차이")["check"]
+
+
+def test_background_difficulty_does_not_imply_difficulty_performing_a_skill():
+    topic = "연습 중 어려운 부분"
+    ask = "동작 순서표를 받을 수 있나요?"
+    note = "말을 듣고 적기가 어려워요. " + ask
+    assert topic in phrases.topics(phrases.compact(note))
+    draft = result(note, evidence=ask, check=topic)
+    assert draft["question"] == ask and not draft["check"]
+    for note in ["말을 듣고 적기가 어려워요. 동작 순서표는 어떻게 받을 수 있나요?",
+                 "동작을 받아 적기가 어려워요. 순서표를 받을 수 있나요?"]:
+        assert not result(note, evidence=note, check=topic)["check"]
+    for text in ["발 동작이 자꾸 어색한데 어떻게 연습하나요?", "동작이 자꾸 어색해요. 어떻게 할까요?"]:
+        assert "지도자" in result(text, evidence=text, check=topic)["check"]
+    limited = "손이 저려서 적기가 어려워요. " + ask
+    assert "담당자" in result(limited, evidence=ask, check=topic)["check"]

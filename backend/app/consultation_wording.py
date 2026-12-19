@@ -144,9 +144,17 @@ CHECK_FOCUS = {
 
 
 def suggested_check(source: str, key: str, evidence: str, questions: list[str]) -> str:
-    if key in CONTEXT_CHECKS:
-        return CONTEXT_CHECKS[key][1]
     focus = compact(questions[0]) if len(questions) == 1 else source
+    if key in CONTEXT_CHECKS:
+        sentence = CONTEXT_CHECKS[key][1]
+        # A difficulty with something in the background (e.g. reading)
+        # does not imply trouble performing an action named in the question.
+        if key == "연습 중 어려운 부분" and len(questions) == 1:
+            practice = re.search(r"연습하|연습할|연습해|어색|잘안|요령|어렵|어려|어디에신경|자세를?잡", focus)
+            refers_back = re.fullmatch(r"(?:이럴때|그럴때)?어떻게(?:하면좋을|할|하나|하죠|해야할)까?요?\?", focus)
+            if not (practice or refers_back):
+                return ""
+        return sentence
     if key in INTENT_CHECKS:
         return INTENT_CHECKS[key] if evidence and re.search(CHECK_FOCUS[key], focus) else ""
     cue, sentence = CHECKS[key]
@@ -179,7 +187,7 @@ DIRECTIVE = re.compile(
     r"(?:한|두|석|넉|세|네|다섯|여섯|일곱|여덟|아홉|열|스무|서른|[십백일이삼사오육칠팔구]+)(?:분|회|시간(?!대)|번|게임|킬로|초|미터|개월|개(?!방)|달(?!리|라)|주일)"
 )
 CLINICAL = re.compile(
-    r"뻣뻣|시큰(?!둥)|욱신|쑤시|쑤셔|뻐근|저림|부종|아프|아파(?!트)|아픈|아플|아픔|아팠|불편|통증|다쳤|다친|접질|삐었|저리|저린|찌릿|따끔|붓기|무릎|발목|허리(?!둘레)|"
+    r"뻣뻣|시큰(?!둥)|욱신|쑤시|쑤셔|뻐근|저림|부종|아프|아파(?!트)|아픈|아플|아픔|아팠|불편|통증|다쳤|다친|접질|삐었|저리|저린|저려|찌릿|따끔|붓기|무릎|발목|허리(?!둘레)|"
     r"숨차|숨이|호흡|가슴|어지럽|어지럼|실신|질환|재활|수술|골절|병원|의사|치료|약물|복용|진통제|항생제|(?<!예)약을?(?:먹|드|마시|복용|처방)|감기약|혈압약|혈압|혈당|"
     r"(?:허벅지|종아리|다리|팔|근육|어깨|등|목)(?:가|이|쪽이|쪽만|만|은|는)[당땅](?:겨요|겨서|겨왔|기네요|기는느낌|기는데|깁니다|김)|"
     r"만(?:하랬|하라|해야한|하셔야|가능하댔)|금지|금기|(?<!정)하지말|피하라|피하랬|제한|허용|허가|중단|삼가|쉬라|쉬랬|말랬|말라|하지마|참으라"
