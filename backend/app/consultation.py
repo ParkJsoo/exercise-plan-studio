@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from .body_input import local
 from . import consultation_wording as writing
 from . import consultation_location as location
+from .consultation_requests import request_hold
 from tools.check_answer import library
 
 router = APIRouter()
@@ -179,6 +180,11 @@ async def assist(request: Request, write: bool, *, locate_question: bool = False
         return reply(422)
     if locate_question and not location.permitted(text):
         return reply(422)
+    hold = request_hold(text)
+    if hold and write:
+        return reply(200, draft=None, hold=hold)
+    if hold and locate_question:
+        return reply(200, note=None, hold=hold)
     if not slot.acquire(blocking=False):
         return reply(429)
     try:
@@ -189,6 +195,8 @@ async def assist(request: Request, write: bool, *, locate_question: bool = False
             draft, model = await asyncio.wait_for(compose(text), timeout=30)
             return reply(200, draft=draft, model=model)
         result = await asyncio.wait_for(extract(text), timeout=30)
+        if hold:
+            result.pop("question", None)
         return reply(200, quotes=result, model=MODEL)
     except (httpx.HTTPError, TimeoutError, ConnectionAbortedError, ValueError, TypeError, KeyError):
         return reply(503)

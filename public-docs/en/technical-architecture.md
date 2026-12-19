@@ -55,6 +55,8 @@ Qwen3 4B finds passages. The server checks that they appear in the note. The bro
 
 ### Draft guide
 
+The browser and local API share [request checks](../../data/consultation-requests.json). If they cannot isolate one current question, drafting and location stop before inference. The API returns HTTP 200 with `draft: null` for drafting or `note: null` for location. The `hold` field is `multiple` for potential multiple requests or `unclear` for an unclear current request. Excerpt extraction skips the question candidate and still checks the other fields.
+
 `POST /api/v1/consultation/wording`
 
 The installed drafting model proposes a source passage, question, summary and follow-up topic. [Wording checks](../../backend/app/consultation_wording.py) may substitute source text or prepared wording, or leave a field blank. The app supplies the follow-up from prepared text.

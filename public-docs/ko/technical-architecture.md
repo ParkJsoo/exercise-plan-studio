@@ -55,6 +55,8 @@ Qwen3 4B가 원문 구절을 찾습니다. 서버에서 원문에 있는지 검�
 
 ### 안내문 초안
 
+[질문 확인 규칙](../../data/consultation-requests.json)은 브라우저와 로컬 API에서 함께 사용합니다. 현재 질문을 하나로 구분하지 못하면 작성과 위치 찾기를 모델 호출 전에 보류합니다. API는 HTTP 200과 함께 작성에는 `draft: null`, 위치 찾기에는 `note: null`을 반환합니다. `hold` 값은 여러 요청 가능성이 있으면 `multiple`, 현재 질문이 불분명하면 `unclear`입니다. 빈칸 인용은 질문 후보만 제외하고 다른 항목을 검사합니다.
+
 `POST /api/v1/consultation/wording`
 
 설치된 작성 모델이 근거 구절, 질문, 요점과 확인 주제를 제안합니다. [문장 검사](../../backend/app/consultation_wording.py)를 거쳐 원문이나 기본 문구를 사용하거나 칸을 비울 수 있습니다. 확인 문구는 앱에서 준비한 표현을 사용합니다.

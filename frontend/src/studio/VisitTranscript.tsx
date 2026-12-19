@@ -5,9 +5,10 @@ import { askLocation, quoteContext, type Located } from './visit/localInterview'
 import type { VisitDraft } from './visitModel';
 import { applyInterview, confirmFieldInterview, fieldEligible, visitorQuestion, reminderText, holdWording } from './visit/memo';
 import { interviewCaution, parseTranscript } from './visit/transcript';
-import { askLocal, askWording, reviewPhrases, type ProposedWording, type Wording } from './visit/localInterview';
+import { askLocal, askWording, RequestHeld, reviewPhrases, type ProposedWording, type Wording } from './visit/localInterview';
 import { editVisit } from './visit/edit';
-import { sourcePair } from './visit/sourcePair';
+import { sourcePair, twoQuestions } from './visit/sourcePair';
+import { holdMessage, requestHold } from './visit/requestHold';
 import './visitTranscript.css';
 
 type Answers = ReturnType<typeof parseTranscript>;
@@ -88,7 +89,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
       setAi(result);
       if(!result.added.length) setNotice('추가로 확인할 수 있는 인용이 없습니다. 기본 정리 내용을 확인하세요.');
     } catch(error) {
-      if(request.current===controller) setNotice(error instanceof Error && /^(이름,|다른 메모)/.test(error.message)
+      if(request.current===controller) setNotice(error instanceof RequestHeld || error instanceof Error && /^(이름,|다른 메모)/.test(error.message)
         ? error.message : '로컬 AI에 연결하지 못했습니다. API와 Ollama 실행을 확인하거나 기본 정리로 계속하세요.');
     } finally {
       window.clearTimeout(timer);
@@ -100,6 +101,8 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
   }
   const pair=canWrite && !draft.question && !corrections && !pending && !ai && !edited && !located &&
     !prose?.sourceQuote && sourcePair(text);
+  const multiple=!draft.question && !corrections && !pending && !prose && !located && requestHold(text)==='multiple';
+  const both=multiple && twoQuestions(text);
   function useSource(){
     if(!pair || request.current) return;
     setQuoteChecked(false);
@@ -229,10 +232,20 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
               pending==='write' ? '로컬 AI가 질문과 요점, 확인할 내용을 쓰고 있습니다. 첫 실행은 조금 더 걸릴 수 있습니다…' :
               prose ? (edited ? '수정한 문장을 보호하고 있습니다. 원문을 바꾸려면 기본 정리로 돌아가세요.' :
                 '회원용 안내문 초안을 원문과 대조하세요. 운동량과 합의는 별도로 확인합니다.') :
-              pending ? 'Qwen3가 원문에서 관련 표현을 찾고 있습니다…' : notice ||
+              pending ? 'Qwen3가 원문에서 관련 표현을 찾고 있습니다…' : notice || (multiple && holdMessage.multiple) ||
               (ai ? 'AI가 보완한 '+ai.added.length+'개 항목을 원문과 대조하세요. 해석이 틀릴 수 있습니다.'
                 : text.length>1000 ? 'AI 정리는 1,000자까지 가능합니다.' : 'AI 기능은 이 컴퓨터의 Ollama로 메모를 보냅니다. 질문 찾기는 한 줄 280자까지 가능합니다.')}</p>
           </div>}
+          {both && <aside className="source-pair">
+            <strong>원문에서 이어지는 두 질문</strong>
+            <p>{both}</p>
+            <button type="button" onClick={()=>{
+              stop();
+              setCorrections(values);
+              setWording(both);
+            }}>두 질문 함께 옮기기</button>
+            <p>두 질문이 모두 방문자의 현재 요청인지 확인하세요.</p>
+          </aside>}
           {located && canWrite && !draft.question && !corrections && !prose && <aside className="source-pair">
             <strong>Qwen3가 찾은 질문 · 원문 대조</strong>
             <p>{located.before}<mark>{located.question}</mark>{located.after}</p>

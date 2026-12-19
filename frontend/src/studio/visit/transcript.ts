@@ -1,3 +1,5 @@
+import {requestHold} from './requestHold';
+
 // Interview excerpts for comparison with the original. Never return a health
 // status, a restriction decision, exercise clearance or an agreed action.
 type Field = 'question' | 'age' | 'minutes' | 'activity' | 'experience' | 'place' | 'preference' | 'when' | 'walkMinutes' | 'check';
@@ -20,6 +22,7 @@ const privateContext = /메모|비밀|내부|상담자|개인정보|환자|병�
 const placeNoun = /(?:집|거실|빈방|실내|야외|복도|통로|계단|공원|산책로|운동장|체육관|센터|회사|직장|헬스장|수영장|학교|마당|근처|체육실|강당|사무실|광장|트랙)$/;
 const sensitive=/사번|(?:회원|직원|고객|환자)(?:번호|코드|아이디|id|명|식별)|비공개|비밀|내부|상담자|개인정보|개인메모|연락처|전화번호|(?<!동작)이름|성명|실명|주소|\d{2,3}[-.]?\d{3,4}[-.]?\d{4}|\d{6}-?\d{7}|@/i;
 export const privateInterview=(text:string)=>sensitive.test(text.normalize('NFKC').replace(/\s/g,''));
+export const privateAttribution=/담당|기록[:=]|작성자|기록자|방문자|내담자|신청인|신청자|상담기록|개인기록|의무기록|식별자|비밀번호|신분증|차트|아이디|관리용|코치|트레이너|강사|선생|보호자/;
 const thirdParty=/가족|엄마|아빠|부모|어머니|아버지|친구|남편|아내|아들|딸|동생|언니|오빠|누나|동료|배우자|보호자/;
 const pastActivity=/작년|예전|과거|지난|어제|한때|까진|전엔|했었|배웠|다녔/;
 
@@ -179,7 +182,7 @@ export function parseTranscript(text: string, ambiguous = new Set<Field>()): Exc
     delete result.walkMinutes;
   }
   const normalized=text.normalize('NFKC').replace(/\s/g,'');
-  if(recalledQuestion.test(normalized)){
+  if(recalledQuestion.test(normalized) || requestHold(text) || (publicLines!==text && requestHold(publicLines))){
     delete result.question;
     ambiguous.add('question');
   }

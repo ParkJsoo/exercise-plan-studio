@@ -77,7 +77,7 @@ def test_wording_uses_local_guards_and_separate_model_contract(monkeypatch):
         assert write
         calls.append(text)
         assert set(schema['required']) == set(DATA)
-        if text == '실패':
+        if text == '실패인가요?':
             return '{', api.MODEL
         return json.dumps(DATA), api.MODEL
 
@@ -96,12 +96,12 @@ def test_wording_uses_local_guards_and_separate_model_contract(monkeypatch):
             with api.slot:
                 assert (await send(NOTE)).status_code == 429
             assert not calls
-            failed = await send('실패')
-            assert failed.status_code == 503 and '실패' not in failed.text
+            failed = await send('실패인가요?')
+            assert failed.status_code == 503 and '실패인가요?' not in failed.text
             ok = await send(NOTE)
             assert ok.json() == dict(model=api.MODEL, draft=result())
             assert ok.headers['cache-control'] == 'no-store'
-            assert calls == ['실패', NOTE]
+            assert calls == ['실패인가요?', NOTE]
 
     asyncio.run(check())
 
@@ -163,7 +163,7 @@ def test_reported_limit_outranks_participation():
         assert '제한' not in day['check']
     d = result('걷기는 안 된다고 했어요. 모임에 가려고요.', evidence='걷기는 안 된다고 했어요',
                question='걷기를 시작하려면 어떻게 할까요?')
-    assert '시작' not in d['question'] and '확인' in d['question']
+    assert not d['question'] and '담당자' in d['check']
     for statement in ['아빠는 뛰면 안 된대요', '물에 들어가면 안 된다고 했어요', '아직 뛰면 안 됩니다', '걷기는 안 된다고 했어요', '달리기는 안 됩니다']:
         d = result(statement + '. 모임에 가려고요.', evidence=statement, check='참여')
         assert '담당자' in d['check'] and '아빠' not in d['summary']

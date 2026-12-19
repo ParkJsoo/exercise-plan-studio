@@ -57,13 +57,13 @@ test('실패·재시도·원문 교체 뒤 오래된 결과를 채택하지 않�
   const start=page.waitForRequest(api);
   await dialog.getByText('AI로 안내문 작성').click();
   await start;
-  await memo.fill('다른 내용');
+  await memo.fill('주말 수업은 몇 시인가요?');
   resume();
   await expect(dialog.getByText('AI로 안내문 작성')).toBeEnabled();
   await expect(dialog.getByText('회원용 안내문 초안')).toHaveCount(0);
   await dialog.getByText('AI로 안내문 작성').click();
   await expect(dialog.getByText(/연결하지 못했습니다/)).toBeVisible();
-  await expect(memo).toHaveValue('다른 내용');
+  await expect(memo).toHaveValue('주말 수업은 몇 시인가요?');
 });
 
 test('확인용 문구는 운동 제한이나 실천을 자동 확정하지 않는다',async({page})=>{

@@ -1,4 +1,5 @@
-import { interviewQuotes, parseTranscript, privateInterview } from './transcript';
+import { interviewQuotes, parseTranscript, privateAttribution, privateInterview } from './transcript';
+import {holdMessage, requestHold} from './requestHold';
 
 export function combineInterview(text:string, raw:unknown){
   const ambiguous=new Set<keyof ReturnType<typeof parseTranscript>>();
@@ -14,6 +15,10 @@ export function combineInterview(text:string, raw:unknown){
 
 async function send(text:string, signal:AbortSignal, task:'excerpts'|'wording'|'locate'){
   if(privateInterview(text)) throw new Error('이름, 연락처, 내부 기록을 빼고 다시 시도하세요.');
+  if(task!=='excerpts'){
+    const hold=requestHold(text);
+    if(hold) throw new RequestHeld(holdMessage[hold]);
+  }
   if(!['localhost','127.0.0.1','[::1]'].includes(location.hostname)) throw new Error('로컬 전용');
   const response=await fetch('/api/v1/consultation/'+task,{
     method:'POST',signal,cache:'no-store',redirect:'error',credentials:'omit',
@@ -22,13 +27,20 @@ async function send(text:string, signal:AbortSignal, task:'excerpts'|'wording'|'
   if(response.status===422) throw new Error('이름, 연락처, 내부 기록을 빼고 다시 시도하세요.');
   if(response.status===429) throw new Error('다른 메모를 처리 중입니다. 잠시 후 다시 시도하세요.');
   if(!response.ok) throw new Error('연결 실패');
-  return response.json();
+  const result=await response.json();
+  if(result?.hold==='multiple' || result?.hold==='unclear'){
+    const hold:'multiple'|'unclear'=result.hold;
+    throw new RequestHeld(holdMessage[hold]);
+  }
+  return result;
 }
+
+export class RequestHeld extends Error {}
 
 export type Located={before:string;question:string;after:string};
 export async function askLocation(text:string,signal:AbortSignal):Promise<Located|null>{
   const compact=text.normalize('NFKC').toLowerCase().replace(/\s/g,'');
-  if(/담당|기록[:=]|작성자|기록자|방문자|내담자|신청인|코치|트레이너|강사|선생|보호자/.test(compact) ||
+  if(privateAttribution.test(compact) ||
       /님|씨(?:는|가|의|에게|께|도|[.,]|$)|라고(?:해요|합니다)|내부|메모|회원|고객|성함|번호|관리용|아이디|코드|차트|연락|전화|카톡|계좌|비번|\d{5}|[a-z]{1,8}[-_]?\d{3,}/.test(compact))
     throw new Error('이름, 연락처, 내부 기록을 빼고 다시 시도하세요.');
   const {note,model}=await send(text,signal,'locate');
