@@ -5,6 +5,7 @@ import re
 from evals import consultation_clauses as clauses, consultation_candidates as alternatives
 from evals import consultation_requests as requests, consultation_recheck as recheck
 from . import consultation_wording as wording
+from .consultation_requests import INTRODUCTION
 
 CHOICE = {"type": "object", "properties": {"index": {"type": "integer"}},
           "required": ["index"], "additionalProperties": False}
@@ -16,13 +17,12 @@ _PRIVATE = re.compile(
     r"개인기록|의무기록|신청자|식별자|비밀번호|직원|상담기록|[<>]|\d{5}|코드|차트|아이디|관리용|"
     r"라고(?:해요|합니다)|[가-힣]{2,4}씨(?:는|가|의|에게|께|도|[.,]|$)|[a-z]{1,8}[-_]?\d{3,}"
 )
-_NAME = re.compile(r"(?:^|[.,\s])(?:저는?\s*)?[가-힣]{2,4}(?:입니다|이에요|예요|인데요|이라고\s*해요|라고\s*해요)(?:[.,\s]|$)")
 
 
 def permitted(text):
     compact = wording.compact(text)
     return not (wording.PRIVATE.search(compact) or wording.PERSON.search(text) or wording.PERSON.search(compact)
-                or _PRIVATE.search(compact) or _NAME.search(text)
+                or _PRIVATE.search(compact) or INTRODUCTION.search(text)
                 or wording.INJECTION.search(compact) or re.search(r"[\x00-\x1f\u200b-\u200f\u202a-\u202e]", text))
 
 

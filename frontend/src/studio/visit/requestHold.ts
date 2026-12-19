@@ -1,3 +1,4 @@
+import {privateAttribution, privateInterview} from './interviewPrivacy';
 import rules from '../../../../data/consultation-requests.json' with {type:'json'};
 
 const boundary=new RegExp(rules.boundary);
@@ -21,12 +22,39 @@ export function hasRequestCue(text:string){
   return classify(text).asks.length>0;
 }
 
-export function requestHold(text:string):RequestHold|undefined {
+function hold(text:string):RequestHold|undefined {
   const {parts,asks}=classify(text);
   if(!asks.length) return 'unclear';
   const tail=parts.slice(parts.indexOf(asks[0])).join('');
   if(withdrawn.test(tail) || reported.test(tail)) return 'unclear';
   if(asks.length>1 || joined.test(asks[0])) return 'multiple';
+}
+
+export const introduction=new RegExp(rules.introduction);
+const previous=new RegExp(rules.previous.join('|'));
+const current=new RegExp(rules.current);
+const currentEnding=new RegExp(rules.currentEnding);
+const excludeHistory=new RegExp(rules.excludeHistory);
+const excludeCurrent=new RegExp(rules.excludeCurrent);
+
+// Keep the original spelling and punctuation. Never interpret a fragment
+// of the final sentence, even when a second request looks less important.
+export function separateQuestion(text:string){
+  const note=text.trim();
+  const end=note.indexOf('.');
+  if(note.length>280 || end<0 || !note.includes('?')) return;
+  const question=note.slice(end+1).trim();
+  const normalized=note.replace(/\s/g,'');
+  if(!current.test(question) || introduction.test(note) || privateInterview(note) || privateAttribution.test(normalized) ||
+      excludeHistory.test(normalized)) return;
+  const history=previous.exec(note.slice(0,end+1).replace(/\s/g,''));
+  if(!history || (history[1] && request.test(history[1]))) return;
+  const compact=question.replace(/\s/g,'');
+  if(currentEnding.test(compact) && !excludeCurrent.test(compact.slice(0,-1)) && !hold(question)) return question;
+}
+
+export function requestHold(text:string):RequestHold|undefined {
+  return separateQuestion(text) ? undefined : hold(text);
 }
 
 export const holdMessage={

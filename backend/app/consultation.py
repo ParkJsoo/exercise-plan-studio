@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from .body_input import local
 from . import consultation_wording as writing
 from . import consultation_location as location
-from .consultation_requests import request_hold
+from .consultation_requests import request_hold, separate_question
 from tools.check_answer import library
 
 router = APIRouter()
@@ -180,6 +180,15 @@ async def assist(request: Request, write: bool, *, locate_question: bool = False
         return reply(422)
     if locate_question and not location.permitted(text):
         return reply(422)
+    if question := separate_question(text):
+        # Never send the attributed or resolved passage for inference, or
+        # repurpose it as the visitor's own summary or activity.
+        if write:
+            return reply(200, draft=writing.question_only(question), questionOnly=True)
+        if locate_question:
+            note = dict(before=text[:-len(question)], question=question, after='')
+            return reply(200, note=note, questionOnly=True)
+        return reply(200, quotes=dict(question=question), questionOnly=True)
     hold = request_hold(text)
     if hold and write:
         return reply(200, draft=None, hold=hold)

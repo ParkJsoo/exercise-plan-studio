@@ -122,3 +122,71 @@ def test_comparison_of_quantities_is_not_a_request_to_choose():
     assert request_hold(note) is None
     raw = json.dumps(dict(evidence=note, question='', summary='', check='비교'))
     assert not wording(note, raw)['question']
+
+SEPARATED = [
+    ('엄마가 “어디로 가니?” 하고 물어보셨어요. ', '저는 어느 쪽으로 걸어가죠?'),
+    ('입장권이 필요한가요? 그 질문은 해결됐어요. ', '옆 사람과 간격은 얼마나 두나요?'),
+    ("동생이 '몇 시에 출발해?' 하고 물어봤어요. ", '저는 가방을 어디에 두면 좋을까요?'),
+    ('동료가 “같이 갈래요?”라고 했는데 전 먼저 가요. ', '비가 오면 입구를 어디서 확인할 수 있죠?'),
+    ('친구는 “공은 어디다 둬?” 하고 묻던데 저는 줄만 써요. ', '줄을 감는 요령 좀 알려 주세요.'),
+    ('실내화가 필요한가요? 그건 방금 안내를 받았어요. ', '손이 미끄러울 때 쓰는 용품이 궁금해요.'),
+    ('친구가 "오전에 모이나요?"라고 물었어요. ', '저녁반은  어디서 만나나요?'),
+]
+
+
+@pytest.mark.parametrize('before,question', SEPARATED)
+def test_separated_request_never_replays_a_previous_speaker(before, question):
+    text = before + question
+    assert request_hold(text) is None
+    raw = json.dumps(dict(evidence=before, question=before, summary=before, check='일상'))
+    assert wording(text, raw) == dict(evidence=question, question=question,
+                                     summary='', check='', fallback=['question'])
+
+
+@pytest.mark.parametrize('tail', [
+    '운동하면 기운이 나요.', '계단을 오르면 열이 나요.', '실명 김가상은 몇 조인가요?',
+    '저는 김가상인데요 어느 조로 가면 되나요?', '김가상입니다 어느 조인가요?',
+    '김가상 카톡은 어디서 확인하나요?', '그분도 언제 시작하는지 궁금해요.',
+    '또 누가 참여하는지도 물어봅니다.', '저는 구경만 했어요.', '물어볼 게 없어요.', '출발 장소는 어디죠? 질문은 거둘게요.',
+    '질문이 있나요? 아니요.', '접수 기간이 궁금하고 위치도 알려 주세요.',
+    '일정은 언제죠? 장소도요.', '비용과 위치를 알려 주세요.',
+    '출발 장소가 궁금했어요.', '친구가 또 어디서 하나요?', '통증이 있어도 될까요?',
+    '승인해 주세요.', '김가상 씨는 언제 오나요?', '담당 강사가 누구죠?',
+])
+def test_ambiguous_or_sensitive_followup_is_not_reopened(tail):
+    for before, _ in SEPARATED:
+        assert request_hold(before + tail)
+
+
+@pytest.mark.parametrize('before', [
+    '친구가 “어디서 하나요?”라고 했는데 저는 수업료도 확인해 줘요. ',
+    '친구가 “어디서 하나요?”라고 했는데 저는 대여료도 좀요. ',
+    '친구가 “입구는 어디죠? 라고 했어요. ', '입구는 어디죠? 그건 아직 답을 못 들었어요. ',
+    '언제 시작하죠? 그건 취소할게요. ', '입구는 어디죠? 시간은요? 그건 설명을 받았어요. ',
+    '친구가 “몇 시죠?”라고 했는데 저는 준비물도 궁금해요. ',
+])
+def test_incomplete_attribution_and_unresolved_questions_stay_held(before):
+    assert request_hold(before + '저는 어디서 기다릴까요?')
+
+
+def test_api_returns_only_the_current_request_without_inference():
+    async def exercise():
+        origin = 'http://127.0.0.1:5174'
+        headers = {'origin': origin, 'x-studio-local': '1', 'content-type': 'text/plain'}
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=origin) as client:
+            with api.slot:
+                for before, question in SEPARATED:
+                    for path, field in [('excerpts', 'quotes'), ('locate', 'note'), ('wording', 'draft')]:
+                        response = await client.post('/api/v1/consultation/' + path,
+                                                     content=(before + question).encode(), headers=headers)
+                        assert response.status_code == 200 and response.headers['cache-control'] == 'no-store'
+                        data = response.json()
+                        assert data['questionOnly'] and 'model' not in data
+                        assert data[field]['question'] == question
+                        if path == 'locate':
+                            assert data[field] == dict(before=before, question=question, after='')
+                        elif path == 'wording':
+                            assert data[field]['summary'] == data[field]['check'] == ''
+                        else:
+                            assert data[field] == dict(question=question)
+    asyncio.run(exercise())

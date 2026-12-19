@@ -1,5 +1,5 @@
 import { interviewCaution, privateAttribution } from './transcript';
-import { hasRequestCue, requestHold } from './requestHold';
+import { hasRequestCue, introduction, requestHold, separateQuestion } from './requestHold';
 
 // Explicit, local-only alternative to rewriting. This is never an exercise,
 // health answer, or authorization. Keep the speaker's entire context together.
@@ -12,7 +12,7 @@ function canQuote(note:string) {
   const health=/뻣뻣|시큰|욱신|쑤시|쑤셔|접질|따끔|발목|진통제|항생제|감기약|(?<!예)약(?:을|도|은|먹|드|마시)|약국|[당땅](?:겨|기네|기는느낌|기는데|깁니다|김)|하랬|쉬라|쉬랬|참으라/;
   const permission=/도(?:돼|되|됩|좋)|면(?:돼|됩|좋)|할수있|문제없|가능|됩니다|필요합|시작합|해야|해줘|주십시오/;
   if(privateAttribution.test(compact) || interviewCaution(note) || [identity,directive,health,permission].some(pattern=>pattern.test(compact))) return;
-  if(/(?:^|[.,\s])(?:저는? *)?[가-힣]{2,4}(?:입니다|이에요|예요|인데요|이라고 *해요|라고 *해요)(?:[.,\s]|$)/.test(note)) return;
+  if(introduction.test(note)) return;
   // Reject unlabelled identifiers and arbitrary Latin text. Decimal points
   // cannot be sentence boundaries.
   const rest=compact.replace(/\d{1,4}(?:[.,]\d{1,3})?(?:시간|개월|세트|킬로|미터|걸음|바퀴|분|초|회|번|개|일|주|달|층|시|km|cm|kg|m|%)/g,'');
@@ -33,7 +33,7 @@ export function twoQuestions(text:string) {
 export function sourcePair(text:string) {
   const note=text.trim();
   if(note.length>250 || !/^[가-힣0-9 .,·%~\-\nA-Za-z]+(?:요|죠|까)\?$/.test(note) ||
-      !canQuote(note) || requestHold(note)) return;
+      !canQuote(note) || separateQuestion(note) || requestHold(note)) return;
   const parts=note.split(/(?<=[가-힣]\.)\s*/);
   if(parts.length<2 || parts.length>4) return;
   const question=parts.pop()!;

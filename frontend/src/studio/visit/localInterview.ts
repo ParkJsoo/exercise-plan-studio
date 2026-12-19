@@ -1,7 +1,9 @@
 import { interviewQuotes, parseTranscript, privateAttribution, privateInterview } from './transcript';
-import {holdMessage, requestHold} from './requestHold';
+import {holdMessage, requestHold, separateQuestion} from './requestHold';
 
 export function combineInterview(text:string, raw:unknown){
+  const question=separateQuestion(text);
+  if(question) return {values:parseTranscript(text),added:[]};
   const ambiguous=new Set<keyof ReturnType<typeof parseTranscript>>();
   const base=parseTranscript(text,ambiguous);
   const extra=interviewQuotes(text,raw);
@@ -37,12 +39,14 @@ async function send(text:string, signal:AbortSignal, task:'excerpts'|'wording'|'
 
 export class RequestHeld extends Error {}
 
-export type Located={before:string;question:string;after:string};
+export type Located={before:string;question:string;after:string;questionOnly?:boolean};
 export async function askLocation(text:string,signal:AbortSignal):Promise<Located|null>{
   const compact=text.normalize('NFKC').toLowerCase().replace(/\s/g,'');
   if(privateAttribution.test(compact) ||
       /님|씨(?:는|가|의|에게|께|도|[.,]|$)|라고(?:해요|합니다)|내부|메모|회원|고객|성함|번호|관리용|아이디|코드|차트|연락|전화|카톡|계좌|비번|\d{5}|[a-z]{1,8}[-_]?\d{3,}/.test(compact))
     throw new Error('이름, 연락처, 내부 기록을 빼고 다시 시도하세요.');
+  const isolated=separateQuestion(text);
+  if(isolated) return {before:text.trim().slice(0,-isolated.length),question:isolated,after:'',questionOnly:true};
   const {note,model}=await send(text,signal,'locate');
   if(model!=='qwen3:4b-instruct-2507-q4_K_M') throw Error();
   if(note===null) return null;
@@ -59,6 +63,7 @@ export function quoteContext({before,after}:Located){
 }
 
 export async function askLocal(text:string, signal:AbortSignal){
+  if(separateQuestion(text)) return combineInterview(text,{});
   const {quotes}=await send(text,signal,'excerpts');
   return combineInterview(text,quotes);
 }
@@ -79,6 +84,8 @@ function exactAccount(text:string, draft:ProposedWording){
 }
 
 export async function askWording(text:string, signal:AbortSignal):Promise<ProposedWording>{
+  const question=separateQuestion(text);
+  if(question) return {question,summary:'',check:'',evidence:'',sourceQuote:true,fallback:['question']};
   const {draft,model}=await send(text,signal,'wording');
   if(!draft || typeof draft.evidence!=='string' || !text.includes(draft.evidence) ||
       !Array.isArray(draft.fallback) || !draft.fallback.every((k:unknown)=>k==='question'||k==='summary'||k==='check') ||

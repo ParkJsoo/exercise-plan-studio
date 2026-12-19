@@ -87,3 +87,62 @@ test('서버 보류도 연결 실패와 구분하고 직접 편집을 유지한�
   await dialog.getByLabel('회원용 질문',{exact:true}).fill('직접 입력한 질문');
   await expect(dialog.getByLabel('회원용 질문',{exact:true})).toHaveValue('직접 입력한 질문');
 });
+
+const earlier='동료가 “같이 갈래요?”라고 했는데 전 먼저 가요. ';
+const answered='실내화가 필요한가요? 그건 방금 안내를 받았어요. ';
+const current='저녁반은  어디서 만나나요?';
+
+test('해결한 질문과 다른 사람의 질문을 현재 질문이나 활동으로 쓰지 않는다',()=>{
+  for(const ask of ['수업료도 확인해 줘요.', '대여료도 좀요.']){
+    expect(requestHold('동료가 “같이 갈래요?”라고 했는데 저는 '+ask+' '+current)).toBeTruthy();
+  }
+  for(const before of [earlier,answered,"동생이 '몇 시에 출발해?' 하고 물어봤어요. ",'친구는 “공은 어디다 둬?” 하고 묻던데 저는 줄만 써요. ']){
+    const memo=before+current;
+    expect(requestHold(memo)).toBeUndefined();
+    expect(sourcePair(memo)).toBeUndefined();
+    expect(twoQuestions(memo)).toBeUndefined();
+    expect(combineInterview(memo,{question:before,activity:before}).values).toEqual({question:current});
+    for(const tail of ['실명 김가상은 몇 조인가요?',
+    '저는 김가상인데요 어느 조로 가면 되나요?', '김가상입니다 어느 조인가요?','김가상 카톡은 어디서 확인하나요?',
+      '운동하면 기운이 나요.','계단을 오르면 열이 나요.','그분도 언제 시작하는지 궁금해요.',
+      '또 누가 참여하는지도 물어봅니다.','관람만 했어요.','그건 질문이 없어요.','지금은 몇 시죠? 신청은 어디서 하죠?',
+      '출발 시간이 궁금하고 위치도 알려 주세요.','통증이 있어도 되나요?','김가상 씨는 언제 오나요?',
+      '어디서 하죠? 그 질문은 거둘게요.','친구가 또 어디서 하냐고 물었어요.']){
+      expect(requestHold(before+tail),tail).toBeTruthy();
+      expect(combineInterview(before+tail,{question:tail}).values.question).toBeUndefined();
+    }
+  }
+});
+
+for(const width of [1366,820,390]) test('현재 질문만 따로 옮기고 원문 변경과 직접 수정을 보호한다 '+width,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  await page.goto('/');
+  await page.getByRole('button',{name:'메모로 상담 시작'}).click();
+  const dialog=page.getByRole('dialog');
+  const field=(name:string)=>dialog.getByLabel(name,{exact:true});
+  const button=(name:string)=>dialog.getByRole('button',{name,exact:true});
+  const memo=field('회원이 한 말');
+  let calls=0;
+  await page.route('**/api/v1/consultation/*',r=>{calls++;return r.abort();});
+  await memo.fill(earlier+current);
+  await expect(field('회원용 질문')).toHaveValue(current);
+  await button('AI로 원문 질문 찾기').click();
+  await expect(dialog.locator('mark')).toHaveText(current);
+  await expect(dialog.getByText(/Qwen3가 찾은/)).toHaveCount(0);
+  await button('선택한 구절로 초안 채우기').click();
+  await expect(field('회원의 질문')).toHaveValue(current);
+  await expect(field('상담 요점')).toHaveValue('');
+  await expect(field('먼저 확인할 내용')).toHaveValue('');
+  await memo.fill(earlier+'저는 옆에서 들었어요.');
+  await expect(field('회원용 질문')).toHaveValue('');
+  await expect(dialog.locator('mark')).toHaveCount(0);
+  await memo.fill(answered+'손이 미끄러울 때 쓰는 용품이 궁금해요.');
+  await button('AI로 안내문 작성').click();
+  await expect(field('회원의 질문')).toHaveValue('손이 미끄러울 때 쓰는 용품이 궁금해요.');
+  await expect(field('상담 요점')).toHaveValue('');
+  await expect(button('실천 미정 · 설명 안내 검토')).toBeDisabled();
+  await field('회원의 질문').fill('직접 수정한 질문');
+  await expect(memo).toHaveJSProperty('readOnly',true);
+  await expect(field('회원의 질문')).toHaveValue('직접 수정한 질문');
+  expect(calls).toBe(0);
+});
