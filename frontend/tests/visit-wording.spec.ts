@@ -189,3 +189,26 @@ test('개인 정보·타인·제한·복수 질문이나 소수점은 원문 분
     await expect(dialog.getByRole('button',{name:'원문으로 질문과 요점 채우기'})).toHaveCount(0);
   }
 });
+
+test('빈 작성 결과는 기존 질문을 가리지 않고 재시도와 원문 변경을 허용한다',async({page})=>{
+  const dialog=page.getByRole('dialog');
+  const memo=dialog.getByLabel('회원이 한 말',{exact:true});
+  const basic=dialog.getByLabel('회원용 질문',{exact:true});
+  const write=dialog.getByText('AI로 안내문 작성',{exact:true});
+  const ask='넓은 산책로는 어디서 확인하죠?';
+  await memo.fill('가족이랑 공원에 가려고요. '+ask);
+  await expect(basic).toHaveValue(ask);
+  let count=0;
+  await page.route(api,r=>r.fulfill({json:{draft:++count===1 ?
+    {question:'',summary:'  ',check:'',evidence:'',fallback:[]} : draft}}));
+  await write.click();
+  await expect(dialog.getByText(/기본 정리를 유지했습니다/)).toBeVisible();
+  await expect(basic).toHaveValue(ask);
+  await expect(dialog.getByLabel('회원의 질문',{exact:true})).toHaveCount(0);
+  await expect(write).toBeEnabled();
+  await memo.fill(note);
+  await expect(dialog.getByText(/기본 정리를 유지했습니다/)).toHaveCount(0);
+  await write.click();
+  await expect(dialog.getByLabel('회원의 질문',{exact:true})).toHaveValue(draft.question);
+  expect(count).toBe(2);
+});

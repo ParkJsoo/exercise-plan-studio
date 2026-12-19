@@ -81,7 +81,12 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
       }
       if(mode==='write'){
         const proposal=await askWording(text,controller.signal);
-        if(!controller.signal.aborted) setProse(proposal);
+        if(request.current!==controller || controller.signal.aborted) return;
+        if(![proposal.question,proposal.summary,proposal.check].some(value=>value.trim())){
+          setNotice('작성할 문장을 찾지 못해 기본 정리를 유지했습니다. 원문과 대조해 직접 수정하거나 다시 시도하세요.');
+          return;
+        }
+        setProse(proposal);
         return;
       }
       const result=await askLocal(text,controller.signal);
