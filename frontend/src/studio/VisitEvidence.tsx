@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {privateInterview} from './visit/transcript';
+import {practicalAnswer, referenceAnswer, type Answer} from './visit/answer';
 import type {Review} from '../../../tools/retrieval.mjs';
 
 function Source({url,label}:{url:string;label:string}){
@@ -8,8 +9,22 @@ function Source({url,label}:{url:string;label:string}){
     : null;
 }
 
-// Remount on any edit. Never attach reference material to a VisitDraft.
-export function VisitEvidence({question,context}:{question:string;context:string[]}){
+type Preview = {contextLine:string;replaceCheck:boolean;choose:(answer:Answer)=>void};
+
+function AnswerCard({answer,preview}:{answer?:Answer;preview?:Preview}){
+  if(!answer || !preview) return null;
+  return <section className="answer-card" aria-label="답변 미리보기">
+    <strong>{answer.reference?'일반 지침 · '+answer.reference.author:'답변 예시'} · 설명 안내용</strong>
+    <p>{preview.contextLine && preview.contextLine+' '}{answer.summary}</p>
+    <b>먼저 확인할 내용</b>
+    <p>{answer.check}</p>
+    <small>{preview.replaceCheck?'현재 확인 문구를 위 내용으로 바꿉니다. ':''}상황과 맞지 않으면 직접 작성하세요.</small>
+    <button type="button" onClick={()=>preview.choose(answer)}>답변과 확인 방법 가져오기</button>
+  </section>;
+}
+
+// Remount on any edit. Only an explicit choice can leave this panel.
+export function VisitEvidence({question,context,preview}:{question:string;context:string[];preview?:Preview}){
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
   const [result,setResult]=useState<Review>();
@@ -59,7 +74,9 @@ export function VisitEvidence({question,context}:{question:string;context:string
     }
   }
   if(!question.trim() || privateInterview(question)) return null;
-  return <aside className="visit-evidence" aria-label="문헌 검토">
+  return <>
+    {preview && <AnswerCard answer={practicalAnswer(question,context[0])} preview={preview}/>}
+    <aside className="visit-evidence" aria-label="문헌 검토">
     <div><strong>문헌 근거</strong><small>검토용 · 전달 제외</small></div>
     <p>{question}</p>
     <button type="button" onClick={busy?stop:search}>{busy?'검색 중단':result?'근거 다시 찾기':'이 질문의 근거 찾기'}</button>
@@ -70,9 +87,10 @@ export function VisitEvidence({question,context}:{question:string;context:string
       <p>{hit.population.split(' / ')[0]}</p>
       <p>{hit.exclusion.split(' / ')[0]}</p>
       <Source url={hit.url} label={hit.version+' · '+hit.location}/>
+      {preview && <AnswerCard answer={referenceAnswer(result,hit)} preview={preview}/>}
     </article>)}
     {result?.conflict && <Source url={result.conflict.url}
       label={result.conflict.version+' · '+result.conflict.locations.join(' / ')}/>}
     {!!result?.hits.length && <small>자료 재확인 기한 {result.review_through} · 출처는 외부 사이트에서 열립니다.</small>}
-  </aside>;
+  </aside></>;
 }

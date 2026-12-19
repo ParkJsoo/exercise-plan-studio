@@ -1,3 +1,4 @@
+import { edition } from '../plan/references';
 import { deferredGuide, guideSummary } from './guideDraft';
 import { checkExecution, siteRule } from '../sideDose';
 import { everyday } from '../everyday';
@@ -66,6 +67,13 @@ export function editVisit(draft: VisitDraft, update: (next: VisitDraft) => void)
     }
     if(next.actions.some(a=>a.kind==='exercise' && a.status==='selected') &&
       draft.nextCheck===deferredGuide.nextCheck && draft.nextCheck===next.nextCheck) next.nextCheck='';
+  }
+  // Keep the edition check when background is appended or the original
+  // sentence is restored. Never silently upgrade an older saved edition.
+  if(next.fromMemo && next.summary!==draft.summary){
+    if(next.guideline && !next.summary.includes(next.guideline.sentence)) delete next.guideline;
+    const sentence=edition.rows.map(r=>r.sentence.split(' [')[0]).find(s=>next.summary.includes(s));
+    if(sentence && !next.guideline) next.guideline={digest:edition.digest,sentence};
   }
   // Drop an unchanged generated sentence when its agreement changes, including
   // after restoring a draft. Never replace text the counselor has rewritten.

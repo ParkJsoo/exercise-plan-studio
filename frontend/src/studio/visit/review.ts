@@ -1,3 +1,6 @@
+import { needsIndividualReview } from './answer';
+import { editionState } from '../plan/evidence';
+import { edition } from '../plan/references';
 import { freezeSnapshot } from '../snapshot';
 import { externalIntensity, externalIntensityNotice } from '../importIntensity';
 import { excludedDirections } from '../visitDirections';
@@ -104,6 +107,14 @@ export function reviewVisit(draft: VisitDraft, reviewedAt = new Date()): VisitRe
   const findings: VisitFinding[] = [];
   const add = (status: VisitFinding['status'], blocking: boolean, title: string, detail: string, actionId?: string) => findings.push({status, blocking, title, detail, ...(actionId ? { actionId } : {})});
   if (draft.handoff.active) add('conflict', true, '상담 중단·현장 인계', '기관의 확인된 대응 절차와 기록을 따르세요. 일반 안내 확정·전달을 진행하지 않습니다.');
+  if(draft.guideline){
+    const {digest,sentence}=draft.guideline;
+    const row=edition.rows.find(r=>r.sentence.split(' [')[0]===sentence);
+    const {age}=draft.member;
+    if(!row || digest!==edition.digest || editionState(seoulDate(reviewedAt))!=='active' ||
+      (age!==null && (age<row.min || age>row.max)) || needsIndividualReview(draft))
+      add('conflict',true,'일반 지침 다시 확인','판본·기한 또는 대상 조건이 맞지 않습니다. 상담 요점에서 가져온 지침을 제외하고 직접 설명하세요.');
+  }
   const hasValidDate = validDate(draft.date);
   if (!hasValidDate || unresolved(draft.professional)) add('unknown', true, '상담일·상담자 확인 필요', '실제 상담일과 확인자를 기록하세요.');
   if (hasValidDate && draft.date > seoulDate(reviewedAt)) add('conflict', true, '상담일이 미래입니다', '상담은 한국시간 기준 오늘 또는 그 이전의 실제 상담일로만 확정할 수 있습니다.');

@@ -143,3 +143,11 @@
   .studio .visit-evidence button {min-height:44px;color:var(--accent-hover);background:var(--accent-soft);white-space:normal}
   .studio .visit-evidence a {display:flex;align-items:center;color:var(--accent-hover);min-height:44px;font-size:14px}
 }
+
+@media screen {
+  .studio .answer-card {display:grid;gap:8px;padding:14px;border-radius:10px;
+    border:1px solid #acd3c1;background:var(--accent-soft);line-height:1.55;overflow-wrap:anywhere}
+  .studio .answer-card strong {color:var(--accent-hover)}
+  .studio .answer-card small {color:var(--muted);font-size:14px}
+  .studio .answer-card button {white-space:normal;min-height:44px;color:white;background:var(--accent)}
+}

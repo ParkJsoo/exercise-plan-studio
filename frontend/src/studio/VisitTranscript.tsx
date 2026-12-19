@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { VisitFieldNotes } from './VisitFieldNotes';
+import { answerEligible, type Answer } from './visit/answer';
+import { editionState } from './plan/evidence';
 import { VisitEvidence } from './VisitEvidence';
 import { askLocation, quoteContext, type Located } from './visit/localInterview';
 import type { VisitDraft } from './visitModel';
@@ -38,6 +40,11 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
   const [pending,setPending]=useState<'quotes'|'write'|'locate'|null>(null);
   const [located,setLocated]=useState<Located>();
   const [prose,setProse]=useState<ProposedWording>();
+  const [answer,setAnswer]=useState<{reference:Answer['reference'];previous?:ProposedWording;contextLine:string}>();
+  const heading=useRef<HTMLElement>(null);
+  useEffect(()=>{
+    if(answer) heading.current?.focus();
+  },[answer]);
   const [edits,setEdits]=useState<Partial<Wording>>({});
   const [quoteChecked,setQuoteChecked]=useState(false);
   const written=prose && {...prose,...edits};
@@ -47,6 +54,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
   function clearResult(){
     setLocated(undefined);
     setProse(undefined);
+    setAnswer(undefined);
     setEdits({});
     setQuoteChecked(false);
     setAi(undefined);
@@ -105,7 +113,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
     }
   }
   const pair=canWrite && !draft.question && !corrections && !pending && !ai && !edited && !located &&
-    !prose?.sourceQuote && sourcePair(text);
+    !answer && !prose?.sourceQuote && sourcePair(text);
   const isolated=separateQuestion(text);
   const multiple=!draft.question && !corrections && !pending && !prose && !located && requestHold(text)==='multiple';
   const both=multiple && twoQuestions(text);
@@ -125,6 +133,24 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
   const evidenceQuestion=written?.question ?? located?.question ?? question;
   const evidenceContext=[text,...Object.values(corrections ?? {}).map(String),written?.summary ?? '',written?.check ?? '',
     values.age ? values.age+'세' : '',draft.member.age===null?'':draft.member.age+'세'];
+  const contextLine=written?.summary || (pair && pair.question===evidenceQuestion ? pair.summary : '');
+  const offer=canWrite && !pending && !corrections && !edited && !answer && !located && !ai &&
+    !walk && !values.check && answerEligible(draft,text,evidenceQuestion);
+  function choose({summary,check,reference}:Answer){
+    if(!offer || request.current || (reference && editionState()!=='active')) return;
+    setQuoteChecked(false);
+    setAnswer({reference,previous:prose,contextLine});
+    setProse({question:evidenceQuestion,summary:[contextLine,summary].filter(Boolean).join(' '),check,
+      evidence:'',fallback:['question','summary','check']});
+  }
+  // Remove only untouched suggestions when the basis of the reply changes.
+  function retireAnswer(){
+    if(!answer || !prose) return;
+    setAnswer(undefined);
+    setQuoteChecked(false);
+    setProse({...prose,summary:answer.previous && !answer.previous.sourceQuote?'':answer.contextLine,
+      check:'',sourceQuote:true});
+  }
   const canCarry=!!written && !caution && !written.fallback.includes('summary') &&
     !interviewCaution(written.question+' '+written.summary);
   const facts=canCarry ? [values.age && values.age+'세',values.activity,values.experience,
@@ -133,11 +159,16 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
   const confirm=!!values.activity?.trim() && !!values.experience?.trim();
   const hold=!walk && !draft.summary && !draft.nextCheck && !values.check && holdWording(text);
   const quick=reason && !pending && question.trim() && wording===undefined && !caution && fieldEligible(draft,values,text);
-  const complete=written && (!written.sourceQuote || quoteChecked) &&
+  const complete=written && (!(written.sourceQuote || answer) || quoteChecked) &&
     [written.question,written.summary,written.check].every(v=>v.trim());
   function submit(path:string|null) {
     if(written){
       if(!complete || !reason || pending || !canWrite || (path!=='explain' && path!=='details')) return;
+      if(answer?.reference && editionState()!=='active'){
+        retireAnswer();
+        window.alert('문헌 확인 기한과 기기 날짜를 확인한 뒤 다시 작성하세요.');
+        return;
+      }
       // Carry only visible candidates into the individual interview. No
       // health answers, clearance, observations or agreement are inferred.
       const base=path==='details' && facts.length
@@ -278,7 +309,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
           }}>원문 다시 편집</button>}
 
           <b>방문 이유{!manualReason && suggested && ' · 질문에서 제안'}</b>
-          <div className="transcript-reasons">{visitReasons.map(r=><button key={r} type="button" aria-pressed={reason===r} onClick={()=>setReason(r)}>{r}</button>)}</div>
+          <div className="transcript-reasons">{visitReasons.map(r=><button key={r} type="button" aria-pressed={reason===r} onClick={()=>{if(reason && reason!==r) retireAnswer();setReason(r);}}>{r}</button>)}</div>
           {!prose && text.trim() && <aside className="ai-outline">
             <strong>상담 요점 초안</strong>
             <label>회원용 질문 · 수정 가능
@@ -304,20 +335,27 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
           {caution && <p role="alert" className="memo-warning">{caution}</p>}
           {!pending && text.trim() && <VisitEvidence
             key={JSON.stringify([evidenceQuestion,evidenceContext,reason,corrections,draft.revision])}
-            question={evidenceQuestion} context={evidenceContext}/>}
+            question={evidenceQuestion} context={evidenceContext}
+            preview={offer?{contextLine,replaceCheck:!!written?.check,choose}:undefined}/>}
         </div>
         {written ? <div className="member-wording">
-          <b>회원용 안내문 초안</b>
+          <b ref={heading} tabIndex={-1}>회원용 안내문 초안</b>
+          {answer && <aside className="memo-gaps">
+            <strong>{answer.reference?'일반 지침 · '+answer.reference.author:'답변 예시'}를 가져왔습니다.</strong>
+            {answer.previous?.model && !answer.previous.sourceQuote && answer.previous.summary &&
+              <small>앞부분에는 기존 AI 요점이 포함되어 있습니다.</small>}
+            <p>질문에 답했는지, 빠진 배경이나 조건은 없는지 확인하세요. 개인의 운동 허가나 실천 합의는 별도입니다.</p>
+          </aside>}
           {written.model && <small className="ai-tag">로컬 · {written.model}</small>}
           <p>원문과 다른 부분을 고치고 빠진 수치나 제한을 보완하세요. 아래 내용은 회원에게 전달됩니다.</p>
           {([['question','회원의 질문'],['summary','상담 요점'],['check','먼저 확인할 내용']] as const).map(([key,label])=>
             <label key={key}><span>{label} <small className="ai-tag">{edits[key]!==undefined?'직접 수정':
-              !written[key]?'직접 보완':written.sourceQuote && key==='summary'?'원문 인용':
+              !written[key]?'직접 보완':answer && key!=='question'?'검토할 답변':written.sourceQuote && key==='summary'?'원문 인용':
               text.includes(written[key])?'원문':written.fallback.includes(key)?'기본 문구':'AI 작성'}</small></span>
-              <textarea rows={written.sourceQuote && key==='summary'?5:3} value={written[key]} aria-label={label} placeholder="원문을 대조하고 직접 적어 주세요."
-                onChange={e=>{setQuoteChecked(false);setEdits({...edits,[key]:e.target.value});}}/>
+              <textarea rows={(written.sourceQuote || answer) && key==='summary'?5:3} value={written[key]} aria-label={label} placeholder="원문을 대조하고 직접 적어 주세요."
+                onChange={e=>{if(key==='question') retireAnswer();setQuoteChecked(false);setEdits({...edits,[key]:e.target.value});}}/>
             </label>)}
-          {written.sourceQuote && <label className="quote-review">
+          {(written.sourceQuote || answer) && <label className="quote-review">
             <input type="checkbox" checked={quoteChecked} onChange={e=>setQuoteChecked(e.target.checked)}/>
             <span>회원에게 보여 줄 문장만 남겼고, 수치와 제한을 원문과 대조했습니다.</span>
           </label>}
@@ -341,7 +379,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
       {written ? <footer>
         <span>{!reason?'방문 이유를 선택하세요. ':''}원문과 세 문장을 대조한 뒤 선택하세요. 건강·제한과 실천 합의는 기록되지 않습니다.</span>
         <div className="transcript-submit">
-          <button type="submit" name="details" disabled={!reason || !complete}>문장 반영 후 여건·실천 검토</button>
+          {!answer && <button type="submit" name="details" disabled={!reason || !complete}>문장 반영 후 여건·실천 검토</button>}
           <button type="submit" name="explain" className="primary" disabled={!reason || !complete}>실천 미정 · 설명 안내 검토</button>
         </div>
       </footer> : <footer>
