@@ -75,6 +75,8 @@ Earlier versions retain the information and plan as finalized. [Save the workspa
 2. Check exercise order, amounts, intensity, rest, equipment and instructions. Shared load and adjustment notes identify the exercise numbers. A single set has no between-set break. The configured rest value is shown separately.
 3. **인쇄** (Print) uses the same PDF in supported browsers. On iPhone and iPad, choose **PDF 파일 받기** or **인쇄**, then **새 탭에서 PDF 열기** (Open PDF in new tab) if shown. Use Save to Files or Print from the share menu. Rename the file when saving if needed. Choose A4 paper for printing. See [device coverage](validation.md).
 
+On the member screen and in the PDF, **예상 시간** is the estimated duration of each session. **회당 상한** is the time available per session when the selected edition was finalized. General plans also show **희망 시간** if the preferred duration is shorter than this limit. There is no need to fill any remaining time.
+
 In a finalized edition, select a date under **회차 찾기** and press **회차 보기** to jump to its exercise list. The default is today’s session in Korean time, then the next session, or the first if all dates have passed. Switching editions resets the selection to that edition’s schedule. The PDF includes the full schedule for that edition.
 
 If competing quantities share a unit, as in “걷기 13분 아니면 16”, the importer leaves the duration open. A separate “휴식 1분” remains 60 seconds of rest. Check the original text and enter the agreed duration.

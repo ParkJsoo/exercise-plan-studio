@@ -1,10 +1,11 @@
+import { finitePositive } from './plan/timing';
 import { sideInfo, sideOf } from './sideMovement';
 import { siteRule, handTool, rowLabel, secondsLabel } from './sideDose';
 import { timingHint, sideTimingHint } from './everyday';
 import { visitLoan, visitPlaceId } from './visitEquipment';
 import { allocationLabel, placeAt } from './inventory';
 import { setupLabel } from './tools';
-import { GOAL_LABELS, addDays, defaultExerciseLoad, sessionMinutes, sessionTimeText, type FinalizedPlan } from './model';
+import { GOAL_LABELS, addDays, defaultExerciseLoad, sessionMinutes, type FinalizedPlan } from './model';
 import type { VisitAction, VisitFinal } from './visitModel';
 import { metricName, type BodyMeasurement } from './bodyMeasurement';
 
@@ -19,9 +20,9 @@ export type ExerciseRow = {
   name:string; hand?:string; posture?:string; route?:boolean; site?:string; phase:string; dose:string; rest:string; equipment:string; setup?:string; timing?:string; intensity:string;
   purpose:string; instructions:string; load:string; adjustment:string; singleSet?:boolean;
 };
-export type SessionSheet = { duration?:string; date:string; title:string; minutes:number; rows:ExerciseRow[] };
+export type SessionSheet = { duration?:string; timingHint?:string; date:string; title:string; minutes:number; rows:ExerciseRow[] };
 export type PlanBook = {
-  timing?:string; start:string; weeks:number; timezone:string; checkpoint:string; progression:string;
+  timeLimit?:string; timing?:string; start:string; weeks:number; timezone:string; checkpoint:string; progression:string;
   limits:HandoutSection[]; measurement?:MeasurementTable; sessions:SessionSheet[];
 };
 export type Handout = { plan?: PlanBook; guide?: Guide; title: string; meta: string; edition?: string; sections: HandoutSection[] };
@@ -84,6 +85,14 @@ export function projectVisit(final: Pick<VisitFinal, 'draft' | 'selected' | 'hel
 
 export function projectPlan(snapshot: FinalizedPlan, body: BodyMeasurement | null, version: number): Handout {
   const p = snapshot.plan, member = snapshot.member;
+  // Only the selected edition supplies time constraints. A preference is
+  // optional and does not replace the per-session limit used by review.
+  const cap = finitePositive(member.minutes) ? member.minutes : undefined;
+  const wish = !member.rehab && member.goal !== 'rehab' && p.goal !== 'rehab' &&
+    cap != null && finitePositive(member.preferredMinutes) && member.preferredMinutes >= 1 && member.preferredMinutes < cap
+    ? member.preferredMinutes : undefined;
+  const timeLimit = cap == null ? undefined : `회당 상한 ${cap}분 이내` +
+    (wish == null ? '' : ` · 희망 시간 ${wish}분 이내`);
   const sessions = [...p.sessions].sort((a, b) => a.date.localeCompare(b.date));
   const schedule: string[] = [];
   for (let week = 0; week < p.weeks; week++) {
@@ -92,7 +101,7 @@ export function projectPlan(snapshot: FinalizedPlan, body: BodyMeasurement | nul
     schedule.push(`${week + 1}주 · ${start} ~ ${end} · ${dates.length ? dates.length + '회 (' + dates.join(', ') + ')' : '예정된 회차 없음'}`);
   }
   const sections: HandoutSection[] = [
-    { title: '기간과 목표', lines: [`${p.startDate} ~ ${addDays(p.startDate, p.weeks * 7 - 1)} (${p.weeks}주) · ${p.timezone}`, '목표: ' + GOAL_LABELS[p.goal]] },
+    { title: '기간과 목표', lines: [`${p.startDate} ~ ${addDays(p.startDate, p.weeks * 7 - 1)} (${p.weeks}주) · ${p.timezone}`, '목표: ' + GOAL_LABELS[p.goal], ...(timeLimit ? [timeLimit] : [])] },
     { title: '주간 일정', lines: schedule },
     { title: '조절 기준과 다음 확인', lines: [p.progression, '다음 확인: ' + p.checkpoint] },
   ];
@@ -102,7 +111,7 @@ export function projectPlan(snapshot: FinalizedPlan, body: BodyMeasurement | nul
     `프로토콜 ${r.protocol} · ${r.version} · 단계: ${r.stage}`, '허용 범위·제한: ' + r.restrictions, '진행·보류 기준: ' + r.progression,
     ...(r.sessionsPerWeek!=null ? ['지시한 주당 구성 '+r.sessionsPerWeek+'회'] : []),
     ...(r.maxSessionsPerWeek != null ? [`주당 최대 ${r.maxSessionsPerWeek}회`] : []), `출처: ${r.source} · 확인자: ${r.confirmedBy} · ${r.confirmedAt}`] });
-  const plan:PlanBook={start:p.startDate,weeks:p.weeks,timezone:p.timezone,checkpoint:p.checkpoint,
+  const plan:PlanBook={timeLimit,start:p.startDate,weeks:p.weeks,timezone:p.timezone,checkpoint:p.checkpoint,
     progression:p.progression,limits:sections.slice(3),measurement:body?measurementTable(body):undefined,sessions:[]};
   if (body) sections.push({ title: '선택한 측정 참고', lines: measured(body) });
   if (sessions.some(s=>s.exercises.some(e=>e.sideDose))) {
@@ -112,11 +121,20 @@ export function projectPlan(snapshot: FinalizedPlan, body: BodyMeasurement | nul
     const rows:ExerciseRow[]=[];
     const title = member.inventory ? s.title + ' · ' + (placeAt(member.inventory,s.placeId)?.name ?? '') : s.title;
     const manual = s.exercises.some(e=>e.blockMinutes!=null);
-    const duration=s.exercises.some(e=>e.sideDose) ? sessionTimeText(s) : undefined;
+    const elapsed=sessionMinutes(s);
+    const minutes=Math.ceil(elapsed);
+    const sided=s.exercises.some(e=>e.sideDose);
+    // Rounding up to whole minutes can cross a fractional limit.
+    const crosses=(estimate:number)=>[cap,wish].some(n=>n!=null && elapsed<=n && estimate>n);
+    const seconds=Math.round(elapsed*60);
+    const duration=sided || crosses(minutes)
+      ? secondsLabel(crosses(seconds/60) ? Math.floor(elapsed*60) : seconds)
+      : undefined;
+    const hint=sided ? sideTimingHint : manual ? timingHint : '반복당 3초, 세트 사이 휴식, 운동 간 전환 30초를 사용한 추정입니다.';
     if (manual && !plan.timing) plan.timing=timingHint;
-    plan.sessions.push({title,date:s.date,duration,minutes:Math.ceil(sessionMinutes(s)),rows});
+    plan.sessions.push({title,date:s.date,duration,minutes,timingHint:hint,rows});
     sections.push({ title: `${index + 1}회차 · ${s.date} · ${title}`, role: 'session', newPage: true, pageLabel: `${index + 1}회차 · ${s.date}`,
-      lines: [`예상 약 ${sessionTimeText(s)} · ${duration ? sideTimingHint : manual ? timingHint : '반복당 3초, 세트 사이 휴식, 운동 간 전환 30초를 사용한 추정입니다.'}`] });
+      lines: [`예상 약 ${duration ?? minutes+'분'}${timeLimit ? ' · '+timeLimit : ''}`, hint] });
     for (const [order,e] of s.exercises.entries()) {
       const measured=e.sideDose && sideInfo(e);
       const instructions=measured?.setup ? measured.setup+' · '+e.instructions : e.instructions;

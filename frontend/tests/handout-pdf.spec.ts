@@ -44,6 +44,35 @@ test('상담 안내문에는 선택한 실행·휴식·대안을 싣고 긴 시�
   await writeFile(info.outputPath('visit-synthetic.pdf'),pdf);
 });
 
+test('계획서의 예상 시간과 상한·희망 시간은 선택한 확정판에서만 가져온다',()=>{
+  const m={...member(),minutes:40,preferredMinutes:24};
+  const plan=editPlan(generatePlan(m,date,1),draft=>{
+    draft.sessions[0].exercises.find(e=>e.cardId==='walk')!.minutes=5;
+  });
+  const first=finalizePlan(m,plan,reviewPlan(m,plan),'합성 확인자');
+  const handout=projectPlan(first,null,1);
+  const limit='회당 상한 40분 이내 · 희망 시간 24분 이내';
+  expect(handout.plan?.timeLimit).toBe(limit);
+  expect(handout.sections[0].lines).toContain(limit);
+  const sessions=handout.sections.filter(s=>s.role==='session');
+  expect(sessions[0].lines[0]).toBe('예상 약 18분 · '+limit);
+  for(const session of sessions)expect(session.lines[0]).toContain(limit);
+  m.minutes=m.preferredMinutes=32;
+  const second=finalizePlan(m,plan,reviewPlan(m,plan),'합성 확인자');
+  expect(projectPlan(second,null,2).plan?.timeLimit).toBe('회당 상한 32분 이내');
+  expect(projectPlan(first,null,1)).toEqual(handout);
+});
+
+test('소수점 상한 안의 회차가 올림 때문에 상한을 넘는 것처럼 보이지 않는다',()=>{
+  const m={...member(),minutes:25.5};
+  const plan=editPlan(generatePlan(m,date,1),draft=>{
+    draft.sessions[0].exercises.find(e=>e.cardId==='walk')!.minutes=12.6;
+  });
+  const handout=projectPlan(finalizePlan(m,plan,reviewPlan(m,plan),'합성 확인자'),null,1);
+  expect(handout.plan?.sessions[0].duration).toBe('25분 30초');
+  expect(handout.sections.find(s=>s.role==='session')?.lines[0]).toBe('예상 약 25분 30초 · 회당 상한 25.5분 이내');
+});
+
 test('여러 주 계획의 각 회차는 실제 날짜·실행량·강도·휴식과 조절 기준을 유지하며 원문·병력은 내보내지 않는다', async ({}, info) => {
   const m=member(); m.health.source=secret;
   const p=generatePlan(m,date,2); p.sourceText=secret; p.sessions[0].exercises[0].sourceQuote=secret;

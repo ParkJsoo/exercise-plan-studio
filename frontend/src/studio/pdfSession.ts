@@ -135,13 +135,13 @@ function layoutRow(s:Sheet,r:ExerciseRow,i:number,local:Set<Condition>,showSetti
   return {height,minimum,draw,phase:r.phase};
 }
 
-export function drawSession(s:Sheet,session:SessionSheet,num:number,weekday:string,drawLimits:()=>void){
+export function drawSession(s:Sheet,session:SessionSheet,num:number,weekday:string,drawLimits:()=>void,timeLimit?:string){
   const stamp=num+'회차   /   '+session.date+' ('+weekday+')';
   const duration=session.duration??session.minutes+'분';
   const timedStamp=stamp+'   /   예상 '+duration;
   const name=session.title || num+'회차';
   const title=s.wrap(name,W-(session.duration?148:122),20);
-  s.start(title.length<=3?stamp:timedStamp,'H2');
+  s.start(title.length<=3?stamp:timedStamp,'H2',timeLimit);
   s.label=timedStamp;
   if(title.length<=3){
     s.tags.within('P',()=>s.lines(title,0,s.y+4,20,26,ink,true));

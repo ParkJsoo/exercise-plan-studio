@@ -52,6 +52,7 @@ for(const timed of [true,false])test('4주 실행표 · '+(timed?'첫 주만':'�
   sheet.finish();
   await writeFile(info.outputPath(timed?'week.pdf':'all.pdf'),await doc.save());
   expect(doc.getPageCount()).toBe(14);
+  for(const rows of pages.values())expect(rows[0]).toContain('회당 상한 40분 이내');
   for(let i=0;i<12;i++){
     const rows=pages.get(i+3)!;
     expect(rows[0]).toContain((i+1)+'회차');
@@ -67,14 +68,21 @@ for(const timed of [true,false])test('4주 실행표 · '+(timed?'첫 주만':'�
   }
 });
 
-test('긴 회차의 개별 조건은 해당 운동 옆에 남고 공통 부하가 정리운동과 함께 이어진다',async()=>{
-  const {sheet,pages}=await capture();
+test('긴 회차의 개별 조건과 시간 상한은 이어지는 쪽에서도 누락되지 않는다',async({},info)=>{
+  const {sheet,pages,doc}=await capture();
   const session=planBook(true).plan!.sessions[3];
   const chair=session.rows[1];
   chair.load='의자 동작 별도 부하';
   chair.adjustment='의자 동작 별도 중단 기준';
   chair.instructions=Array(9).fill('자세를 대조합니다.').join('\n');
-  drawSession(sheet,session,4,'월',()=>{});
+  session.duration='40분 12초';
+  const limit='회당 상한 45.123456분 이내 · 희망 시간 40.234567분 이내';
+  drawSession(sheet,session,4,'월',()=>{},limit);
+  sheet.finish();
+  await writeFile(info.outputPath('split.pdf'),await doc.save());
+  expect(pages.get(1)![0]).toContain(limit);
+  expect(pages.get(2)![1]).toBe(limit);
+  expect(pages.get(2)![0]).toContain('예상 40분 12초');
   expect(pages.size).toBe(2);
   expect(pages.get(1)).toEqual(expect.arrayContaining([chair.name,chair.load,chair.adjustment]));
   expect(pages.get(2)).toEqual(expect.arrayContaining(['세트 × 횟수 / 시간','정리 움직임','공통 부하 결정']));

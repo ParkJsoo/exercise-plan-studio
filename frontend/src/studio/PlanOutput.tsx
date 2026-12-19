@@ -62,13 +62,13 @@ function MemberSession({document,index}:{document:Handout;index:number}) {
   const plan=document.plan;
   const session=plan?.sessions[index];
   if(!plan || !session)return null;
-  const timing=document.sections.filter(section=>section.role==='session')[index];
   const period=document.sections.find(section=>section.title==='기간과 목표');
   return <section className="member-session" tabIndex={0} aria-label={index+1+'회차 운동 안내'}>
     <div className="member-session-body">
       <p className="member-session-period">{document.title} · {document.edition}<br/>{period?.lines[0]?.replace(/ · Asia\/Seoul$/, ' · 한국 시간')}</p>
       <h1>{session.title || (index+1)+'회차'}</h1>
-      <p className="member-session-date">{session.date} · 약 {session.duration??session.minutes+'분'}</p>
+      <p className="member-session-date">{session.date} · 예상 약 {session.duration??session.minutes+'분'}</p>
+      {plan.timeLimit && <p className="member-time-limit">{plan.timeLimit}</p>}
       {plan.limits.map((item,i)=><section className="member-limit" key={i}>
         <h2>{item.title}</h2>{item.lines.map((line,j)=><p key={j}>{line}</p>)}
       </section>)}
@@ -97,7 +97,7 @@ function MemberSession({document,index}:{document:Handout;index:number}) {
           ].map(([label,value])=>value && <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
         </dl>
       </li>)}</ol>
-      {timing?.lines.map((line,i)=><p className="member-session-period" key={i}>{line}</p>)}
+      {session.timingHint && <p className="member-session-period">{session.timingHint}</p>}
     </div>
   </section>;
 }

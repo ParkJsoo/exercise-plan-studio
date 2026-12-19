@@ -99,7 +99,7 @@ export function limits(s:Sheet,p:PlanBook){
   }
 }
 export function drawPlan(s:Sheet,h:Handout,p:PlanBook){
-  s.start('전체 일정   /   '+p.weeks+'주');
+  s.start('전체 일정   /   '+p.weeks+'주','P',p.timeLimit);
   s.paragraph(h.title,27,43,ink,true,'H1');
   s.box(0,s.y,W,59,mint);
   const columns=[
@@ -127,7 +127,7 @@ export function drawPlan(s:Sheet,h:Handout,p:PlanBook){
   s.paragraph(p.timing ?? '예상 시간은 반복당 3초, 세트 사이 휴식과 운동 간 전환 30초를 포함합니다.',10,16,muted);
   p.sessions.forEach((session,i)=>{
     pages.push(s.doc.getPageCount()+1);
-    drawSession(s,session,i+1,dayName(session.date),()=>limits(s,p));
+    drawSession(s,session,i+1,dayName(session.date),()=>limits(s,p),p.timeLimit);
   });
   s.tags.flush();
 }

@@ -49,6 +49,8 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await hit('회원용 계획 확정');
     const sheet=page.locator('.member-output');
     await expect(sheet).toContainText('17분 6초');
+    await expect(sheet).toContainText('예상 약 30분 · 회당 상한 30분 이내');
+    await expect(sheet).not.toContainText('희망 시간');
     await expect(button('PDF 파일 받기')).toBeInViewport();
     const text=await sheet.innerText();
     const notice=page.getByRole('complementary',{name:'확정 후 작업 보관'});
@@ -62,6 +64,9 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await hit('회원에게 보여주기');
     const viewer=page.getByRole('dialog',{name:'회원용 회차 안내'});
     await expect(viewer).toBeVisible();
+    await expect(viewer).toContainText('예상 약 30분');
+    await expect(viewer).toContainText('회당 상한 30분 이내');
+    await expect(viewer).toContainText('반복당 3초');
     await expect(viewer).toContainText('17분 6초');
     await expect(viewer).toContainText('조절 기준과 다음 확인');
     await expect(viewer).toContainText('다음 확인일');
@@ -73,6 +78,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await hit('다음 회차');
     await expect(viewer.getByRole('region',{name:'2회차 운동 안내'})).toBeVisible();
     await expect(viewer).not.toContainText('17분 6초');
+    await expect(viewer).toContainText('회당 상한 30분 이내');
     await expect(viewer.getByRole('heading',{level:1})).toBeInViewport();
     await expect.poll(()=>viewer.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
     await hit('닫기');

@@ -16,6 +16,7 @@ export class Sheet {
   readonly tags: PdfStructure;
   y = 0;
   label = '';
+  private supplement?: string;
   onContinue?: () => void;
   private chars: Set<number>;
   private advances = new Map<string,number>();
@@ -25,19 +26,28 @@ export class Sheet {
     this.chars = new Set(regular.getCharacterSet());
   }
 
-  start(label: string, role: 'H1' | 'H2' | 'P' | 'Artifact' = 'P') {
+  start(label: string, role: 'H1' | 'H2' | 'P' | 'Artifact' = 'P', supplement?: string) {
     this.signal?.throwIfAborted();
     this.label = label;
+    this.supplement = supplement;
     this.page = this.doc.addPage(PageSizes.A4);
     this.tags.addPage(this.page);
-    this.box(0,29,5,13,teal);
-    this.tags.within(role,()=>this.text(label,12,30,10,teal,true));
-    this.tags.within(this.doc.getPageCount()===1?'P':'Artifact',()=>this.right(this.edition,W,30,10,muted));
+    // Keep long limits on the page, including continuations, without
+    // changing the available height of the exercise table.
+    const heading = supplement ? label+'   /   '+supplement : label;
+    const split = supplement && this.bold.widthOfTextAtSize(heading,10)+this.regular.widthOfTextAtSize(this.edition,10)+24 > W;
+    const top = split ? 20 : 30;
+    this.box(0,top-1,5,split ? 27 : 13,teal);
+    this.tags.within(role,()=>{
+      this.text(split ? label : heading,12,top,10,teal,true);
+      if(split && supplement)this.text(supplement,12,top+14,10,teal,true);
+    });
+    this.tags.within(this.doc.getPageCount()===1?'P':'Artifact',()=>this.right(this.edition,W,top,10,muted));
     this.line(0,52,W,52,ink,1);
     this.y = 66;
   }
   more() {
-    this.start(this.label,'Artifact');
+    this.start(this.label,'Artifact',this.supplement);
     this.onContinue?.();
   }
   ensure(h: number) { if (this.y + h > bottom) this.more(); }
