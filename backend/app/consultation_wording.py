@@ -119,6 +119,42 @@ INTENT_CUES = {
     "두 방법의 차이": r"차이|다른|달라|비교|어느|두가지|둘중|대신|보다|할지|나을|이랑",
 }
 
+# A label allowed in the model schema is not necessarily the point of
+# the question. Require a cue for the actual content of broad templates.
+CHECK_FOCUS = {
+    "동작의 원리나 기술": r"요령|기술|자세|움직임|잘안|어색|어떻게연습|무엇이다를|뭐가다를",
+    "혼자 하기 전 배울 순서": r"혼자|독학|스스로",
+    "도구의 특성이나 선택 기준": r"안정감|받쳐|지지|쿠션|고르|고를|선택|재질|두께",
+    "수치나 단위의 의미": r"단위|표시|수치|의미|무슨뜻|어떤뜻|어떻게읽",
+    "외부 환경에 따른 판단": INTENT_CUES["외부 환경에 따른 판단"],
+    "운동의 구성이나 순서": r"준비운동|정리운동|몸풀|마무리운동",
+    "일상에서 필요한 능력": r"일상|수월|계단|집안일|힘들|어려",
+    "계속하기 어려운 사정": r"지속|빠지|자꾸|꾸준|미루|이어가|계속하기",
+    "정보의 출처나 신뢰성": r"믿|신뢰|출처|사실인가|확실한가",
+    "두 방법의 차이": r"차이|다른|달라|비교|어느쪽|두가지|둘중|할지.*할지",
+    "환경": CHECKS["환경"][0] + r"|어디로|어디서|언제가",
+    "신청": r"신청|접수|정원|예약|등록|자리",
+    "시간": r"여유|시간을?내|시간이(?:없|부족|남)|일정|점심|출근|퇴근|시간대",
+    "강도": r"(?<![중저고])강도|강도를?조절|숨|심박|맥박|빠르|속도",
+    "장소": r"이용|운영|개방|여나요|열어",
+    "배우기": r"처음|사용법|배우|배워|익히",
+    "참여": r"참여|참가|가입|같이|함께",
+    "생활 리듬": r"바빠|바쁘|피곤|지쳐|시간을?내|여유|틈",
+}
+
+
+def suggested_check(source: str, key: str, evidence: str, questions: list[str]) -> str:
+    if key in CONTEXT_CHECKS:
+        return CONTEXT_CHECKS[key][1]
+    focus = compact(questions[0]) if len(questions) == 1 else source
+    if key in INTENT_CHECKS:
+        return INTENT_CHECKS[key] if evidence and re.search(CHECK_FOCUS[key], focus) else ""
+    cue, sentence = CHECKS[key]
+    if key == "일상" or not re.search(CHECK_FOCUS.get(key, cue), focus):
+        sentence = ""
+    return follow_up(source, sentence)
+
+
 KEYS = ("evidence", "question", "summary", "check")
 SCHEMA = {"type": "object", "properties": {k: {"type": "string"} for k in KEYS},
           "required": list(KEYS), "additionalProperties": False}
@@ -384,12 +420,7 @@ def wording(text: str, content: str) -> dict:
         question = direct
         fallback.append('question')
     key = grounded_topic(source, topic)
-    if key in INTENT_CHECKS and evidence:
-        check = INTENT_CHECKS[key]
-    elif key in CONTEXT_CHECKS:
-        check = CONTEXT_CHECKS[key][1]
-    else:
-        check = follow_up(source, CHECKS.get(key, CHECKS["일상"])[1])
+    check = suggested_check(source, key, evidence, questions)
     limit_report = REPORTED_LIMIT.search(UNAVAILABLE_DAY.sub("", source))
     clinical = CLINICAL.search(source) or limit_report
     conflict = None

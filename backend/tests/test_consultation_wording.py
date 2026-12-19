@@ -393,3 +393,29 @@ def test_restricted_options_and_pulling_sensation_are_not_technique(text):
 def test_pulling_as_an_action_does_not_report_symptoms():
     for text in ['밴드 운동은 팔만 당기는 동작인가요?', '밴드를 잡고 팔만 당겨야 하나요, 몸도 같이 움직이나요?']:
         assert '제한' not in result(text, evidence=text)['check']
+
+
+@pytest.mark.parametrize("topic", ["도구의 특성이나 선택 기준", "신청", "시간", "일상", "운동의 구성이나 순서"])
+def test_incidental_background_does_not_answer_equipment_return(topic):
+    context = "점심 수업에서 쓸 장비를 고르고 있어요."
+    ask = "빌린 장비를 일찍 돌려줘도 될까요?"
+    draft = result(context + " " + ask, evidence=ask, check=topic)
+    assert draft["question"] == ask
+    assert not draft["check"]
+
+
+def test_check_needs_question_focus_and_yields_to_limits():
+    ask = "성인의 중강도 유산소 운동 권장 시간은 얼마인가요?"
+    for topic in ["운동의 구성이나 순서", "강도", "시간", "수치나 단위의 의미"]:
+        assert not result(ask, evidence=ask, check=topic)["check"]
+    assert "담당자" in result("의사에게 제한을 들었어요. " + ask, evidence=ask, check="시간")["check"]
+    ask = "운동 매트의 두께를 어떻게 고르나요?"
+    assert "안정감" in result(ask, evidence=ask, check="도구의 특성이나 선택 기준")["check"]
+
+
+def test_guideline_and_restart_questions_do_not_imply_schedule_or_comparison():
+    ask = "성인에게 권장되는 일주일 중강도 운동 시간이 얼마인가요?"
+    for topic in ["시간", "강도"]:
+        assert not result(ask, evidence=ask, check=topic)["check"]
+    ask = "운동을 한동안 쉬면 어떻게 다시 시작할지 미리 정할 수 있나요?"
+    assert not result(ask, evidence=ask, check="두 방법의 차이")["check"]
