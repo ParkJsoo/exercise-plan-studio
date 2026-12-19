@@ -1,5 +1,5 @@
 import { createContext, useContext, useState } from 'react';
-import { compareHistory, selectedPerformance, type HistoryScope, type ResponseHistory } from './responseHistory';
+import { compareHistory, type HistorySelection, type HistoryScope, type ResponseHistory } from './responseHistory';
 import { doseText } from './resistanceDose';
 
 export const PreviousPlans=createContext<ResponseHistory>([]);
@@ -22,18 +22,17 @@ function effort(r:{rpe:number|null;rir:number|null}) {
   return [r.rpe!=null && '노력도 '+r.rpe, r.rir!=null && '여유 '+r.rir+'회'].filter(Boolean).join(' · ');
 }
 
-export function ResponseHistoryPanel({member,row,period,onSelect,children}:Omit<HistoryScope,'finals'> & {
-  children:React.ReactNode;
-  onSelect:(selection:ReturnType<typeof selectedPerformance>)=>void;
+export function ResponseHistoryPanel({member,row,period,onSelect}:Omit<HistoryScope,'finals'> & {
+  onSelect:(selection:HistorySelection)=>void;
 }) {
   const finals=useContext(PreviousPlans);
   const [grant,setGrant]=useState<HistoryScope>();
   const r=row.response;
-  if (!finals.length || !r) return children;
+  if (!r) return null;
+  if (!finals.length) return <p>대조할 확정본이 없습니다. 이번 분량을 유지하려면 날짜 입력 없이 아래에서 제안량을 선택하세요.</p>;
   const scope={finals,member,row,period};
   const result=compareHistory(scope,grant);
-  return <>
-  <section className="response-history no-print" aria-label="이전 수행 대조">
+  return <section className="response-history no-print" aria-label="이전 수행 대조">
     <strong>확정본에서 직전 수행 찾기</strong>
     <p>이 작업의 이전 28일 수행 기록만 대조합니다. 비교 허용은 저장되지 않습니다.</p>
     <label className="check-line"><input type="checkbox" checked={!!result}
@@ -54,14 +53,11 @@ export function ResponseHistoryPanel({member,row,period,onSelect,children}:Omit<
       <button type="button" onClick={event=>{
         const fresh=compareHistory(scope,grant);
         if (fresh && 'previous' in fresh && fresh.previous.performedOn===result.previous.performedOn &&
-            fresh.previous.checkedOn===result.previous.checkedOn) {
+            fresh.previous.checkedOn===result.previous.checkedOn && fresh.selection.priorMatch.finalId===result.selection.priorMatch.finalId) {
           guardRepeat(event);
-          onSelect(selectedPerformance(member,row,fresh.previous));
+          onSelect(fresh.selection);
         }
       }}>조건 확인 후 {result.previous.performedOn} 입력</button>
     </>)}
-    {result && r.priorOn && <p>원기록을 직접 확인하려면 위의 비교 권한 체크를 해제하세요.</p>}
-  </section>
-  {!result && children}
-  </>;
+  </section>;
 }

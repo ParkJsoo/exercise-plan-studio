@@ -362,6 +362,11 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
       copy.revision=1;
       if(copy.origin==='imported'){copy.sourceConfirmed=false;copy.sourceComparedWithOrders=false;}
       setWorkKey(newKey());baseline.current=null;setSavedText('');
+      const copiedMember=structuredClone(member);
+      for (const row of copiedMember.trainingProfile?.resistanceRecords??[]) {
+        if (row.response?.priorMatch) delete row.response.priorMatch;
+      }
+      setMember(copiedMember);
       setPlan(copy);setFinals([]);setShownFinal(null);setConfirmedBy('');setProfessionalChecked(false);
       setReview(null);acceptRepeated(null);setPrevious(null);closeComparison();setNotices([]);setFocusTarget(null);
       setStep('work');setWorkPanel('plan');setSelectedId('');setWorkspaceEpoch(v=>v+1);setError('');

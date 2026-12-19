@@ -1,4 +1,4 @@
-import { selectedPerformance } from '../../src/studio/responseHistory';
+import { historyFixture } from '../priorFixture';
 import { doseOptions } from '../../src/studio/resistanceDose';
 import { expect, test } from '@playwright/test';
 import { CARDS, finalizePlan, generatePlan, reviewPlan } from '../../src/studio/model';
@@ -162,7 +162,7 @@ test('요일 미지정 시 다른 동작의 상시 제외나 과거 제외로 �
   member.availableWeekdays = [2,5];
   expect(compare().kind).toBe('maintain');
   const r=row.response!;
-  Object.assign(r,selectedPerformance(member,row,{performedOn:r.priorOn,checkedOn:r.priorCheckedOn!}));
+  Object.assign(r,historyFixture(member,row,{performedOn:r.priorOn,checkedOn:r.priorCheckedOn!}));
   expect(compare().kind).toBe('increase');
   row.start = compare().dose!;
   expect(generatePlan(member,startDate,1).sessions.map(s=>s.date)).toEqual([day(15),day(18)]);

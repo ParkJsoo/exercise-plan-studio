@@ -1,3 +1,4 @@
+import { matchesSavedPerformance } from './responseHistory';
 import { isAssessmentList } from './assessment';
 import { isCircuit } from './circuit';
 import { freezeSnapshot as deepFreeze } from "./snapshot";
@@ -128,7 +129,7 @@ const trainingProfile = object({
       priorMatch:optional(object({
         cardId:short,performedOn:short,equipmentKey:text,source:text,sets:amount,reps:amount,restSeconds:amount,
         priorOn:short,checkedOn:short,targetRpe:amount,targetRir:amount,
-        goal,weekEnd:short,sessions:amount,resistanceDays:amount,
+        finalId:optional(short),otherDays:optional(short),goal,weekEnd:short,sessions:amount,resistanceDays:amount,
       })),
     })),
     historyOnly:optional(boolean),agreementOnly:optional(boolean),cardId:short,equipmentKey:text,performedOn:short,source:text,observed:resistanceDose,start:nullable(resistanceDose),
@@ -250,6 +251,15 @@ export function decodeWorkspace(value: unknown): SavedWorkspace {
       throw new Error('확정본의 문헌 기록이 해당 판본과 일치하지 않습니다. 현재 작업은 그대로 유지됩니다.');
     confirmedMeasurement(entry.body);
     deepFreeze(entry);
+  }
+  // A copied draft can retain dates and a chosen dose, but no comparison
+  // with a version outside this workspace. Never change a historical plan.
+  for (const row of result.member.trainingProfile?.resistanceRecords??[]) {
+    const r=row.response;
+    const match=r?.priorMatch;
+    if (!r || !match?.finalId) continue;
+    const source=result.finals.find(entry=>entry.snapshot.id===match.finalId);
+    if (result.setup.mode!=='new' || !source || !matchesSavedPerformance(match,source.snapshot)) delete r.priorMatch;
   }
   return result;
 }

@@ -10,8 +10,27 @@ function recordConditions(row:ResistanceRecord, priorOn:string, checkedOn:string
     targetRpe:response?.targetRpe??null,targetRir:response?.targetRir??null};
 }
 
-export function priorMatch(member:Member,row:ResistanceRecord,priorOn:string,checkedOn:string) {
-  return {...recordConditions(row,priorOn,checkedOn),goal:member.goal,weekEnd:member.recentWeekEnd??'',
+// Bind to distinct workout days already in this draft. Do not retain other
+// movements or additional dates from the authorized history search.
+function otherWorkoutDays(member:Member,row:ResistanceRecord,priorOn:string) {
+  const end=member.recentWeekEnd;
+  if (!end || !validDate(end)) return '';
+  const dates=new Set<string>();
+  for (const other of member.trainingProfile?.resistanceRecords??[]) {
+    if (other.cardId===row.cardId || other.agreementOnly || other.historyOnly) continue;
+    for (const date of [other.performedOn,verifiedPriorOn(other)]) {
+      if (date!==priorOn && date!==row.performedOn && validDate(date) && date<=end && daysBetween(date,end)<7)
+        dates.add(date);
+    }
+  }
+  return [...dates].sort().join(',');
+}
+
+// Older workspaces used the same structure for a manual checkbox and a
+// history selection. Keep the dates, but never infer which source was used.
+export function priorMatch(member:Member,row:ResistanceRecord,priorOn:string,checkedOn:string,finalId?:string) {
+  return {...recordConditions(row,priorOn,checkedOn),finalId,otherDays:otherWorkoutDays(member,row,priorOn),
+    goal:member.goal,weekEnd:member.recentWeekEnd??'',
     sessions:member.recentSessions??null,resistanceDays:member.recentResistanceDays??null};
 }
 
@@ -20,6 +39,7 @@ export function priorMatch(member:Member,row:ResistanceRecord,priorOn:string,che
 export function currentPriorMatch(member:Member,row:ResistanceRecord) {
   const match=row.response?.priorMatch;
   return !!match && !!verifiedPriorOn(row) && member.goal===match.goal &&
+    match.otherDays===otherWorkoutDays(member,row,match.priorOn) &&
     (member.recentWeekEnd??'')===match.weekEnd && (member.recentSessions??null)===match.sessions &&
     (member.recentResistanceDays??null)===match.resistanceDays;
 }
@@ -36,7 +56,7 @@ export function priorDateIssue(performedOn:string, priorOn:string, checkedOn?:st
 
 export function verifiedPriorOn(row:ResistanceRecord) {
   const r=row.response, match=r?.priorMatch;
-  if (!match || !r.priorOn || !r.priorCheckedOn || priorDateIssue(row.performedOn,r.priorOn,r.priorCheckedOn)) return '';
+  if (!r || !match?.finalId?.trim() || !r.priorOn || !r.priorCheckedOn || priorDateIssue(row.performedOn,r.priorOn,r.priorCheckedOn)) return '';
   const expected=recordConditions(row,r.priorOn,r.priorCheckedOn);
   return (Object.keys(expected) as (keyof typeof expected)[]).every(key=>expected[key]===match[key]) ? r.priorOn : '';
 }

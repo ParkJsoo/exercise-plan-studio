@@ -64,7 +64,7 @@ function compareResponse(member:Member,row:ResistanceRecord,period:Pick<Plan,'st
   if (problem) return check(problem);
   if (!validDate(r.checkedOn) || r.checkedOn<=row.performedOn || r.checkedOn>seoulDate())
     return check('회복 확인일은 수행 다음 날부터 오늘 사이로 입력하세요.');
-  const priorIssue=r.priorOn && priorDateIssue(row.performedOn,r.priorOn);
+  const priorIssue=r.priorMatch?.finalId && r.priorOn && priorDateIssue(row.performedOn,r.priorOn);
   if (priorIssue) return check(priorIssue);
   const priorOn=verifiedPriorOn(row);
   if (r.checkedOn>member.information.confirmedAt)
@@ -184,7 +184,8 @@ function compareResponse(member:Member,row:ResistanceRecord,period:Pick<Plan,'st
     return {kind:'increase',dose:{...dose,reps:dose.reps+1},reason:'다른 두 날짜에 목표보다 여유가 있었습니다. 부하·세트·휴식을 유지하고 세트당 1회만 늘리는 안입니다.'};
   return {kind:'maintain',dose,reason:r.pain!=='none'?'기존 통증이 있습니다. 증상과 허용 범위를 따로 검토하세요.':
     !margin?'목표와 대조해 분량을 유지합니다.':!r.priorOn?'한 번의 수행만 확인해 분량을 유지합니다.':
-    !compared?'직전 수행일이 미확인입니다. 이전 확정본 또는 원기록에서 수행일과 회복 확인일을 대조하세요.':
+    !priorOn?'외부 기록의 날짜만으로 반복을 늘리지 않습니다. 같은 작업의 이전 확정본에서 실제 수행을 대조하세요.':
+    !compared?'목표나 최근 운동 기록이 바뀌었습니다. 반복을 늘리려면 이전 확정본과 다시 대조하세요.':
     resistanceDays==null ? '최근 7일 근력운동 일수가 미확인이라 반복을 늘리지 않습니다.':
     !inWeek(row.performedOn) ? '최근 7일에 포함된 수행과 회복을 확인해야 반복을 늘릴 수 있습니다.':
     '운동일·최근 빈도와 건강 제한을 확인하세요. 증량을 제안하지 않습니다.'};

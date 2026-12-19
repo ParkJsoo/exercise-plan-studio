@@ -1,4 +1,4 @@
-import { selectedPerformance } from '../src/studio/responseHistory';
+import { historyFixture } from './priorFixture';
 import {expect,test} from '@playwright/test';
 import {blankMember,confirmedResistanceDays,generatePlan,reviewPlan,finalizePlan,reviewIsCurrent,type Member} from '../src/studio/model';
 import {doseOptions,priorRecords,type ResistanceRecord} from '../src/studio/resistanceDose';
@@ -18,7 +18,7 @@ function exercise(m:Member){
     sameLoad:true,checkedOn:'2026-12-10',priorOn:'2026-12-04'};
   const row:ResistanceRecord={cardId:'chair-squat',source:'합성 수행',performedOn:'2026-12-09',
     observed:{sets:2,reps:8,restSeconds:90},equipmentKey:doseOptions(m,'chair-squat')[0].key,start:null,response};
-  Object.assign(response,selectedPerformance(m,row,{performedOn:response.priorOn,checkedOn:'2026-12-05'}));
+  Object.assign(response,historyFixture(m,row,{performedOn:response.priorOn,checkedOn:'2026-12-05'}));
   m.trainingProfile!.resistanceRecords=[row];
   return {m,row,response};
 }
@@ -44,7 +44,7 @@ test('움직임을 직접 확인해도 근력운동 일수와 대조 전에는 �
   expect(responseProposal(m,row,period).kind).toBe('maintain');
   m.recentResistanceDays=2;
   expect(responseProposal(m,row,period).kind).toBe('maintain');
-  Object.assign(response,selectedPerformance(m,row,{performedOn:response.priorOn,checkedOn:'2026-12-05'}));
+  Object.assign(response,historyFixture(m,row,{performedOn:response.priorOn,checkedOn:'2026-12-05'}));
   expect(responseProposal(m,row,period).kind).toBe('increase');
   m.recentResistanceDays=1;
   expect(responseProposal(m,row,period).kind).toBe('check');
@@ -137,6 +137,10 @@ test('저장된 동일 운동 기록이 겹치면 하나를 선택해 증량하�
     expect(()=>finalizePlan(current,plan,reviewPlan(current,plan),'합성')).toThrow();
     expect(saved.finals[0].snapshot.member.trainingProfile!.resistanceRecords).toHaveLength(1);
     rows.splice(1);
+    // The referenced prior version is absent from this workspace.
+    expect(responseProposal(current,rows[0],period).kind).toBe('maintain');
+    expect(()=>finalizePlan(current,plan,reviewPlan(current,plan),'합성')).toThrow();
+    Object.assign(rows[0].response!,historyFixture(current,rows[0],{performedOn:'2026-12-04',checkedOn:'2026-12-05'}));
     expect(responseProposal(current,rows[0],period).kind).toBe('increase');
     finalizePlan(current,plan,reviewPlan(current,plan),'합성');
   }
@@ -165,7 +169,7 @@ test('직전 수행을 대조하지 않은 날짜는 근력운동 일수나 반�
   expect(saved.finals[0].snapshot.member.trainingProfile!.resistanceRecords![0].start!.reps).toBe(9);
   m.recentResistanceDays=m.preferredDaysPerWeek=1;
   expect(responseProposal(m,row,period).kind).toBe('maintain');
-  Object.assign(response,selectedPerformance(m,row,{performedOn:'2026-12-04',checkedOn:'2026-12-05'}));
+  Object.assign(response,historyFixture(m,row,{performedOn:'2026-12-04',checkedOn:'2026-12-05'}));
   expect(responseProposal(m,row,period).kind).toBe('check');
 });
 
@@ -177,10 +181,10 @@ test('직전 회복일과 수행 조건을 바꾸면 같은 날짜라도 예전 
     ['2026-11-11','2026-11-26','maintain'], ['2026-11-11','2026-11-25','increase'],
     ['2026-12-04','2026-12-09','increase'], ['2026-12-04','2026-02-30','maintain'],
   ]) {
-    Object.assign(response,selectedPerformance(m,row,{performedOn,checkedOn}));
+    Object.assign(response,historyFixture(m,row,{performedOn,checkedOn}));
     expect(responseProposal(m,row,period).kind).toBe(kind);
   }
-  Object.assign(response,selectedPerformance(m,row,{performedOn:'2026-12-04',checkedOn:'2026-12-05'}));
+  Object.assign(response,historyFixture(m,row,{performedOn:'2026-12-04',checkedOn:'2026-12-05'}));
   for (const patch of [{priorOn:'2026-12-03'},{priorCheckedOn:'2026-12-06'},{targetRpe:7},{priorMatch:undefined}]) {
     const copy={...row,response:{...response,...patch}};
     expect(responseProposal(m,copy,period).kind).toBe('maintain');
@@ -192,4 +196,61 @@ test('직전 회복일과 수행 조건을 바꾸면 같은 날짜라도 예전 
   expect(responseProposal(m,row,period).kind).toBe('reduce');
   response.pain='worse';
   expect(responseProposal(m,row,period).kind).toBe('hold');
+});
+
+test('출처를 구분할 수 없는 예전 직접 확인은 날짜와 확정판만 보존하고 증량에 쓰지 않는다',()=>{
+  const {m,row,response}=exercise(person(2));
+  m.preferredDaysPerWeek=2;
+  row.start=responseProposal(m,row,period).dose!;
+  const plan=generatePlan(m,period.startDate,1);
+  const approved=finalizePlan(m,plan,reviewPlan(m,plan),'합성 확인자');
+  const original=JSON.stringify(approved);
+  for(const id of [undefined,'','   ','다른 작업의 판',approved.id]) {
+    response.priorMatch!.finalId=id;
+    let data='';
+    const storage={setItem:(_:string,v:string)=>{data=v;},getItem:()=>data} as unknown as Storage;
+    const workspace={version:1 as const,setup:{mode:'new' as const,source:'',...period},member:m,plan,body:null,bodyRevision:0,
+      finals:[{snapshot:approved,body:null}]};
+    saveWorkspace(storage,workspace);
+    const loaded=loadWorkspace(storage)!;
+    const restored=loaded.member.trainingProfile!.resistanceRecords![0];
+    expect(restored.response).toMatchObject({priorOn:'2026-12-04',priorCheckedOn:'2026-12-05'});
+    expect(restored.start?.reps).toBe(9);
+    expect(responseProposal(loaded.member,restored,period).kind).toBe('maintain');
+    expect(()=>generatePlan(loaded.member,period.startDate,1)).toThrow();
+    expect(()=>finalizePlan(loaded.member,plan,reviewPlan(loaded.member,plan),'합성')).toThrow();
+    expect(loaded.finals[0].snapshot).toEqual(approved);
+    expect(JSON.stringify(approved)).toBe(original);
+    loaded.member.recentResistanceDays=loaded.member.preferredDaysPerWeek=1;
+    expect(responseProposal(loaded.member,restored,period).kind).toBe('maintain');
+  }
+});
+
+test('저장본은 이미 선택한 판의 실제 수행과 일치하는 연결만 유지한다',()=>{
+  const previous=exercise(person(2));
+  const {m,row,response}=exercise(person(2));
+  previous.row.performedOn='2026-12-04';
+  previous.response.checkedOn='2026-12-05';
+  previous.response.priorOn='';
+  delete previous.response.priorCheckedOn;
+  delete previous.response.priorMatch;
+  previous.row.start={...previous.row.observed};
+  const plan=generatePlan(previous.m,period.startDate,1);
+  const prior=finalizePlan(previous.m,plan,reviewPlan(previous.m,plan),'합성 확인자');
+  response.priorMatch!.finalId=prior.id;
+  const storage={setItem:(_:string,v:string)=>{data=v;},getItem:()=>data} as unknown as Storage;
+  let data='';
+  saveWorkspace(storage,{version:1,setup:{mode:'new',source:'',...period},member:m,plan:null,body:null,bodyRevision:0,
+    finals:[{snapshot:prior,body:null}]});
+  const restore=()=>{
+    const loaded=loadWorkspace(storage)!.member;
+    return responseProposal(loaded,loaded.trainingProfile!.resistanceRecords![0],period).kind;
+  };
+  expect(restore()).toBe('increase');
+  const stored=JSON.parse(data);
+  const r=stored.member.trainingProfile.resistanceRecords[0].response;
+  r.priorOn=r.priorMatch.priorOn='2026-12-03';
+  data=JSON.stringify(stored);
+  expect(restore()).toBe('maintain');
+  expect(row.start).toBeNull();
 });

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { compareHistory, selectedPerformance, type HistoryScope } from '../src/studio/responseHistory';
+import { compareHistory, type HistoryScope } from '../src/studio/responseHistory';
 import { responseProposal } from '../src/studio/trainingResponse';
 import { cohort, day, observation } from './simulation/cohort';
 
@@ -11,7 +11,7 @@ function setup() {
     const date=day(week*7-1);
     member.information.confirmedAt=member.health.confirmedAt=member.restrictions.confirmedAt=date;
     row.response!.checkedOn=member.recentWeekEnd=date;
-    return {row,member,period,snapshot:{member,plan:period}};
+    return {row,member,period,snapshot:{id:'합성-'+week,member,plan:period}};
   }
   const first=make(1),last=make(2),current=make(3);
   const finals=[first,last];
@@ -39,7 +39,7 @@ test('허용한 작업과 현재 조건에서만 읽고 실제 직전 날짜를 
   expect(responseProposal(scope.member,scope.row,scope.period).kind).toBe('maintain');
   expect(compareHistory(scope,scope)).toEqual(result);
   expect(current.row.response!.priorOn).toBe(last.row.response!.checkedOn);
-  Object.assign(current.row.response!,selectedPerformance(current.member,current.row,result.previous));
+  Object.assign(current.row.response!,result.selection);
   expect(responseProposal(scope.member,scope.row,scope.period).kind).toBe('increase');
   expect(compareHistory(scope,scope)).toHaveProperty('reason');
 });
@@ -65,7 +65,7 @@ test('중단·상충·확인 누락과 조건 변경을 과거의 다른 양호 
     ({current})=>{current.member.information.status='unknown';},
     ({current})=>{current.row.response!.fatigue='high';},
     ({current})=>{current.row.response!.pain='worse';},
-    ({current})=>{current.row.response!.priorOn=current.row.performedOn;},
+    ({current})=>{current.row.response!.checkedOn=current.row.performedOn;},
   ] as ((input:ReturnType<typeof setup>)=>void)[]) {
     const input=setup();
     change(input);
@@ -98,7 +98,14 @@ test('최근 7일의 실제 수행일은 판이 겹쳐도 한 번만 세고 확�
   const found=compareHistory(scope,scope);
   if (!found || 'reason' in found) throw Error(found?.reason);
   expect(found.previous.performedOn).toBe(last.row.performedOn);
-  Object.assign(current.row.response!,selectedPerformance(current.member,current.row,found.previous));
+  Object.assign(current.row.response!,found.selection);
+  expect(responseProposal(current.member,current.row,current.period).kind).toBe('increase');
+  const records=current.member.trainingProfile!.resistanceRecords!;
+  records.push({...other,performedOn:day(17),response:undefined});
+  expect(responseProposal(current.member,current.row,current.period).kind).toBe('maintain');
+  expect(responseProposal(current.member,current.row,current.period).reason).toContain('이전 확정본과 다시 대조');
+  expect(compareHistory(scope,scope)).toMatchObject({reason:expect.stringContaining('수행일 4일')});
+  records.pop();
   expect(responseProposal(current.member,current.row,current.period).kind).toBe('increase');
   current.member.recentSessions=current.member.recentResistanceDays=2;
   expect(responseProposal(current.member,current.row,current.period).kind).toBe('maintain');
@@ -117,9 +124,49 @@ test('이력 선택 후 목표·최근 기간·건강 확인일이 달라지면 
     const result=compareHistory(scope,scope);
     if (!result || 'reason' in result) throw Error(result?.reason);
     const {row,member,period}=scope;
-    Object.assign(row.response!,selectedPerformance(member,row,result.previous));
+    Object.assign(row.response!,result.selection);
     expect(responseProposal(member,row,period).kind).toBe('increase');
     change(member);
     expect(responseProposal(member,row,period).kind,String(change)).toBe('maintain');
   }
+});
+
+test('외부 기록의 잘못된 확인을 이력과 구별하고 직접 선택한 확정본의 두 날짜만 사용한다',()=>{
+  const {scope,current,last}=setup();
+  const {member,row,period}=current;
+  const r=row.response!;
+  const found=compareHistory(scope,scope);
+  if (!found || 'reason' in found) throw Error(found?.reason);
+  const {finalId,...legacy}=found.selection.priorMatch;
+  expect(finalId).toBe(last.snapshot.id);
+  for(const priorOn of [day(9),day(10),last.row.performedOn]){
+    Object.assign(r,{priorOn,priorCheckedOn:day(13),priorMatch:{...legacy,priorOn,checkedOn:day(13)}});
+    expect(responseProposal(member,row,period).kind).toBe('maintain');
+    expect(compareHistory(scope)).toBeUndefined();
+    const before=structuredClone(scope);
+    expect(compareHistory(scope,scope)).toEqual(found);
+    expect(scope).toEqual(before);
+  }
+  Object.assign(r,found.selection);
+  expect(responseProposal(member,row,period).kind).toBe('increase');
+  last.snapshot.id='';
+  delete r.priorMatch;
+  expect(compareHistory(scope,scope)).toHaveProperty('reason');
+});
+
+test('참고용 날짜의 차이나 잘못된 과거 날짜로 같은 실제 수행의 이력 대조를 막지 않는다',()=>{
+  const {scope,current,last,finals}=setup();
+  const duplicate=structuredClone(last);
+  duplicate.snapshot.id='다시 확정';
+  duplicate.row.response!.priorOn=day(-45);
+  duplicate.row.response!.priorCheckedOn=day(-44);
+  current.row.response!.priorOn=day(-60);
+  finals.push(duplicate);
+  const result=compareHistory(scope,scope);
+  if (!result || 'reason' in result) throw Error(result?.reason);
+  expect(result.previous.performedOn).toBe(last.row.performedOn);
+  expect(result.selection.priorMatch.finalId).toBe(duplicate.snapshot.id);
+  expect(current.row.response!.priorOn).toBe(day(-60));
+  duplicate.row.response!.rir!++;
+  expect(compareHistory(scope,scope)).toHaveProperty('reason');
 });

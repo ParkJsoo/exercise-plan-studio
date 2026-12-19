@@ -1,4 +1,4 @@
-import { selectedPerformance } from '../../src/studio/responseHistory';
+import { historyFixture } from '../priorFixture';
 import assert from 'node:assert/strict';
 import { test } from '@playwright/test';
 import { finalizePlan, generatePlan, reviewPlan } from '../../src/studio/model';
@@ -17,7 +17,7 @@ test('한 번 수행한 동작을 주 2~7회로 바꿀 때 총반복 상한을 �
       const response = row.response!;
       if (p.path===1) response.rir = p.target-1;
       if (p.path===2) response.fatigue = 'high';
-      if (p.path===3) Object.assign(response,{rir:p.target+1,...selectedPerformance(member,row,{performedOn:day(-10),checkedOn:day(-9)})});
+      if (p.path===3) Object.assign(response,{rir:p.target+1,...historyFixture(member,row,{performedOn:day(-10),checkedOn:day(-9)})});
       const proposal = responseProposal(member,row,{startDate,weeks:1});
       const total = p.initial.sets*p.initial.reps;
       const candidate = p.initial.reps-(p.path===1?1:0);

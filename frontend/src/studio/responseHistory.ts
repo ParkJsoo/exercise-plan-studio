@@ -6,14 +6,15 @@ import { currentPriorMatch, priorMatch, verifiedPriorOn } from './priorPerforman
 import { responseProposal } from './trainingResponse';
 
 type Period = Pick<Plan,'startDate'|'weeks'>;
-export type ResponseHistory = readonly {snapshot:{member:Member; plan:Period}}[];
+export type ResponseHistory = readonly {snapshot:{id:string; member:Member; plan:Period}}[];
 export type HistoryScope = {
   finals:ResponseHistory; member:Member; row:ResistanceRecord; period:Period;
 };
 export type Observation = {
   version:number; performedOn:string; checkedOn:string; rpe:number|null; rir:number|null;
 };
-type Comparison = {reason:string} | {previous:Observation; series:Observation[]};
+export type HistorySelection = {priorOn:string; priorCheckedOn:string; priorMatch:ReturnType<typeof priorMatch>};
+type Comparison = {reason:string} | {previous:Observation; series:Observation[]; selection:HistorySelection};
 
 // A grant lives in the editor only. Each workspace restore replaces finals.
 // Never read a snapshot before checking both the scope and the current record.
@@ -75,8 +76,9 @@ export function compareHistory(scope:HistoryScope, grant?:HistoryScope):Comparis
     }
     if (duplicate) {
       const prev=last!.response!;
-      if (r.checkedOn!==prev.checkedOn || r.rpe!==prev.rpe || r.rir!==prev.rir || r.priorOn!==prev.priorOn ||
-          r.priorCheckedOn!==prev.priorCheckedOn || verifiedPriorOn(record)!==verifiedPriorOn(last!))
+      const priorDate=verifiedPriorOn(record);
+      if (r.checkedOn!==prev.checkedOn || r.rpe!==prev.rpe || r.rir!==prev.rir ||
+          priorDate!==verifiedPriorOn(last!) || (priorDate && r.priorCheckedOn!==prev.priorCheckedOn))
         return {reason:'같은 수행일에 서로 다른 반응이 있습니다. 원기록을 확인하세요.'};
       continue;
     }
@@ -87,18 +89,34 @@ export function compareHistory(scope:HistoryScope, grant?:HistoryScope):Comparis
   if (!previous) return {reason:'이전 28일 안에 비교할 직전 수행이 없습니다.'};
   const issue=resistanceHistoryIssue(member,period.startDate,performed);
   if (issue) return {reason:issue};
-  // Exercise the same date, frequency and eligibility checks as manual entry.
-  const candidate={...row,response:{...row.response,...selectedPerformance(member,row,previous)}};
+  // Only the actual observation from the authorized comparison can supply
+  // both dates. The caller cannot substitute a pair from a note.
+  const finalId=finals[previous.version-1].snapshot.id;
+  if (!finalId?.trim()) return {reason:'확정본을 식별할 수 없어 직전 수행을 대조할 수 없습니다.'};
+  const selection={priorOn:previous.performedOn,priorCheckedOn:previous.checkedOn,
+    priorMatch:priorMatch(member,row,previous.performedOn,previous.checkedOn,finalId)};
+  const candidate={...row,response:{...row.response,...selection}};
   const profile=member.trainingProfile;
   const copy={...member,trainingProfile:{...profile,
     resistanceRecords:records.map(item=>item===row?candidate:item)}};
   const proposal=responseProposal(copy,candidate,period);
   if (proposal.kind!=='increase') return {reason:proposal.reason};
-  return {previous,series};
+  return {previous,series,selection};
 }
 
-export function selectedPerformance(member:Member,row:ResistanceRecord,{performedOn,checkedOn}:Pick<Observation,'performedOn'|'checkedOn'>) {
-  return {priorOn:performedOn,priorCheckedOn:checkedOn,priorMatch:priorMatch(member,row,performedOn,checkedOn)};
+// Only check the saved reference while decoding a workspace. This never
+// searches for a substitute or creates a comparison from unselected data.
+export function matchesSavedPerformance(match:HistorySelection['priorMatch'],snapshot:ResponseHistory[number]['snapshot']) {
+  const {member,plan}=snapshot;
+  const rows=member.trainingProfile?.resistanceRecords?.filter(row=>row.cardId===match.cardId);
+  if (rows?.length!==1 || !match.finalId || match.finalId!==snapshot.id || member.goal!==match.goal) return false;
+  const [record]=rows;
+  const r=record.response;
+  return !record.historyOnly && !record.agreementOnly && !!r &&
+    record.performedOn===match.priorOn && r.checkedOn===match.checkedOn &&
+    record.source===match.source && record.equipmentKey===match.equipmentKey && sameAmount(record.observed,match) &&
+    r.targetRpe===match.targetRpe && r.targetRir===match.targetRir && confirmedTraining(member) &&
+    comparableResponse(member,record,plan);
 }
 
 function comparableResponse(member:Member,row:ResistanceRecord,period:Period) {

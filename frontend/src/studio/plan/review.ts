@@ -53,7 +53,7 @@ import type { ExerciseField, Finding, Member, Plan, Review, Session } from './ty
 import { adjacentSessions, observationScheduleIssue, unusedPreferences, weekForMove, weekIncreases, weeklyResistance } from './weekly';
 
 /** Canonical planning model. This policy checks explicit conditions; it is not clinical clearance. */
-export const POLICY_VERSION = "studio-2026-12-19.106";
+export const POLICY_VERSION = "studio-2026-12-19.107";
 
 function policyAt(today:string) {
   return [POLICY_VERSION, edition.digest, editionState(today)].join('/');
