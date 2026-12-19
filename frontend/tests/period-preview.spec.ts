@@ -199,3 +199,49 @@ test('대안 비교 중 자료 기한이 지나면 같은 요청으로 다시 �
   await expect(walk).toHaveValue('17.1');
   await expect(page.locator('.review-status')).toHaveText('현재 버전 검토 완료');
 });
+
+test('조건만 바꾸면 같은 날짜를 비교하고 편집이 개입하면 과거 생성 조건을 추정하지 않는다',async({page})=>{
+  const {hit,button,field}=actions(page);
+  await prepare(page);
+  await hit('초안 구성하기');
+  const walk=field('5번 걷기 시간 (분)');
+  await hit('계획 조건');
+  if(await button('회원 정보').isVisible())await hit('회원 정보');
+  const setup=page.locator('#setup-member');
+  await setup.getByRole('button',{name:'20분',exact:true}).click();
+  await openMemberSections(page,'check');
+  await setup.getByLabel('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+  const preview=async()=>{
+    if(await button('계획 준비').isVisible())await hit('계획 준비');
+    await hit('초안과 근거 미리보기');
+    await page.getByRole('dialog').locator('summary').click();
+  };
+  const decision=page.locator('.draft-decisions');
+  await preview();
+  await expect(decision).toContainText('가능 시간 30분 → 20분');
+  await expect(decision).toContainText('17분 → 7분');
+  await decision.getByRole('combobox').selectOption('1');
+  await expect(decision).toContainText('브리지');
+  await hit('닫기');
+  await hit('초안 편집');
+  await expect(walk).toHaveValue('17');
+  await walk.fill('13');
+  await hit('계획 조건');
+  await preview();
+  await expect(decision).toContainText('회차 비교 보류');
+  await expect(decision).not.toContainText('17분 →');
+});
+
+test('서울 날짜가 바뀌면 미리보기를 닫고 조건을 보존한다',async({page})=>{
+  const {hit,field}=actions(page);
+  await prepare(page);
+  await hit('초안과 근거 미리보기');
+  await page.getByRole('dialog').locator('summary').click();
+  await expect(page.locator('.draft-decisions')).toBeVisible();
+  await page.clock.setFixedTime(new Date('2026-12-19T15:00:00Z'));
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(field('계획 시작일')).toHaveValue('2026-12-30');
+  await hit('초안과 근거 미리보기');
+  await expect(page.getByRole('dialog')).toBeVisible();
+});

@@ -89,6 +89,9 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
   const [message, setMessage] = useState('');
   const [pendingSource,setPendingSource]=useState<Plan|null>(null);
   const [previous, setPrevious] = useState<Plan | null>(null);
+  // Only the exact generated object can identify its inputs. Edits, restored
+  // workspaces and manual plans never inherit a comparison by plan ID.
+  const [draftInputs]=useState(()=>new WeakMap<Plan,{member:Member;day:string}>());
   const [preview,setPreview]=useState<Plan|null>(null);
   const [confirmedBy, setConfirmedBy] = useState('');
   const [professionalChecked, setProfessionalChecked] = useState(false);
@@ -110,7 +113,8 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
   const workspaceText = useMemo(()=>canonical(workspace),[mode,source,startDate,weeks,member,plan,body,bodyRevision,finals]);
   const [savedText, setSavedText] = useState(workspaceText);
   const [choicePending,setChoicePending]=useState(false);
-  useEffect(()=>setPreview(null),[member,bodyRevision,plan,startDate,weeks,mode,step,workspaceEpoch,choicePending]);
+  const today = useSeoulDay();
+  useEffect(()=>setPreview(null),[member,bodyRevision,plan,startDate,weeks,mode,step,workspaceEpoch,choicePending,today]);
   function pendingChoice() {
     if(!choicePending)return false;
     movePanel(step==='work'?'work':'setup','member','#'+(step==='work'?'work':'setup')+'-member .exercise-choices');
@@ -147,7 +151,6 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
       element?.focus({ preventScroll: true });
     });
   }
-  const today = useSeoulDay();
   const current = useMemo(()=>!choicePending && plan ? reviewIsCurrent(review,member,plan,bodyRevision) : false,
     [choicePending,review,member,plan,bodyRevision,today]);
   const [repeatedReview,acceptRepeated]=useState<Review|null>(null);
@@ -234,6 +237,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
     return card ? '[data-response="'+card.id+'"]' : '.resistance-settings';
   }
   function openDraft(next:Plan,checked:Review|null) {
+    if (next.origin==='generated') draftInputs.set(next,{member,day:today});
     setPlan(next); setReview(checked); setPrevious(null); closeComparison();
     setSelectedId(next.sessions[0]?.id ?? ''); setProfessionalChecked(false);
     setWorkPanel('plan'); setStep('work'); window.scrollTo(0,0);
@@ -478,11 +482,11 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
     setError('');
   };
   return <main className="studio" data-step={step} data-mode={mode}>
-    {step==='setup' && preview && <DraftPreview member={member} before={plan} plan={preview}
+    {step==='setup' && preview && <DraftPreview member={member} before={plan} original={plan ? draftInputs.get(plan) : undefined} plan={preview}
       bodyRevision={bodyRevision} close={()=>setPreview(null)} accept={checked=>attempt(()=>{
         setPreview(null);
         if (pendingChoice()) return;
-        if (!reviewIsCurrent(checked,member,preview,bodyRevision) || checked.findings.some(f=>f.blocking))
+        if (today!==seoulDate() || !reviewIsCurrent(checked,member,preview,bodyRevision) || checked.findings.some(f=>f.blocking))
           throw new Error('회원 조건이나 검토 기준이 바뀌었습니다. 초안을 다시 확인하세요.');
         setNotices([]); openDraft(preview,checked);
       })}/>}

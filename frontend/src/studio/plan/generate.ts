@@ -250,6 +250,15 @@ function checkStarts(member:Member, plan:Plan) {
   }
 }
 
+export function draftAerobicMinutes(owner:Member,frequency:number) {
+  // Conservative draft defaults, not inferred tolerance or a clinical
+  // threshold. Explicit starts and protocol orders take precedence.
+  const recent=confirmedRecentSessions(owner);
+  const addingDays=recent!=null && recent<frequency;
+  return !addingDays ? 20 :
+    recent===0 ? Math.min(10,Math.floor(20/frequency)) : Math.floor(20*recent/frequency);
+}
+
 function composePattern(member: Member, plan: Plan, offsets: number[], profile?: TrainingProfile,
                         occurrences=new Map<string,number>(), onlyWeek?:number, capacities?:number[]) {
   const {startDate, weeks} = plan;
@@ -260,12 +269,7 @@ function composePattern(member: Member, plan: Plan, offsets: number[], profile?:
   const limit = member.preferredMinutes ?? member.minutes!;
   const startAerobic = profile?.startAerobicMinutes;
   const {lead,cardioFirst}=draftPriority(owner);
-  // Conservative draft defaults, not inferred tolerance or a clinical
-  // threshold. Explicit starts and protocol orders take precedence.
-  const recent=confirmedRecentSessions(owner);
-  const addingDays=recent!=null && recent<frequency;
-  const aerobicDefault=!addingDays ? 20 :
-    recent===0 ? Math.min(10,Math.floor(20/frequency)) : Math.floor(20*recent/frequency);
+  const aerobicDefault=draftAerobicMinutes(owner,frequency);
   const observations=priorRecords(owner,startDate);
   const {stableSchedule}=weekConditions(owner,frequency);
   const includeAerobic = !strength || startAerobic != null;

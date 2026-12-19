@@ -51,4 +51,10 @@
   @media (max-width:480px) {
     .studio .period-preview footer button {flex:1; min-width:112px; padding:8px}
   }
+  .studio .draft-decisions b.changed {color:#894413; background:#fff3df; padding:0 6px; border-radius:4px}
+  .studio .draft-decisions label {display:block; font-size:15px; font-weight:650}
+  .studio .draft-decisions select {display:block; width:100%; min-height:44px; margin-top:6px; font-size:16px}
+  .studio .draft-decisions span {display:block}
+  .studio .draft-decisions b {display:inline-block; margin-left:10px; color:#115c49; font-size:14px}
+  .studio .draft-decisions .draft-rule {background:#eef6f3; padding:10px 14px; border-radius:8px}
 }

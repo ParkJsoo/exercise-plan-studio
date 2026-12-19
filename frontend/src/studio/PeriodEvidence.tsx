@@ -5,6 +5,7 @@ import {holdReasons, planEvidence, weekMeasures} from './plan/evidence';
 import {edition} from './plan/references';
 import {citationHistory} from './plan/review';
 import {secondsLabel} from './sideDose';
+import { DraftDecisions } from './DraftDecisions';
 import './periodEvidence.css';
 
 type Context = {member:Member; plan:Plan};
@@ -89,10 +90,12 @@ export function HistoricalEvidence({snapshot}:{snapshot:FinalizedPlan}) {
   </details>;
 }
 
-export function DraftPreview({member,plan,before,bodyRevision,close,accept}:Context & {
-  before:Plan|null; bodyRevision:number; close:()=>void; accept:(review:Review)=>void;
+export function DraftPreview({member,plan,before,original,bodyRevision,close,accept}:Context & {
+  before:Plan|null; original?:{member:Member;day:string}; bodyRevision:number; close:()=>void; accept:(review:Review)=>void;
 }) {
   const dialog=useRef<HTMLDialogElement>(null);
+  const general=!member.rehab && plan.goal!=='rehab';
+  const [showReasons,setShowReasons]=useState(false);
   const [review,setReview]=useState<Review|null>(null);
   const [replaceChecked,setReplaceChecked]=useState<Review|null>(null);
   const current=reviewIsCurrent(review,member,plan,bodyRevision);
@@ -114,8 +117,10 @@ export function DraftPreview({member,plan,before,bodyRevision,close,accept}:Cont
       <p>주 {member.daysPerWeek}회 이내 · 회당 {member.minutes}분 이내 · 총 {plan.sessions.length}회</p>
       {before && <p className="period-hold">적용하면 현재 초안 전체가 교체됩니다. 이전 확정본은 유지됩니다.</p>}
       <Weeks member={member} plan={plan} before={before}/>
-      <details className="period-sessions">
-        <summary>날짜별 운동과 장비 보기</summary>
+      <details className="period-sessions" onToggle={e=>setShowReasons(e.currentTarget.open)}>
+        <summary>날짜별 운동과 장비{general && ' · 분량과 선택 이유'}</summary>
+        {general && showReasons && <DraftDecisions member={member} plan={plan} before={before} original={original}/>}
+        {general && <strong>전체 일정 · 운동 순서와 장비</strong>}
         {plan.sessions.map(s=><div key={s.id}>
           <strong>{s.date} · {sessionTimingReady(s,member.rehab) ? minutes(sessionMinutes(s)) : '시간 확인 필요'}</strong>
           <p>{s.exercises.map(e=>e.name+' ('+e.equipment+')').join(' → ')}</p>
