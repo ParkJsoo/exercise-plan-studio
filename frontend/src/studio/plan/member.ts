@@ -1,4 +1,5 @@
 import { daysBetween, seoulDate, validDate } from '../dates';
+import { verifiedPriorOn } from '../priorPerformance';
 import { unresolved } from '../tools';
 import { validWeekdays } from '../weekdays';
 import type { Fact, Member } from './types';
@@ -61,7 +62,7 @@ export function resistanceHistoryIssue(member:Member,startDate?:string,additiona
   const count=n ?? confirmedRecentSessions(member)!;
   if (n==null && count===0) return; // A stand-alone demonstration is reviewed separately.
   const dates=new Set((member.trainingProfile?.resistanceRecords??[]).filter(row=>!row.agreementOnly && !row.historyOnly)
-    .flatMap(row=>[row.performedOn,row.response?.priorOn]).concat(additionalDates)
+    .flatMap(row=>[row.performedOn,verifiedPriorOn(row)]).concat(additionalDates)
     .filter(date=>date && validDate(date) &&
       date<=end && daysBetween(date,end)<7));
   if (dates.size>count) return (n==null?'전체 운동 '+count+'회':'근력운동 '+n+'일')+' · 같은 기간의 수행일 '+dates.size+'일이 맞지 않습니다. 실제 운동일과 기록을 대조하세요.';

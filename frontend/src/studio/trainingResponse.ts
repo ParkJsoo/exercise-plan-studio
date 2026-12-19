@@ -1,3 +1,4 @@
+import { currentPriorMatch, priorDateIssue, verifiedPriorOn, type priorMatch } from './priorPerformance';
 import { daysBetween, seoulDate } from './dates';
 import { CARDS } from './plan/catalog';
 import { domeMentions } from './facility';
@@ -20,7 +21,7 @@ export type TrainingResponse = {
   pain:'unknown'|'none'|'stable'|'better'|'new'|'worse';
   recovery:'unknown'|'ready'|'partial'|'not_ready';
   sameLoad:boolean; completed:boolean;
-  checkedOn:string; priorOn:string;
+  checkedOn:string; priorOn:string; priorCheckedOn?:string; priorMatch?:ReturnType<typeof priorMatch>;
 };
 export const emptyResponse=():TrainingResponse=>({
   rpe:null,targetRpe:null,rir:null,targetRir:null,fatigue:'unknown',pain:'unknown',
@@ -63,8 +64,9 @@ function compareResponse(member:Member,row:ResistanceRecord,period:Pick<Plan,'st
   if (problem) return check(problem);
   if (!validDate(r.checkedOn) || r.checkedOn<=row.performedOn || r.checkedOn>seoulDate())
     return check('회복 확인일은 수행 다음 날부터 오늘 사이로 입력하세요.');
-  if (r.priorOn && (!validDate(r.priorOn) || r.priorOn>=row.performedOn))
-    return check('직전 비교일은 이번 수행일보다 앞선 다른 날짜여야 합니다.');
+  const priorIssue=r.priorOn && priorDateIssue(row.performedOn,r.priorOn);
+  if (priorIssue) return check(priorIssue);
+  const priorOn=verifiedPriorOn(row);
   if (r.checkedOn>member.information.confirmedAt)
     return check('기본 정보 확인일이 회복 확인일보다 이릅니다. 확인일을 대조하세요.');
   // Editorial review windows for this comparison, not recovery or detraining estimates.
@@ -74,8 +76,6 @@ function compareResponse(member:Member,row:ResistanceRecord,period:Pick<Plan,'st
       (period && validDate(period.startDate) &&
        (period.startDate<r.checkedOn || daysBetween(r.checkedOn,period.startDate)>28)))
     return check('기본 정보 확인일·계획 시작일과 수행 반응 시점이 맞지 않습니다. 수행 기록과 회복을 다시 확인하세요.');
-  if (r.priorOn && daysBetween(r.priorOn,row.performedOn)>28)
-    return check('직전 비교일과 수행일 사이가 28일을 넘습니다. 최근 비교 기록을 확인하거나 직전 비교일을 비우세요.');
   if (!r.sameLoad) return check('같은 부하·방법으로 비교할 수 있는지 확인하세요.');
   if (!r.completed) return check('목표 분량과 자세 유지 여부를 확인하세요. 미완료 기록은 그대로 적용하지 않습니다.');
   if (r.pain==='unknown' || r.fatigue==='unknown' || r.recovery==='unknown')
@@ -102,9 +102,9 @@ function compareResponse(member:Member,row:ResistanceRecord,period:Pick<Plan,'st
     return check('전체 운동 횟수와 근력운동 일수를 대조하세요.');
   const inWeek=(date:string)=>!!member.recentWeekEnd && daysBetween(date,member.recentWeekEnd)>=0 &&
     daysBetween(date,member.recentWeekEnd)<7;
-  if ((resistanceDays===0 || recent===0) && [r.priorOn,row.performedOn].some(date=>date && inWeek(date)))
+  if ((resistanceDays===0 || recent===0) && [priorOn,row.performedOn].some(date=>date && inWeek(date)))
     return check('근력운동 0일과 같은 기간의 수행일이 겹칩니다. 단발 확인인지 운동일인지 대조하세요.');
-  if ((recent===1 || resistanceDays===1) && r.priorOn && [r.priorOn,row.performedOn].every(date=>{
+  if ((recent===1 || resistanceDays===1) && priorOn && [priorOn,row.performedOn].every(date=>{
     const gap=daysBetween(date,member.recentWeekEnd!);
     return gap>=0 && gap<7;
   })) return check('최근 7일에 두 근력운동 수행일이 포함됩니다. 근력운동 일수와 직전 비교일을 대조하세요.');
@@ -171,17 +171,20 @@ function compareResponse(member:Member,row:ResistanceRecord,period:Pick<Plan,'st
   }
   if (capped) return {kind:'reduce',dose,reason:reasons.join(' · ')};
   const margin=(r.rpe==null || effort<0) && (r.rir==null || reserve<0);
-  const cleared=factReady(member.health,true) && member.restrictions.status==='not_applicable' &&
+  const cleared=member.health.confirmedAt>=r.checkedOn && member.restrictions.confirmedAt>=r.checkedOn &&
+    factReady(member.health,true) && member.restrictions.status==='not_applicable' &&
     !member.restrictions.value.trim() && factReady(member.restrictions,true);
   if (margin && dose.reps<5)
     return {kind:'maintain',dose,reason:'세트당 1회를 더하면 회당 총반복이 20% 넘게 늘어납니다. 분량을 유지하고 부하를 다시 검토하세요.'};
   if (margin && ((r.rir!=null && r.rir<=1) || (r.rpe!=null && effort > -1 + 1e-12)))
     return {kind:'maintain',dose,reason:'반복 여유가 1회뿐이거나 목표와 노력도 차이가 1점 미만입니다. 여유를 다시 확인하세요.'};
-  if (margin && r.priorOn && r.pain==='none' && cleared && !moreDays && !repeated &&
+  const compared=currentPriorMatch(member,row);
+  if (margin && compared && r.pain==='none' && cleared && !moreDays && !repeated &&
       resistanceDays!=null && resistanceDays>0 && inWeek(row.performedOn) && Number.isSafeInteger(dose.reps+1))
     return {kind:'increase',dose:{...dose,reps:dose.reps+1},reason:'다른 두 날짜에 목표보다 여유가 있었습니다. 부하·세트·휴식을 유지하고 세트당 1회만 늘리는 안입니다.'};
   return {kind:'maintain',dose,reason:r.pain!=='none'?'기존 통증이 있습니다. 증상과 허용 범위를 따로 검토하세요.':
     !margin?'목표와 대조해 분량을 유지합니다.':!r.priorOn?'한 번의 수행만 확인해 분량을 유지합니다.':
+    !compared?'직전 수행일이 미확인입니다. 이전 확정본 또는 원기록에서 수행일과 회복 확인일을 대조하세요.':
     resistanceDays==null ? '최근 7일 근력운동 일수가 미확인이라 반복을 늘리지 않습니다.':
     !inWeek(row.performedOn) ? '최근 7일에 포함된 수행과 회복을 확인해야 반복을 늘릴 수 있습니다.':
     '운동일·최근 빈도와 건강 제한을 확인하세요. 증량을 제안하지 않습니다.'};

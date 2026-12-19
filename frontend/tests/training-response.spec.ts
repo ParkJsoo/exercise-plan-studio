@@ -1,3 +1,4 @@
+import { selectedPerformance } from '../src/studio/responseHistory';
 import {expect,test} from '@playwright/test';
 import {applyAlternative,blankMember,editPlan,generatePlan,finalizePlan,proposeAlternatives,reviewIsCurrent,reviewPlan,totals,type Member} from '../src/studio/model';
 import {doseOptions,type ResistanceRecord} from '../src/studio/resistanceDose';
@@ -15,6 +16,7 @@ function setup(patch:Partial<TrainingResponse>={}) {
     sameLoad:true,completed:true,checkedOn:'2026-12-09',priorOn:'',...patch};
   const row:ResistanceRecord={cardId:'chair-squat',equipmentKey:doseOptions(m,'chair-squat')[0].key,
     source:'합성 관찰',performedOn:'2026-12-07',observed:{sets:2,reps:8,restSeconds:93},start:null,response};
+  if (response.priorOn) Object.assign(response,selectedPerformance(m,row,{performedOn:response.priorOn,checkedOn:'2026-12-06'}));
   m.trainingProfile!.resistanceRecords=[row];
   return {m,row,response};
 }
@@ -359,7 +361,8 @@ test('개인 목표와 1점 차이인 소수 노력도, 휴식 정수와 최근 
   expect(proposal.kind).toBe('increase');
   row.start={...row.observed,restSeconds:93.2};
   expect(compatibleStart(row,proposal)).toBe(false);
-  response.priorOn='2026-12-05';m.recentSessions=m.recentResistanceDays=1;
+  Object.assign(response,selectedPerformance(m,row,{performedOn:'2026-12-05',checkedOn:'2026-12-06'}));
+  m.recentSessions=m.recentResistanceDays=1;
   expect(responseProposal(m,row).kind).toBe('check');
 });
 
@@ -370,6 +373,7 @@ test('8주간 네 목표의 합의량과 회복 정보 변경을 회차별로 �
       Object.assign(m,{age:47,minutes:42,goal});
       m.trainingProfile!.familiarResistanceIds=['chair-squat','wall-push'];
       row.observed={sets:2,reps:10,restSeconds:87};
+      if(response.priorOn) Object.assign(response,selectedPerformance(m,row,{performedOn:response.priorOn,checkedOn:'2026-12-02'}));
       const proposal=responseProposal(m,row);
       expect(proposal.kind).toBe(kind);
       row.start=proposal.dose!;

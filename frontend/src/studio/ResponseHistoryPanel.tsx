@@ -1,5 +1,5 @@
 import { createContext, useContext, useState } from 'react';
-import { compareHistory, type HistoryScope, type ResponseHistory } from './responseHistory';
+import { compareHistory, selectedPerformance, type HistoryScope, type ResponseHistory } from './responseHistory';
 import { doseText } from './resistanceDose';
 
 export const PreviousPlans=createContext<ResponseHistory>([]);
@@ -22,16 +22,18 @@ function effort(r:{rpe:number|null;rir:number|null}) {
   return [r.rpe!=null && '노력도 '+r.rpe, r.rir!=null && '여유 '+r.rir+'회'].filter(Boolean).join(' · ');
 }
 
-export function ResponseHistoryPanel({member,row,period,onSelect}:Omit<HistoryScope,'finals'> & {
-  onSelect:(date:string)=>void;
+export function ResponseHistoryPanel({member,row,period,onSelect,children}:Omit<HistoryScope,'finals'> & {
+  children:React.ReactNode;
+  onSelect:(selection:ReturnType<typeof selectedPerformance>)=>void;
 }) {
   const finals=useContext(PreviousPlans);
   const [grant,setGrant]=useState<HistoryScope>();
   const r=row.response;
-  if (!finals.length || !r || r.priorOn) return null;
+  if (!finals.length || !r) return children;
   const scope={finals,member,row,period};
   const result=compareHistory(scope,grant);
-  return <section className="response-history no-print" aria-label="이전 수행 대조">
+  return <>
+  <section className="response-history no-print" aria-label="이전 수행 대조">
     <strong>확정본에서 직전 수행 찾기</strong>
     <p>이 작업의 이전 28일 수행 기록만 대조합니다. 비교 허용은 저장되지 않습니다.</p>
     <label className="check-line"><input type="checkbox" checked={!!result}
@@ -46,14 +48,20 @@ export function ResponseHistoryPanel({member,row,period,onSelect}:Omit<HistorySc
             <span>{effort(item)} · 회복 확인 {item.checkedOn}</span>
           </li>)}
       </ol>
-      <p>두 수행 사이에 다른 수행이나 중단이 없고 부하와 방법도 같은지 확인하세요. 날짜만 입력하며 시작량은 따로 선택합니다.</p>
+      <p>두 수행 사이에 다른 수행이나 중단이 없고 부하와 방법도 같은지 확인하세요. 수행일과 회복 확인일을 함께 입력합니다. 시작량은 따로 선택하세요.</p>
+      {r.priorOn && (r.priorOn!==result.previous.performedOn || (r.priorCheckedOn && r.priorCheckedOn!==result.previous.checkedOn)) &&
+        <p className="resistance-warning">입력한 날짜와 확정본이 다릅니다. 아래 버튼을 누르면 확정본의 두 날짜로 바뀝니다.</p>}
       <button type="button" onClick={event=>{
         const fresh=compareHistory(scope,grant);
-        if (fresh && 'previous' in fresh && fresh.previous.performedOn===result.previous.performedOn) {
+        if (fresh && 'previous' in fresh && fresh.previous.performedOn===result.previous.performedOn &&
+            fresh.previous.checkedOn===result.previous.checkedOn) {
           guardRepeat(event);
-          onSelect(fresh.previous.performedOn);
+          onSelect(selectedPerformance(member,row,fresh.previous));
         }
       }}>조건 확인 후 {result.previous.performedOn} 입력</button>
     </>)}
-  </section>;
+    {result && r.priorOn && <p>원기록을 직접 확인하려면 위의 비교 권한 체크를 해제하세요.</p>}
+  </section>
+  {!result && children}
+  </>;
 }

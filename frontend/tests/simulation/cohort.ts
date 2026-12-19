@@ -1,3 +1,4 @@
+import { selectedPerformance } from '../../src/studio/responseHistory';
 import { addDays, blankMember, CARDS, type Member } from '../../src/studio/model';
 import { doseOptions, type ResistanceRecord } from '../../src/studio/resistanceDose';
 import { emptyResponse, type TrainingResponse } from '../../src/studio/trainingResponse';
@@ -66,6 +67,9 @@ export function observation(p:Profile,week:number,amount:Amount,performedOn:stri
     cardId:p.cardId,equipmentKey:doseOptions(member,p.cardId)[0].key,source:'합성 수행 기록',
     performedOn,observed:{...amount},start:null,response:feedback(p,signal,confirmedAt,priorOn),
   };
+  if (row.response!.priorOn) Object.assign(row.response!,selectedPerformance(member,row,{
+    performedOn:priorOn,checkedOn:day(7*(week-1)-1),
+  }));
   member.trainingProfile = {resistanceRecords:[row],familiarResistanceIds:[p.cardId],familiarOnly:true,
     aerobicCardId:null,maxAerobicMinutes:null,maxResistanceSets:null};
   // Following a pause the simulated reviewer checks the old performance

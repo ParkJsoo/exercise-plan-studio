@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ResponseHistoryPanel } from './ResponseHistoryPanel';
-import { confirmedTraining, seoulDate, type Member, type Plan } from './model';
+import { currentPriorMatch, priorDateIssue, priorMatch } from './priorPerformance';
+import { addDays, validDate } from './dates';
+import { CARDS, confirmedTraining, seoulDate, type Member, type Plan } from './model';
 import { doseText, sameAmount, type Dose, type ResistanceRecord } from './resistanceDose';
 import { compatibleStart, totalRepetitions, emptyResponse, hasResponse, responseProposal, type TrainingResponse } from './trainingResponse';
 
@@ -26,6 +28,21 @@ export function TrainingResponseEditor({member,row,period,onChange,onConfirm}:{
   if (!r) return <button type="button" onClick={()=>onChange({...row,response:emptyResponse()},true)}>수행 반응으로 시작량 비교</button>;
   const rehab=!!member.rehab || member.goal==="rehab";
   const update=(patch:Partial<TrainingResponse>)=>onChange({...row,response:{...r,...patch}});
+  const verified=currentPriorMatch(member,row);
+  const priorIssue=r.priorOn && priorDateIssue(row.performedOn,r.priorOn,r.priorCheckedOn);
+  const current=validDate(row.performedOn) ? row.performedOn : undefined;
+  const resetPrior={priorOn:'',priorCheckedOn:undefined,priorMatch:undefined};
+  const manualCheck=r.priorOn && <div className="prior-check">
+    <strong>{CARDS.find(card=>card.id===row.cardId)?.name} · {doseText(row.observed)}</strong>
+    <p>출처 · {row.source} / 이번 수행 · {row.performedOn}</p>
+    {priorIssue ? <p className="resistance-warning">{priorIssue}</p> :
+      !r.priorCheckedOn ? <p>직전 수행 뒤 회복을 확인한 날을 원기록에서 찾아 입력하세요. 확인할 수 없으면 직전일을 비워 두세요.</p> : <>
+        <p>같은 출처에서 부하·장비·방법·분량·휴식·목표가 같고 중간에 다른 수행이나 중단이 없었는지 대조하세요. 자세를 지키며 목표보다 여유가 있었고, 통증 없이 피로가 평소 수준 이하이며 다음 운동 전에 회복한 경우만 체크하세요.</p>
+        <label className="check-line"><input type="checkbox" aria-label="원기록에서 같은 동작의 실제 수행 확인" checked={verified}
+          onChange={e=>update({priorMatch:e.target.checked?priorMatch(member,row,r.priorOn,r.priorCheckedOn!):undefined})}/>
+          원기록에서 {r.priorOn}에 같은 동작을 실제로 수행했고 위 조건을 충족했음을 확인했습니다.</label>
+      </>}
+  </div>;
   const proposal=responseProposal(member,row,period);
   const {kind,reason,dose,reductionLimits}=proposal;
   const before=totalRepetitions([row.observed]);
@@ -48,7 +65,7 @@ export function TrainingResponseEditor({member,row,period,onChange,onConfirm}:{
     <div className="effort-grid">{effort.map(([key,title],i)=>
       <label className="studio-field" key={key}><span>{title} {i<2?'(0~10)':'(회)'}</span>
         <input type="number" inputMode={i<2?'decimal':'numeric'} step={i<2?'any':1} min={0} max={i<2?10:undefined}
-          value={r[key]??''} onChange={e=>update({[key]:e.target.value===''?null:Number(e.target.value),priorOn:''})}/>
+          value={r[key]??''} onChange={e=>update({[key]:e.target.value===''?null:Number(e.target.value),...resetPrior})}/>
       </label>)}</div>
     </>}
     <strong>수행 후부터 다음 운동 전까지</strong>
@@ -64,14 +81,24 @@ export function TrainingResponseEditor({member,row,period,onChange,onConfirm}:{
     <p>수행 다음 날부터 계획 시작 전까지 확인한 반응을 기록하세요.</p>
     {!rehab && <>
     <label className="check-line"><input type="checkbox" checked={r.completed} onChange={e=>update({completed:e.target.checked})}/>목표 분량과 자세를 끝까지 유지함</label>
-    <label className="check-line"><input type="checkbox" checked={r.sameLoad} onChange={e=>update({sameLoad:e.target.checked,priorOn:''})}/>다음에도 같은 부하·장비·방법으로 수행</label>
+    <label className="check-line"><input type="checkbox" checked={r.sameLoad} onChange={e=>update({sameLoad:e.target.checked,...resetPrior})}/>다음에도 같은 부하·장비·방법으로 수행</label>
     <details open={r.priorOn?true:undefined} onToggle={e=>setComparing(e.currentTarget.open)}>
       <summary>직전 수행과 비교해 증량 검토 (선택)</summary>
-      <p>같은 출처에서 직전에도 같은 부하·장비·방법·분량·휴식·목표로 자세를 유지하고 목표보다 여유가 있었으며, 통증 없이 평소 수준 이하의 피로와 회복을 확인한 경우에만 날짜를 입력하세요.</p>
-      {comparing && ready && kind==='maintain' && period &&
+      <p>직전에 같은 동작을 실제로 한 날을 찾으세요. 회복 확인일, 다른 운동을 한 날, 예약일과 구분하세요.</p>
+      <div className="resistance-source">
+        <label className="studio-field"><span>직전 양호 수행일</span>
+          <input type="date" min={current && addDays(current,-28)} max={current && addDays(current,-1)}
+            value={r.priorOn} onChange={e=>update({...resetPrior,priorOn:e.target.value})}/>
+        </label>
+        {r.priorOn && <label className="studio-field"><span>직전 수행 후 회복 확인일</span>
+          <input type="date" min={validDate(r.priorOn)?addDays(r.priorOn,1):undefined} max={current}
+            value={r.priorCheckedOn??''} onChange={e=>update({priorCheckedOn:e.target.value,priorMatch:undefined})}/>
+        </label>}
+      </div>
+      {comparing && ready && kind==='maintain' && !verified && period ?
         <ResponseHistoryPanel key={[member.revision,period.startDate,period.weeks].join('/')}
-          member={member} row={row} period={period} onSelect={priorOn=>update({priorOn})}/>}
-      <label className="studio-field"><span>직전 양호 수행일</span><input type="date" max={row.performedOn || seoulDate()} value={r.priorOn} onChange={e=>update({priorOn:e.target.value})}/></label>
+          member={member} row={row} period={period} onSelect={update}>{manualCheck}</ResponseHistoryPanel>
+        : manualCheck}
     </details>
     </>}
     <div tabIndex={-1} role="status" className={'response-result'+(kind==='hold'?' resistance-warning':'')}>

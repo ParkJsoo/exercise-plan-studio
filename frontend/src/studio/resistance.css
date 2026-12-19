@@ -134,3 +134,8 @@
 .response-history li { display:grid; padding:8px 0; border-top:1px solid var(--line); }
 .response-history li:first-child { color:var(--accent); }
 .response-history li span { overflow-wrap:anywhere; }
+
+.prior-check {
+  display:grid; gap:6px; padding:10px; background:var(--accent-soft);
+  border-radius:8px; font-size:14px; overflow-wrap:anywhere;
+}

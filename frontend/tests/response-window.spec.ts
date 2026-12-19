@@ -1,3 +1,4 @@
+import { selectedPerformance } from '../src/studio/responseHistory';
 import {expect,test} from '@playwright/test';
 import {blankMember,confirmedResistanceDays,generatePlan,reviewPlan,finalizePlan,reviewIsCurrent,type Member} from '../src/studio/model';
 import {doseOptions,priorRecords,type ResistanceRecord} from '../src/studio/resistanceDose';
@@ -17,6 +18,7 @@ function exercise(m:Member){
     sameLoad:true,checkedOn:'2026-12-10',priorOn:'2026-12-04'};
   const row:ResistanceRecord={cardId:'chair-squat',source:'합성 수행',performedOn:'2026-12-09',
     observed:{sets:2,reps:8,restSeconds:90},equipmentKey:doseOptions(m,'chair-squat')[0].key,start:null,response};
+  Object.assign(response,selectedPerformance(m,row,{performedOn:response.priorOn,checkedOn:'2026-12-05'}));
   m.trainingProfile!.resistanceRecords=[row];
   return {m,row,response};
 }
@@ -41,6 +43,8 @@ test('움직임을 직접 확인해도 근력운동 일수와 대조 전에는 �
   m.preferredDaysPerWeek=2;
   expect(responseProposal(m,row,period).kind).toBe('maintain');
   m.recentResistanceDays=2;
+  expect(responseProposal(m,row,period).kind).toBe('maintain');
+  Object.assign(response,selectedPerformance(m,row,{performedOn:response.priorOn,checkedOn:'2026-12-05'}));
   expect(responseProposal(m,row,period).kind).toBe('increase');
   m.recentResistanceDays=1;
   expect(responseProposal(m,row,period).kind).toBe('check');
@@ -136,4 +140,56 @@ test('저장된 동일 운동 기록이 겹치면 하나를 선택해 증량하�
     expect(responseProposal(current,rows[0],period).kind).toBe('increase');
     finalizePlan(current,plan,reviewPlan(current,plan),'합성');
   }
+});
+
+test('직전 수행을 대조하지 않은 날짜는 근력운동 일수나 반복 증가에 쓰지 않는다',()=>{
+  const {m,row,response}=exercise(person(2));
+  m.preferredDaysPerWeek=2;
+  const initial=responseProposal(m,row,period);
+  expect(initial.kind).toBe('increase');
+  row.start=initial.dose!;
+  const draft=generatePlan(m,period.startDate,1);
+  const final=finalizePlan(m,draft,reviewPlan(m,draft),'합성 확인자');
+  delete response.priorMatch;
+  delete response.priorCheckedOn;
+  let data='';
+  const storage={setItem:(_:string,v:string)=>{data=v;},getItem:()=>data} as unknown as Storage;
+  saveWorkspace(storage,{version:1,setup:{mode:'new',source:'',...period},member:m,plan:draft,body:null,bodyRevision:0,
+    finals:[{snapshot:final,body:null}]});
+  const saved=loadWorkspace(storage)!;
+  const restored=saved.member.trainingProfile!.resistanceRecords![0];
+  expect(restored.response!.priorOn).toBe('2026-12-04');
+  expect(responseProposal(saved.member,restored,period).kind).toBe('maintain');
+  expect(()=>generatePlan(saved.member,period.startDate,1)).toThrow();
+  expect(()=>finalizePlan(saved.member,draft,reviewPlan(saved.member,draft),'합성 확인자')).toThrow();
+  expect(saved.finals[0].snapshot.member.trainingProfile!.resistanceRecords![0].start!.reps).toBe(9);
+  m.recentResistanceDays=m.preferredDaysPerWeek=1;
+  expect(responseProposal(m,row,period).kind).toBe('maintain');
+  Object.assign(response,selectedPerformance(m,row,{performedOn:'2026-12-04',checkedOn:'2026-12-05'}));
+  expect(responseProposal(m,row,period).kind).toBe('check');
+});
+
+test('직전 회복일과 수행 조건을 바꾸면 같은 날짜라도 예전 확인을 재사용하지 않는다',()=>{
+  const {m,row,response}=exercise(person(2));
+  m.preferredDaysPerWeek=2;
+  for (const [performedOn,checkedOn,kind] of [
+    ['2026-12-04','2026-12-04','maintain'], ['2026-12-04','2026-12-10','maintain'],
+    ['2026-11-11','2026-11-26','maintain'], ['2026-11-11','2026-11-25','increase'],
+    ['2026-12-04','2026-12-09','increase'], ['2026-12-04','2026-02-30','maintain'],
+  ]) {
+    Object.assign(response,selectedPerformance(m,row,{performedOn,checkedOn}));
+    expect(responseProposal(m,row,period).kind).toBe(kind);
+  }
+  Object.assign(response,selectedPerformance(m,row,{performedOn:'2026-12-04',checkedOn:'2026-12-05'}));
+  for (const patch of [{priorOn:'2026-12-03'},{priorCheckedOn:'2026-12-06'},{targetRpe:7},{priorMatch:undefined}]) {
+    const copy={...row,response:{...response,...patch}};
+    expect(responseProposal(m,copy,period).kind).toBe('maintain');
+  }
+  for (const patch of [{source:'다른 기록'},{performedOn:'2026-12-08'},{observed:{...row.observed,reps:10}}])
+    expect(responseProposal(m,{...row,...patch},period).kind).toBe('maintain');
+  delete response.priorMatch;
+  response.fatigue='high';
+  expect(responseProposal(m,row,period).kind).toBe('reduce');
+  response.pain='worse';
+  expect(responseProposal(m,row,period).kind).toBe('hold');
 });

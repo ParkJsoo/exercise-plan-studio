@@ -36,7 +36,7 @@ function RecordEditor({ member, row, period, onChange, onRemove, onConfirm }: {
   const correct = (patch: Partial<ResistanceRecord>) => {
     if (row.start && Object.values(row.start).some(value => value != null)) setReselect(true);
     const r=row.response;
-    const response=r && {...r,priorOn:'',sameLoad:false,completed:false,rpe:null,rir:null,checkedOn:''};
+    const response=r && {...r,priorOn:'',priorCheckedOn:undefined,priorMatch:undefined,sameLoad:false,completed:false,rpe:null,rir:null,checkedOn:''};
     if (response && (patch.performedOn!==undefined || patch.equipmentKey!==undefined)) {
       if (response.pain==='none' || response.pain==='better') response.pain='unknown';
       if (response.fatigue==='usual') response.fatigue='unknown';

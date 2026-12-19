@@ -124,7 +124,12 @@ const trainingProfile = object({
       rpe:amount,targetRpe:amount,rir:amount,targetRir:amount,
       fatigue:enumeration('unknown','usual','high'),pain:enumeration('unknown','none','stable','better','new','worse'),
       recovery:enumeration('unknown','ready','partial','not_ready'),sameLoad:boolean,completed:boolean,
-      checkedOn:short,priorOn:short,
+      checkedOn:short,priorOn:short,priorCheckedOn:optional(short),
+      priorMatch:optional(object({
+        cardId:short,performedOn:short,equipmentKey:text,source:text,sets:amount,reps:amount,restSeconds:amount,
+        priorOn:short,checkedOn:short,targetRpe:amount,targetRir:amount,
+        goal,weekEnd:short,sessions:amount,resistanceDays:amount,
+      })),
     })),
     historyOnly:optional(boolean),agreementOnly:optional(boolean),cardId:short,equipmentKey:text,performedOn:short,source:text,observed:resistanceDose,start:nullable(resistanceDose),
   }),30)),

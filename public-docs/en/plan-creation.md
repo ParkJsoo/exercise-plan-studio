@@ -96,11 +96,15 @@ Choose **수행 반응으로 시작량 비교** (Compare starting amounts by res
 
 Reconfirm the basic information and environment, compare observed and proposed amounts, then select a starting amount. If only one response changed after verification, you can recheck the source and notes from the comparison. This comparison does not determine rehabilitation permissions.
 
-To prepare a new plan within the same workspace, return to **계획 조건** (Plan settings), enter the latest performance and response, and reconfirm the basic information. If the comparison shows maintenance and the previous date is blank, expand **직전 수행과 비교해 증량 검토 (선택)** to compare earlier finalized versions.
+To prepare a new plan within the same workspace, return to **계획 조건** (Plan settings), enter the latest performance and response, and reconfirm the basic information. If the comparison shows maintenance and the previous performance is still unverified, expand **직전 수행과 비교해 증량 검토 (선택)** to compare earlier finalized versions.
 
 1. Check the box only if the records belong to the same person and you have permission to compare them. Starting with the latest finalized version, the app looks for observed performances in the preceding 28 days with matching source, movement, equipment settings, amount and targets. It excludes planned amounts and archive-only entries, counts duplicate dates once and never skips a missing or incompatible preceding record.
 2. Review performance dates, recovery checks and effort or repetitions in reserve. Verify that there was no intervening performance or interruption and that load and technique were unchanged. Uncheck the box to clear the comparison. Permission is temporary.
-3. The date button fills only the previous date. This date is saved with the workspace just like a manual entry. Reconfirm the basic information, review the proposal and select a starting amount separately. Prior finalized versions remain intact.
+3. After verifying the conditions, use the date button to fill both the previous performance date and its recovery check date. If the dates differ from your entry, check the original record before replacing them.
+
+For manual entry, use **직전 양호 수행일** for the day the person actually performed this movement. Exclude appointments and dates for other movements. Enter **직전 수행 후 회복 확인일** for the recovery check 1–14 days after that performance and no later than the current performance. Check the box after verifying the movement, date and conditions against the same source. Repeat the comparison before increasing repetitions if either date, the main goal, the recent seven-day window, the session count or the number of resistance training days changes. Check health and restrictions on or after the current recovery check date.
+
+Saving the workspace keeps both dates and the verified conditions. A date alone, including one from an older workspace, does not count toward a proposed increase or the recent workout day check. Reconfirm the basic information, review the proposal and select a starting amount separately. Prior finalized versions remain intact.
 
 After removing a movement on hold for pain or recovery, check the progression notes, session titles and other movements’ instructions. Review flags recognized directions that still tell the member to perform that movement.
 

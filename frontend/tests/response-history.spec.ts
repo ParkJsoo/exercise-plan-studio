@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { compareHistory, type HistoryScope } from '../src/studio/responseHistory';
+import { compareHistory, selectedPerformance, type HistoryScope } from '../src/studio/responseHistory';
 import { responseProposal } from '../src/studio/trainingResponse';
 import { cohort, day, observation } from './simulation/cohort';
 
@@ -35,7 +35,11 @@ test('허용한 작업과 현재 조건에서만 읽고 실제 직전 날짜를 
   expect(result.previous.performedOn).toBe(last.row.performedOn);
   expect(compareHistory(scope,scope)).toEqual(result);
   expect(scope).toEqual(original);
-  current.row.response!.priorOn=last.row.performedOn;
+  current.row.response!.priorOn=last.row.response!.checkedOn;
+  expect(responseProposal(scope.member,scope.row,scope.period).kind).toBe('maintain');
+  expect(compareHistory(scope,scope)).toEqual(result);
+  expect(current.row.response!.priorOn).toBe(last.row.response!.checkedOn);
+  Object.assign(current.row.response!,selectedPerformance(current.member,current.row,result.previous));
   expect(responseProposal(scope.member,scope.row,scope.period).kind).toBe('increase');
   expect(compareHistory(scope,scope)).toHaveProperty('reason');
 });
@@ -61,7 +65,7 @@ test('중단·상충·확인 누락과 조건 변경을 과거의 다른 양호 
     ({current})=>{current.member.information.status='unknown';},
     ({current})=>{current.row.response!.fatigue='high';},
     ({current})=>{current.row.response!.pain='worse';},
-    ({current})=>{current.row.response!.priorOn=day(1);},
+    ({current})=>{current.row.response!.priorOn=current.row.performedOn;},
   ] as ((input:ReturnType<typeof setup>)=>void)[]) {
     const input=setup();
     change(input);
@@ -91,5 +95,31 @@ test('최근 7일의 실제 수행일은 판이 겹쳐도 한 번만 세고 확�
   last.member.trainingProfile!.resistanceRecords!.push(other);
   expect(compareHistory(scope,scope)).toMatchObject({reason:expect.stringContaining('수행일 3일')});
   current.member.recentSessions=current.member.recentResistanceDays=3;
-  expect(compareHistory(scope,scope)).toMatchObject({previous:{performedOn:last.row.performedOn}});
+  const found=compareHistory(scope,scope);
+  if (!found || 'reason' in found) throw Error(found?.reason);
+  expect(found.previous.performedOn).toBe(last.row.performedOn);
+  Object.assign(current.row.response!,selectedPerformance(current.member,current.row,found.previous));
+  expect(responseProposal(current.member,current.row,current.period).kind).toBe('increase');
+  current.member.recentSessions=current.member.recentResistanceDays=2;
+  expect(responseProposal(current.member,current.row,current.period).kind).toBe('maintain');
+  expect(compareHistory(scope,scope)).toMatchObject({reason:expect.stringContaining('수행일 3일')});
+});
+
+test('이력 선택 후 목표·최근 기간·건강 확인일이 달라지면 이전 증량 근거를 재사용하지 않는다',()=>{
+  for (const change of [
+    (m:HistoryScope['member'])=>{m.goal='strength';},
+    (m:HistoryScope['member'])=>{m.recentWeekEnd=day(19);},
+    (m:HistoryScope['member'])=>{m.recentSessions=3;},
+    (m:HistoryScope['member'])=>{m.health={...m.health,confirmedAt:day(19)};},
+    (m:HistoryScope['member'])=>{m.restrictions.confirmedAt=day(19);},
+  ]) {
+    const {scope}=setup();
+    const result=compareHistory(scope,scope);
+    if (!result || 'reason' in result) throw Error(result?.reason);
+    const {row,member,period}=scope;
+    Object.assign(row.response!,selectedPerformance(member,row,result.previous));
+    expect(responseProposal(member,row,period).kind).toBe('increase');
+    change(member);
+    expect(responseProposal(member,row,period).kind,String(change)).toBe('maintain');
+  }
 });

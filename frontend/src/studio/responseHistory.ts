@@ -2,6 +2,7 @@ import { daysBetween, validDate } from './dates';
 import { confirmedTraining, resistanceHistoryIssue } from './plan/member';
 import type { Member, Plan } from './plan/types';
 import { sameAmount, type ResistanceRecord } from './resistanceDose';
+import { currentPriorMatch, priorMatch, verifiedPriorOn } from './priorPerformance';
 import { responseProposal } from './trainingResponse';
 
 type Period = Pick<Plan,'startDate'|'weeks'>;
@@ -21,7 +22,7 @@ export function compareHistory(scope:HistoryScope, grant?:HistoryScope):Comparis
   if (!grant || grant.finals!==finals || grant.member!==member || grant.row!==row ||
       grant.period.startDate!==period.startDate || grant.period.weeks!==period.weeks) return;
   const records=member.trainingProfile?.resistanceRecords;
-  if (!member.trainingProfile || !records?.includes(row) || !row.response || row.response.priorOn ||
+  if (!member.trainingProfile || !records?.includes(row) || !row.response || currentPriorMatch(member,row) ||
       !validDate(period.startDate) || !Number.isInteger(period.weeks) || period.weeks<1 || period.weeks>8 ||
       !confirmedTraining(member) || member.health.confirmedAt<row.response.checkedOn ||
       member.restrictions.confirmedAt<row.response.checkedOn || responseProposal(member,row,period).kind!=='maintain')
@@ -39,7 +40,8 @@ export function compareHistory(scope:HistoryScope, grant?:HistoryScope):Comparis
     for (const entry of entries) {
       if (!entry.historyOnly && !entry.agreementOnly) {
         performed.push(entry.performedOn);
-        if (entry.response?.priorOn) performed.push(entry.response.priorOn);
+        const date=verifiedPriorOn(entry);
+        if (date) performed.push(date);
       }
     }
     // After a gap, only check for dates contradicting the retained series.
@@ -73,7 +75,8 @@ export function compareHistory(scope:HistoryScope, grant?:HistoryScope):Comparis
     }
     if (duplicate) {
       const prev=last!.response!;
-      if (r.checkedOn!==prev.checkedOn || r.rpe!==prev.rpe || r.rir!==prev.rir || r.priorOn!==prev.priorOn)
+      if (r.checkedOn!==prev.checkedOn || r.rpe!==prev.rpe || r.rir!==prev.rir || r.priorOn!==prev.priorOn ||
+          r.priorCheckedOn!==prev.priorCheckedOn || verifiedPriorOn(record)!==verifiedPriorOn(last!))
         return {reason:'같은 수행일에 서로 다른 반응이 있습니다. 원기록을 확인하세요.'};
       continue;
     }
@@ -85,13 +88,17 @@ export function compareHistory(scope:HistoryScope, grant?:HistoryScope):Comparis
   const issue=resistanceHistoryIssue(member,period.startDate,performed);
   if (issue) return {reason:issue};
   // Exercise the same date, frequency and eligibility checks as manual entry.
-  const candidate={...row,response:{...row.response,priorOn:previous.performedOn}};
+  const candidate={...row,response:{...row.response,...selectedPerformance(member,row,previous)}};
   const profile=member.trainingProfile;
   const copy={...member,trainingProfile:{...profile,
     resistanceRecords:records.map(item=>item===row?candidate:item)}};
   const proposal=responseProposal(copy,candidate,period);
   if (proposal.kind!=='increase') return {reason:proposal.reason};
   return {previous,series};
+}
+
+export function selectedPerformance(member:Member,row:ResistanceRecord,{performedOn,checkedOn}:Pick<Observation,'performedOn'|'checkedOn'>) {
+  return {priorOn:performedOn,priorCheckedOn:checkedOn,priorMatch:priorMatch(member,row,performedOn,checkedOn)};
 }
 
 function comparableResponse(member:Member,row:ResistanceRecord,period:Period) {
