@@ -83,10 +83,54 @@ export function StrengthHistory({member,startDate,change,openHistory}:{
 const factNames={information:'기본 정보·환경',health:'현재 증상·건강 확인',restrictions:'운동 제한'};
 const keys=['information','health','restrictions'] as const;
 
-function factComplete(member:Member,key:typeof keys[number]){
+export type FactKey=typeof keys[number];
+
+function factComplete(member:Member,key:FactKey){
   const fact=member[key];
   return factReady(fact,key!=='information') &&
     !(key==='restrictions' && fact.status==='not_applicable' && fact.value.trim());
+}
+
+// Native date editors expose an empty value while individual segments
+// are still being typed. Refuse the whole operation before writing any pair.
+function datesReady(button:HTMLButtonElement,fields:readonly FactKey[]){
+  const editor=button.closest('.member-editor');
+  return fields.every(key=>{
+    const input=editor?.querySelector<HTMLInputElement>('input[aria-label="확인일 · '+factNames[key]+'"]');
+    return input?.reportValidity()===true;
+  });
+}
+
+// Copy a single pair, never the judgment or the note. Derive choices
+// from the current member so edits and case changes cannot leave stale options.
+export function RecordSource({member,target,onChange}:{
+  member:Member;target:FactKey;onChange:(fact:Fact)=>void;
+}) {
+  const fact=member[target];
+  if(fact.source || fact.confirmedAt || fact.status==='unknown' || fact.status==='conflict') return null;
+  if(fact.status==='not_applicable' && (target==='information' || (target==='restrictions' && fact.value.trim()))) return null;
+  const choices:FactKey[]=[];
+  for(const key of keys){
+    if(key===target || !factComplete(member,key)) continue;
+    const {source,confirmedAt}=member[key];
+    if(!choices.some(k=>member[k].source===source && member[k].confirmedAt===confirmedAt)) choices.push(key);
+  }
+  if(!choices.length) return null;
+  return <div className="source-shortcut record-source">
+    <p>같은 자료에서 같은 날 확인했다면 출처와 확인일만 가져오세요.</p>
+    {choices.map(key=>{
+      const {source,confirmedAt}=member[key];
+      return <button type="button" key={key} onClick={e=>{
+        if(!factComplete(member,key) || !datesReady(e.currentTarget,[target,key])) return;
+        const group=e.currentTarget.closest('fieldset');
+        onChange({...fact,source,confirmedAt});
+        group?.focus({preventScroll:true});
+      }}>
+        <strong>{factNames[key]}에서 가져오기</strong>
+        <span>{source} · {confirmedAt}</span>
+      </button>;
+    })}
+  </div>;
 }
 
 export function confirmationSummary(member:Member) {
@@ -138,7 +182,8 @@ export function SourceShortcut({member,onChange}:{member:Member;onChange:(patch:
   });
   const first=member.information;
   const today=seoulDate();
-  function apply({source,confirmedAt}:Pick<Fact,'source'|'confirmedAt'>) {
+  function apply(button:HTMLButtonElement,{source,confirmedAt}:Pick<Fact,'source'|'confirmedAt'>) {
+    if(!datesReady(button,empty)) return;
     const patch:Partial<Member>={};
     for(const key of empty)patch[key]={...member[key],source,confirmedAt};
     onChange(patch);
@@ -160,8 +205,8 @@ export function SourceShortcut({member,onChange}:{member:Member;onChange:(patch:
     </div>}
     {empty.length>0 && <div className="source-shortcut">
       <p>{empty.map(key=>names[key]).join(' · ')}에 출처와 날짜만 함께 입력합니다.</p>
-      <button type="button" onClick={()=>apply({source:'회원 면담',confirmedAt:today})}>오늘 회원 면담 · {today}</button>
-      {factReady(first) && <button type="button" onClick={()=>apply(first)}>기본 정보와 동일 · {first.source} · {first.confirmedAt}</button>}
+      <button type="button" onClick={e=>apply(e.currentTarget,{source:'회원 면담',confirmedAt:today})}>오늘 회원 면담 · {today}</button>
+      {factReady(first) && <button type="button" onClick={e=>apply(e.currentTarget,first)}>기본 정보와 동일 · {first.source} · {first.confirmedAt}</button>}
     </div>}
   </div>;
 }

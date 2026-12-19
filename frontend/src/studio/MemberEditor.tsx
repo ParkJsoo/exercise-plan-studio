@@ -21,7 +21,7 @@ const statuses: Record<Fact['status'], string> = { confirmed: '확인됨', unkno
 import { Field, ToolFields } from './EquipmentFields';
 export { Field, ToolFields };
 import { EquipmentEditor } from './EquipmentEditor';
-import { confirmationSummary, QuickNumber, ScheduleWish, SourceShortcut } from './Intake';
+import { confirmationSummary, QuickNumber, ScheduleWish, RecordSource, SourceShortcut, type FactKey } from './Intake';
 import './memberForm.css';
 export { EquipmentEditor };
 function MemoField({field,value,onChange}:{
@@ -35,7 +35,10 @@ function MemoField({field,value,onChange}:{
   </label>;
 }
 
-export function FactEditor({ label, fact, onChange, freshSource }: { freshSource?:boolean; label: string; fact: Fact; onChange: (f: Fact) => void }) {
+export function FactEditor({ label, fact, onChange, freshSource, reuse }: {
+  label:string; fact:Fact; onChange:(f:Fact)=>void; freshSource?:boolean;
+  reuse?:{member:Member;target:FactKey};
+}) {
   const restriction=label==='운동 제한' || label==='담당자 운동 제한';
   const options=restriction?{unknown:'미확인',not_applicable:'운동 제한 없음 확인',confirmed:'운동 제한 있음 · 내용 기록',conflict:'자료 간 상충'}:statuses;
   const choose=(status:Fact['status'])=>{
@@ -45,7 +48,7 @@ export function FactEditor({ label, fact, onChange, freshSource }: { freshSource
       onChange({...fact,status,source:'',confirmedAt:''});
     } else onChange({...fact,status});
   };
-  return <fieldset className="fact-field source-fact"><legend>{label}</legend>
+  return <fieldset className="fact-field source-fact" tabIndex={reuse ? -1 : undefined}><legend>{label}</legend>
     <label className="studio-field"><span>확인 상태</span><select aria-label={`확인 상태 · ${label}`} value={fact.status} onChange={e => choose(e.target.value as Fact['status'])}>{Object.entries(options).map(([v, title]) => <option value={v} key={v}>{title}</option>)}</select></label>
     {restriction && <p className="muted">{fact.status==='not_applicable'
       ? fact.value.trim()?'제한 내용이 남아 있습니다. 기록과 상태를 대조하세요. 제한이 있다면 ‘운동 제한 있음’을 선택하고, 없음이 확인되면 내용 칸을 비운 후 출처와 날짜를 확인하세요.':'제한이 없음을 확인한 출처와 날짜를 기록하세요.'
@@ -55,6 +58,7 @@ export function FactEditor({ label, fact, onChange, freshSource }: { freshSource
       (!restriction || fact.status!=='not_applicable' || fact.value.trim()) && <Field shortLabel="내용" label={`내용 · ${label}`} value={fact.value} onChange={value => onChange({ ...fact, value })} />}
     <div className="field-pair"><Field shortLabel="출처" label={`출처 · ${label}`} value={fact.source} onChange={source => onChange({ ...fact, source })} />
       <Field shortLabel="확인일" label={`확인일 · ${label}`} type="date" value={fact.confirmedAt} onChange={confirmedAt => onChange({ ...fact, confirmedAt })} /></div>
+    {reuse && <RecordSource {...reuse} onChange={onChange}/>}
   </fieldset>;
 }
 function IntakeSection({compact,group,title,status,children}:{
@@ -327,7 +331,8 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
       <span>세 항목 모두 {sharedSource.source} · {sharedSource.confirmedAt}</span>
       <button type="button" onClick={()=>setSharedSource(undefined)}>출처·확인일 수정</button>
     </div>}
-    <FactEditor label="기본 정보·환경" fact={member.information} onChange={information => {setNeedsCheck(false);change({information});}} />
+    <FactEditor label="기본 정보·환경" fact={member.information} onChange={information => {setNeedsCheck(false);change({information});}}
+      reuse={{member,target:'information'}}/>
     {records.filter(hasResponse).map(row=><button key={row.cardId} type="button" onClick={()=>{
       const field=Array.from(document.querySelectorAll<HTMLElement>('[data-response]')).find(el=>el.dataset.response===row.cardId);
       const training=field?.closest<HTMLDetailsElement>('.member-training');
@@ -369,8 +374,10 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
         if (settings) { const group=settings.closest<HTMLDetailsElement>('.member-training'); if(group)group.open=true; settings.open=true; settings.focus(); settings.scrollIntoView({block:'start'}); }
       }}>수행 동작·시작량 확인하기</button>
     </section>}
-    <FactEditor label="현재 증상·건강 확인" fact={member.health} onChange={health => change({ health })} />
-    <FactEditor label="운동 제한" freshSource={member.restrictions===freshRestriction} fact={member.restrictions} onChange={restrictions => change({ restrictions })} />
+    <FactEditor label="현재 증상·건강 확인" fact={member.health} onChange={health => change({ health })}
+      reuse={{member,target:'health'}}/>
+    <FactEditor label="운동 제한" freshSource={member.restrictions===freshRestriction} fact={member.restrictions} onChange={restrictions => change({ restrictions })}
+      reuse={{member,target:'restrictions'}}/>
     <ExerciseChoices member={member} startDate={period?.startDate} onPendingChange={onPendingChange} onChange={exerciseChoices=>factual({exerciseChoices})}/>
     <section className="rehab-editor" tabIndex={-1}>
       {(rehab || member.goal==='rehab') && <>

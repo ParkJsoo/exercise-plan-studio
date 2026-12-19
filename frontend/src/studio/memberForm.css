@@ -160,3 +160,16 @@
   .studio .recheck-member {background:#fff5de; color:#753f0a}
   .studio .member-editor[data-shared-source=true] .source-fact {margin-block:12px}
 }
+
+@media screen {
+  .studio .member-editor .record-source {
+    grid-column:1/-1; min-width:0; margin-top:6px; font-size:14px; line-height:1.5;
+  }
+  .studio .member-editor .record-source p {margin:0}
+  .studio .member-editor .record-source button {
+    display:grid; flex:1 1 220px; min-width:0; gap:3px; min-height:44px;
+    white-space:normal; padding:9px 12px; line-height:1.45;
+  }
+  .studio .member-editor .record-source button span {font-weight:400; font-size:14px}
+  .studio .member-editor .source-fact:focus {outline:2px solid var(--accent); outline-offset:3px}
+}
