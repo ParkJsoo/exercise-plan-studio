@@ -84,6 +84,12 @@ test('최근 7일의 실제 수행일은 판이 겹쳐도 한 번만 세고 확�
   }
   finals.push(structuredClone(last));
   expect(compareHistory(scope,scope)).toMatchObject({reason:expect.stringContaining('수행일 3일')});
+  // The same three days still conflict if the first belongs to another movement.
+  finals.shift();
+  const other={...first.row,cardId:'bridge'};
+  last.member.trainingProfile!.familiarResistanceIds.push(other.cardId);
+  last.member.trainingProfile!.resistanceRecords!.push(other);
+  expect(compareHistory(scope,scope)).toMatchObject({reason:expect.stringContaining('수행일 3일')});
   current.member.recentSessions=current.member.recentResistanceDays=3;
   expect(compareHistory(scope,scope)).toMatchObject({previous:{performedOn:last.row.performedOn}});
 });

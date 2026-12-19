@@ -33,8 +33,10 @@ export function compareHistory(scope:HistoryScope, grant?:HistoryScope):Comparis
   const performed:string[]=[];
   for (let i=finals.length-1;i>=0;i--) {
     const {member:prior,plan}=finals[i].snapshot;
-    const matches=prior.trainingProfile?.resistanceRecords?.filter(r=>r.cardId===row.cardId)??[];
-    for (const entry of matches) {
+    const entries=prior.trainingProfile?.resistanceRecords??[];
+    const matches=entries.filter(r=>r.cardId===row.cardId);
+    // Weekly frequency covers every resistance movement, not just this one.
+    for (const entry of entries) {
       if (!entry.historyOnly && !entry.agreementOnly) {
         performed.push(entry.performedOn);
         if (entry.response?.priorOn) performed.push(entry.response.priorOn);

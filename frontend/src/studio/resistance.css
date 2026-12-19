@@ -124,3 +124,13 @@
 .studio .dose-compare button { color:var(--accent); background:transparent; border:0; text-align:left; padding:6px 0; font-weight:650; min-height:42px; }
 .studio .dose-compare p, .studio .repeat-review p { margin:6px 0; font-size:14px; overflow-wrap:anywhere; }
 .studio .repeat-review { margin:12px 0; }
+
+.response-history {
+  display:grid; gap:8px; margin:12px 0; padding:12px; border-radius:10px;
+  background:var(--accent-soft); font-size:14px; font-variant-numeric:tabular-nums;
+}
+.response-history > strong { color:var(--accent); font-size:16px; }
+.response-history ol { margin:0; padding:0; list-style:none; }
+.response-history li { display:grid; padding:8px 0; border-top:1px solid var(--line); }
+.response-history li:first-child { color:var(--accent); }
+.response-history li span { overflow-wrap:anywhere; }

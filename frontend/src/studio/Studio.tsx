@@ -1,3 +1,4 @@
+import { PreviousPlans } from './ResponseHistoryPanel';
 import { PlanReviewContext } from './ReviewContext';
 import { useSeoulDay } from './useSeoulDay';
 import { DraftPreview, HistoricalEvidence, ReviewEvidence } from './PeriodEvidence';
@@ -418,7 +419,9 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
       <section key="member" id="setup-member" aria-labelledby="member-heading" tabIndex={-1} data-active={setupPanel === 'member'} className="setup-task">
         <h1 id="member-heading" tabIndex={-1}>{mode==='new'?'새 운동계획':'회원 조건'}</h1>
         <button className="panel-skip no-print" onClick={()=>movePanel('setup','prepare')}>계획 준비로 건너뛰기</button>
-        {step === 'setup' && <MemberEditor compact draftError={draftError} key={workspaceEpoch} onPendingChange={setChoicePending} period={{startDate,weeks}} member={member} onChange={modifyMember} />}
+        {step === 'setup' && <PreviousPlans.Provider value={mode==='new'?finals:[]}>
+          <MemberEditor compact draftError={draftError} key={workspaceEpoch} onPendingChange={setChoicePending} period={{startDate,weeks}} member={member} onChange={modifyMember} />
+        </PreviousPlans.Provider>}
         <button className="compact-only primary" onClick={() => movePanel('setup', 'prepare')}>계획 준비로 이동</button>
       </section>
   );

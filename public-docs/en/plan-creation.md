@@ -96,6 +96,12 @@ Choose **수행 반응으로 시작량 비교** (Compare starting amounts by res
 
 Reconfirm the basic information and environment, compare observed and proposed amounts, then select a starting amount. If only one response changed after verification, you can recheck the source and notes from the comparison. This comparison does not determine rehabilitation permissions.
 
+To prepare a new plan within the same workspace, return to **계획 조건** (Plan settings), enter the latest performance and response, and reconfirm the basic information. If the comparison shows maintenance and the previous date is blank, expand **직전 수행과 비교해 증량 검토 (선택)** to compare earlier finalized versions.
+
+1. Check the box only if the records belong to the same person and you have permission to compare them. Starting with the latest finalized version, the app looks for observed performances in the preceding 28 days with matching source, movement, equipment settings, amount and targets. It excludes planned amounts and archive-only entries, counts duplicate dates once and never skips a missing or incompatible preceding record.
+2. Review performance dates, recovery checks and effort or repetitions in reserve. Verify that there was no intervening performance or interruption and that load and technique were unchanged. Uncheck the box to clear the comparison. Permission is temporary.
+3. The date button fills only the previous date. This date is saved with the workspace just like a manual entry. Reconfirm the basic information, review the proposal and select a starting amount separately. Prior finalized versions remain intact.
+
 After removing a movement on hold for pain or recovery, check the progression notes, session titles and other movements’ instructions. Review flags recognized directions that still tell the member to perform that movement.
 
 ## Understand the draft

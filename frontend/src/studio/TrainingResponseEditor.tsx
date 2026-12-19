@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { ResponseHistoryPanel } from './ResponseHistoryPanel';
 import { confirmedTraining, seoulDate, type Member, type Plan } from './model';
 import { doseText, sameAmount, type Dose, type ResistanceRecord } from './resistanceDose';
 import { compatibleStart, totalRepetitions, emptyResponse, hasResponse, responseProposal, type TrainingResponse } from './trainingResponse';
@@ -19,6 +21,7 @@ export function TrainingResponseEditor({member,row,period,onChange,onConfirm}:{
   member:Member; row:ResistanceRecord; period?:ResponsePeriod;
   onChange:(next:ResistanceRecord,selection?:boolean)=>void;
 }) {
+  const [comparing,setComparing]=useState(false);
   const r=row.response;
   if (!r) return <button type="button" onClick={()=>onChange({...row,response:emptyResponse()},true)}>수행 반응으로 시작량 비교</button>;
   const rehab=!!member.rehab || member.goal==="rehab";
@@ -62,9 +65,12 @@ export function TrainingResponseEditor({member,row,period,onChange,onConfirm}:{
     {!rehab && <>
     <label className="check-line"><input type="checkbox" checked={r.completed} onChange={e=>update({completed:e.target.checked})}/>목표 분량과 자세를 끝까지 유지함</label>
     <label className="check-line"><input type="checkbox" checked={r.sameLoad} onChange={e=>update({sameLoad:e.target.checked,priorOn:''})}/>다음에도 같은 부하·장비·방법으로 수행</label>
-    <details open={r.priorOn?true:undefined}>
+    <details open={r.priorOn?true:undefined} onToggle={e=>setComparing(e.currentTarget.open)}>
       <summary>직전 수행과 비교해 증량 검토 (선택)</summary>
       <p>같은 출처에서 직전에도 같은 부하·장비·방법·분량·휴식·목표로 자세를 유지하고 목표보다 여유가 있었으며, 통증 없이 평소 수준 이하의 피로와 회복을 확인한 경우에만 날짜를 입력하세요.</p>
+      {comparing && ready && kind==='maintain' && period &&
+        <ResponseHistoryPanel key={[member.revision,period.startDate,period.weeks].join('/')}
+          member={member} row={row} period={period} onSelect={priorOn=>update({priorOn})}/>}
       <label className="studio-field"><span>직전 양호 수행일</span><input type="date" max={row.performedOn || seoulDate()} value={r.priorOn} onChange={e=>update({priorOn:e.target.value})}/></label>
     </details>
     </>}
