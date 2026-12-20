@@ -32,6 +32,17 @@ const exerciseInputId = (exerciseId: string, field: ExerciseField) => `plan-exer
 const exerciseInput = (exerciseId: string, field: ExerciseField) => ({
   inputId: exerciseInputId(exerciseId, field), label: EXERCISE_FIELD_LABELS[field],
 });
+function doseCaption({kind,sets,reps,minutes,restSeconds}:Exercise) {
+  const strength=kind==='resistance';
+  const amount=strength
+    ? [sets!=null && sets+'세트',reps!=null && reps+'회'].filter(Boolean).join(' × ')
+    : minutes!=null && minutes+'분';
+  const missing=[
+    strength && sets==null && '세트', strength && reps==null && '반복',
+    !strength && minutes==null && '시간', restSeconds==null && '휴식',
+  ].filter(Boolean);
+  return [amount,missing.length>0 && missing.join('·')+' 입력 필요'].filter(Boolean).join(' · ');
+}
 function CueField({label,inputId,value,onChange}:{
   label:string;inputId:string;value:string;onChange:(value:string)=>void;
 }) {
@@ -246,8 +257,7 @@ export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, 
           {excess && <span className="dose-overrun" aria-hidden="true">회차 {excess}</span>}
           <small>{sideOf(exercise)
             ? (sideInfo(exercise)?.summary.replaceAll('\n',' · ') || '수행 방식 확인')+' · '
-            : <span className="dose-caption">{exercise.kind === 'resistance'
-              ? `${exercise.sets ?? '?'}세트 × ${exercise.reps ?? '?'}회` : `${exercise.minutes ?? '?'}분`} · </span>}
+            : <span className="dose-caption">{doseCaption(exercise)} · </span>}
             {exercise.intensity || '강도 확인 필요'}</small>
           {(allocationLabel(exercise.allocation) || setupLabel(exercise.equipment, exercise.tools)) && <small>{allocationLabel(exercise.allocation) || setupLabel(exercise.equipment, exercise.tools)}</small>}</span><span className="sheet-toggle" aria-hidden="true">상세</span></summary>
         <div className="exercise-fields">

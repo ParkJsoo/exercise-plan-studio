@@ -151,6 +151,26 @@
   font-size: 14px;
   scroll-margin-top: 88px;
 }
+.studio .alternative-undo:has(.replacement-dose) {
+  justify-content:flex-start;
+  padding:14px;
+  gap:8px;
+  font-size:15px;
+  word-break:keep-all;
+}
+.studio .alternative-undo:has(.replacement-dose) > div {flex-basis:100%}
+.studio .alternative-undo p {margin:3px 0;color:var(--label);line-height:1.5}
+.studio .alternative-undo .replacement-dose {
+  color:white;
+  background:var(--accent);
+  border-color:var(--accent);
+  font-size:15px;
+  padding-inline:14px;
+}
+.studio .alternative-undo .replacement-dose:hover {background:var(--accent-hover)}
+@media screen and (max-width:500px) {
+  .studio .alternative-undo:has(.replacement-dose) button {width:100%}
+}
 @container (width >= 465px) {
   .impact-goals { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }

@@ -354,7 +354,8 @@ function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive
       movePanel('work','plan','.source-review');
     } else movePanel('work','review');
   }
-  const undo=plan && previous && <AlternativeUndo onUndo={()=>attempt(()=>{
+  const undo=plan && previous && <AlternativeUndo plan={plan} previous={previous}
+    findings={workPanel==='plan' && current ? blockers : []} onNavigate={navigateFinding} onUndo={()=>attempt(()=>{
     const next=restorePlan(plan,previous);
     closeComparison(); setPrevious(null); setPlan(next); runReview(next);
     movePanel('work','plan');

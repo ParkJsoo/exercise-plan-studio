@@ -1,6 +1,6 @@
 import { CandidateEvidence } from './PeriodEvidence';
 import { useState } from 'react';
-import { daysBetween, executionSets, sessionTimingReady, totals, validDate, type Alternative, type Exercise, type Member, type Plan, type Session } from './model';
+import { daysBetween, executionSets, sessionTimingReady, totals, validDate, type Alternative, type Exercise, type ExerciseField, type Finding, type Member, type Plan, type Session } from './model';
 import { sideInfo } from './sideMovement';
 import { secondsLabel, sides } from './sideDose';
 import { allocationLabel } from './inventory';
@@ -216,9 +216,37 @@ export function AlternativeCard({index,member,plan,option:base,onChoose}:Compari
   </article>;
 }
 
-export function AlternativeUndo({onUndo}: {onUndo:()=>void}) {
+// Use the current review, not a presumed dose for the replacement. Other
+// exercises can already have missing fields unrelated to this change.
+function replacementDose(plan:Plan,previous:Plan,findings:Finding[]) {
+  const fields=['sets','reps','minutes','restSeconds'] as const;
+  for(const finding of findings) {
+    const {sessionId,exerciseId,exerciseFields}=finding;
+    if(!exerciseId || !exerciseFields || !fields.some(field=>exerciseFields.includes(field))) continue;
+    const lookup=(p:Plan)=>p.sessions.find(s=>s.id===sessionId)?.exercises.find(ex=>ex.id===exerciseId);
+    const before=lookup(previous), after=lookup(plan);
+    if(!before || !after || before.cardId===after.cardId) continue;
+    const missing=fields.filter(field=>after[field]==null && findings.some(f=>
+      f.sessionId===sessionId && f.exerciseId===exerciseId && f.exerciseFields?.includes(field)));
+    if(missing.length) return {finding,missing,name:after.name};
+  }
+}
+
+export function AlternativeUndo({plan,previous,findings,onNavigate,onUndo}: {
+  plan:Plan; previous:Plan; findings:Finding[];
+  onNavigate:(finding:Finding,field:ExerciseField)=>void;
+  onUndo:()=>void;
+}) {
+  const dose=replacementDose(plan,previous,findings);
+  const labels={sets:'세트',reps:'반복',minutes:'시간',restSeconds:'휴식'};
   return <div className="alternative-undo" tabIndex={-1}>
-    <strong>대안 적용됨</strong>
+    <div>
+      <strong>대안 적용됨{dose && ' · '+dose.name}</strong>
+      {dose && <p>교체한 운동의 분량을 입력하고 {plan.origin==='imported'?'원문과 다시 대조하세요.':'다시 검토하세요.'}</p>}
+    </div>
+    {dose && <button type="button" className="replacement-dose" onClick={()=>onNavigate(dose.finding,dose.missing[0])}>
+      {dose.missing.map(key=>labels[key]).join('·')} 입력
+    </button>}
     <button type="button" onClick={onUndo}>대안 적용 전으로 되돌리고 재검토</button>
   </div>;
 }
