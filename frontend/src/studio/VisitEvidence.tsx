@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useImperativeHandle, useRef, useState, type Ref} from 'react';
 import {privateInterview} from './visit/transcript';
 import {practicalAnswer, referenceAnswer, type Answer} from './visit/answer';
 import type {Review} from '../../../tools/retrieval.mjs';
@@ -9,7 +9,9 @@ function Source({url,label}:{url:string;label:string}){
     : null;
 }
 
-type Preview = {contextLine:string;replaceCheck:boolean;choose:(answer:Answer)=>void};
+export type EvidenceRecovery = {onEmpty:(allowSearch:boolean)=>string|undefined};
+
+type Preview = {writing:boolean;contextLine:string;replaceCheck:boolean;choose:(answer:Answer)=>void};
 
 function AnswerCard({answer,preview}:{answer?:Answer;preview?:Preview}){
   if(!answer || !preview) return null;
@@ -18,13 +20,15 @@ function AnswerCard({answer,preview}:{answer?:Answer;preview?:Preview}){
     <p>{preview.contextLine && preview.contextLine+' '}{answer.summary}</p>
     <b>먼저 확인할 내용</b>
     <p>{answer.check}</p>
-    <small>{preview.replaceCheck?'현재 확인 문구를 위 내용으로 바꿉니다. ':''}상황과 맞지 않으면 직접 작성하세요.</small>
+    <small>{preview.writing?'가져오면 진행 중인 AI 작성을 중단합니다. ':''}{preview.replaceCheck?'현재 확인 문구를 위 내용으로 바꿉니다. ':''}상황과 맞지 않으면 직접 작성하세요.</small>
     <button type="button" onClick={()=>preview.choose(answer)}>답변과 확인 방법 가져오기</button>
   </section>;
 }
 
 // Remount on any edit. Only an explicit choice can leave this panel.
-export function VisitEvidence({question,context,preview}:{question:string;context:string[];preview?:Preview}){
+export function VisitEvidence({question,context,preview,ref,onSearch}:{
+  question:string;context:string[];preview?:Preview;ref?:Ref<EvidenceRecovery>;onSearch:()=>void;
+}){
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
   const [result,setResult]=useState<Review>();
@@ -49,6 +53,7 @@ export function VisitEvidence({question,context,preview}:{question:string;contex
   }
   async function search(){
     if(active.current) return;
+    onSearch();
     const controller=new AbortController();
     active.current=controller;
     setBusy(true);
@@ -73,9 +78,25 @@ export function VisitEvidence({question,context,preview}:{question:string;contex
       if(active.current===controller){active.current=null;setBusy(false);}
     }
   }
+  const reply=preview && practicalAnswer(question,context[0]);
+  // Respond once to this completion, never on a later render or retry of a
+  // cancelled search. A lookup fetches the catalogue, never the visitor's note.
+  useImperativeHandle(ref,()=>({
+    onEmpty(allowSearch){
+      if(!preview || privateInterview(question)) return;
+      if(reply) return '아래 답변 예시와 확인 방법을 원문과 대조하세요.';
+      if(!result && !busy && !message){
+        const topic=question.replace(/\s/g,'');
+        if(!allowSearch || !/성인/.test(topic) || !/근력|유산소|신체활동/.test(topic) ||
+           !/권장|권하|권고|기준|지침|WHO/i.test(topic) || /미성인|청소년|아동|수업|강습|가격|비용/.test(topic)) return;
+        void search();
+      }
+      return '아래 문헌 검토에서 검색 상태와 근거를 확인하세요.';
+    },
+  }));
   if(!question.trim() || privateInterview(question)) return null;
   return <>
-    {preview && <AnswerCard answer={practicalAnswer(question,context[0])} preview={preview}/>}
+    {preview && <AnswerCard answer={reply} preview={preview}/>}
     <aside className="visit-evidence" aria-label="문헌 검토">
     <div><strong>문헌 근거</strong><small>검토용 · 전달 제외</small></div>
     <p>{question}</p>

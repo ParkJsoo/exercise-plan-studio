@@ -135,6 +135,24 @@ async def locate(request: Request):
     return await assist(request, False, locate_question=True)
 
 
+async def connected_compose(request: Request, text: str):
+    # assist has consumed the full request body. A disconnect can now race
+    # the writer without polling or exposing a slot before cleanup finishes.
+    if await request.is_disconnected():
+        raise ConnectionAbortedError
+    writer = asyncio.create_task(compose(text))
+    disconnect = asyncio.create_task(request.receive())
+    try:
+        await asyncio.wait({writer, disconnect}, return_when=asyncio.FIRST_COMPLETED)
+        if disconnect.done():
+            raise ConnectionAbortedError
+        return writer.result()
+    finally:
+        writer.cancel()
+        disconnect.cancel()
+        await asyncio.gather(writer, disconnect, return_exceptions=True)
+
+
 async def connected_location(request: Request, text: str):
     # The request body is already consumed. Stop inference and release the
     # shared slot even if the browser leaves during a slow first vote.
@@ -201,7 +219,7 @@ async def assist(request: Request, write: bool, *, locate_question: bool = False
             note = await asyncio.wait_for(connected_location(request, text), timeout=30)
             return reply(200, note=note, model=MODEL)
         if write:
-            draft, model = await asyncio.wait_for(compose(text), timeout=30)
+            draft, model = await asyncio.wait_for(connected_compose(request, text), timeout=30)
             return reply(200, draft=draft, model=model)
         result = await asyncio.wait_for(extract(text), timeout=30)
         if hold:

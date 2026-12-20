@@ -435,3 +435,51 @@ def test_background_difficulty_does_not_imply_difficulty_performing_a_skill():
         assert "지도자" in result(text, evidence=text, check=topic)["check"]
     limited = "손이 저려서 적기가 어려워요. " + ask
     assert "담당자" in result(limited, evidence=ask, check=topic)["check"]
+
+
+def test_disconnect_cancels_writer_and_releases_slot_for_retry(monkeypatch):
+    async def check():
+        started = asyncio.Event()
+        cancelled = asyncio.Event()
+        disconnected = asyncio.Event()
+
+        async def compose(text):
+            if started.is_set():
+                return result(), api.MODEL
+            started.set()
+            try:
+                await asyncio.sleep(10)
+            finally:
+                cancelled.set()
+
+        async def send():
+            sent = False
+
+            async def receive():
+                nonlocal sent
+                if not sent:
+                    sent = True
+                    return {"type": "http.request", "body": NOTE.encode()}
+                await disconnected.wait()
+                return {"type": "http.disconnect"}
+
+            request = api.Request({
+                "type": "http", "scheme": "http", "path": "/api/v1/consultation/wording",
+                "client": ("127.0.0.1", 12345), "server": ("127.0.0.1", 8002),
+                "headers": [(b"origin", b"http://127.0.0.1:8002"), (b"x-studio-local", b"1"),
+                            (b"content-type", b"text/plain")],
+            }, receive)
+            return await api.wording(request)
+
+        monkeypatch.setattr(api, "compose", compose)
+        first = asyncio.create_task(send())
+        await asyncio.wait_for(started.wait(), 1)
+        assert (await send()).status_code == 429
+        disconnected.set()
+        stopped = await asyncio.wait_for(first, 1)
+        assert cancelled.is_set() and stopped.status_code == 503
+        assert NOTE.encode() not in stopped.body
+        disconnected.clear()
+        assert (await send()).status_code == 200
+
+    asyncio.run(check())

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { VisitFieldNotes } from './VisitFieldNotes';
 import { answerEligible, type Answer } from './visit/answer';
 import { editionState } from './plan/evidence';
-import { VisitEvidence } from './VisitEvidence';
+import { VisitEvidence, type EvidenceRecovery } from './VisitEvidence';
 import { askLocation, quoteContext, type Located } from './visit/localInterview';
 import type { VisitDraft } from './visitModel';
 import { applyInterview, confirmFieldInterview, fieldEligible, visitorQuestion, reminderText, holdWording } from './visit/memo';
@@ -35,6 +35,11 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
   const dialog=useRef<HTMLDialogElement>(null);
   const [text,setText]=useState('');
   const [manualReason,setReason]=useState('');
+  const evidence=useRef<EvidenceRecovery>(null);
+  // A failed or stopped search must stay manual even if another AI mode
+  // temporarily unmounts the evidence panel for the same source note.
+  const searched=useRef(false);
+  const [reasonRevision,setReasonRevision]=useState(0);
   const [corrections,setCorrections]=useState<Answers|null>(null);
   const request=useRef<AbortController|null>(null);
   const [pending,setPending]=useState<'quotes'|'write'|'locate'|null>(null);
@@ -91,7 +96,8 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
         const proposal=await askWording(text,controller.signal);
         if(request.current!==controller || controller.signal.aborted) return;
         if(![proposal.question,proposal.summary,proposal.check].some(value=>value.trim())){
-          setNotice('작성할 문장을 찾지 못해 기본 정리를 유지했습니다. 원문과 대조해 직접 수정하거나 다시 시도하세요.');
+          const next=evidence.current?.onEmpty(!searched.current) ?? '원문과 대조해 직접 수정하거나 다시 시도하세요.';
+          setNotice('AI가 문장을 작성하지 못해 기본 정리를 유지했습니다. '+next);
           return;
         }
         setProse(proposal);
@@ -133,11 +139,13 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
   const evidenceQuestion=written?.question ?? located?.question ?? question;
   const evidenceContext=[text,...Object.values(corrections ?? {}).map(String),written?.summary ?? '',written?.check ?? '',
     values.age ? values.age+'세' : '',draft.member.age===null?'':draft.member.age+'세'];
-  const offer=canWrite && !pending && !corrections && !edited && !answer && !located && !ai &&
+  const showEvidence=!pending || pending==='write';
+  const offer=canWrite && showEvidence && !corrections && !edited && !answer && !located && !ai &&
     !walk && !values.check && answerEligible(draft,text,evidenceQuestion);
   const contextLine=written?.summary || (offer && answerContext(text,evidenceQuestion)) || '';
   function choose({summary,check,reference}:Answer){
-    if(!offer || request.current || (reference && editionState()!=='active')) return;
+    if(!offer || (request.current && pending!=='write') || (reference && editionState()!=='active')) return;
+    stop();
     setQuoteChecked(false);
     setAnswer({reference,previous:prose,contextLine});
     setProse({question:evidenceQuestion,summary:[contextLine,summary].filter(Boolean).join(' '),check,
@@ -249,7 +257,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
                 }
               }}
               placeholder="예) 42세 운동 시작 고민. 평소 출근길 걸음. 작년 수영. 회사 복도, 점심 직후 15분 여유. 걷기 8분 희망. 개방 시간 확인"
-              onChange={e=>{stop();clearResult();setText(e.target.value);}}/>
+              onChange={e=>{stop();clearResult();searched.current=false;setText(e.target.value);}}/>
           </label>
           {!corrections && <div className="local-assist">
             {pending ? <button type="button" onClick={stop}>정리 중단</button>
@@ -309,7 +317,13 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
           }}>원문 다시 편집</button>}
 
           <b>방문 이유{!manualReason && suggested && ' · 질문에서 제안'}</b>
-          <div className="transcript-reasons">{visitReasons.map(r=><button key={r} type="button" aria-pressed={reason===r} onClick={()=>{if(reason && reason!==r) retireAnswer();setReason(r);}}>{r}</button>)}</div>
+          <div className="transcript-reasons">{visitReasons.map(r=><button key={r} type="button" aria-pressed={reason===r} onClick={()=>{
+            if(reason && reason!==r){
+              retireAnswer();
+              setReasonRevision(n=>n+1);
+            }
+            setReason(r);
+          }}>{r}</button>)}</div>
           {!prose && text.trim() && <aside className="ai-outline">
             <strong>상담 요점 초안</strong>
             <label>회원용 질문 · 수정 가능
@@ -333,10 +347,10 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
             <p>{facts.join(' · ')}</p>
           </aside>}
           {caution && <p role="alert" className="memo-warning">{caution}</p>}
-          {!pending && text.trim() && <VisitEvidence
-            key={JSON.stringify([evidenceQuestion,evidenceContext,reason,corrections,draft.revision])}
+          {showEvidence && text.trim() && <VisitEvidence ref={evidence} onSearch={()=>{searched.current=true;}}
+            key={JSON.stringify([evidenceQuestion,evidenceContext,reasonRevision,corrections,draft.revision])}
             question={evidenceQuestion} context={evidenceContext}
-            preview={offer?{contextLine,replaceCheck:!!written?.check,choose}:undefined}/>}
+            preview={offer?{writing:pending==='write',contextLine,replaceCheck:!!written?.check,choose}:undefined}/>}
         </div>
         {written ? <div className="member-wording">
           <b ref={heading} tabIndex={-1}>회원용 안내문 초안</b>

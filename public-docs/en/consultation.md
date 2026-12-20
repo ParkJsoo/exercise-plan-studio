@@ -32,7 +32,9 @@ If the app detects several requests or cannot identify a current question, it pa
 
 In a short note, a quoted question from someone else or a question already answered may be followed by a separate request from the visitor. The app can copy just that request verbatim without calling a model. It leaves the earlier conversation out of the summary. Verify whose question it is, then write the summary and the follow-up yourself.
 
-If the returned question, summary and follow-up are all blank, the app keeps the basic extraction visible. Check it against the original, edit it directly or retry.
+While the AI is writing, you can review a sample reply or previously retrieved references. Choosing **답변과 확인 방법 가져오기** stops the pending draft and inserts the wording you selected.
+
+If the question, summary and follow-up are all blank, the basic extraction and previous search results stay available. For some questions about adult strength or aerobic activity guidelines, the app automatically fetches the literature catalogue if no search has been attempted. The lookup sends neither the note nor the question. Retry the search manually if you stopped it or the catalogue was unavailable. Compare the reply with the original before selecting it. You can also edit the text yourself or retry drafting.
 
 **AI로 원문 질문 찾기** finds one question in a single line of up to 280 characters. Try “평소에 걷고 있어요. WHO 성인 중강도 유산소 활동 시간은 몇 분인가요?” Check the highlighted passage and choose **선택한 구절로 초안 채우기** to quote the surrounding text in the summary. Edit manually if there are multiple questions or an incorrect suggestion. Write the follow-up yourself and repeat the source check after edits.
 
