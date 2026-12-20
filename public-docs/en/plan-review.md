@@ -10,6 +10,8 @@ Edit the draft and select **전체 계획 검토** (Review the whole plan). If t
 2. Check the start date and duration (1–8 weeks). The example below starts on `2026-12-14`. If the start date differs, choose **원문에서 가장 이른 날짜로 시작** to use the earliest date in the text.
 3. Select **원문 읽고 확인하기** (Read and check). Compare **계획 원문 대조** (Compare with the original) with each session. You can add [member information](plan-creation.md) before reading the text using **회원 조건 입력** (Enter member details) or later during draft review.
 
+For new and imported plans, select **확정 전 확인할 회원 정보** (Member details to check before finalizing) in **계획 준비** (Plan setup) to open the first outstanding question or record. You can review the draft first. Confirm health and exercise restrictions yourself and compare any conflicting information with the original records.
+
 ```text
 2026-12-14
 맨몸 스쿼트 2세트 8회; 휴식 60초

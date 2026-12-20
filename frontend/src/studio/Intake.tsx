@@ -1,3 +1,5 @@
+import { Fragment } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { revealField } from './disclosure';
 import { addDays, confirmedRecentSessions, confirmedResistanceDays, resistanceHistoryIssue, resistanceDayQuestion, factReady, seoulDate, type Fact, type Member } from './model';
 import { unresolved } from './tools';
@@ -187,6 +189,40 @@ function recordTarget(member:Member,key:typeof keys[number]){
     return [label+' 내용',key==='information'?'#member-information':'input[aria-label="내용 · '+label+'"]'];
   const field=unresolved(fact.source)?'출처':'확인일';
   return [label+' '+field,'input[aria-label="'+field+' · '+label+'"]'];
+}
+
+// These are the member checks shared by drafts and imported plans. The full
+// review still owns plan-specific checks and is required after editing.
+export function MemberReviewPrompt({member,required,open}:{
+  member:Member;
+  required:{name:string; selector:string}[];
+  open:(target:string)=>void;
+}) {
+  const interview=!member.rehab && member.goal!=='rehab';
+  const pending=[...required];
+  for(const [key,name] of [['activity','평소 활동'],['experience','운동 경험']] as const) {
+    if(unresolved(member[key])) pending.push({name,selector:interview
+      ? '.interview-fold textarea[aria-label="'+name+' 직접 기록"]' : '#member-'+key});
+  }
+  for(const key of keys) {
+    if(factComplete(member,key)) continue;
+    const fact=member[key];
+    const name={information:'기본 정보·환경',health:'건강 상태',restrictions:'운동 제한'}[key];
+    const conflict=fact.status==='conflict' || (key==='restrictions' && fact.status==='not_applicable' && !!fact.value.trim());
+    // Quick answers only exist for eligible questions. A partial record or
+    // conflict opens its exact field in the full record instead.
+    const target=recordTarget(member,key)[1];
+    const selector=interview && fact.status==='unknown'
+      ? ':is([data-interview-check="'+key+'"],'+target+')' : target;
+    pending.push({name:conflict?name+' 상충':name,selector});
+  }
+  if(!pending.length) return null;
+  return <button type="button" className="member-review-prompt"
+    onClick={()=>open('#setup-member '+pending[0].selector)}>
+    <strong>확정 전 확인할 회원 정보 {pending.length}개</strong>
+    <span>{pending.map(({name},i)=><Fragment key={name}>{i>0 && ', '}<span>{name}</span></Fragment>)}</span>
+    <ChevronRight size={20} aria-hidden="true"/>
+  </button>;
 }
 
 export function ScheduleWish({member}:{member:Member}) {

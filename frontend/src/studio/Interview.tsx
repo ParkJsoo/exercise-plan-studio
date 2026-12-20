@@ -128,7 +128,7 @@ export function Interview({member,factual,change}:{member:Member;factual:Changes
           </button>
         </div>;
         const waiting=key==='information' && !own && missing.length>0;
-        return <div key={key} role="group" aria-label={label+' 면담'}>
+        return <div key={key} role="group" aria-label={label+' 면담'} data-interview-check={key} tabIndex={-1}>
           <button type="button" className="talk-answer" data-basic={key==='information'} aria-pressed={!!own}
             disabled={waiting}
             onClick={()=>{

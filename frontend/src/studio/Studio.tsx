@@ -39,7 +39,7 @@ import { PlanSchedule } from './PlanSchedule';
 import './planSetup.css';
 import './workFlow.css';
 import './reviewFlow.css';
-import { factComplete, StrengthHistory } from './Intake';
+import { factComplete, MemberReviewPrompt, StrengthHistory } from './Intake';
 
 const emptyArchive='이 브라우저에 저장한 운동계획이 없습니다.';
 
@@ -515,6 +515,8 @@ function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive
           <p>걷기만 했다면 0일입니다. 모르면 미확인으로 두고 초안을 검토하세요.</p>
           <button type="button" onClick={()=>movePanel('setup','member','#setup-member .recent-sessions .quick-number input')}>근력운동 일수 입력</button>
         </div>}
+        {!choicePending && (!required.length || (mode==='import' && !!source.trim() && !underage)) &&
+          <MemberReviewPrompt member={member} required={required} open={target=>movePanel('setup','member',target)}/>}
         {mode==='new' ? <>
           <div className="draft-next">
             <div id="draft-hint" aria-live="polite">
