@@ -233,3 +233,47 @@ test('AI가 요점을 비웠을 때만 원문 배경을 더하고 수정한 내�
     await d.getByText('기본 정리로 돌아가기').click();
   }
 });
+
+test('시설 보관 문의에는 허용 여부를 단정하지 않고 확인처와 확인 항목을 제시한다',async({page})=>{
+  const d=page.getByRole('dialog');
+  const field=(name:string)=>d.getByLabel(name,{exact:true});
+  const memo=field('회원이 한 말');
+  const context='퇴근하고 수영장에 가요.';
+  for(const ask of ['안내 데스크에 가방을 맡겨도 되나요?', '접이식 자전거는 안내 데스크에 맡길 수 있을까요?',
+    '운동 가방을 어디에 맡기나요?', '라켓을 접수처에 보관할 수 있나요?']){
+    await memo.fill(ask+' '+context);
+    await d.getByText(button).click();
+    await expect(field('회원의 질문')).toHaveValue(ask);
+    await expect(field('상담 요점')).toHaveValue('“'+context+'” 물품을 맡길 수 있는지와 보관 장소는 시설마다 달라요.');
+    await expect(field('먼저 확인할 내용')).toHaveValue(/안내 데스크.*물품.*시간.*보관 가능 여부.*찾는 장소/);
+    await d.getByText('기본 정리로 돌아가기').click();
+  }
+  for(const note of ['라켓은 어디에 수리를 맡기나요?', '안내 데스크에 아이를 맡길 수 있나요?',
+    '가방 보관 비용은 얼마인가요?', '안내 데스크에 짐을 맡길 수 있나요? 운동을 멈추라고 했어요.',
+    '자전거를 어디에 맡기나요? 언제 찾나요?', '라켓을 어디에 맡기나요? 질문을 취소할게요.']){
+    await memo.fill(note);
+    await expect(d.getByText(button)).toHaveCount(0);
+  }
+});
+
+test('맡길 목적이 불명확하거나 수리·세탁·비용 문의가 섞이면 보관 안내를 제안하지 않는다',async({page})=>{
+  const d=page.getByRole('dialog');
+  const memo=d.getByLabel('회원이 한 말',{exact:true});
+  const ask='라켓을 어디에 맡기나요?';
+  for(const question of [ask,'운동 장비를 어디에 맡기나요?']){
+    await memo.fill(question);
+    await expect(d.getByText(button)).toHaveCount(0);
+  }
+  for(const [background,question] of [
+    ['체육관에서 라켓 줄을 수리하려고 해요.',ask],
+    ['고장 난 자전거를 고치려고 해요.','안내 데스크에 자전거를 맡길 수 있나요?'],
+    ['가방을 세탁하려고 해요.','접수처에 가방을 맡겨도 되나요?'],
+    ['보관 비용을 알아보고 있어요.','짐을 어디에 보관하나요?'],
+  ]){
+    for(const note of [background+' '+question,question+' '+background]){
+      await memo.fill(note);
+      await expect(d.getByText(button)).toHaveCount(0);
+      await expect(memo).toHaveValue(note);
+    }
+  }
+});

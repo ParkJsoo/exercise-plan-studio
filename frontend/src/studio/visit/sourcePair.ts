@@ -1,3 +1,4 @@
+import {storageQuestion} from './storageQuestion';
 import { interviewCaution, privateAttribution } from './transcript';
 import { hasRequestCue, introduction, requestHold, separateQuestion } from './requestHold';
 
@@ -57,10 +58,10 @@ export function answerContext(text:string,question:string) {
     : note.endsWith(question) ? note.slice(0,-question.length).trimEnd() : '';
   if(!/^[가-힣0-9 .,·%~\-\nA-Za-z]+요\.$/.test(background) || !canQuote(background) ||
      hasRequestCue(background) || /기록|식별|비고|제외|적지|옮기지|넣지/.test(background.replace(/\s/g,''))) return;
-  // WHO and a question about returning equipment are allowed in the
+  // WHO and equipment return or storage requests are allowed in the
   // question only. Do not loosen the screening of the quoted text.
   const screened=question.replace(/^WHO(?=[는의가 ]|$)/i,'').replace(/반납해도\s*되나요\?$/,'반납하나요?');
-  if(!canQuote(screened)) return;
+  if(!canQuote(screened) && !storageQuestion.test(question.replace(/\s/g,''))) return;
   const parts=background.split(/(?<=[가-힣]\.)\s*/);
   if(parts.length<=3) return quoteBackground(background,question,parts);
 }
