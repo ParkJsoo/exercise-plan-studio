@@ -15,7 +15,7 @@ test('데이터 절약 중에는 작업 선택만 읽고 백업 화면에서 상
   await click('닫기');
   await click('항목별로 입력');
   await click('시작 화면으로');
-  await click('현재 화면 닫고 전환');
+  await expect(page.getByRole('region',{name:'방문자 전환 확인'})).toHaveCount(0);
   await expect(page.getByRole('heading',{name:'작업 선택'})).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(requests.some(url=>/\/(fontkit-|handoutPdf-|Pretendard-)/.test(url))).toBe(false);

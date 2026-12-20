@@ -101,7 +101,7 @@
 
 @media screen {
   .studio.visit-shell .visit-editor .visit-pane > h2,
-  .studio.visit-shell .visit-panel.visit-conclusion > .visit-decision h2 {
+  .studio.visit-shell .visit-conclusion .visit-decision h2 {
     font-size:clamp(21px,3vw,24px); letter-spacing:-.03em; margin:0;
   }
   .studio.visit-shell .visit-pane:not(.visit-question) > .visit-hint {margin:8px 0 24px}
@@ -135,6 +135,8 @@
   }
   .studio.visit-shell .visit-editor .visit-action {margin-block:28px; scroll-margin-top:74px}
   .studio.visit-shell .visit-action > header {margin-bottom:14px}
+  .studio.visit-shell .visit-action > header > button {margin-inline-start:auto; color:var(--accent)}
+  .studio.visit-shell .visit-editor .visit-execution:not([hidden]) {display:contents}
   .studio.visit-shell .visit-action > header strong {font-size:21px; letter-spacing:-.03em}
   .studio.visit-shell .visit-editor .visit-action-tag {font-size:14px; color:var(--accent-hover)}
   .studio.visit-shell .visit-buttons button {font-size:15px; padding-inline:14px}
@@ -207,23 +209,23 @@
      instructions, equipment and validation messages on a full row. */
   .studio.visit-shell .visit-editor .visit-review[data-active=true],
   .studio.visit-shell .visit-editor .visit-action,
-  .studio.visit-shell .visit-editor .visit-action > fieldset {
+  .studio.visit-shell .visit-editor .visit-execution > fieldset {
     display:grid;
     grid-template-columns:repeat(2,minmax(0,1fr));
     align-items:start;
     column-gap:20px;
   }
-  .studio.visit-shell .visit-editor :is(.visit-review,.visit-action,.visit-action > fieldset) > * {
+  .studio.visit-shell .visit-editor :is(.visit-review,.visit-action,.visit-execution,.visit-execution > fieldset) > * {
     grid-column:1/-1;
     min-width:0;
     overflow-wrap:anywhere;
   }
-  .studio.visit-shell .visit-editor :is(.visit-review,.visit-action,.visit-action > fieldset) > .studio-field {
+  .studio.visit-shell .visit-editor :is(.visit-review,.visit-execution,.visit-execution > fieldset) > .studio-field {
     grid-column:auto;
     margin-block:8px;
   }
   .studio.visit-shell .visit-editor .visit-review > .studio-field:has(+ .visit-handoff),
-  .studio.visit-shell .visit-editor .visit-action > .studio-field:has(+ .visit-pair, + fieldset, + .studio-notice) {
+  .studio.visit-shell .visit-editor .visit-execution > .studio-field:has(+ .visit-pair, + fieldset, + .studio-notice) {
     grid-column:1/-1;
   }
   .studio.visit-shell .visit-editor .visit-action {
@@ -231,12 +233,12 @@
     padding:16px 0 0;
   }
   .studio.visit-shell .visit-action > header { margin-bottom:6px; }
-  .studio.visit-shell .visit-editor .visit-action > fieldset {
+  .studio.visit-shell .visit-editor .visit-execution > fieldset {
     margin:16px 0 0;
     padding:10px 18px;
     background:var(--subtle);border-radius:8px;
   }
-  .studio.visit-shell .visit-editor .visit-action > fieldset > legend {
+  .studio.visit-shell .visit-editor .visit-execution > fieldset > legend {
     margin:0;
     padding:0 6px;
     color:var(--accent-hover);

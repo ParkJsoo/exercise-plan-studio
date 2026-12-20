@@ -97,6 +97,8 @@ In **검토 준비 → 현장 대응·인계** (on-site response and handoff), s
 
 ## Select an edition and record delivery
 
+On the review screen, **상담자 입력** moves focus to the professional’s name field on that screen. Compare the date and agreed actions with the preview before checking the confirmation box. On wide screens the guide appears on the left and the review results on the right.
+
 If you selected an exercise, open **상담자 전용 · 건강 기록과 선택 운동 대조** on the review screen to compare sources and restrictions with the chosen exercise and amount. This section stays out of the guide. Close it before showing the screen to the visitor.
 
 The PDF delivery shortcut fills the delivery method and the professional’s name from the selected edition. After actual delivery, verify both fields and explicitly record the handoff.

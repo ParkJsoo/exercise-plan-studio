@@ -30,6 +30,11 @@
   .studio .transcript-columns .transcript-result-title {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;color:var(--ink);font-size:18px}
   .studio .transcript-columns .transcript-result-title b {scroll-margin-top:12px;}
   .studio .transcript-columns .transcript-jump {display:none}
+  .studio .transcript-options {margin:0; padding:0; border-block-start:1px solid var(--line)}
+  .studio .transcript-options summary {
+    padding:10px 0; min-height:44px; cursor:pointer; color:var(--accent); font-size:15px; font-weight:650;
+  }
+  .studio .transcript-options .transcript-pair + * {margin-top:8px}
   .studio .transcript-source > label small {font-weight:400;color:var(--muted);font-size:14px}
   .studio .transcript-columns label {display:grid; gap:4px; min-width:0; color:var(--label); font-size:15px; font-weight:600}
   .studio .transcript-columns :is(textarea,input) {
@@ -37,7 +42,7 @@
     line-height:1.45; font-size:16px; border:1px solid var(--control); border-radius:8px; background:white;
   }
   .studio .transcript-columns textarea {resize:vertical; field-sizing:content; max-height:34dvh}
-  .studio .transcript-columns > div:first-child > label textarea {min-height:136px; line-height:1.55; margin-block:6px}
+  .studio .transcript-columns > div:first-child > label textarea {min-height:112px; line-height:1.55; margin-block:6px}
   .studio .transcript-columns p {margin:0; color:var(--muted); line-height:1.5; font-size:14px}
   .transcript-reasons,.transcript-pair {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
   .studio .transcript-reasons button {min-height:44px}
@@ -61,6 +66,14 @@
     .studio .transcript-columns .transcript-jump svg {flex:none}
     .visit-transcript :is(header,footer),.transcript-columns > div {padding:14px}
     .visit-transcript footer {flex-direction:column;align-items:stretch}
+  }
+  @media(max-width:739px) and (min-height:620px) {
+    .visit-transcript dialog > :is(form,.field-notes) {
+      display:grid; grid-template-rows:auto minmax(0,1fr) auto; max-height:94dvh;
+    }
+    .visit-transcript .transcript-columns {overflow:auto; scroll-padding-block:12px; overscroll-behavior:contain}
+    .studio .visit-transcript :is(header,footer) {padding-block:10px; gap:8px}
+    .studio .visit-transcript footer {font-size:14px; line-height:1.45}
   }
 }
 @media screen {
@@ -105,7 +118,9 @@
   .field-notes dd {margin:0}
   .field-notes .transcript-columns {line-height:1.55;overflow-wrap:anywhere}
   .field-minutes,.field-observations {display:grid;gap:6px}
-  .field-minutes {grid-template-columns:repeat(auto-fit,minmax(58px,1fr))}
+  .studio .transcript-columns .field-time {grid-template-columns:minmax(0,1fr) 88px; align-items:center; font-size:16px}
+  .studio .field-notes .transcript-columns > [role=group]:focus-visible {outline-offset:-4px}
+  .field-minutes {grid-template-columns:repeat(auto-fit,minmax(50px,1fr))}
   .studio .field-notes button {min-height:44px;white-space:normal;padding:8px}
   .studio .field-notes button[aria-pressed=true] {background:var(--accent);color:white}
   .studio .field-notes .field-observations button {text-align:left;padding-inline:14px}

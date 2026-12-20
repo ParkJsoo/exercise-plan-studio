@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ClipboardList, NotebookPen } from 'lucide-react';
 import { VisitFieldNotes } from './VisitFieldNotes';
 import { answerEligible, type Answer } from './visit/answer';
@@ -15,6 +15,10 @@ import { holdMessage, requestHold, separateQuestion } from './visit/requestHold'
 import './visitTranscript.css';
 
 type Answers = ReturnType<typeof parseTranscript>;
+function OptionalFields({filled,label,children}:{filled:boolean;label:string;children:ReactNode}){
+  if(filled)return <>{children}</>;
+  return <details className="transcript-options"><summary>{label}</summary>{children}</details>;
+}
 type Props = { draft:VisitDraft; startMemo:boolean; apply:(draft:VisitDraft, original:string, review:boolean,explanation?:boolean)=>void };
 export const visitReasons = ['측정 결과 이해', '운동 시작', '현재 운동 조절', '생활 속 활동 방법'];
 
@@ -132,7 +136,13 @@ function TranscriptDialog({draft,apply,close}:Props & {close:(cancelled?:boolean
     setProse({...pair,sourceQuote:true,evidence:'',check:'',fallback:['question','summary']});
     setNotice('');
   }
-  const values=corrections ?? ai?.values ?? parseTranscript(text);
+  const suggestedValues=ai?.values ?? parseTranscript(text);
+  const values=corrections ?? suggestedValues;
+  // Keep edited fields mounted while the counselor types. Only groups with
+  // no information from the original memo start collapsed.
+  const hasBackground=!!(suggestedValues.age || suggestedValues.minutes || suggestedValues.activity ||
+    suggestedValues.experience || suggestedValues.place || suggestedValues.preference);
+  const hasWalk=!!(suggestedValues.when || suggestedValues.walkMinutes);
   const walk=!!values.walkMinutes;
   const suggested=walk && /(?:걷기|운동)\s*시작/.test(values.question ?? '') ? '운동 시작' : '';
   const question=wording ?? visitorQuestion(values);
@@ -250,7 +260,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:(cancelled?:boolean
         <div className="transcript-source">
           <label>회원이 한 말
             <small>이름과 내부 기록은 빼세요. 안내문에 옮긴 문장은 저장됩니다.</small>
-            <textarea ref={original} aria-label="회원이 한 말" rows={5} maxLength={4000} value={text} readOnly={!!corrections || edited}
+            <textarea ref={original} aria-label="회원이 한 말" rows={4} maxLength={4000} value={text} readOnly={!!corrections || edited}
               onKeyDown={e=>{
                 if((e.ctrlKey || e.metaKey) && e.key==='Enter' && !e.nativeEvent.isComposing){
                   e.preventDefault();
@@ -267,6 +277,15 @@ function TranscriptDialog({draft,apply,close}:Props & {close:(cancelled?:boolean
             heading.current?.focus({preventScroll:true});
             heading.current?.scrollIntoView({block:'start'});
           }}>{written?'안내문 초안 보기':'정리한 항목 보기'}<ArrowDown aria-hidden="true" size={16}/></button>}
+          {!prose && hasText && <aside className="ai-outline">
+            <strong>상담 요점 초안</strong>
+            <label>회원용 질문 · 수정 가능
+              <textarea rows={2} aria-label="회원용 질문" value={question} placeholder="오늘 해결할 질문을 적으세요."
+                onChange={e=>{stop();setCorrections(values);setWording(e.target.value);}}/></label>
+            {walk && <p>걷기 희망 · {[values.when,values.place,values.walkMinutes+'분'].filter(Boolean).join(' · ')}</p>}
+            {hold && <p>{hold.summary} {hold.nextCheck}</p>}
+            {values.check && <p>{reminderText(values.check)}</p>}
+          </aside>}
           {hasText && !corrections && <div className="local-assist">
             {pending ? <button type="button" onClick={stop}>정리 중단</button>
               : ai || prose ? <button type="button" className="quote-only" onClick={()=>{
@@ -324,15 +343,6 @@ function TranscriptDialog({draft,apply,close}:Props & {close:(cancelled?:boolean
             if(window.confirm('수정한 항목을 원문 기준으로 되돌리고 다시 입력할까요?')) {setCorrections(null);setWording(undefined);setAi(undefined);}
           }}>원문 다시 편집</button>}
 
-          {!prose && text.trim() && <aside className="ai-outline">
-            <strong>상담 요점 초안</strong>
-            <label>회원용 질문 · 수정 가능
-              <textarea rows={2} aria-label="회원용 질문" value={question} placeholder="오늘 해결할 질문을 적으세요."
-                onChange={e=>{stop();setCorrections(values);setWording(e.target.value);}}/></label>
-            {walk && <p>걷기 희망 · {[values.when,values.place,values.walkMinutes+'분'].filter(Boolean).join(' · ')}</p>}
-            {hold && <p>{hold.summary} {hold.nextCheck}</p>}
-            {values.check && <p>{reminderText(values.check)}</p>}
-          </aside>}
           {reminders.length>0 && <aside className="memo-gaps">
             <strong>초안에 그대로 남지 않은 표현</strong>
             <p>{reminders.join(' · ')}</p>
@@ -388,14 +398,16 @@ function TranscriptDialog({draft,apply,close}:Props & {close:(cancelled?:boolean
         </> : <>
           <p>빠지거나 잘못 읽은 항목만 고치세요. 불편·제한과 합의는 직접 확인합니다.</p>
           {wording===undefined ? field('question','질문') : <p>회원용 질문을 직접 수정했습니다.</p>}
-          <div className="transcript-pair">{field('age','나이',true)}{field('minutes','가능 시간 (분)',true)}</div>
-          <div className="transcript-pair">{field('activity','현재 활동')}{field('experience','운동 경험')}</div>
-          <div className="transcript-pair">{field('place','가능한 장소')}{field('preference','선호·여건')}</div>
-          {!hold && <>
+          <OptionalFields filled={hasBackground} label="활동과 여건 추가">
+            <div className="transcript-pair">{field('age','나이',true)}{field('minutes','가능 시간 (분)',true)}</div>
+            <div className="transcript-pair">{field('activity','현재 활동')}{field('experience','운동 경험')}</div>
+            <div className="transcript-pair">{field('place','가능한 장소')}{field('preference','선호·여건')}</div>
+          </OptionalFields>
+          {!hold && <OptionalFields filled={hasWalk} label="걷기 후보 추가">
             <b>걷기 후보 · 반복 실천, 합의 전</b>
             <div className="transcript-pair">{field('when','시작 시점')}{field('walkMinutes','휴식 포함 총시간 (분)',true)}</div>
             <p>총시간을 지우면 걷기 후보와 시작 시점을 제외합니다.</p>
-          </>}
+          </OptionalFields>}
           {field('check','안내문에 넣을 확인 사항')}
         </>}
         </div>}
@@ -411,7 +423,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:(cancelled?:boolean
           quick ? '현재 불편과 담당자의 운동 제한을 각각 물어보세요. 하나라도 있거나 미확인이면 개별 확인으로 진행하세요.' :
           '불편·제한은 다음 단계에서 기록하세요. 미확인 시 실천을 보류할 수 있습니다.'}</span>
         <div className="transcript-submit">
-          <button className={quick?'':'primary'} disabled={!!pending || !text.trim() || !reason || !question.trim()} type="submit">
+          <button className={hold?'':'primary'} disabled={!!pending || !text.trim() || !reason || !question.trim()} type="submit">
             {confirm?'활동 여건 확인하고':'입력한 내용으로'} {walk?'걷기 후보 추가':'계속'}
           </button>
           {hold && <button type="submit" className="primary" name="hold" disabled={!!pending || !reason || !question.trim()}>운동 보류 · 설명 초안 검토</button>}

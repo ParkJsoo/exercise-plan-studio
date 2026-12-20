@@ -56,6 +56,9 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
   const [options, setOptions] = useState<ReturnType<typeof proposeVisitAlternatives> | null>(null);
   const [notice, setNotice] = useState('');
   const [comparedRevision, setComparedRevision] = useState(-1);
+  const [showHeldDetails,setShowHeldDetails]=useState(false);
+  const held=action.status==='held';
+  const compact=held && !showHeldDetails;
   const reset = () => { setOptions(null); setNotice(''); };
   const exercise = action.kind === 'exercise';
   const blocked=exercise && actionRestriction(draft,action);
@@ -69,6 +72,7 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
   const timedCard = exercise && CARDS.find(card => card.id === action.cardId)?.kind === 'aerobic';
   const aerobic = visitAerobicLimit(draft, action);
   const onChange = (patch: Partial<VisitAction>) => {
+    if(patch.status && patch.status!==action.status) setShowHeldDetails(false);
     if ('cardId' in patch || 'title' in patch && movement?.sideType) patch.sideDose=undefined;
     if ('equipment' in patch || 'cardId' in patch) patch.allocation=undefined;
     if ('cardId' in patch && patch.cardId!==action.cardId && (action.cardId || movement || everyday(patch.cardId ?? ''))) {
@@ -126,12 +130,20 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
   </article>;
   const intensityField=<Field label="강도와 척도" value={action.intensity} onChange={intensity => onChange({ intensity })} />;
   return <article className="visit-action" tabIndex={-1} aria-label={`행동 ${index + 1} 편집`}>
-    <header><span className="visit-action-tag">운동</span><strong>{index + 1}. {action.title || '직접 작성할 행동'}</strong></header>
-      <label className="studio-field"><span>비교할 운동 카드</span><select aria-label="비교할 운동 카드" value={action.cardId} onChange={e => { const card = CARDS.find(c => c.id === e.target.value); onChange({ cardId: card?.id ?? '', title: card?.name ?? action.title, purpose: card?.purpose ?? action.purpose, equipment: card?.equipment ?? '', amount: '', minutes: null, intensity: '', rest: '', method: card && everyday(card.id) ? card.instructions : '', fieldCheck: '', status: 'candidate' }); }}><option value="">직접 작성 / 카드 미지정</option>{choices.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-    <div className="visit-pair">
+    <header>
+      <span className="visit-action-tag">{held?'운동 보류':'운동'}</span>
+      <strong>{index + 1}. {action.title || '직접 작성할 행동'}</strong>
+      <button type="button" aria-expanded={held?showHeldDetails:undefined}
+        onClick={()=>held?setShowHeldDetails(!showHeldDetails):onChange({status:'held'})}>
+        {held?(compact?'실행 조건 펼치기':'실행 조건 접기'):'이 행동 보류'}
+      </button>
+    </header>
+      {!compact && <label className="studio-field"><span>비교할 운동 카드</span><select aria-label="비교할 운동 카드" value={action.cardId} onChange={e => { const card = CARDS.find(c => c.id === e.target.value); onChange({ cardId: card?.id ?? '', title: card?.name ?? action.title, purpose: card?.purpose ?? action.purpose, equipment: card?.equipment ?? '', amount: '', minutes: null, intensity: '', rest: '', method: card && everyday(card.id) ? card.instructions : '', fieldCheck: '', status: 'candidate' }); }}><option value="">직접 작성 / 카드 미지정</option>{choices.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
+    <div className={compact?'':'visit-pair'}>
     <Field label="행동 이름" value={action.title} onChange={title => onChange({ title, ...(exercise && action.cardId ? { cardId: '', fieldCheck: '', status: 'candidate' as const } : {}) })} />
-    <Field label="행동 목적" value={action.purpose} onChange={purpose => onChange({ purpose })} />
+    {!compact && <Field label="행동 목적" value={action.purpose} onChange={purpose => onChange({ purpose })} />}
     </div>
+    <div className="visit-execution" hidden={compact}>
     <Note label="이 행동을 논의하는 이유" value={action.rationale} onChange={rationale => onChange({ rationale })} placeholder="오늘의 질문·방문자가 확인한 여건과 연결" />
     {exercise ? <label className="studio-field"><span>실행 방식</span><select aria-label="실행 방식" value={action.recurrence} onChange={e => onChange({ recurrence: e.target.value as VisitAction['recurrence'] })}><option value="once">한 번 확인·실행</option><option value="repeat">반복 실천</option></select></label> : <p className="visit-hint">실행 방식: 한 번 확인</p>}
     {exercise && draft.preference.trim() && <p className="visit-hint"><strong>현재 선호·여건</strong> “{draft.preference}”</p>}
@@ -208,11 +220,14 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
         <strong>{alt.title}</strong><p>바뀌는 점: {alt.changed}</p><p>유지하는 점: {alt.preserved}</p><p>추가 확인: {alt.check}</p><button type="button" onClick={() => { try { onApply(applyVisitAlternative(draft, alt)); reset(); } catch (error) { setNotice(error instanceof Error ? error.message : '현재 조건으로 다시 비교하세요.'); } }}>이 대안 적용</button>
       </div>)}
     </details>}
+    </div>
     <div className="visit-disposition">
+      {!compact && <>
       <h3>현장에서 확인하고 합의하기</h3>
       <Note label="현장 수행 확인" value={action.fieldCheck} onChange={fieldCheck => onChange({ fieldCheck })} placeholder="직접 확인한 동작·방법·반응" />
 
       <p className="visit-hint">실행 조건을 바꾸면 현장 확인을 다시 기록하고 선택해야 합니다.</p>
+      </>}
     <label className="studio-field"><span>선택 상태</span><select aria-label="선택 상태" value={action.status} onChange={e => onChange({ status: e.target.value as VisitAction['status'] })}>{Object.entries(statusNames).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
     {action.status === 'held' && <Note label="보류 이유와 필요한 확인" value={action.holdReason} onChange={holdReason => onChange({ holdReason })} placeholder="어떤 정보가 없어 무엇을 확인할지" />}
     </div>

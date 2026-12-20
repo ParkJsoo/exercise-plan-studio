@@ -71,10 +71,55 @@
   .studio.visit-shell .visit-delivery .visit-pair {margin-top:16px}
   .studio.visit-shell .visit-delivery .visit-pair label {min-width:0}
   .studio.visit-shell .visit-delivery .primary {margin-top:10px; font-size:16px}
+  .studio.visit-shell .visit-receipt {display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap}
+  .studio.visit-shell .visit-receipt p {margin:0; overflow-wrap:anywhere}
+  .studio.visit-shell .visit-receipt strong {display:block; font-size:17px; color:var(--accent); margin-bottom:4px}
+  .studio.visit-shell .visit-guide .guide-action {margin-block:18px; padding-top:16px}
+  .studio.visit-shell .visit-guide .guide-action h2 {font-size:20px}
+  .studio.visit-shell .visit-guide .guide-action p:first-of-type {font-weight:650; color:var(--accent)}
+  .studio.visit-shell .visit-guide .guide-action p {margin-block:8px}
   @media(max-width:650px) {
     .studio.visit-shell .visit-review-issues li {grid-template-columns:minmax(0,1fr)}
     .studio.visit-shell .visit-review-issues button {grid-column:1; grid-row:auto; justify-self:start; margin-top:4px}
     .studio.visit-shell .visit-export .handout-actions {width:100%}
     .studio.visit-shell .visit-approve button,.studio.visit-shell .visit-delivery .primary {width:100%}
   }
+}
+
+/* Keep the same reading column from review to handoff. */
+@media screen and (min-width:1101px) {
+  main.studio.visit-shell .studio-content .visit-conclusion:has(> .visit-guide),
+  .studio.visit-shell .visit-delivery-layout {
+    display:grid; grid-template-columns:minmax(0,1fr) 366px;
+    align-items:start; gap:16px 20px;
+    max-width:none; padding:0; margin:0; border:0; background:none;
+  }
+  .studio.visit-shell :is(.visit-delivery-layout,.visit-conclusion) > .visit-guide {
+    grid-column:1; grid-row:1; width:100%; margin:0; padding:26px 30px;
+    border-radius:12px; min-width:0;
+  }
+  .studio.visit-shell .visit-conclusion:has(> .visit-guide) .visit-review-tools,
+  .studio.visit-shell .visit-delivery-layout .visit-editions {
+    grid-column:2; grid-row:1/3; min-width:0;
+    position:sticky; top:12px; max-height:calc(100dvh - 24px); overflow:auto;
+  }
+  .studio.visit-shell .visit-conclusion:has(> .visit-guide) .visit-review-tools,
+  main.studio.visit-shell .studio-content .visit-delivery-layout .guide-selector {
+    margin:0; padding:16px 18px; background:white;
+    border:1px solid var(--line); border-top:4px solid var(--accent); border-radius:12px;
+  }
+  .studio.visit-shell .visit-review-tools .visit-review-issues li {display:block}
+  .studio.visit-shell .visit-review-tools .visit-review-issues span {display:block; margin-block:6px}
+  .studio.visit-shell .visit-review-tools .visit-review-issues {margin-bottom:12px}
+  .studio.visit-shell .visit-review-tools .visit-decision h2 {font-size:20px}
+  .studio.visit-shell .visit-review-tools .visit-decision button {padding-inline:2px; border:0; color:var(--accent)}
+  .studio.visit-shell .visit-overview {gap:6px}
+  .studio.visit-shell .visit-conclusion .visit-approve,
+  main.studio.visit-shell .studio-content .visit-delivery-layout .visit-delivery {
+    grid-column:1; width:100%; background:white; margin:0; padding:14px 18px;
+    border:1px solid var(--line); border-radius:12px;
+  }
+  .studio.visit-shell .visit-delivery-layout :is(.handout-actions,.visit-export > button,.output-save button) {width:100%}
+  .studio.visit-shell .visit-delivery-layout .handout-actions button {flex:auto}
+  .studio.visit-shell .visit-delivery-layout .output-save {background:transparent; padding:8px 12px; border:0}
 }
