@@ -37,19 +37,12 @@
   .studio[data-step] .quick-number button { padding:4px 0; border-color:var(--line); color:#415d77; font-variant-numeric:tabular-nums; }
   .studio[data-step] :is(.quick-number) button:is(:hover,[aria-pressed=true],:focus-visible),
   .studio[data-step] .source-shortcut button { border-color:#99baed; background:#edf4ff; color:#154fae; }
-  .studio[data-step] #intake-check { border-top:1px solid var(--line); margin-top:22px; padding-top:8px; }
+  .studio[data-step] #intake-check { margin-bottom:14px; }
   .studio[data-step] #intake-check small { margin-left:8px; color:var(--accent); font-size:13px; }
   .studio[data-step] .source-shortcut { display:flex; gap:8px; flex-wrap:wrap; color:var(--muted); }
   .studio[data-step] .source-shortcut p { width:100%; }
   .studio[data-step] .source-shortcut button { text-align:left; overflow-wrap:anywhere; }
-  .studio[data-step] .source-fact legend { font-size:15px; }
   .studio[data-step] .response-verify { border-block:1px solid var(--line); padding:10px 0; margin-block:6px; }
-  @container intake (min-width:500px) {
-    .studio .source-fact { display:grid; grid-template-columns:2fr 3fr; gap:0 16px; }
-    .studio .source-fact > :is(p,.field-pair) { grid-column:1/-1; }
-    .studio .source-fact > p { grid-row:2; }
-    .studio .source-fact > .field-pair { grid-template-columns:3fr 2fr; }
-  }
   @container intake (max-width:499px) {
     .studio[data-step] .intake-basics { grid-template-columns:minmax(0,2fr) minmax(78px,1fr); }
   }

@@ -1,3 +1,4 @@
+import { revealField } from './disclosure';
 import { PreviousPlans } from './ResponseHistoryPanel';
 import { PlanReviewContext } from './ReviewContext';
 import { useSeoulDay } from './useSeoulDay';
@@ -143,10 +144,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
       // A user may have focused a sibling of the intended field before this frame.
       const active = document.activeElement;
       if (active !== trigger && active?.matches('input,textarea,select') && panel?.contains(active)) return;
-      for(let group=element?.closest('details'); group; group=group.parentElement?.closest('details')) {
-        group.open=true;
-      }
-      if (element instanceof HTMLDetailsElement) element.open = true;
+      revealField(element);
       element?.scrollIntoView({ block: element?.matches('select,input,textarea') ? 'center':'start' });
       element?.focus({ preventScroll: true });
     });

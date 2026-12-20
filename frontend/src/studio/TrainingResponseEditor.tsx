@@ -1,3 +1,4 @@
+import { revealField } from './disclosure';
 import { useState } from 'react';
 import { ResponseHistoryPanel } from './ResponseHistoryPanel';
 import { currentPriorMatch, priorDateIssue, verifiedPriorOn } from './priorPerformance';
@@ -126,8 +127,9 @@ export function TrainingResponseEditor({member,row,period,onChange,onConfirm}:{
           <p>{member.information.source} · {member.information.confirmedAt}</p>
           <button type="button" onClick={onConfirm}>변경한 반응과 기본 정보 재확인</button>
         </div>}
-        {!ready && <button type="button" onClick={()=>{
-          const field=document.querySelector<HTMLElement>('select[aria-label="확인 상태 · 기본 정보·환경"]');
+        {!ready && <button type="button" onClick={e=>{
+          const field=e.currentTarget.closest('.member-editor')?.querySelector<HTMLElement>('select[aria-label="확인 상태 · 기본 정보·환경"]');
+          revealField(field);
           field?.focus(); field?.scrollIntoView({block:'center'});
         }}>기본 정보·환경 확인으로 이동</button>}
       </>}

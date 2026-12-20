@@ -111,19 +111,19 @@
 .studio .equipment-picker .picker-inventory p {
   margin: 0;
   font-size: 14px;
-  color: #53657a;
+  color: var(--muted);
   line-height: 1.55;
   flex: 1 1 260px;
 }
 .studio .equipment-picker .picker-inventory p:first-child:not(:only-of-type) { flex-basis: 100%; }
 .studio .equipment-picker .picker-inventory button {
-  border-color: #c6d2e1;
-  color: #1657c5;
+  border-color: var(--control);
+  color: var(--accent);
   min-height: 44px;
   white-space: normal;
   font-size: 14px;
 }
-.studio .equipment-picker button:hover { background: #eef4ff; }
+.studio .equipment-picker button:hover { background: var(--accent-soft); }
 @container (width < 454px) {
   .equipment-picker .picker-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .equipment-picker .picker-grid[data-compact=true] { max-height: calc(3 * 44px + 14px); }

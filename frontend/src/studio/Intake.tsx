@@ -1,3 +1,4 @@
+import { revealField } from './disclosure';
 import { addDays, confirmedRecentSessions, confirmedResistanceDays, resistanceHistoryIssue, resistanceDayQuestion, factReady, seoulDate, type Fact, type Member } from './model';
 import { unresolved } from './tools';
 import { Field } from './EquipmentFields';
@@ -85,7 +86,7 @@ const keys=['information','health','restrictions'] as const;
 
 export type FactKey=typeof keys[number];
 
-function factComplete(member:Member,key:FactKey){
+export function factComplete(member:Member,key:FactKey){
   const fact=member[key];
   return factReady(fact,key!=='information') &&
     !(key==='restrictions' && fact.status==='not_applicable' && fact.value.trim());
@@ -97,6 +98,7 @@ function datesReady(button:HTMLButtonElement,fields:readonly FactKey[]){
   const editor=button.closest('.member-editor');
   return fields.every(key=>{
     const input=editor?.querySelector<HTMLInputElement>('input[aria-label="확인일 · '+factNames[key]+'"]');
+    if(input && !input.validity.valid) revealField(input);
     return input?.reportValidity()===true;
   });
 }
@@ -223,6 +225,7 @@ export function SourceShortcut({member,onChange}:{member:Member;onChange:(patch:
         const [label,target]=recordTarget(member,key);
         return <button type="button" key={key} onClick={e=>{
           const field=e.currentTarget.closest('.member-editor')?.querySelector<HTMLElement>(target);
+          revealField(field);
           field?.focus({preventScroll:true});
           field?.scrollIntoView({block:'center'});
         }}>{label}</button>;

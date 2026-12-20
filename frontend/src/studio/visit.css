@@ -5,7 +5,7 @@
 .visit-editor .visit-hint { margin:8px 0 14px; color:#53685c; font-size:13px; }
 .visit-editor textarea { min-height:72px; }
 .visit-editor .visit-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
-.visit-editor .visit-reasons,.visit-editor .visit-buttons,.visit-editor .visit-equipment { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.visit-editor .visit-reasons,.visit-editor .visit-buttons { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
 .visit-editor .visit-reasons button { font-size:12px; padding:5px 10px; }
 .visit-editor .visit-check,.visit-editor .visit-equipment label { display:flex; align-items:center; gap:7px; min-height:44px; }
 .visit-editor input[type=checkbox] { flex:none; }
@@ -89,18 +89,17 @@
   }
   .studio.visit-shell .visit-pane:not(.visit-question) > .visit-hint {margin:8px 0 24px}
   .studio.visit-shell .visit-facts > details {
-    padding:0; margin:0; border:0; border-top:1px solid var(--line); border-radius:0; background:white;
+    padding:0 clamp(12px,2vw,18px); margin:10px 0; border:1px solid var(--line); border-radius:12px; background:white;
   }
   .studio.visit-shell .visit-facts > details > summary {
-    display:flex; align-items:center; flex-wrap:wrap; gap:6px 14px; padding:20px 0;
-    font-size:17px; color:var(--ink); list-style:none;
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center;gap:6px 14px;
+    padding:15px 0;font-size:17px;color:var(--ink);list-style:none;
   }
-  .visit-facts > details > summary::-webkit-details-marker {display:none}
-  .visit-facts > details > summary::after {
-    content:'+'; margin-left:auto; color:var(--accent); font-size:22px; line-height:1;
+  .studio.visit-shell .visit-facts > details[open] {padding-bottom:16px;border-color:#afc9c1}
+  .studio.visit-shell .visit-facts > details[open] > summary {
+    color:var(--accent);margin-bottom:12px;border-bottom:1px solid var(--line);
   }
-  .visit-facts > details[open] > summary::after {content:'−'}
-  .studio.visit-shell .visit-facts > details[open] {padding-bottom:16px}
+  .studio.visit-shell .visit-facts > details > summary small {text-align:right}
   .studio.visit-shell .visit-facts > details > summary small,
   .studio.visit-shell .visit-review h3 small {font-size:14px; color:var(--muted); font-weight:500}
   .studio.visit-shell .visit-editor .visit-pair,.studio.visit-shell .visit-delivery .visit-pair {
@@ -109,7 +108,7 @@
   .studio.visit-shell .visit-editor .studio-field {min-width:0; margin-block:12px}
   .studio.visit-shell .visit-editor .studio-field > span {font-size:16px; color:var(--ink)}
   .studio.visit-shell .visit-pane :is(legend,h3) {font-size:19px; margin-top:24px}
-  .studio.visit-shell .visit-editor :is(.visit-action > fieldset,.source-fact) {
+  .studio.visit-shell .visit-editor .visit-action > fieldset {
     border:0; padding:0; margin:24px 0; background:transparent; min-width:0;
   }
   .studio.visit-shell .visit-editor .visit-action {margin-block:28px; scroll-margin-top:74px}
@@ -143,9 +142,9 @@
     .studio.visit-shell .visit-facts > details > summary {
       display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; padding:16px 0;
     }
-    .visit-facts > details > summary small {grid-column:1}
+    .studio.visit-shell .visit-facts > details > summary small {grid-column:1;text-align:left}
     .visit-facts > details > summary small:empty {display:none}
-    .visit-facts > details > summary::after {grid-area:1 / 2 / 3}
+    main.studio.visit-shell .visit-facts > details > summary::after {grid-area:1 / 2 / 3}
   }
   @media(min-height:600px) {
     .studio.visit-shell .visit-editor .visit-pane-nav {position:sticky; top:0; background:white; z-index:3}
@@ -158,14 +157,6 @@
   }
   .studio.visit-shell .visit-disposition h3 {margin:10px 0; font-size:19px}
   .studio.visit-shell .visit-equipment summary small {overflow-wrap:anywhere}
-}
-@media screen and (min-width:651px) {
-  .studio.visit-shell .visit-facts .source-fact {
-    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.45fr); gap:0 20px; min-width:0;
-  }
-  .studio.visit-shell .visit-facts .source-fact > .muted {grid-column:1;grid-row:2; margin:0}
-  .studio.visit-shell .visit-facts .source-fact > .field-pair {grid-column:1/-1;min-width:0}
-  .studio.visit-shell .visit-facts .source-fact > label {min-width:0}
 }
 @media screen {
   .studio.visit-shell .visit-interview {margin:0 0 12px;color:var(--accent)}

@@ -28,14 +28,13 @@
   .studio[data-step] .member-editor #intake-basics :is(input,select) {
     min-width:0;
     width:84px;
-    padding:5px 2px;
+    padding:7px 8px;
     color:var(--accent);
-    font-size:20px;
+    font-size:18px;
     font-weight:700;
     line-height:1.4;
-    border:0;
-    border-bottom:1px solid #889e95;
-    border-radius:0;
+    border:1px solid var(--control);
+    border-radius:8px;
     text-align:center;
     background:#fff;
   }
@@ -50,7 +49,7 @@
   }
   .studio[data-step] .member-editor .quick-number [role=group] {
     margin:6px 0 0;
-    gap:2px;
+    gap:6px;
   }
   .studio[data-step] .member-editor .quick-number button {
     background:#f4f7f5;
@@ -71,19 +70,6 @@
   }
   .studio[data-step] .member-editor .schedule-wish strong { color:var(--accent); }
   .studio[data-step] .member-editor .draft-error { color:#952d18; font-weight:650; }
-  .studio[data-step] .member-editor .schedule-options {
-    display:flex;
-    flex-wrap:wrap;
-    column-gap:24px;
-    border-block:1px solid var(--line);
-  }
-  .studio[data-step] .member-editor .schedule-options details.fact-field {
-    max-width:100%;
-    border:0;
-    padding:0;
-    background:white;
-  }
-  .studio[data-step] .member-editor .schedule-options details[open] { flex:1 0 100%; }
   .studio[data-step] .member-editor details.fact-field > summary {
     color:var(--muted);
     font-size:15px;
@@ -110,8 +96,6 @@
   .studio[data-step] .member-editor .source-shortcut button { color:var(--accent); background:#eef6f1; border-color:#9dbfb1; }
   .studio[data-step] .member-editor .picker-grid input[type=checkbox] { accent-color:var(--accent); }
   .studio[data-step] .member-editor :is(.picker-heading span,.picker-selected) { color:var(--accent); }
-  .studio[data-step] .member-editor .source-fact { background:white; padding:8px 0; border:0; margin:22px 0; }
-  .studio[data-step] .member-editor .source-fact legend { color:var(--ink); font-size:17px; padding:0; }
   .studio[data-step] .member-editor .missing-records { display:flex; align-items:center; flex-wrap:wrap; gap:0 16px; }
   .studio[data-step] .member-editor .missing-records button { text-decoration:underline; text-underline-offset:4px; }
   @container intake (max-width:550px) {
@@ -130,27 +114,6 @@
   }
 }
 @media screen {
-  .member-editor details.member-section {
-    padding:0; margin:0; background:transparent; border:0; border-bottom:1px solid var(--line); border-radius:0;
-  }
-  .member-section > summary {
-    list-style:none; display:grid; grid-template-columns:auto 1fr auto; align-items:center;
-    gap:6px 16px; padding:21px 0; cursor:pointer; color:var(--ink);
-  }
-  .member-section > summary::-webkit-details-marker {display:none}
-  .member-section > summary strong {font-size:17px}
-  .member-section > summary span {color:var(--muted); font-size:14px; text-align:right; font-weight:500}
-  .member-section > summary::after {content:'+'; color:var(--accent); font-size:22px; line-height:1}
-  .member-section[open] > summary::after {content:'−'}
-  .member-section[open] {padding-bottom:20px}
-  .member-section > summary:hover strong {color:var(--accent)}
-  @media (max-width:680px) {
-    .member-section > summary {grid-template-columns:1fr auto; padding:16px 0}
-    .member-section > summary span {grid-column:1; text-align:left}
-    .member-section > summary::after {grid-area:1 / 2 / 3}
-  }
-}
-@media screen {
   .studio .member-editor[data-shared-source=true] .source-fact > .field-pair {display:none}
   .studio .interview-source, .studio .recheck-member {
     display:flex; align-items:center; justify-content:space-between; gap:8px;
@@ -158,7 +121,6 @@
     background:#edf7f2; color:#15503e; border-radius:6px;
   }
   .studio .recheck-member {background:#fff5de; color:#753f0a}
-  .studio .member-editor[data-shared-source=true] .source-fact {margin-block:12px}
 }
 
 @media screen {
@@ -181,4 +143,106 @@
   .studio .member-editor .source-fields strong {margin-right:4px}
   .studio .member-editor .source-fields small {display:block; color:var(--muted); font-size:13px}
   .studio .member-editor .source-fact:focus {outline:2px solid var(--accent); outline-offset:3px}
+}
+
+@media screen {
+  /* Schedule and member sections share a fixed heading position in both states. */
+  .studio .member-editor .schedule-options {display:grid;gap:10px}
+  .studio[data-step] .member-editor :is(.schedule-options > details.fact-field,details.member-section) {
+    border:1px solid var(--line); border-radius:12px; padding:0 18px;
+    margin:0; background:white; min-width:0;
+  }
+  main.studio[data-step] .member-editor details.member-section {margin-top:10px}
+  .studio[data-step] .member-editor :is(.schedule-options > details.fact-field,details.member-section)[open] {
+    padding-bottom:18px; border-color:#afc9c1;
+  }
+  .studio[data-step] .member-editor :is(.schedule-options > details.fact-field,details.member-section) > summary,
+  main.studio .record-panel > summary {
+    display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center;
+    gap:5px 14px; padding:15px 0; cursor:pointer; color:var(--ink); list-style:none;
+    font-size:17px; line-height:1.5; font-weight:650; overflow-wrap:anywhere;
+  }
+  .studio .member-editor :is(.schedule-options > details,.member-section) > summary > span {
+    color:var(--muted); text-align:right; font-size:14px; font-weight:500;
+  }
+  .studio .member-editor :is(.resistance-settings,.tug-editor,.exercise-choices details) > summary {
+    display:flex;align-items:center;gap:8px;list-style:none;min-height:48px;cursor:pointer;
+  }
+  .studio :is(.schedule-options > details,.member-section,.record-panel,.visit-facts > details,.member-editor :is(.resistance-settings,.tug-editor,.exercise-choices details)) > summary::-webkit-details-marker {display:none}
+  .studio :is(.schedule-options > details,.member-section,.record-panel,.visit-facts > details,.member-editor :is(.resistance-settings,.tug-editor,.exercise-choices details)) > summary::after {
+    content:''; grid-column:3; grid-row:1; width:9px; height:9px; margin:0 5px 4px;
+    border:solid var(--accent); border-width:0 2px 2px 0; transform:rotate(45deg);
+  }
+  .studio :is(.schedule-options > details,.member-section,.record-panel,.visit-facts > details,.member-editor :is(.resistance-settings,.tug-editor,.exercise-choices details))[open] > summary::after {
+    transform:rotate(225deg); margin-block:5px 0;
+  }
+  main.studio .member-editor :is(.resistance-settings,.tug-editor,.exercise-choices details) > summary::after {
+    margin-left:auto;flex:none;
+  }
+  .studio[data-step] .member-editor :is(.schedule-options > details.fact-field,details.member-section)[open] > summary {
+    color:var(--accent); margin-bottom:12px; border-bottom:1px solid var(--line);
+  }
+  .studio .member-editor .recent-sessions h4 {font-size:16px;margin:8px 0}
+  .studio .member-editor .recent-sessions h4:not(:first-of-type) {margin-top:20px;border-top:1px solid var(--line);padding-top:16px}
+  .studio .member-editor .recent-sessions .muted {font-size:14px;line-height:1.6}
+  .studio .member-editor .recent-sessions .quick-number {display:flex;align-items:end;gap:16px;flex-wrap:wrap;margin-top:12px}
+  .studio .member-editor .recent-sessions .quick-number > :is(.studio-field,[role=group]) {flex:1 1 200px;margin:0}
+  .studio .member-editor .recent-sessions .quick-number + .muted {margin-top:6px}
+  .studio .member-editor #intake-check h3 {display:flex;align-items:center;justify-content:space-between;font-size:16px}
+  .studio .member-editor #intake-check .source-shortcut {margin-top:10px;align-items:center;gap:8px 16px}
+  .studio .member-editor #intake-check .source-shortcut p {width:auto;max-width:100%;font-size:15px}
+  .studio .member-editor #intake-check .source-shortcut button {min-height:44px;font-size:15px}
+  @container intake (width < 600px) {
+    .studio[data-step] .member-editor :is(.schedule-options > details.fact-field,details.member-section) {padding-inline:12px}
+    .studio[data-step] .member-editor :is(.schedule-options > details.fact-field,details.member-section) > summary {
+      grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;font-size:16px;
+    }
+    .studio .member-editor :is(.schedule-options > details,.member-section) > summary > span {grid-column:1;text-align:left}
+    .studio .member-editor :is(.schedule-options > details,.member-section) > summary > span:empty {display:none}
+    .studio .member-editor :is(.schedule-options > details,.member-section) > summary::after {grid-column:2}
+    .studio .member-editor .recent-sessions .quick-number {gap:6px}
+    .studio .member-editor .recent-sessions .field-pair {grid-template-columns:minmax(0,1fr)}
+  }
+
+  /* The same record layout is used in plan setup, member corrections and visits. */
+  main.studio :is(.member-editor,.visit-editor) details.record-panel {
+    container:record / inline-size;
+    min-width:0; border:1px solid var(--line); background:var(--subtle);
+    border-radius:10px; padding:0 clamp(12px,1.5vw,18px); margin:10px 0;
+  }
+  main.studio .record-panel > summary {font-size:16px;padding-block:12px;gap:4px 12px}
+  main.studio .record-panel .record-status {color:#85501a;font-size:14px;justify-self:end}
+  main.studio .record-panel[data-complete=true] .record-status {color:var(--accent)}
+  main.studio .record-panel[data-conflict=true] .record-status {color:var(--alert)}
+  main.studio .record-panel .record-readout {
+    grid-column:1/-1;display:grid;gap:2px;font-size:15px;line-height:1.55;
+    font-weight:500;white-space:pre-wrap;overflow-wrap:anywhere;
+  }
+  main.studio .record-panel .record-readout small {font-size:14px;color:var(--muted)}
+  main.studio .record-panel[open] .record-readout,
+  main.studio .record-panel .record-readout:empty {display:none}
+  main.studio :is(.member-editor,.visit-editor) .record-panel .source-fact {
+    min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;
+    background:transparent;border:0;padding:0 0 16px;margin:0;
+  }
+  main.studio .record-panel .source-fact > :is(.field-pair,.muted,.source-shortcut,.source-fields) {
+    grid-column:1/-1;margin:0;min-width:0;
+  }
+  main.studio .record-panel .source-fact > .field-pair {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+  main.studio .record-panel .source-fact > .muted {grid-row:2;line-height:1.5;font-size:14px}
+  main.studio .record-panel .source-fact > label:only-of-type {grid-column:1/-1}
+  main.studio .record-panel .source-fact .studio-field {margin:0;min-width:0}
+  main.studio .record-panel .source-fact .studio-field :is(input,select,textarea) {
+    min-width:0; width:100%; font-size:16px;min-height:46px;border-radius:7px;
+  }
+  main.studio .record-panel .source-fact .studio-field textarea {
+    field-sizing:content;resize:vertical;height:auto;line-height:1.5;max-height:14em;padding-block:10px;
+  }
+  @container record (width < 480px) {
+    main.studio :is(.member-editor,.visit-editor) .record-panel .source-fact,
+    main.studio .record-panel .source-fact > .field-pair {grid-template-columns:minmax(0,1fr);row-gap:10px}
+    main.studio .record-panel > summary {grid-template-columns:minmax(0,1fr) auto}
+    main.studio .record-panel > summary::after {grid-column:2}
+    main.studio .record-panel .record-status {grid-column:1/-1;justify-self:start}
+  }
 }

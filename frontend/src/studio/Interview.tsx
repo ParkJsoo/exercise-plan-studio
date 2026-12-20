@@ -1,3 +1,4 @@
+import { revealField } from './disclosure';
 import { useRef, useState } from 'react';
 import { factReady, seoulDate, type Fact, type Member } from './model';
 import { unresolved } from './tools';
@@ -34,8 +35,7 @@ export function Interview({member,factual,change}:{member:Member;factual:Changes
   const [answers,setAnswers]=useState<Partial<Record<Topic,Fact>>>({});
   function open(selector:string) {
     const field=panel.current?.closest('.member-editor')?.querySelector<HTMLElement>(selector);
-    const group=field?.closest('details');
-    if(group) group.open=true;
+    revealField(field);
     field?.focus({preventScroll:true});
     field?.scrollIntoView({block:'center'});
   }

@@ -1,3 +1,4 @@
+import { onRecordHeading, revealField } from './disclosure';
 import { Interview } from "./Interview";
 import {supportsMixedPriority} from './plan/priority';
 import { useRef, useState, type ReactNode } from 'react';
@@ -12,7 +13,7 @@ import { RehabSheet } from './RehabSheet';
 import { createEntryId } from './entryId';
 import { StartIndex, movementExperience } from './StartIndex';
 import type { AllowedExercise, Fact, Member, Rehab, TrainingProfile } from './model';
-import { CARDS, confirmedTraining } from './model';
+import { CARDS, confirmedTraining, factReady } from './model';
 
 export const goals: Record<Member['goal'], string> = {
   fitness: '체력 증진', body_composition: '체성분 관리', strength: '근력', hypertrophy: '근비대', rehab: '확인된 재활 범위',
@@ -21,7 +22,7 @@ const statuses: Record<Fact['status'], string> = { confirmed: '확인됨', unkno
 import { Field, ToolFields } from './EquipmentFields';
 export { Field, ToolFields };
 import { EquipmentEditor } from './EquipmentEditor';
-import { confirmationSummary, QuickNumber, ScheduleWish, RecordSource, SourceShortcut, type FactKey } from './Intake';
+import { factComplete, confirmationSummary, QuickNumber, ScheduleWish, RecordSource, SourceShortcut, type FactKey } from './Intake';
 import './memberForm.css';
 export { EquipmentEditor };
 function MemoField({field,value,onChange}:{
@@ -48,25 +49,40 @@ export function FactEditor({ label, fact, onChange, freshSource, reuse }: {
       onChange({...fact,status,source:'',confirmedAt:''});
     } else onChange({...fact,status});
   };
-  return <fieldset className="fact-field source-fact" tabIndex={reuse ? -1 : undefined}><legend>{label}</legend>
-    <label className="studio-field"><span>확인 상태</span><select aria-label={`확인 상태 · ${label}`} value={fact.status} onChange={e => choose(e.target.value as Fact['status'])}>{Object.entries(options).map(([v, title]) => <option value={v} key={v}>{title}</option>)}</select></label>
-    {restriction && <p className="muted">{fact.status==='not_applicable'
-      ? fact.value.trim()?'제한 내용이 남아 있습니다. 기록과 상태를 대조하세요. 제한이 있다면 ‘운동 제한 있음’을 선택하고, 없음이 확인되면 내용 칸을 비운 후 출처와 날짜를 확인하세요.':'제한이 없음을 확인한 출처와 날짜를 기록하세요.'
-      :'제한이 없음을 확인한 경우에만 ‘운동 제한 없음 확인’을 선택하세요.'}</p>}
-    {label==='기본 정보·환경' ?
-      <MemoField field="information" value={fact.value} onChange={value=>onChange({...fact,value})}/> :
-      (!restriction || fact.status!=='not_applicable' || fact.value.trim()) && <Field shortLabel="내용" label={`내용 · ${label}`} value={fact.value} onChange={value => onChange({ ...fact, value })} />}
-    <div className="field-pair"><Field shortLabel="출처" label={`출처 · ${label}`} value={fact.source} onChange={source => onChange({ ...fact, source })} />
-      <Field shortLabel="확인일" label={`확인일 · ${label}`} type="date" value={fact.confirmedAt} onChange={confirmedAt => onChange({ ...fact, confirmedAt })} /></div>
-    {reuse && <RecordSource {...reuse} onChange={onChange}/>}
-  </fieldset>;
+  const complete=reuse ? factComplete(reuse.member,reuse.target) :
+    factReady(fact,label!=='활동·실천 여건') && !(fact.status==='not_applicable' && fact.value.trim());
+  const status=complete ? options[fact.status] : fact.status==='conflict' ? '자료 간 상충' :
+    fact.status==='unknown' ? '미확인' : '추가 확인 필요';
+  return <details open className="record-panel" data-complete={complete} data-conflict={fact.status==='conflict'}>
+    <summary>
+      <strong>{label}</strong><span className="record-status">{status}</span>
+      <span className="record-readout">
+        {fact.value && <span>{fact.value}</span>}
+        {(fact.source || fact.confirmedAt) && <small>{fact.source || '출처 미입력'} · {fact.confirmedAt || '확인일 미입력'}</small>}
+      </span>
+    </summary>
+    <fieldset className="fact-field source-fact" aria-label={label} tabIndex={reuse ? -1 : undefined}>
+      <label className="studio-field"><span>확인 상태</span><select aria-label={`확인 상태 · ${label}`} value={fact.status} onChange={e => choose(e.target.value as Fact['status'])}>{Object.entries(options).map(([v, title]) => <option value={v} key={v}>{title}</option>)}</select></label>
+      {restriction && <p className="muted">{fact.status==='not_applicable'
+        ? fact.value.trim()?'제한 내용이 남아 있습니다. 기록과 상태를 대조하세요. 제한이 있다면 ‘운동 제한 있음’을 선택하고, 없음이 확인되면 내용 칸을 비운 후 출처와 날짜를 확인하세요.':'제한이 없음을 확인한 출처와 날짜를 기록하세요.'
+        :'제한이 없음을 확인한 경우에만 ‘운동 제한 없음 확인’을 선택하세요.'}</p>}
+      {label==='기본 정보·환경' ?
+        <MemoField field="information" value={fact.value} onChange={value=>onChange({...fact,value})}/> :
+        (!restriction || fact.status!=='not_applicable' || fact.value.trim()) && <Field shortLabel="내용" label={`내용 · ${label}`} value={fact.value} onChange={value => onChange({ ...fact, value })} />}
+      <div className="field-pair"><Field shortLabel="출처" label={`출처 · ${label}`} value={fact.source} onChange={source => onChange({ ...fact, source })} />
+        <Field shortLabel="확인일" label={`확인일 · ${label}`} type="date" value={fact.confirmedAt} onChange={confirmedAt => onChange({ ...fact, confirmedAt })} /></div>
+      {reuse && <RecordSource {...reuse} onChange={onChange}/>}
+    </fieldset>
+  </details>;
 }
 function IntakeSection({compact,group,title,status,children}:{
   compact:boolean;group:string;title:string;status:string;children:ReactNode;
 }) {
   if (!compact) return <>{children}</>;
   return <details className={'member-section member-'+group}>
-    <summary><strong>{title}</strong><span>{status}</span></summary>
+    <summary onClick={group==='check'?onRecordHeading:undefined}>
+      <strong>{title}</strong><span>{status}</span>
+    </summary>
     {children}
   </details>;
 }
@@ -89,8 +105,7 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
   function selectMemo(field:keyof typeof memoFields,quote:string) {
     const input=document.getElementById('member-'+field) as HTMLTextAreaElement|null;
     if (!input) return;
-    const group=input.closest('details');
-    if(group)group.open=true;
+    revealField(input);
     const index=input.value.indexOf(quote);
     input.focus({preventScroll:true});
     if(index>=0) input.setSelectionRange(index,index+quote.length);
@@ -174,8 +189,7 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
           const editor=e.currentTarget.closest('.member-editor');
           const field=editor?.querySelector<HTMLElement>('button[data-basic=true]:enabled') ??
             editor?.querySelector<HTMLElement>('select[aria-label="확인 상태 · 기본 정보·환경"]');
-          const group=field?.closest('details');
-          if(group) group.open=true;
+          revealField(field);
           field?.focus({preventScroll:true});
           field?.scrollIntoView({block:'center'});
         }}>기본 정보 재확인</button>
@@ -185,8 +199,11 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
     {compact && !rehab && member.goal!=="rehab" && <Interview member={member} factual={factual} change={change}/>}
     <div className="schedule-options">
     {!rehab && member.goal !== 'rehab' && <details className="fact-field recent-sessions" tabIndex={-1}>
-      <summary><span>최근 7일 운동·희망 일정 (선택)</span>{member.recentSessions!=null && <span> · 최근 7일 {member.recentSessions}회{member.recentResistanceDays!=null && ' · 근력 '+member.recentResistanceDays+'일'}</span>}</summary>
-      <p className="muted">근력·근비대 목표에서는 희망 횟수, 확인한 근력운동 일수, 전체 운동 횟수 순으로 일정을 정합니다. 시간은 상한으로 사용합니다.</p>
+      <summary><strong>최근 7일 운동·희망 일정 (선택)</strong>
+        <span>{[member.recentSessions!=null && '최근 7일 '+member.recentSessions+'회',
+          member.recentResistanceDays!=null && '근력 '+member.recentResistanceDays+'일'].filter(Boolean).join(' · ')}</span>
+      </summary>
+      <h4>최근 7일 운동 기록</h4>
       <div className="field-pair">
         <Field label="최근 7일 운동 횟수" type="number" min={0} value={member.recentSessions??null}
           onChange={v=>factual({recentSessions:v===''?null:Number(v)})}/>
@@ -201,6 +218,9 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
       {member.recentResistanceDays===0 && !!member.recentSessions && (member.goal==='strength'||member.goal==='hypertrophy') && member.preferredDaysPerWeek==null &&
         <p className="studio-notice">최근 근력운동은 0일입니다. 아래 희망 횟수에 시작 횟수를 정하세요.</p>}
       {member.recentSessions===0 && member.preferredDaysPerWeek==null && <p className="studio-notice">최근 0회입니다. 새 초안의 시작 횟수를 아래 희망 횟수에 정하세요.</p>}
+      <h4>희망 일정</h4>
+      {(member.goal==='strength'||member.goal==='hypertrophy') &&
+        <p className="muted">희망 횟수, 확인한 근력운동 일수, 전체 운동 횟수 순으로 일정을 정합니다. 시간은 상한으로 사용합니다.</p>}
       <div className="field-pair">
         <Field label="희망 횟수 (주당)" type="number" min={1} max={member.daysPerWeek ?? 7} value={member.preferredDaysPerWeek ?? null}
           onChange={v=>change({preferredDaysPerWeek:v===''?null:Number(v)})}/>
@@ -209,7 +229,7 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
       </div>
     </details>}
     <details className="fact-field weekday-editor" tabIndex={-1}>
-      <summary>운동 가능 요일 · {member.availableWeekdays==null?'미지정':member.availableWeekdays.map(d=>weekdayNames[d-1]).join('·') || '선택 필요'}</summary>
+      <summary><strong>운동 가능 요일 · {member.availableWeekdays==null?'미지정':member.availableWeekdays.map(d=>weekdayNames[d-1]).join('·') || '선택 필요'}</strong></summary>
       <p className="muted">실제로 가능한 요일만 고르세요. 일정은 시작일부터 7일씩 나눠 날짜 간격을 고르게 배치합니다. 직접 작성하거나 가져온 날짜는 검토할 때 대조합니다.</p>
       <div className="available-days">{weekdayNames.map((name,i)=>{
         const selected=member.availableWeekdays?.includes(i+1) ?? false;
@@ -329,7 +349,11 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
     }}/>
     {grouped && <div className="interview-source">
       <span>세 항목 모두 {sharedSource.source} · {sharedSource.confirmedAt}</span>
-      <button type="button" onClick={()=>setSharedSource(undefined)}>출처·확인일 수정</button>
+      <button type="button" onClick={e=>{
+        e.currentTarget.closest('.member-editor')?.querySelectorAll<HTMLDetailsElement>('.record-panel')
+          .forEach(panel=>panel.open=true);
+        setSharedSource(undefined);
+      }}>출처·확인일 수정</button>
     </div>}
     <FactEditor label="기본 정보·환경" fact={member.information} onChange={information => {setNeedsCheck(false);change({information});}}
       reuse={{member,target:'information'}}/>

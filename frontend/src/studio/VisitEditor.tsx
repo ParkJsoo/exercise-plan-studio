@@ -1,3 +1,4 @@
+import { onRecordHeading } from './disclosure';
 import { VisitTranscript, visitReasons } from './VisitTranscript';
 import { interviewAnswers } from './visit/memo';
 import { Answer } from './Interview';
@@ -362,7 +363,7 @@ export function VisitEditor({ draft, startMemo, onMemoReview, onChange, onBodyDr
           setInterview(!interview);
           sectionRefs.current.facts?.querySelectorAll<HTMLDetailsElement>('.visit-answer').forEach(d=>d.open=true);
         }}>{interview ? '항목별 출처와 상세 기록 열기' : '회원 면담으로 바로 기록'}</button>}
-        <details className="visit-answer"><summary><span>활동·경험·실천 여건</span>
+        <details className="visit-answer"><summary onClick={onRecordHeading}><span>활동·경험·실천 여건</span>
           <small>{[draft.member.minutes!=null && draft.member.minutes+'분',draft.place, draft.member.activity && '활동 기록 있음'].filter(Boolean).join(' · ')}</small></summary>
           <div className="visit-pair"><Field label="나이 (선택)" type="number" value={draft.member.age} min={0} max={120} onChange={v => member({ age: v === '' ? null : Number(v) }, true)} />
             <Field label="가능 시간 (분)" type="number" min={1} value={draft.member.minutes} onChange={v => member({ minutes: v === '' ? null : Number(v) }, true)} /></div>
@@ -393,7 +394,7 @@ export function VisitEditor({ draft, startMemo, onMemoReview, onChange, onBodyDr
           {draft.member.information.status==='confirmed' && draft.member.information.value.trim() && !draft.member.information.source && !draft.member.information.confirmedAt && validDate(draft.date) && draft.date<=seoulDate() &&
             <button type="button" onClick={()=>member({information:{...draft.member.information,source:'회원 면담',confirmedAt:draft.date}})}>출처에 회원 면담 · {draft.date} 입력</button>}
         </details>
-        <details className="visit-answer"><summary><span>불편·건강 상태와 운동 제한</span>
+        <details className="visit-answer"><summary onClick={onRecordHeading}><span>불편·건강 상태와 운동 제한</span>
           <small>{draft.member.rehab && '재활 기록 · '}{[health,restrictions].some(f=>f.status==='conflict') ? '자료 상충' :
             restrictions.value.trim() ? '제한 기록 대조' : [health,restrictions].some(f=>f.status==='unknown') ? '미확인 항목 있음' : '기록 대조'}</small></summary>
           {talk ? <div className="visit-answer-row">

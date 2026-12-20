@@ -80,3 +80,31 @@ test('직접 쓴 장소로 초안을 만든 뒤 돌아와도 장소를 이어서
   await expect(place).toHaveCount(0);
   await expect(f('내용 · 기본 정보·환경')).toHaveValue('운동 장소 · 관리동 지하 회의실');
 });
+
+for(const width of [390,820,1440])test(width+'px 면담에서 끝낸 기록은 요약하고 미완료·상충·수정 대상은 펼친다',async({page})=>{
+  await page.setViewportSize({width,height:900});
+  await page.goto('/');
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  await click('케이스로 계획 만들기');
+  for(const name of ['헬스장','현재 불편한 증상 없음 확인','운동 제한 없음 확인'])await click(name);
+  const heading=page.locator('.member-check > summary');
+  await heading.click();
+  const records=page.locator('.member-check .record-panel');
+  await expect(records.locator('fieldset:visible')).toHaveCount(1);
+  await expect(records.first().getByLabel('내용 · 기본 정보·환경')).toHaveValue('운동 장소 · 헬스장');
+  await expect(records.nth(1).locator('summary')).toContainText('현재 불편한 증상 없음');
+  await expect(records.last().locator('summary')).toContainText('회원 면담');
+  await heading.click();
+  await page.getByRole('group',{name:'현재 증상·건강 확인 면담'}).getByRole('button',{name:'기록 보기'}).click();
+  const status=page.getByLabel('확인 상태 · 현재 증상·건강 확인',{exact:true});
+  await expect(status).toBeFocused();
+  await status.selectOption('conflict');
+  await records.nth(1).locator('summary').click();
+  await heading.click();
+  if(width<=1100)await click('계획 준비');
+  await click('건강 상태·운동 제한 확인');
+  await expect(records.last().locator('fieldset')).toBeHidden();
+  await expect(status).toBeVisible();
+  await expect(status).toHaveValue('conflict');
+  await expect(page.getByLabel('내용 · 현재 증상·건강 확인',{exact:true})).toHaveValue('현재 불편한 증상 없음');
+});
