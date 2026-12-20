@@ -177,6 +177,9 @@ test('비밀번호 변경은 다른 탭의 미저장 입력을 가리고 새 암
   await storageAction(other,'저장한 운동계획');
   const draft=other.getByLabel('실제 나이',{exact:true});
   await draft.fill('48');
+  // Switch to the tab the user operates. Check the other tab's lock before
+  // foregrounding it so a focus event cannot substitute for the lock signal.
+  await page.bringToFront();
   await openStorage(page);
   await page.getByRole('button',{name:'저장소 관리'}).click();
   await expect(page.getByRole('dialog')).toContainText('평문 0건');
@@ -187,22 +190,34 @@ test('비밀번호 변경은 다른 탭의 미저장 입력을 가리고 새 암
   await page.getByRole('button',{name:'비밀번호 변경'}).click();
   await expect(other.getByRole('dialog')).toContainText('작업 화면이 잠겼습니다');
   await expect(draft).toBeHidden();
+  await other.bringToFront();
   await submitPassword(other);
   await expect(other.getByRole('alert')).toContainText('틀리거나');
   await submitPassword(other,next);
   await expect(draft).toBeVisible();
   await expect(draft).toHaveValue('48');
+  await page.bringToFront();
   await age.fill('45');
   await storageAction(page,'작업 저장');
   await expect(page.getByRole('status').first()).toContainText('저장했습니다');
+  await other.bringToFront();
   await storageAction(other,'작업 저장');
   await expect(other.getByRole('alert')).toContainText('덮어쓰지');
-  await page.getByRole('button',{name:'저장소 잠그기'}).click();
-  await page.getByRole('button',{name:'화면 닫고 잠그기'}).click();
+  await page.bringToFront();
+  const lock=page.getByRole('button',{name:'저장소 잠그기',exact:true});
+  await lock.scrollIntoViewIfNeeded();
+  await expect(lock).toBeInViewport();
+  await lock.click();
+  const closing=page.getByRole('dialog',{name:'열린 저장소 잠그기'});
+  await expect(closing).toBeVisible();
+  await closing.getByRole('button',{name:'화면 닫고 잠그기'}).click();
   await expect(draft).toBeHidden();
+  await expect(other.getByRole('dialog')).toContainText('작업 화면이 잠겼습니다');
+  await other.bringToFront();
   await submitPassword(other,next);
   await expect(draft).toBeVisible();
   await expect(draft).toHaveValue('48');
+  await page.bringToFront();
   await page.getByRole('button',{name:'저장한 운동계획'}).click();
   await submitPassword(page,next);
   await expect(age).toHaveValue('45');
