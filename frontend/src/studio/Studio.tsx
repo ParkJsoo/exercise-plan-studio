@@ -1,4 +1,4 @@
-import { ArrowRight, Check, ClipboardCheck, ListChecks, UserRound } from 'lucide-react';
+import { ArrowRight, Check, ClipboardCheck, ListChecks } from 'lucide-react';
 import { revealField } from './disclosure';
 import { PreviousPlans } from './ResponseHistoryPanel';
 import { PlanReviewContext } from './ReviewContext';
@@ -29,6 +29,7 @@ import { readPlanText } from './importer';
 import { canonical, restoreDraft } from './restoreDraft';
 import { serializeWorkspace, loadWorkspace } from './storage';
 import { VisitStudio } from './VisitStudio';
+import { scrollMemberField, WorkMember, WorkSummary } from './WorkMember';
 import { PlanOutput } from './PlanOutput';
 import { HandoutActions } from './Handout';
 import { projectPlan } from './handoutDocument';
@@ -117,6 +118,19 @@ function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive
     ? underage ? '자동 초안은 만 18세 이상만 지원합니다. 계획 준비에서 다른 작성 방법을 열어 직접 계획 작성을 선택하세요.'
       : '초안을 만들려면 입력하세요 · '+required.map(field=>field.label).join(', ') : undefined;
   const [workPanel, setWorkPanel] = useState('plan');
+  const memberOrigin = useRef<{panel:string; trigger:HTMLElement|null; revision:number} | null>(null);
+  function returnFromMember() {
+    const origin=memberOrigin.current;
+    const next=origin?.panel ?? 'plan';
+    setWorkPanel(next);
+    requestAnimationFrame(()=>{
+      const trigger=origin?.trigger;
+      const target=trigger?.getClientRects().length && !trigger.matches(':disabled')
+        ? trigger : document.getElementById('work-'+next);
+      target?.focus({preventScroll:true});
+      target?.scrollIntoView({block:target===trigger?'nearest':'start'});
+    });
+  }
   const workspace = { version: 1 as const, setup: { mode, source, startDate, weeks }, member, plan, body, bodyRevision, finals };
   const workspaceText = useMemo(()=>canonical(workspace),[mode,source,startDate,weeks,member,plan,body,bodyRevision,finals]);
   const [savedText, setSavedText] = useState(workspaceText);
@@ -144,18 +158,33 @@ function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive
     document.addEventListener('visibilitychange', visibility);
     return () => { window.removeEventListener('beforeunload', leaving); document.removeEventListener('visibilitychange', visibility); };
   }, [dirty]);
-  function movePanel(kind: 'setup' | 'work', next: string, target?: string) {
-    const trigger=document.activeElement;
-    if (kind === 'setup') setSetupPanel(next); else setWorkPanel(next);
+  function movePanel(kind: 'setup' | 'work', next: string, target?: string, trigger=document.activeElement) {
+    if (kind === 'setup') setSetupPanel(next);
+    else {
+      if(next==='member' && workPanel!=='member') {
+        const fromReview=!!target || (workPanel==='review' && !trigger?.closest('#edit-member'));
+        memberOrigin.current={panel:fromReview?'review':'plan',
+          trigger:trigger instanceof HTMLElement && trigger.closest('#edit-member,#work-review') ? trigger : null,
+          revision:member.revision};
+      }
+      setWorkPanel(next);
+    }
     requestAnimationFrame(() => {
-      if (kind === 'work' && next === 'member') { const details = document.querySelector<HTMLDetailsElement>('#work-member details'); if (details) details.open = true; }
       const panel = document.getElementById(`${kind}-${next}`);
       const element = target ? document.querySelector<HTMLElement>(target) : panel;
       // A user may have focused a sibling of the intended field before this frame.
       const active = document.activeElement;
       if (active !== trigger && active?.matches('input,textarea,select') && panel?.contains(active)) return;
       revealField(element);
-      element?.scrollIntoView({ block: element?.matches('select,input,textarea') ? 'center':'start' });
+      if(kind==='work' && next==='member' && panel) {
+        if(target && element) scrollMemberField(element,!element.matches('select,input,textarea'));
+        else {
+          panel.querySelector('.member-fields')?.scrollTo(0,0);
+          if(window.matchMedia('(max-width:1100px)').matches)
+            document.querySelector('.work-summary')?.scrollIntoView({block:'start'});
+          else panel.scrollIntoView({block:'nearest'});
+        }
+      } else element?.scrollIntoView({ block: element?.matches('select,input,textarea') ? 'center':'start' });
       element?.focus({ preventScroll: true });
     });
   }
@@ -179,7 +208,6 @@ function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive
     );
     panel?.focus({preventScroll:true});
     window.scrollTo(0,0);
-    // Expanded client details can push the plan below the fold.
     if (panel && panel.getBoundingClientRect().top > window.innerHeight - 64) {
       panel.scrollIntoView({block:'start'});
     }
@@ -613,16 +641,11 @@ function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive
         {mode==='import' ? [prepare,memberForm] : [memberForm,prepare]}
       </div>
       {step === 'work' && <PanelNavigation kind="work" active={workPanel} onChange={next => movePanel('work', next)} items={[["member", "회원 정보"], ["plan", "계획·대안"], ["review", "검토·확정"]]} />}
-      {plan && <div hidden={step !== 'work'} className="studio-workspace"><aside id="work-member" aria-label="회원 정보" tabIndex={-1} data-active={workPanel === 'member'} className="member-sidebar work-task"><h3><UserRound size={18} aria-hidden="true"/>{goals[member.goal]}</h3><dl className="member-summary"><div><dt>가능 횟수</dt><dd>주 {member.daysPerWeek ?? '?'}회</dd></div><div><dt>회당 시간</dt><dd>{member.minutes ?? '?'}분</dd></div></dl><p className="muted">{member.inventory ? member.inventory.places.map(p=>p.name+' '+p.items.length+'종').join(' · ') : member.equipment.join(' · ') || '장비 확인 필요'}</p><details><summary>회원 정보 확인·수정</summary>
-          <div className="member-return">
-            <button type="button" onClick={()=>movePanel('work','plan')}>계획으로 돌아가기</button>
-            <button type="button" className="primary" onClick={()=>attempt(()=>{
-              if(pendingChoice())return;
-              runReview();
-              movePanel('work','review');
-            })}>수정 후 재검토</button>
-          </div>
-          {workMember}</details><details><summary>체성분 확인값 {body ? '있음' : '없음'}</summary>{body ? <p className="muted">{body.measuredOn} · {body.values.map(v => `${v.metric} ${v.value}${v.unit}`).join(', ')}. 기기: {body.device || '미확인'} · 측정 조건·다음 비교 참고: {body.conditions || '미확인 — 비교 전 확인 필요'}. 근력·통증·재활 단계 판단에는 사용하지 않습니다.</p> : <p className="muted">선택 입력 없이 계속 진행할 수 있습니다.</p>}<button onClick={() => { if(pendingChoice())return;setStep('setup'); setSetupPanel('body'); }}>자료 확인·수정</button></details></aside>
+      {plan && <div hidden={step !== 'work'} className="studio-workspace">
+        <WorkSummary member={member} open={workPanel==='member'}
+          toggle={button=>workPanel==='member'?returnFromMember():movePanel('work','member',undefined,button)}>
+          <details><summary>체성분 확인값 {body ? '있음' : '없음'}</summary>{body ? <p className="muted">{body.measuredOn} · {body.values.map(v => `${v.metric} ${v.value}${v.unit}`).join(', ')}. 기기: {body.device || '미확인'} · 측정 조건·다음 비교 참고: {body.conditions || '미확인 — 비교 전 확인 필요'}. 근력·통증·재활 단계 판단에는 사용하지 않습니다.</p> : <p className="muted">선택 입력 없이 계속 진행할 수 있습니다.</p>}<button onClick={() => { if(pendingChoice())return;setStep('setup'); setSetupPanel('body'); }}>자료 확인·수정</button></details>
+        </WorkSummary>
         <div id="work-plan" role="region" aria-label="계획·대안" tabIndex={-1} data-active={workPanel === 'plan'} className="work-task">
           <button className="panel-skip no-print" onClick={()=>movePanel('work','review')}>검토 의견으로 건너뛰기</button>
           {workPanel!=='review' && undo}
@@ -637,7 +660,15 @@ function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive
               <ArrowRight size={18} aria-hidden="true"/>
             </button>
           </div>
-        </div><aside id="work-review" aria-label="검토·확정" tabIndex={-1} data-active={workPanel === 'review'} className="review-sidebar work-task">
+        </div>
+        <div className="work-tools">
+        <WorkMember open={workPanel==='member'} back={returnFromMember}
+          toReview={memberOrigin.current?.panel==='review'} pending={choicePending}
+          changed={memberOrigin.current?.revision!==member.revision}
+          review={()=>attempt(reviewFromEditor)}>
+          {workMember}
+        </WorkMember>
+        <aside id="work-review" aria-label="검토·확정" tabIndex={-1} data-active={workPanel === 'review'} className="review-sidebar work-task">
           <div className="review-heading"><h2><ListChecks size={22} aria-hidden="true"/>검토 의견</h2>
             <span aria-live="polite" className={`review-status ${current && !blockers.length ? 'current' : ''}`}>
               {current ? blockers.length ? '확정 전 해결 '+blockers.length+'건' : '현재 버전 검토 완료'
@@ -682,8 +713,8 @@ function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive
           <div className="confirmation-form" data-ready={canSign} hidden={!canSign && !invalidMeasurement && !repeated.length}>
             {canSign && <h3 id="plan-approval" tabIndex={-1}>전문가 확정</h3>}
             {step==='work' && current && !blockers.length && <PlanReviewContext member={member} plan={plan}
-              onMember={field=>movePanel('work','member',field==='rehab'
-                ? '#work-member .rehab-editor' : '#work-member select[aria-label="확인 상태 · 현재 증상·건강 확인"]')}
+              onMember={(field,button)=>movePanel('work','member',field==='rehab'
+                ? '#work-member .rehab-editor' : '#work-member select[aria-label="확인 상태 · 현재 증상·건강 확인"]',button)}
               onSession={session=>{
                 closeComparison();
                 setSelectedId(session.id);
@@ -714,7 +745,9 @@ function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive
             {canSign && <button className="primary" disabled={needsRepeat || !!invalidMeasurement || !professionalChecked || !confirmedBy.trim()} onClick={finish}>회원용 계획 확정</button>}
             {canSign && <p className="muted">확정하면 이 버전이 별도로 남습니다.</p>}
           </div>
-        </aside></div>}
+        </aside>
+        </div>
+      </div>}
       {step === 'output' && output && <>
         <section className="saved-versions no-print" aria-label="확정본 선택과 전달">
           <div className="edition-heading">

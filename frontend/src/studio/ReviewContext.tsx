@@ -49,7 +49,7 @@ export function VisitReviewContext({member,actions}:{member:Member; actions:Visi
 }
 
 export function PlanReviewContext({member,plan,onSession,onMember}:{
-  member: Member; plan: Plan; onSession:(session:Session)=>void; onMember:(field:'health'|'rehab')=>void;
+  member: Member; plan: Plan; onSession:(session:Session)=>void; onMember:(field:'health'|'rehab',trigger:HTMLButtonElement)=>void;
 }) {
   const sessions=useMemo(()=>[...plan.sessions].sort((a,b)=>a.date.localeCompare(b.date)),[plan]);
   const longest=useMemo(()=>sessions.length && sessions.every(s=>sessionTimingReady(s,member.rehab))
@@ -65,8 +65,8 @@ export function PlanReviewContext({member,plan,onSession,onMember}:{
     </p>}
     <HealthContext member={member}/>
     <div className="context-actions">
-      <button type="button" onClick={()=>onMember('health')}>건강 기록 수정</button>
-      {member.rehab && <button type="button" onClick={()=>onMember('rehab')}>허용표 대조</button>}
+      <button type="button" onClick={event=>onMember('health',event.currentTarget)}>건강 기록 수정</button>
+      {member.rehab && <button type="button" onClick={event=>onMember('rehab',event.currentTarget)}>허용표 대조</button>}
     </div>
     <h4>계획에 포함된 운동</h4>
     <p>{names.join(' · ')}</p>

@@ -85,7 +85,7 @@ function IntakeSection({compact,group,title,status,children}:{
   compact:boolean;group:'training'|'check';title:string;status:string;children:ReactNode;
 }) {
   const Icon=group==='check'?ShieldCheck:Dumbbell;
-  if (!compact) return <><h3 className="member-subheading"><Icon aria-hidden="true"/>{title}</h3>{children}</>;
+  if (!compact) return <><h3 className="member-subheading" id={'work-'+group} tabIndex={-1}><Icon aria-hidden="true"/>{title}</h3>{children}</>;
   return <details className={'member-section member-'+group}>
     <summary onClick={group==='check'?onRecordHeading:undefined}>
       <strong><Icon aria-hidden="true"/>{title}</strong><span>{status}</span>

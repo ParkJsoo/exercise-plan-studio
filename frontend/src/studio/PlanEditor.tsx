@@ -160,7 +160,9 @@ export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, 
     const target = (focusTarget.circuit && editor.current?.querySelector<HTMLElement>('.circuit-editor')) || control || exercise || editor.current?.querySelector<HTMLElement>('.session-editor');
     if (!target) return;
     target.focus({ preventScroll: true });
-    target.scrollIntoView({ block: control ? 'center' : 'start' });
+    // Include the date and round selector when the finding refers to the whole session.
+    const start=target.matches('.session-editor') ? editor.current?.querySelector('.session-nav') : target;
+    (start ?? target).scrollIntoView({ block: control ? 'center' : 'start' });
     onFocusHandled?.();
   }, [focusTarget, selected?.id, anchor]);
   return <div ref={editor} className="plan-editor" tabIndex={-1}>

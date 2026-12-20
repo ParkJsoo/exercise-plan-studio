@@ -112,6 +112,8 @@ Below the session editor, expand **기간 목표와 재검토** (Period goals an
 
 Choose a session above the exercise list. **전체 계획 검토** (Review the whole plan) appears on the right on wide screens and below the editor on narrow screens. Edit volume and rest directly in each exercise row. Expand **상세** (Details) to change equipment and instructions.
 
+Select **회원 정보 확인·수정** (Review and edit member details) beside the plan on wide screens or **회원 정보** (Member) on narrow screens. Jump to **기본·일정** (Basics and schedule), **경험·장비** (Experience and equipment) or **건강·제한** (Health and restrictions). Changing member details keeps the exercises and amounts in the current draft. Check the new conditions and select **수정 후 재검토** (Review changes).
+
 1. In **계획·대안** (Plan and alternatives), find the first session on December 14. Change exercise 5, 걷기 (walking), from `17` to `25` minutes.
 2. Select **전체 계획 검토** (Review the whole plan). Look for the [time limit warning](../assets/screenshots/conflict.png).
 3. Return to **계획·대안** and open **대안 비교 → 세션 대안** (Compare alternatives → Session alternatives) for that session. Choose **저항운동 세트 유지** (Keep resistance sets). Change **단축 후 목표 시간** (Target duration) to `30` minutes. Select **운동 시간 부족 → 대안 찾기** (Too little time → Find alternatives).

@@ -170,6 +170,9 @@
   .studio[data-step=work] .storage-tools .save-state button.save-current {
     color:var(--accent);background:white;border-color:var(--control);
   }
+  .studio[data-step=work] .storage-tools .save-state button.save-current:hover:not(:disabled) {
+    background:var(--accent-soft);border-color:var(--accent);
+  }
   .studio[data-step=work] .review-next > button.primary {width:100%;font-size:17px;min-height:52px;margin-top:20px}
 }
 @media screen {
