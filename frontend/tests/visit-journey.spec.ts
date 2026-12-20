@@ -15,7 +15,7 @@ test('처음 연 빈 상담에서 바로 복귀하고 확인 전 체성분 입�
   await page.getByText('선택 측정 자료 대조·입력',{exact:true}).click();
   await fill('기기 표기 (선택)','합성 장비');
   await go('시작 화면으로');
-  await expect(page.getByRole('region',{name:'방문자 전환 확인'})).toContainText('확인 전 자료');
+  await expect(page.getByRole('region',{name:'방문자 전환 확인'})).toContainText('체성분 원본과 확인 전 입력은 저장해도 사라집니다.');
   await go('현재 상담 유지');
   await expect(field('기기 표기 (선택)')).toHaveValue('합성 장비');
 });

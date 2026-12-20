@@ -88,7 +88,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await expect(notice).toContainText('저장하지 않은 변경');
     await storageAction(page,'이 브라우저에 저장');
     await expect(notice).toContainText('마지막 저장 이후 작업 변경 없음');
-    await hit('다음 방문자 시작');await hit('현재 화면 닫고 전환');
+    await hit('다음 방문자 시작');await hit('빈 상담 시작');
     await expect(field('방문 이유')).toHaveValue('');
     await expect(guide).toHaveCount(0);
     await openStorage(page);
@@ -110,7 +110,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await expect(button('저장본 영구 삭제')).toHaveCount(0);
     await page.locator('.record-list').screenshot({path:info.outputPath('visits.png')});
     await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();
-    await hit('현재 화면 닫고 전환');
+    await hit('선택한 상담 열기');
     await expect(button('안내문 1판 · 전달 확인')).toBeVisible();
     await hit('안내문 1판 · 전달 확인');
     await hit('현재 상담 초안 수정');

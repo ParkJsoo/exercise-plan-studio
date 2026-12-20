@@ -285,17 +285,17 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
       <h2>{pending.kind==='load'?'저장한 상담을 열까요?':pending.kind==='next'?'다음 방문자의 상담을 시작할까요?':'시작 화면으로 돌아갈까요?'}</h2>
       {browsing && pending.kind==='load' ? <p id="visit-transition">보관 번호 {pending.id.slice(0,8)}의 상담과 확정 이력을 엽니다.</p> :
       <div id="visit-transition">
-        <p><strong>{unsaved?'저장하지 않은 변경 또는 확인 전 자료가 있습니다.':'현재 초안에 새 변경은 없습니다.'}</strong>{undelivered>0 && ` 미전달 확정본 ${undelivered}개`}</p>
-        <dl>
-          <div><dt>유지</dt><dd>이 브라우저에 저장한 상담과 확정 기록</dd></div>
-          <div><dt>제외</dt><dd>체성분 원본과 확인 전 입력은 닫으면 사라집니다.</dd></div>
-        </dl>
-        <p>{pending.kind==='load'?'선택한 상담만 열고 현재 자료와 합치지 않습니다.':'빈 자료로 시작합니다. 상담 제한은 기간 계획으로 자동 이전되지 않습니다.'}</p>
+        <p><strong>{unsaved?'닫으면 저장하지 않은 변경이 사라집니다.':'현재 초안에 새 변경은 없습니다.'}</strong>{undelivered>0 && ` 미전달 확정본 ${undelivered}개`}</p>
+        {bodyDirty && <p>체성분 원본과 확인 전 입력은 저장해도 사라집니다. 상담에서 먼저 확인하세요.</p>}
+        <p>{pending.kind==='load'?'선택한 상담만 열고 현재 자료와 합치지 않습니다.':
+          pending.kind==='next'?'다음 상담에는 이전 방문자의 정보를 가져오지 않습니다.':'저장한 내용은 시작 화면의 ‘저장한 상담’에서 다시 열 수 있습니다. 상담 제한은 계획으로 옮겨지지 않습니다.'}</p>
       </div>}
       <div className="visit-control-row">
-        {!browsing && <button onClick={save}>닫기 전 상담 저장</button>}
-        <button onClick={confirmation.cancel}>{browsing?'목록으로 돌아가기':'현재 상담 유지'}</button>
-        <button className="primary" onClick={completeTransition}>{browsing?'선택한 상담 열기':'현재 화면 닫고 전환'}</button>
+        {!browsing && saved!==text && <button className="primary" onClick={save}>닫기 전 상담 저장</button>}
+        <button className={unsaved && saved===text?'primary':undefined} onClick={confirmation.cancel}>{browsing?'목록으로 돌아가기':'현재 상담 유지'}</button>
+        <button className={unsaved?'discard-action':'primary'} onClick={completeTransition}>
+          {unsaved?'저장하지 않고 닫기':pending.kind==='load'?'선택한 상담 열기':pending.kind==='next'?'빈 상담 시작':'시작 화면으로 돌아가기'}
+        </button>
       </div>
     </section>}
     <div hidden={!!pending}>

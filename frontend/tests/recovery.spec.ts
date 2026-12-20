@@ -85,7 +85,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await expect(t.field('방문 이유')).toHaveValue('');
     await storageAction(target,'보관한 상담 열기');
     await target.getByRole('button',{name:/보관 번호 .* 열기/}).click();
-    await t.hit('현재 화면 닫고 전환');
+    await t.hit('선택한 상담 열기');
     await expect(t.field('방문 이유')).toHaveValue('합성 상담 복원');
     await t.fits();
     await target.close();

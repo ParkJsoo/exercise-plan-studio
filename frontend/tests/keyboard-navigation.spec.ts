@@ -77,7 +77,7 @@ for (const width of [390,820,1320]) test.describe(width+'px', () => {
     await page.keyboard.press('Escape');
     await expect(button('항목별로 입력')).toBeFocused();
     await enter('항목별로 입력');
-    await enter('같은 방문자의 상담 시작');
+    await enter('저장하지 않고 상담 시작');
     await page.getByLabel('방문 이유',{exact:true}).fill('합성 사례');
     await enter('다음 방문자 시작');
     const transition = page.getByRole('region',{name:'방문자 전환 확인'});
@@ -97,7 +97,7 @@ for (const width of [390,820,1320]) test.describe(width+'px', () => {
     await expect(page.getByRole('heading',{name:'안내문 확정 전 검토'})).toBeFocused();
     await expect(button('방문자 안내문 확정')).toBeDisabled();
     await enter('시작 화면으로');
-    await enter('현재 화면 닫고 전환');
+    await enter('저장하지 않고 닫기');
     await check('#task-heading');
   });
 });

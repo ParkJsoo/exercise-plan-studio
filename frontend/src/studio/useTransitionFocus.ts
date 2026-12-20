@@ -18,6 +18,14 @@ export function useTransitionFocus(open: boolean, dismiss: () => void) {
     }
   }, [open]);
 
+  // Saving removes the focused save button. This can also happen before the
+  // password dialog closes. Leave focus alone when another control has it.
+  useLayoutEffect(() => {
+    if (open && document.activeElement===document.body && !document.querySelector('dialog[open]')) {
+      panel.current?.focus({preventScroll:true});
+    }
+  });
+
   function remember(button: HTMLButtonElement) {
     opener.current = button;
   }

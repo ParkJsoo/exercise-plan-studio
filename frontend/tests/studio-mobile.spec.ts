@@ -164,7 +164,8 @@ test('계획 전 저장본을 불러와도 현재 확정본을 보존하고 새 
   const original = await page.locator('.member-output').innerText();
   await storageAction(page,'저장한 운동계획');
   await page.getByRole('dialog').getByRole('button',{name:/변경을 버리고 열기/}).click();
-  await page.getByRole('button', { name: '확정본 1', exact: true }).click();
+  await expect(page.getByRole('button', { name: '확정본 1', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: '회원용 확정본', exact: true }).click();
   expect(await page.locator('.member-output').innerText()).toBe(original);
   await page.getByRole('button', { name: '새 초안 준비하기', exact: true }).click();
   await expect(page.getByRole('button', { name: '운동계획 초안 만들기', exact: true })).toBeVisible();

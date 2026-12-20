@@ -111,7 +111,7 @@ for(const width of [390,820,1320]) test(width+'px 암호화 다운로드 후 새
   await click(visit?'보관한 상담 열기':'저장한 운동계획');
   if(visit) {
     await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();
-    await click('현재 화면 닫고 전환');
+    await click('저장하지 않고 닫기');
   } else await page.getByRole('button',{name:/변경을 버리고 열기/}).click();
   await expect(field).toHaveValue(value);
   await page.close();

@@ -135,7 +135,7 @@ test('저장 후에도 이전 분량의 답변은 새 현장 확인을 대신하
   expect(restored.teachBack).toBe('');
 });
 
-test('새 메모 시작으로 기존 방문자의 재활 제한이나 전환 확인 절차를 건너뛰지 않는다',async({page})=>{
+test('재활 제한이 있는 회원은 메모 덮어쓰기 없이 항목별 상담으로 전환한다',async({page})=>{
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
   await page.goto('/');
   await button('케이스로 계획 만들기').click();
@@ -143,12 +143,13 @@ test('새 메모 시작으로 기존 방문자의 재활 제한이나 전환 확
   await button('재활 허용 범위 입력').click();
   await page.getByLabel('프로토콜·수술/상태',{exact:true}).fill('합성 제한표');
   await button('시작으로').click();
-  await button('메모로 상담 시작').click();
+  await expect(button('메모로 상담 시작')).toHaveCount(0);
+  await button('항목별로 입력').click();
   await expect(page.getByRole('region',{name:'상담 전환 확인'})).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(button('메모로 상담 시작')).toBeFocused();
-  await button('메모로 상담 시작').click();
-  await button('같은 방문자의 상담 시작').click();
+  await expect(button('항목별로 입력')).toBeFocused();
+  await button('항목별로 입력').click();
+  await button('저장하지 않고 상담 시작').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await button('정보·측정').click();
   await page.getByText('불편·건강 상태와 운동 제한',{exact:true}).click();

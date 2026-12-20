@@ -84,8 +84,8 @@ export function RecordList({choices,current,visit=false,open,refresh,discard=fal
   </div>;
 }
 
-export function WorkspacePicker({choices,dirty,current,close,choose,refresh}:{
-  refresh:(items:WorkChoice[])=>void;choices:WorkChoice[];dirty:boolean;current:string;close:()=>void;choose:(choice?:WorkChoice)=>void;
+export function WorkspacePicker({choices,dirty,current,close,choose,refresh,save,bodyPending}:{
+  save?:()=>void;bodyPending:boolean;refresh:(items:WorkChoice[])=>void;choices:WorkChoice[];dirty:boolean;current:string;close:()=>void;choose:(choice?:WorkChoice)=>void;
 }) {
   const dialog=useRef<HTMLDialogElement>(null);
   useLayoutEffect(()=>{
@@ -95,8 +95,11 @@ export function WorkspacePicker({choices,dirty,current,close,choose,refresh}:{
   },[]);
   return <dialog ref={dialog} aria-labelledby="workspace-title" className="workspace-picker" onCancel={close}>
     <h2 id="workspace-title">{choices.length?'저장한 작업 선택':'새 회원으로 전환'}</h2>
-    <p>현재 작업 {workNumber(current)} · {dirty?'전환하면 저장하지 않은 변경과 확인 전 자료가 사라집니다. 보관하려면 돌아가서 먼저 저장하세요.':'저장된 작업은 이 기기에 남습니다.'}</p>
-    <button onClick={close}>현재 작업 유지</button>
-    {choices.length ? <RecordList choices={choices} current={current} discard={dirty} open={choose} refresh={refresh}/> : <button className="primary" onClick={()=>choose()}>{dirty?'변경을 버리고 새 회원 시작':'빈 작업 열기'}</button>}
+    <p>{dirty?'전환하면 저장하지 않은 변경이 사라집니다.':'저장한 작업은 이 기기에 남습니다.'}
+      {!choices.length && ' 새 작업에는 회원 정보를 가져오지 않습니다.'}</p>
+    {bodyPending && <p>체성분 원본과 확인 전 입력은 저장에서 제외됩니다.</p>}
+    <button className={dirty && !save?'primary':undefined} onClick={close}>현재 작업 유지</button>
+    {save && <button className="primary" onClick={save}>현재 계획 먼저 저장</button>}
+    {choices.length ? <RecordList choices={choices} current={current} discard={dirty} open={choose} refresh={refresh}/> : <button className={dirty?'discard-action':'primary'} onClick={()=>choose()}>{dirty?'변경을 버리고 새 회원 시작':'빈 작업 열기'}</button>}
   </dialog>;
 }

@@ -226,7 +226,11 @@
     transform:rotate(45deg);margin:-4px 3px 0;
   }
   .storage-toggle[aria-expanded=true]::after {transform:rotate(225deg);margin-top:4px}
+  .storage-bar .frame-actions .auto-toggle {
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  }
   .auto-toggle::before {
+    flex-shrink:0;
     content:'';width:32px;height:20px;border-radius:12px;
     background:radial-gradient(circle at 10px center,white 0 6px,transparent 7px),#748783;
   }
@@ -248,4 +252,12 @@
     main.studio .storage-bar :is(.save-state,.frame-actions) { gap: 8px; }
     main.studio .storage-bar :is(.save-state,.frame-actions) > button { flex: 1 1 auto; padding-inline: 9px; }
   }
+}
+
+@media screen {
+  main.studio :is(.switch-panel,.workspace-picker) button.discard-action {
+    color:#942c20; background:white; border-color:#d9aaa1;
+  }
+  main.studio :is(.switch-panel,.workspace-picker) button.discard-action:hover { background:#fff2ef; }
+  main.studio .switch-panel p+p { margin-top:10px; }
 }

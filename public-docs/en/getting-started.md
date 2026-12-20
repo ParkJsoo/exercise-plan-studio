@@ -68,6 +68,12 @@ In the [combined workspace](http://127.0.0.1:8002), choose **메모로 상담 �
 - If the connection fails, check that the web app, local API and Ollama are running on the same computer. Check ports and installed model tags. If a new model will not download, check the Ollama version too. You can keep the note and continue with the browser’s default fields.
 - To pin a drafting model, set `STUDIO_WRITING_MODEL` before starting the API. See [supported models and ports](consultation.md#optional-local-ai-assistance) for the complete list.
 
+## Resume work or switch members
+
+- Choose **시작으로** (Home) while working on a plan. Under **작업 이어가기** (Resume work), the main button returns to your last step. The member handout opens at the edition shown.
+- Starting a consultation under **같은 회원으로 다른 작업** (Other tasks for this member) carries over member details and restrictions. Use **항목별로 입력** (Enter by field) when details already exist. Choose **새 회원 시작** (Start a new member) before entering a different member’s notes.
+- Before switching, choose **현재 계획 먼저 저장** (Save the current plan first) or **닫기 전 상담 저장** (Save the consultation before closing). Wait for confirmation. Reopen the record from **저장한 운동계획** (Saved plans) or **저장한 상담** (Saved consultations) on the home screen. Original body composition files and unconfirmed measurements are excluded.
+
 ## Keyboard navigation
 
 - A new plan opens with focus on **운동 목표와 일정** (Exercise goals and schedule). Importing a plan focuses **기존 계획 원문** (Original plan text). On wide screens, press Tab from the new plan heading or the plan panel to reveal **계획 준비로 건너뛰기** (Skip to plan setup) or **검토 의견으로 건너뛰기** (Skip to review findings). Press Enter to jump. On narrow screens use the panel buttons at the top.

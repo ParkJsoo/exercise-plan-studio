@@ -49,6 +49,6 @@ for(const width of [390,820,1440])test(width+'px 계획에서 상담으로 전�
   await page.keyboard.press('Escape');
   await expect(memo).toBeFocused();
   await memo.click();
-  await button('같은 방문자의 상담 시작').click();
+  await button('저장하지 않고 상담 시작').click();
   await expect(page.getByLabel('회원이 한 말',{exact:true})).toBeFocused();
 });

@@ -55,6 +55,11 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await fits();
     await hit('적용하고 검토로 이동');
     await expect(page.getByText('확인한 명시 조건에서 충돌 없음',{exact:true})).toBeVisible();
+    if(width<1000) {
+      await hit('시작으로');
+      await hit('검토 이어가기');
+      await expect(page.locator('#work-review')).toBeFocused();
+    }
     await hit('확정 항목으로 이동');
     await expect(page.locator('#plan-approval')).toBeFocused();
     await expect(button('회원용 계획 확정')).toBeDisabled();
@@ -108,12 +113,20 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await fits();
     await page.screenshot({path:info.outputPath('jump.png')});
     await expect(notice).toContainText('저장하지 않은 변경');
+    await hit('시작으로');
+    await expect(page.locator('.case-context .primary')).toHaveText('회원용 확정본');
+    await expect(button('확정본 1')).toHaveCount(0);
+    await fits();
+    await page.screenshot({path:info.outputPath('home-final.png')});
+    await hit('회원용 확정본');
+    expect(await sheet.innerText()).toBe(text);
     await storageAction(page,'이 브라우저에 저장');
     await expect(notice).toContainText('마지막 저장 이후 작업 변경 없음');
     await page.reload();
     await storageAction(page,'저장한 운동계획');
     await hit('확정본 1');
     await expect(sheet).toBeVisible();
+    await expect(page.getByText(/저장한 초안을 불러왔습니다/)).toHaveCount(0);
     expect(await sheet.innerText()).toBe(text);
     await hit('초안 이어서 편집');
     page.once('dialog',d=>d.accept());

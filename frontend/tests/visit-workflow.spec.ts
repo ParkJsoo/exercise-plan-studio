@@ -90,9 +90,9 @@ test('0개 설명 안내, 이전 판 유지·명시 보관·다음 방문자 격
   await expect(by(page,'안내문 1판 · 미전달')).toHaveAttribute('aria-pressed','true');
   await expect(by(page,'안내문 2판 · 미전달')).toHaveAttribute('aria-pressed','false');
   expect(await page.locator('.visit-guide').innerText()).toBe(text);await storageAction(page,'이 상담 저장');
-  await by(page,'다음 방문자 시작').click();await expect(page.getByLabel('방문자 전환 확인')).toContainText('미전달 확정본 2개');await by(page,'현재 화면 닫고 전환').click();await expect(field(page,'방문 이유')).toHaveValue('');await expect(page.locator('.visit-guide')).toHaveCount(0);
+  await by(page,'다음 방문자 시작').click();await expect(page.getByLabel('방문자 전환 확인')).toContainText('미전달 확정본 2개');await by(page,'빈 상담 시작').click();await expect(field(page,'방문 이유')).toHaveValue('');await expect(page.locator('.visit-guide')).toHaveCount(0);
   await openStorage(page);
-  await by(page,'보관한 상담 열기').click();await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();await by(page,'현재 화면 닫고 전환').click();await expect(field(page,'방문 이유')).toHaveValue('합성 상담: 여건 확인');await expect(by(page,'안내문 2판 · 미전달')).toHaveAttribute('aria-pressed','false');
+  await by(page,'보관한 상담 열기').click();await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();await by(page,'선택한 상담 열기').click();await expect(field(page,'방문 이유')).toHaveValue('합성 상담: 여건 확인');await expect(by(page,'안내문 2판 · 미전달')).toHaveAttribute('aria-pressed','false');
   await by(page,'안내문 1판 · 미전달').click();
   await expect(by(page,'안내문 1판 · 미전달')).toHaveAttribute('aria-pressed','true');
   await expect(by(page,'안내문 2판 · 미전달')).toHaveAttribute('aria-pressed','false');
@@ -131,7 +131,7 @@ for (const action of ['인쇄','PDF 파일 받기']) test(`이전 방문자의 P
   const waiting=page.waitForRequest(/\/assets\/handoutPdf-[^/]+\.js$/);
   const downloads:string[]=[];page.on('download',d=>downloads.push(d.suggestedFilename()));
   await by(page,action).click();await waiting;
-  await by(page,'다음 방문자 시작').click();await by(page,'현재 화면 닫고 전환').click();
+  await by(page,'다음 방문자 시작').click();await by(page,'저장하지 않고 닫기').click();
   const deliveredModule=page.waitForResponse(/\/assets\/handoutPdf-[^/]+\.js$/);
   release();await (await deliveredModule).finished();
   await intro(page);await page.locator('.visit-date summary').click();await field(page,'상담일').fill('2026-12-13');await notes(page);await finish(page);expect(downloads).toEqual([]);
@@ -601,10 +601,10 @@ for (const width of [390,768,1440]) test(width+'px TUG · 중단 기록을 저�
   await notes(page);await finish(page);await expect(page.locator('.visit-guide')).not.toContainText('현장 판단');
   const file=page.waitForEvent('download');await click('PDF 파일 받기');
   await (await file).saveAs(info.outputPath('tug-guide.pdf'));await checkPrintSource(page,info.outputPath('tug-guide.pdf'));
-  await storageAction(page,'이 상담 저장');await click('다음 방문자 시작');await click('현재 화면 닫고 전환');
+  await storageAction(page,'이 상담 저장');await click('다음 방문자 시작');await click('빈 상담 시작');
   await pane(page,'정보·측정');await open();await expect(page.locator('.tug-record')).toHaveCount(0);
   await openStorage(page);
-  await click('보관한 상담 열기');await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();await click('현재 화면 닫고 전환');
+  await click('보관한 상담 열기');await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();await click('선택한 상담 열기');
   await expect(page.getByText('선택한 상담만 열었습니다.',{exact:false})).toBeVisible();
   await pane(page,'정보·측정');await open();await expect(page.locator('.tug-record')).toContainText('검사 중단 · 현장 판단');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
@@ -618,7 +618,7 @@ test('TUG · 같은 방문자 전환 시 작성 중인 검사도 상담에 이�
   await field(page,'TUG 검사 상태').selectOption('측정 완료');await field(page,'TUG 실측 시간 (초)').fill('15.30');
   await by(page,'시작으로').click();await page.getByRole('button',{name:/항목별로 입력/}).click();
   await expect(page.getByRole('region',{name:'상담 전환 확인'})).toContainText('작성 중인 TUG');
-  await by(page,'같은 방문자의 상담 시작').click();
+  await by(page,'저장하지 않고 상담 시작').click();
   await expect(page.locator('.visit-save')).toContainText('저장하지 않은 상담 변경');
   await pane(page,'정보·측정');await page.getByText(/보행 검사 TUG · 선택/).first().click();
   await expect(field(page,'TUG 실측 시간 (초)')).toHaveValue('15.30');
@@ -638,7 +638,7 @@ test('유산소 상한 · 케이스에서 온 5분 상한을 넘는 8분 걷기�
     await f('출처 · '+n).fill('합성 확인');await f('확인일 · '+n).fill('2026-12-11');
   }
   await f('내용 · 기본 정보·환경').fill('합성 장비 확인');await click('시작으로');
-  await page.getByRole('button',{name:/항목별로 입력/}).click();await click('같은 방문자의 상담 시작');
+  await page.getByRole('button',{name:/항목별로 입력/}).click();await click('저장하지 않고 상담 시작');
   await intro(page);await pane(page,'행동 선택');await click('운동 행동 직접 추가');await f('비교할 운동 카드').selectOption('walk');
   for(const [n,v] of Object.entries({'언제 시작할지':'퇴근 후','어디서 할지':'실내 복도','구체적인 시작 방법':'8분 연속 걷기','행동에 드는 시간 (분)':'8','강도와 척도':'대화 가능','휴식 방법':'계획된 휴식 없음','여건이 어려울 때의 대안':'보류하고 다시 확인','조절·중단·재확인 조건':'불편하면 중단','현장 수행 확인':'합성 확인'}))await f(n).fill(v);
   await f('선택 상태').selectOption('selected');await notes(page);await click('현재 상담 내용 검토');

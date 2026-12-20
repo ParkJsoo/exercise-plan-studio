@@ -85,7 +85,7 @@ export function StorageBar({start=false,status,save,automatic,lock,children,info
         }}>저장본·백업</button>
     </div>}
     <div className="storage-panel" ref={panel} id={id} hidden={!start && !expanded}>
-      <div className="frame-actions">{start && title}{children}{start && lock}</div>
+      <div className="frame-actions">{start && <>{title}{save}{automatic}</>}{children}{start && lock}</div>
       {records}
       {info}
     </div>
@@ -93,7 +93,7 @@ export function StorageBar({start=false,status,save,automatic,lock,children,info
 }
 
 export function StudioFooter({hidden,start=false,status,save,restore,automatic,lock,backup,archive}:{
-  hidden?:boolean;start?:boolean;status?:string;save?:()=>void;restore:()=>void;automatic?:ReactNode;lock?:ReactNode;backup:ReactNode;archive?:()=>void;
+  hidden?:boolean;start?:boolean;status?:string;save?:()=>void;restore:()=>void;automatic?:ReactNode;lock?:ReactNode;backup:ReactNode;archive?:(button:HTMLButtonElement)=>void;
 }) {
   return (
     <footer hidden={hidden} className="studio-footer no-print">
@@ -114,7 +114,7 @@ export function StudioFooter({hidden,start=false,status,save,restore,automatic,l
           </div>
         }>
         <button type="button" onClick={restore}>저장한 운동계획</button>
-        {start && archive && <button type="button" onClick={archive}>저장한 상담</button>}
+        {start && archive && <button type="button" onClick={event=>archive(event.currentTarget)}>저장한 상담</button>}
         {backup}
       </StorageBar>
     </footer>

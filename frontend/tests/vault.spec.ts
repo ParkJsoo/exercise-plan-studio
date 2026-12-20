@@ -107,7 +107,7 @@ for(const width of [390,820,1320])test(width+'px 저장소 잠금, 비밀번호 
   await expect(page.getByLabel('방문 이유',{exact:true})).toHaveValue('');
   await storageAction(page,'보관한 상담 열기');
   await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();
-  await click('현재 화면 닫고 전환');
+  await click('선택한 상담 열기');
   await expect(page.getByLabel('방문 이유',{exact:true})).toHaveValue('합성 상담');
   await click('저장소 잠그기');await click('화면 닫고 잠그기');
   await expect(page.getByRole('heading',{name:'작업 선택'})).toBeVisible();
@@ -285,7 +285,7 @@ test('평문 이전을 재시도한 직후 열린 상담을 저장하고 백업 
   await expect(page.getByLabel('방문 이유',{exact:true})).toHaveValue('');
   await storageAction(page,'보관한 상담 열기');
   await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();
-  await hit('현재 화면 닫고 전환');
+  await hit('선택한 상담 열기');
   await openStorage(page);
   await hit('저장소 관리');
   await expect(page.getByRole('dialog')).toContainText('평문 1건');

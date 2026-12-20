@@ -99,3 +99,42 @@
     .studio .start-row .choice-detail { grid-column: 1/-1; }
   }
 }
+
+@media screen {
+  .studio .start-heading {
+    display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    margin-bottom:20px;
+  }
+  .studio .start-heading h1 { margin:0; }
+  .studio .start-heading button { display:inline-flex; align-items:center; gap:8px; font-size:15px; color:var(--accent); }
+  main.studio[data-step=start]:has(.case-context) > .studio-content { padding-top:clamp(20px,4vh,48px); }
+  main.studio[data-step=start] .start-choices .case-context {
+    background:#e4f3ef; border-color:#badad1; padding:24px 26px; font-size:15px;
+  }
+  .studio .case-context h2 { font-size:22px; color:var(--ink); margin:0 0 4px; }
+  .studio .case-context .plan-meta { display:flex; gap:2px 14px; flex-wrap:wrap; font-variant-numeric:tabular-nums; }
+  .studio .case-context .unsaved-plan { color:#864713; font-weight:600; }
+  .studio .case-context nav button.primary { color:white; }
+  .studio .start-choices .other-tasks { font-size:19px; margin:26px 0 12px; }
+  .studio .other-tasks + .start-paths .plan-paths { grid-template-rows:auto; }
+  .studio .other-tasks + .start-paths .visit-start {
+    display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 14px;
+    background:var(--paper);border-color:var(--line);padding:22px;
+  }
+  .studio .other-tasks + .start-paths .visit-start h2 { margin:0;font-size:20px; }
+  .studio .other-tasks + .start-paths .visit-start p,
+  .studio .other-tasks + .start-paths .visit-methods { grid-column:1/-1; }
+  .studio .other-tasks + .start-paths .visit-methods { padding-top:6px; }
+  .studio .other-tasks + .start-paths .visit-methods button { font-size:15px;min-height:44px; }
+  @media (max-width:560px) {
+    .studio .start-heading { gap:8px; margin-bottom:14px; }
+    .studio .start-heading button { padding:8px; gap:4px; }
+    main.studio[data-step=start] .start-choices .case-context, .studio .other-tasks + .start-paths .visit-start { padding:16px; }
+    .studio .case-context h2 { font-size:20px; }
+    .studio .case-context nav { width:100%; }
+    .studio .case-context nav button { flex:auto; }
+    .studio .case-context nav button.primary { flex-basis:100%; }
+    .studio .start-choices .other-tasks { margin:20px 0 10px; font-size:17px; }
+    .studio .other-tasks + .start-paths .visit-start h2 { font-size:18px; }
+  }
+}

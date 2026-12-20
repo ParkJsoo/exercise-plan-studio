@@ -1,0 +1,125 @@
+import {expect,test} from '@playwright/test';
+import {actions} from './browserTask';
+import {storageAction} from './vaultTask';
+
+for(const width of [390,820,1440])test.describe(width+'px',()=>{
+  test.use({viewport:{width,height:900},hasTouch:width<1000,
+    isMobile:async({browserName},use)=>use(width<1000 && browserName!=='firefox')});
+
+  test('홈에서 회원을 구분하고 새 회원 전환 전에 저장하거나 취소한다',async({page},info)=>{
+    const {button,field,hit,fill,fits}=actions(page);
+    await page.goto('/');
+    await expect(button('메모로 상담 시작')).toBeVisible();
+    await page.screenshot({path:info.outputPath('start.png')});
+    await hit('케이스로 계획 만들기');
+    await fill('실제 나이','47');
+    await hit('2회');
+    await hit('30분');
+    await hit('시작으로');
+    await expect(page.getByRole('heading',{name:'작업 이어가기'})).toBeFocused();
+    await expect(button('메모로 상담 시작')).toBeHidden();
+    await expect(page.locator('.case-context .primary')).toHaveText('계획 조건');
+    await expect(page.locator('.case-context')).not.toContainText('47세');
+    await expect(button('저장한 운동계획')).toBeVisible();
+    const auto=button('이 작업 자동 저장 켜기');
+    await expect(auto).toHaveAttribute('aria-pressed','false');
+    await expect(auto).toHaveCSS('display','flex');
+    await fits();
+    await page.screenshot({path:info.outputPath('resume.png')});
+    await hit('저장한 상담');
+    await expect(button('저장하지 않고 목록 열기')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(button('저장한 상담')).toBeFocused();
+    await hit('항목별로 입력');
+    await expect(button('현재 계획 먼저 저장')).toHaveClass(/primary/);
+    await expect(button('저장하지 않고 상담 시작')).not.toHaveClass(/primary/);
+    await hit('계획 화면 유지');
+    await hit('계획 조건');
+    await expect(field('실제 나이')).toHaveValue('47');
+    await hit('새 회원 시작');
+    await expect(button('변경을 버리고 새 회원 시작')).not.toHaveClass(/primary/);
+    await page.screenshot({path:info.outputPath('switch.png')});
+    await storageAction(page,'현재 계획 먼저 저장');
+    await expect(button('이 기기에 저장')).toHaveAttribute('data-dirty','false');
+    await hit('새 회원 시작');
+    await hit('빈 작업 열기');
+    await expect(button('메모로 상담 시작')).toBeVisible();
+    await hit('케이스로 계획 만들기');
+    await expect(field('실제 나이')).toHaveValue('');
+    await hit('시작으로');
+    await hit('저장한 운동계획');
+    await expect(field('실제 나이')).toHaveValue('47');
+    await hit('시작으로');
+    await expect(page.getByText(/계획 조건을 불러왔습니다/)).toHaveCount(0);
+    await hit('저장한 상담');
+    await hit('상담 목록 열기');
+    await expect(page.getByText('보관한 상담이 없습니다.')).toBeVisible();
+    await fits();
+  });
+
+  test('상담 종료 전에 입력을 지키고 저장한 뒤 시작 화면에서 다시 연다',async({page},info)=>{
+    const {button,hit,fill,field,fits}=actions(page);
+    await page.goto('/');
+    await hit('항목별로 입력');
+    await fill('방문 이유','합성 시설 문의');
+    await hit('시작 화면으로');
+    await expect(button('닫기 전 상담 저장')).toHaveClass(/primary/);
+    await expect(button('저장하지 않고 닫기')).not.toHaveClass(/primary/);
+    await fits();
+    await page.screenshot({path:info.outputPath('leave.png')});
+    await hit('현재 상담 유지');
+    await expect(field('방문 이유')).toHaveValue('합성 시설 문의');
+    await hit('시작 화면으로');
+    await storageAction(page,'닫기 전 상담 저장');
+    await expect(button('저장하지 않고 닫기')).toHaveCount(0);
+    await expect(page.getByRole('region',{name:'방문자 전환 확인'})).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(button('시작 화면으로')).toBeFocused();
+    await hit('시작 화면으로');
+    await hit('시작 화면으로 돌아가기');
+    await hit('저장한 상담');
+    await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();
+    await hit('선택한 상담 열기');
+    await expect(field('방문 이유')).toHaveValue('합성 시설 문의');
+  });
+});
+
+test('상담 전환 중 비밀번호 설정과 저장을 마친 후에도 Esc로 원래 위치에 돌아간다',async({page})=>{
+  const {button,field,hit,fill}=actions(page);
+  await page.goto('/');
+  await hit('케이스로 계획 만들기');
+  await fill('실제 나이','47');
+  await hit('시작으로');
+  await hit('항목별로 입력');
+  await storageAction(page,'현재 계획 먼저 저장');
+  await expect(button('같은 방문자의 상담 시작')).toBeVisible();
+  await expect(page.getByRole('region',{name:'상담 전환 확인'})).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(button('항목별로 입력')).toBeFocused();
+  await hit('항목별로 입력');
+  await hit('같은 방문자의 상담 시작');
+  await fill('방문 이유','합성 질문');
+  await hit('시작 화면으로');
+  await button('닫기 전 상담 저장').press('Enter');
+  await expect(button('시작 화면으로 돌아가기')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(button('시작 화면으로')).toBeFocused();
+  await expect(field('방문 이유')).toHaveValue('합성 질문');
+});
+
+test('저장할 수 없는 체성분 입력만 남으면 작업 유지를 우선한다',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  const {button,field,fill}=actions(page);
+  const click=(name:string)=>button(name).click();
+  await page.goto('/');
+  await click('케이스로 계획 만들기');
+  await click('선택 자료');
+  await fill('기기 표기 (선택)','합성 장비');
+  await click('시작으로');
+  await click('새 회원 시작');
+  await expect(button('현재 계획 먼저 저장')).toHaveCount(0);
+  await expect(button('현재 작업 유지')).toHaveClass(/primary/);
+  await click('현재 작업 유지');
+  await click('계획 조건');
+  await expect(field('기기 표기 (선택)')).toHaveValue('합성 장비');
+});

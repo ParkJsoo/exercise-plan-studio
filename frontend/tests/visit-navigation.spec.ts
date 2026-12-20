@@ -51,8 +51,8 @@ test('기존 계획에서 처음 가져온 회원 정보는 상담을 저장하�
   await button(page,'케이스로 계획 만들기').click();
   await field(page,'실제 나이').fill('38');
   await button(page,'시작으로').click();
-  await button(page,'메모로 상담 시작').click();
-  await button(page,'같은 방문자의 상담 시작').click();
+  await button(page,'항목별로 입력').click();
+  await button(page,'저장하지 않고 상담 시작').click();
   await expect(button(page,'이 기기에 저장')).toHaveAccessibleDescription('저장하지 않은 변경');
   await button(page,'다음 방문자 시작').click();
   const confirm=page.getByRole('region',{name:'방문자 전환 확인'});
