@@ -112,7 +112,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
   const underage=member.age!=null && member.age<18;
   const draftError = showRequirements && required.length
     ? underage ? '자동 초안은 만 18세 이상만 지원합니다. 계획 준비에서 다른 작성 방법을 열어 직접 계획 작성을 선택하세요.'
-      : '자동 초안에 필요한 정보 · '+required.map(field=>field.label).join(', ') : undefined;
+      : '초안을 만들려면 입력하세요 · '+required.map(field=>field.label).join(', ') : undefined;
   const [workPanel, setWorkPanel] = useState('plan');
   const workspace = { version: 1 as const, setup: { mode, source, startDate, weeks }, member, plan, body, bodyRevision, finals };
   const workspaceText = useMemo(()=>canonical(workspace),[mode,source,startDate,weeks,member,plan,body,bodyRevision,finals]);
@@ -426,18 +426,9 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
   const workMember=useMemo(()=>step==='work' && plan &&
     <MemberEditor key={workspaceEpoch} onPendingChange={setChoicePending} period={plan} member={member} onChange={modifyMember}/>,
     [step,plan,member,workspaceEpoch]);
-  const missingAction=choicePending?'운동 조건 확인하기':underage?'직접 작성 방법 보기':
-    required.length?required[0].name+' 입력하기':null;
-  function nextDraftAction() {
-    if(underage && !choicePending){
-      movePanel('setup','prepare','#setup-manual');
-      return;
-    }
-    compose('generate');
-  }
   const nextHint=choicePending?'작성 중인 운동 조건을 적용하거나 취소하세요.':
-    underage?'자동 초안은 만 18세 이상부터 가능합니다. 직접 작성은 아래에서 선택하세요.':
-    required.length?'초안에 필요한 정보 · '+required.map(field=>field.name).join(', '):
+    underage?'자동 초안은 만 18세 이상부터 가능합니다. 다른 작성 방법에서 직접 계획 작성을 선택하세요.':
+    required.length?'입력 필요 · '+required.map(field=>field.name).join(', '):
     plan?null:
     '다음 화면에서 운동과 분량을 수정할 수 있습니다.';
   const memberForm = (
@@ -448,8 +439,8 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
           <MemberEditor compact draftError={draftError} key={workspaceEpoch} onPendingChange={setChoicePending} period={{startDate,weeks}} member={member} onChange={modifyMember} />
         </PreviousPlans.Provider>}
         {mode==='new' ? <div className="compact-only member-next">
-          <button className="primary" onClick={()=>missingAction ? nextDraftAction() : movePanel('setup','prepare')}>
-            {missingAction ?? '다음 · 계획 기간 설정'}<span aria-hidden="true">→</span>
+          <button className="primary" onClick={()=>movePanel('setup','prepare')}>
+            다음 · 계획 기간 설정<span aria-hidden="true">→</span>
           </button>
         </div> : <button className="compact-only primary" onClick={()=>movePanel('setup','prepare')}>계획 준비로 이동</button>}
       </section>
@@ -487,8 +478,8 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
               {nextHint && <p>{nextHint}</p>}
               {plan && <p>새로 만들거나 직접 작성하면 현재 초안을 교체합니다. 확정본은 유지됩니다.</p>}
             </div>
-            <button type="button" className="primary" aria-describedby="draft-hint" onClick={nextDraftAction}>
-              {missingAction ?? '운동계획 초안 만들기'}<span aria-hidden="true">→</span>
+            <button type="button" className="primary" aria-describedby="draft-hint" disabled={underage} onClick={()=>compose('generate')}>
+              운동계획 초안 만들기<span aria-hidden="true">→</span>
             </button>
           </div>
           <details className="draft-options" key={workspaceEpoch}>
