@@ -20,7 +20,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
       expect(await response.text()).toContain(notice);
     }
     await fits();
-    await hit('1회 상담·실천 안내');
+    await hit('항목별로 입력');
     const stage=page.locator('.workflow-steps [aria-current=step]');
     await expect(stage).toContainText('상담 입력');
     await fill('방문 이유','실천할 여건 확인');

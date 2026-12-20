@@ -1,34 +1,54 @@
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type MouseEventHandler, type ReactNode } from 'react';
+import { ArrowLeft, ChartNoAxesColumnIncreasing, ChevronRight, FolderOpen, Save, UserPlus } from 'lucide-react';
 import './studioFrame.css';
 
-export type Entry='new'|'import'|'visit'|'memo'|'restore'|'backup';
+export type Entry='new'|'import'|'visit'|'memo'|'restore'|'archive'|'backup';
+type Action = MouseEventHandler<HTMLButtonElement>;
 
-export function StudioHeader({home, newMember, show, count=0}:{
-  home?:()=>void; newMember?:()=>void; show?:()=>void; count?:number;
+export function StudioHeader({home,newMember,title,visit=false,disabled=false,save,dirty,children}:{
+  home?:Action; newMember?:Action; title?:ReactNode; visit?:boolean; disabled?:boolean;
+  save?:Action; dirty?:boolean; children?:ReactNode;
 }) {
-  return (
-    <header className="studio-header">
-      <div className="studio-brand">
-        <svg aria-hidden="true" width="28" height="28" viewBox="0 0 26 26" fill="none"
-          stroke="currentColor" strokeWidth="3.5" strokeLinecap="round">
-          <path d="M5 19v-4m8 4V9m8 10V4"/>
-        </svg>
+  const homeLabel=visit?'시작 화면으로':'시작으로';
+  const nextLabel=visit?'다음 방문자 시작':'새 회원 시작';
+  return <header className="studio-header no-print">
+    <div className="studio-brand">
+      {home ? <button type="button" className="return-start" onClick={home} aria-label={homeLabel}
+        title={homeLabel} disabled={disabled}>
+        <ArrowLeft size={20} aria-hidden="true"/><span>{homeLabel}</span>
+      </button> : <>
+        <ChartNoAxesColumnIncreasing size={26} strokeWidth={3} aria-hidden="true"/>
         <span className="brand-name">운동계획 스튜디오</span>
-      </div>
-      <div className="header-tools">
-        {home && <button type="button" className="return-start" onClick={home}>시작으로</button>}
-        {newMember && <button type="button" onClick={newMember}>새 회원 시작</button>}
-        {count > 0 && <button type="button" onClick={show}>확정본 {count}</button>}
-      </div>
-    </header>
-  );
+      </>}
+      {title && <div className="task-title">{title}</div>}
+    </div>
+    {(newMember || children || save) && <div className="header-tools">
+      {children}
+      {save && <button type="button" className="header-save" disabled={disabled} onClick={save}
+        aria-label="이 기기에 저장" title="이 기기에 저장" data-dirty={dirty} aria-describedby={dirty?'dirty-state':undefined}>
+        <Save size={18} aria-hidden="true"/><span>저장</span>
+        {dirty && <span className="visually-hidden" id="dirty-state">저장하지 않은 변경</span>}
+      </button>}
+      {newMember && <button type="button" onClick={newMember} disabled={disabled} aria-label={nextLabel} title={nextLabel}>
+        <UserPlus size={18} aria-hidden="true"/><span>{nextLabel}</span>
+      </button>}
+    </div>}
+  </header>;
 }
 
-export function WorkflowSteps({labels,active}:{labels:string[];active:number}) {
+type StepLink={name:string; open:()=>void};
+export function WorkflowSteps({labels,active,links=[]}:{
+  labels:string[]; active:number; links?:(StepLink|undefined)[];
+}) {
   return <ol className="workflow-steps no-print" aria-label="작업 진행 단계">
-    {labels.map((label,i)=><li key={label} aria-current={active===i?'step':undefined}>
-      <span aria-hidden="true">{i+1}</span>{label}
-    </li>)}
+    {labels.map((label,i)=>{
+      const link=links[i];
+      const caption=<><span aria-hidden="true">{i+1}</span>{link?.name??label}</>;
+      return <li key={label} aria-current={active===i?'step':undefined}>
+        {i>0 && <ChevronRight aria-hidden="true" size={15}/>}
+        {link ? <button type="button" onClick={link.open}>{caption}</button> : caption}
+      </li>;
+    })}
   </ol>;
 }
 
@@ -44,10 +64,7 @@ export function StorageBar({start=false,status,save,automatic,lock,children,info
     onCollapse?.();
     setExpanded(false);
   }
-  const title=<strong><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
-    <path d="M3 6h6l2 2h10v12H3zM3 6V4h6l2 2h7v2"/>
-  </svg>이 기기의 작업</strong>;
+  const title=<strong><FolderOpen size={22} aria-hidden="true"/>이 기기의 작업</strong>;
   // Keep the backup dialog mounted across the start-to-editor transition.
   return <div className={start?'storage-bar':'storage-bar storage-tools'} onKeyDown={event=>{
     if(event.key!=='Escape' || !expanded || event.defaultPrevented || event.nativeEvent.isComposing ||
@@ -75,11 +92,11 @@ export function StorageBar({start=false,status,save,automatic,lock,children,info
   </div>;
 }
 
-export function StudioFooter({start=false,status,save,restore,automatic,lock,backup}:{
-  start?:boolean;status?:string;save?:()=>void;restore:()=>void;automatic?:ReactNode;lock?:ReactNode;backup:ReactNode;
+export function StudioFooter({hidden,start=false,status,save,restore,automatic,lock,backup,archive}:{
+  hidden?:boolean;start?:boolean;status?:string;save?:()=>void;restore:()=>void;automatic?:ReactNode;lock?:ReactNode;backup:ReactNode;archive?:()=>void;
 }) {
   return (
-    <footer className="studio-footer no-print">
+    <footer hidden={hidden} className="studio-footer no-print">
       <StorageBar start={start} status={status} automatic={automatic} lock={lock}
         save={save && <button className="save-current" type="button" onClick={save}>{status?'작업 저장':'이 기기에 작업 저장'}</button>}
         info={
@@ -96,7 +113,8 @@ export function StudioFooter({start=false,status,save,restore,automatic,lock,bac
             </details>
           </div>
         }>
-        <button type="button" onClick={restore}>저장한 작업 불러오기</button>
+        <button type="button" onClick={restore}>저장한 운동계획</button>
+        {start && archive && <button type="button" onClick={archive}>저장한 상담</button>}
         {backup}
       </StorageBar>
     </footer>

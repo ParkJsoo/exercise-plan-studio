@@ -70,13 +70,14 @@ In the [combined workspace](http://127.0.0.1:8002), choose **메모로 상담 �
 
 ## Keyboard navigation
 
-- A new plan opens with focus on **새 운동계획** (New exercise plan). Importing a plan focuses **기존 계획 원문** (Original plan text). On wide screens, press Tab from the new plan heading or the plan panel to reveal **계획 준비로 건너뛰기** (Skip to plan setup) or **검토 의견으로 건너뛰기** (Skip to review findings). Press Enter to jump. On narrow screens use the panel buttons at the top.
+- A new plan opens with focus on **운동 목표와 일정** (Exercise goals and schedule). Importing a plan focuses **기존 계획 원문** (Original plan text). On wide screens, press Tab from the new plan heading or the plan panel to reveal **계획 준비로 건너뛰기** (Skip to plan setup) or **검토 의견으로 건너뛰기** (Skip to review findings). Press Enter to jump. On narrow screens use the panel buttons at the top.
+- Use the steps at the top to return to a draft or a finalized version. After checking body composition, choose **계획 준비로 돌아가기** (Return to plan setup).
 - When switching to a consultation or another visitor, press Escape inside the confirmation area to cancel and return to the original button. Reviewing a consultation moves focus to the review heading. Finalizing the guide focuses the selected edition.
 - If Tab skips buttons on macOS, try Option+Tab.
 
 ## Recording an interview
 
-- In **새 운동계획** (New plan), type the client's usual activity, experience and location or edit an example. Select equipment separately. To start below the maximum weekly frequency, choose a lower frequency below the schedule.
+- After you enter age, weekly frequency and session length, **회원 면담** (Member interview) opens. Type the client's usual activity, experience and location or edit an example. Select equipment separately. To start below the maximum weekly frequency, choose a lower frequency below the schedule.
 - Record basic details, symptoms and restrictions separately as confirmed in today's interview. Check existing or conflicting entries in the detailed fields. Leave unverified answers unconfirmed.
 - When **운동 카드에서 골라 쓰기** appears in imported plan review, select individual lines or the full list. Check the rest value, deselect anything that does not fit and apply. Compare your additions with the original text again.
 - For a new single visit, use **회원 면담으로 바로 기록** in **정보·측정**. After checking circumstances and restrictions, add a candidate exercise for the location you entered. Observe performance again after changing execution conditions. For one agreed exercise, you can select it and move to review preparation in one step.
@@ -87,7 +88,7 @@ In the [combined workspace](http://127.0.0.1:8002), choose **메모로 상담 �
 
 ### 1. Create a two-week plan
 
-Choose **케이스로 계획 만들기** (Create from a case). In **새 운동계획** (New exercise plan), start with the goal and schedule, then expand **운동 경험과 장비** (Experience and equipment) to enter exercise experience, current activity and equipment. Leave other options at their defaults.
+Choose **케이스로 계획 만들기** (Create from a case). In **운동 목표와 일정** (Exercise goals and schedule), start with the goal and schedule, then expand **운동 경험과 장비** (Experience and equipment) to enter exercise experience, current activity and equipment. Leave other options at their defaults.
 
 | Field | Value |
 |---|---|
@@ -119,7 +120,7 @@ Choose a session above the exercise list. **전체 계획 검토** (Review the w
 
 ### 3. Finalize and check the PDF
 
-Resolve required items and review the current plan to reveal the reviewer field. Review again after changing the plan or member information. Enter `교육용 합성 사례` under **계획 확인자** (Reviewer). Check the dose, restrictions, loading method and next review date, then tick the confirmation box. Select **회원용 계획 확정 → PDF 파일 받기** (Finalize client plan → Download PDF).
+Resolve required items and review the current plan. Choose **확정 항목으로 이동** (Go to final checks) to reach the reviewer field. Review again after changing the plan or member information. Enter `교육용 합성 사례` under **계획 확인자** (Reviewer). Check the dose, restrictions, loading method and next review date, then tick the confirmation box. Select **회원용 계획 확정 → PDF 파일 받기** (Finalize client plan → Download PDF).
 
 Check the [sample plan](../assets/sample-outputs/plan.pdf) for four dates on page 1 and a 17 min 6 sec walk on December 14 on page 2. [Save separately](#save-and-reopen) to keep editing.
 
@@ -147,14 +148,14 @@ Before starting a [new plan](plan-creation.md) or [consultation](consultation.md
 
 ## Save and reopen
 
-At the bottom of the editor you can check the save status, save your current work or enable autosave. While editing, open **저장본·백업** (Saved work and backups) to load, back up or restore a record. On the start screen, these actions are under **이 기기의 작업** (Work on this device). On the start screen, expand **저장 안내 및 지원 범위** (Storage and scope) to see what the app stores and read the PDF and font notices. Production builds also show the web dependency notices.
+Select **저장** (Save) at the top right to save your work in this browser. A dot next to the save icon indicates unsaved changes. Check the save status or enable autosave at the bottom of the editor. While editing, open **저장본·백업** (Saved work and backups) to load, back up or restore a record. On the start screen, choose **저장한 운동계획** (Saved plans) or **저장한 상담** (Saved visits). On the start screen, expand **저장 안내 및 지원 범위** (Storage and scope) to see what the app stores and read the PDF and font notices. Production builds also show the web dependency notices.
 
 > **Work stays in browser memory until you save it.** Save explicitly even after finalizing. Avoid entering or saving real health information on a shared device.
 
 | Task | Steps and outcome |
 |---|---|
 | Save a plan | Select **작업 저장** (Save work). Immediately after finalizing, select **이 브라우저에 저장** (Save in this browser). This includes member entries, pasted plan text, the draft, confirmed measurements, in-progress TUG assessments and correction history, and prior finalized versions. Save again after edits. |
-| Reopen | Select **저장한 작업 불러오기** (Load saved work). Check the workspace number and start date. Loading replaces the draft and clears its active review while preserving finalized versions for the same workspace. A legacy save opens as a single workspace. Verify the member and edition. |
+| Reopen | Select **저장한 운동계획** (Saved plans). Check the workspace number and start date. Loading replaces the draft and clears its active review while preserving finalized versions for the same workspace. A legacy save opens as a single workspace. Verify the member and edition. |
 | Switch members in a plan | Save first, then choose **새 회원 시작 → 빈 작업 열기** (start new member → open a blank workspace). Returning to the start screen alone keeps the current member. |
 | Keep a consultation | Use **이 상담 저장** (Save this consultation) and **보관한 상담 열기** (Open a saved consultation). The app stores each visit separately from period plans. |
 | Keep a handout | Before closing, choose the edition and select **PDF 파일 받기** (Download PDF) or **인쇄** (Print). A PDF cannot restore an editable workspace. |
@@ -187,7 +188,7 @@ Clearing site data removes all saves for that site in this browser. There are no
 
 1. Open a record on HTTPS or localhost and apply pending exercise choices. In **저장본·백업 → 백업·복원 → 내보내기** at the bottom, enter a unique password of at least 12 characters twice and select **암호화 파일 받기**. This exports one record with the same scope as a local save, including unsaved edits. Verify the download and store the password separately. Lost passwords cannot be recovered.
 2. On the destination device, open the same workflow and select **저장본·백업 → 백업·복원**. Under **가져오기**, choose a trusted `.epsb` file, enter the password and select **파일 확인**. Check the record number, timestamp and final count before selecting **이 브라우저에 복원**. The destination browser re-encrypts the record with its storage password. File encryption does not verify the author’s identity.
-3. Use **저장한 작업 불러오기** or **보관한 상담 열기** to open the matching record. Restoring leaves the current screen intact. Save any edits before switching. Review the restored draft again.
+3. Use **저장한 운동계획** or **저장한 상담** to open the matching record. Restoring leaves the current screen intact. Save any edits before switching. Review the restored draft again.
 
 Backup v1 supports up to 2 MB per record. Corrupt files, unsupported formats, inconsistent history and storage failures leave existing work intact. Matching record numbers are never merged or overwritten. Use a separate browser profile for another version. The browser must support Web Crypto and Web Locks.
 

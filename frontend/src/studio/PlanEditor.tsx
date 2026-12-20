@@ -1,3 +1,4 @@
+import { CalendarDays, ChevronLeft, ChevronRight, GitCompareArrows } from 'lucide-react';
 import {DoseComparison} from './DoseComparison';
 import { DoseRow } from './DoseRow';
 import './worksheet.css';
@@ -172,11 +173,11 @@ export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, 
           {s.date===today?'오늘 · ':''}{i+1} / {timeline.length} · {validDate(s.date)?s.date:'날짜 확인'} · {s.title || '새 회차'}
         </option>)}
       </select>
-      <button type="button" aria-label="이전 회차" disabled={position<=0} onClick={()=>jumpTo(position-1)}>← 이전</button>
-      <button type="button" aria-label="다음 회차" disabled={position<0 || position===timeline.length-1} onClick={()=>jumpTo(position+1)}>다음 →</button>
+      <button type="button" aria-label="이전 회차" disabled={position<=0} onClick={()=>jumpTo(position-1)}><ChevronLeft size={18} aria-hidden="true"/>이전</button>
+      <button type="button" aria-label="다음 회차" disabled={position<0 || position===timeline.length-1} onClick={()=>jumpTo(position+1)}>다음<ChevronRight size={18} aria-hidden="true"/></button>
       </>}
       {timeline.length ? <button type="button" className="schedule-toggle" aria-expanded={scheduleOpen}
-        aria-controls="session-agenda" onClick={()=>setShowSchedule(open=>!open)}>운동 일정</button> : <h2>운동 일정</h2>}
+        aria-controls="session-agenda" onClick={()=>setShowSchedule(open=>!open)}><CalendarDays size={17} aria-hidden="true"/>운동 일정</button> : <h2>운동 일정</h2>}
     </nav>
     <div className="agenda" id="session-agenda" hidden={!scheduleOpen}>
     <div className="agenda-toolbar"><button onClick={() => onEdit(p => { const s = { id: createEntryId(), date: anchor, title: '새 세션', exercises: [] }; p.sessions.push(s); onSelect(s.id); })}>+ 세션 추가</button>
@@ -205,7 +206,7 @@ export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, 
         </span>
       </div>
       <details className="round-options" key={selected.id}>
-        <summary>대안 비교</summary>
+        <summary><GitCompareArrows size={17} aria-hidden="true"/>대안 비교</summary>
         <div className="button-row"><button onClick={() => onAlternative('session', selected)}>세션 대안</button>
       {!rehab && selected.exercises.filter(e=>e.kind==='aerobic').length===1 &&
         <button onClick={()=>onAlternative('session',selected,undefined,false,true)}>유산소 늘리기</button>}

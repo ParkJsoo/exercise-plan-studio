@@ -21,7 +21,7 @@ test('TUG · 이전 초안의 관찰 항목은 삭제 확인을 취소하면 저
   await page.goto('/');
   await page.evaluate(data=>Object.assign(localStorage,data),{[id]:JSON.stringify(saved)});
   const open=async()=>{
-    await storageAction(page,'저장한 작업 불러오기');
+    await storageAction(page,'저장한 운동계획');
     await openMemberSections(page,'training');
     await page.getByText(/보행 검사 TUG · 선택/).first().click();
     await page.getByText(/다시 확인할 구간과 관찰 기록/).click();
@@ -82,7 +82,7 @@ for(const width of [390,820,1320])test(width+'px 저장소 잠금, 비밀번호 
   const click=(name:string)=>button(name).click();
   const dialog=page.locator('.vault-dialog');
   await page.evaluate(data=>Object.assign(localStorage,data),legacy());
-  await click('저장한 작업 불러오기');
+  await click('저장한 운동계획');
   await expect(dialog).toContainText('기존 자료 2건');
   await expect(dialog).toBeVisible();
   expect(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1)).toBe(true);
@@ -97,13 +97,13 @@ for(const width of [390,820,1320])test(width+'px 저장소 잠금, 비밀번호 
   await expect(age).toHaveValue('45');
   await click('저장소 잠그기');await click('화면 닫고 잠그기');
   await expect(age).toHaveCount(0);
-  await click('저장한 작업 불러오기');await submitPassword(page,'오류 검증을 위한 비밀번호');
+  await click('저장한 운동계획');await submitPassword(page,'오류 검증을 위한 비밀번호');
   await expect(dialog.getByRole('alert')).toContainText('틀리거나');
   await click('취소');
-  await storageAction(page,'저장한 작업 불러오기');
+  await storageAction(page,'저장한 운동계획');
   await expect(age).toHaveValue('44');
   await page.reload();
-  await click('1회 상담·실천 안내');
+  await click('항목별로 입력');
   await expect(page.getByLabel('방문 이유',{exact:true})).toHaveValue('');
   await storageAction(page,'보관한 상담 열기');
   await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();
@@ -122,7 +122,7 @@ test('잠금 정보도 쓸 수 없는 브라우저에서 기존 자료를 보존
     Object.assign(localStorage,data);
     Storage.prototype.setItem=()=>{throw new DOMException('가득 참','QuotaExceededError');};
   },original);
-  await storageAction(page,'저장한 작업 불러오기');
+  await storageAction(page,'저장한 운동계획');
   await expect(page.getByRole('alert')).toContainText('읽기 전용');
   await page.emulateMedia({media:'print'});
   await expect(page.getByText(/비밀번호가 설정되지 않았습니다/)).toBeHidden();
@@ -147,7 +147,7 @@ test('상담 전환 중 암호 창에 키보드로 접근하고 다른 탭의 �
     }));
   }));
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
-  await click('1회 상담·실천 안내');
+  await click('항목별로 입력');
   await page.getByLabel('방문 이유',{exact:true}).fill('합성 방문자');
   await click('다음 방문자 시작');
   await click('닫기 전 상담 저장');
@@ -174,7 +174,7 @@ test('비밀번호 변경은 다른 탭의 미저장 입력을 가리고 새 암
   await storageAction(page,'작업 저장');
   const other=await context.newPage();
   await other.goto('/');
-  await storageAction(other,'저장한 작업 불러오기');
+  await storageAction(other,'저장한 운동계획');
   const draft=other.getByLabel('실제 나이',{exact:true});
   await draft.fill('48');
   await openStorage(page);
@@ -203,7 +203,7 @@ test('비밀번호 변경은 다른 탭의 미저장 입력을 가리고 새 암
   await submitPassword(other,next);
   await expect(draft).toBeVisible();
   await expect(draft).toHaveValue('48');
-  await page.getByRole('button',{name:'저장한 작업 불러오기'}).click();
+  await page.getByRole('button',{name:'저장한 운동계획'}).click();
   await submitPassword(page,next);
   await expect(age).toHaveValue('45');
 });
@@ -211,7 +211,7 @@ test('비밀번호 변경은 다른 탭의 미저장 입력을 가리고 새 암
 test('미사용 15분 후 저장 공간 오류가 나도 상담을 가리고 다시 열어 저장한다',async({page})=>{
   await page.clock.install();
   await page.goto('/');
-  await page.getByRole('button',{name:'1회 상담·실천 안내'}).click();
+  await page.getByRole('button',{name:'항목별로 입력'}).click();
   await storageAction(page,'이 작업 자동 저장 켜기');
   await page.evaluate(()=>{
     const set=Storage.prototype.setItem;
@@ -246,7 +246,7 @@ test('평문 이전을 재시도한 직후 열린 상담을 저장하고 백업 
     };
   },legacy());
   const hit=(name:string)=>page.getByRole('button',{name,exact:true}).click();
-  await hit('1회 상담·실천 안내');
+  await hit('항목별로 입력');
   await expect(page.getByLabel('방문 이유',{exact:true})).toHaveValue('');
   await storageAction(page,'보관한 상담 열기');
   await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();

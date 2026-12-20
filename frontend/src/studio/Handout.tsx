@@ -1,3 +1,4 @@
+import { Download, Printer } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { Handout } from './handoutDocument';
 
@@ -123,8 +124,8 @@ export function HandoutActions({prepare}:{prepare:(signal:AbortSignal)=>Promise<
     }
   }
   return <div className="handout-actions no-print">
-    <button className="primary" disabled={!!busy} onClick={()=>start('download')}>{busy==='download'?'PDF 만드는 중…':'PDF 파일 받기'}</button>
-    <button disabled={!!busy} onClick={()=>start('print')}>{busy==='print'?'인쇄 준비 중…':'인쇄'}</button>
+    <button className="primary" disabled={!!busy} onClick={()=>start('download')}><Download size={18} aria-hidden="true"/>{busy==='download'?'PDF 만드는 중…':'PDF 파일 받기'}</button>
+    <button disabled={!!busy} onClick={()=>start('print')}><Printer size={18} aria-hidden="true"/>{busy==='print'?'인쇄 준비 중…':'인쇄'}</button>
     {error && <p role="alert">{error}</p>}
     {message && <p role="status">{message}</p>}
     {url.current && !busy && <a href={url.current} target="_blank" rel="noopener noreferrer">새 탭에서 PDF 열기</a>}

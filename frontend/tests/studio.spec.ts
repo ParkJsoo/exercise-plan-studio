@@ -175,12 +175,12 @@ test('새 케이스: 대안 적용·되돌리기·stale 차단·월 경계·이�
   await expect(page.getByRole('status')).toContainText('저장했습니다');
   await page.getByRole('button', { name: '초안 이어서 편집', exact: true }).click();
   await finish(page);
-  await storageAction(page,'저장한 작업 불러오기');
+  await storageAction(page,'저장한 운동계획');
   await page.getByRole('dialog').getByRole('button',{name:/변경을 버리고 열기/}).click();
   await expect(page.getByRole('button', { name: '확정본 2', exact: true })).toBeVisible();
   await storageAction(page,'작업 저장');
   await page.reload();
-  await storageAction(page,'저장한 작업 불러오기');
+  await storageAction(page,'저장한 운동계획');
   await expect(page.getByRole('status')).toContainText('불러왔습니다');
   await expect(page.getByRole('button', { name: '회원용 계획 확정', exact: true })).toBeHidden();
   await page.getByRole('button', { name: '확정본 2', exact: true }).click();
@@ -199,7 +199,7 @@ test('기존 계획: 읽기 실패 복구와 수기 수정 후 대안·확정', 
   await page.getByLabel('기존 계획 원문', { exact: true }).fill('2026-12-30\n맨몸 스쿼트 2~3세트 8~12회; 휴식 60초');
   await storageAction(page,'작업 저장');
   await page.reload();
-  await storageAction(page,'저장한 작업 불러오기');
+  await storageAction(page,'저장한 운동계획');
   await expect(page.getByLabel('기존 계획 원문', { exact: true })).toHaveValue('2026-12-30\n맨몸 스쿼트 2~3세트 8~12회; 휴식 60초');
   await expect(page.getByLabel('계획 시작일', { exact: true })).toHaveValue('2026-12-30');
   await expect(page.getByLabel('계획 기간 (주)', { exact: true })).toHaveValue('2');
@@ -246,11 +246,14 @@ test('선택 자료: 읽기 장애에서 수기 복구·확인값 변경시 평�
   await page.getByLabel('체성분 확인자', { exact: true }).fill('합성 확인자');
   await page.getByRole('checkbox', { name: /한 측정일의 지표명/ }).check();
   await page.getByRole('button', { name: '확인값 사용 · 원본 제거', exact: true }).click();
+  await page.getByRole('button', { name: '계획 준비로 돌아가기', exact: true }).click();
   await page.getByRole('button', { name: '운동계획 초안 만들기', exact: true }).click();
   await finish(page);
   await expect(page.locator('.member-output')).toContainText('합성 운동 직후 측정');
   const first = await page.locator('.member-output').innerText();
   await page.getByRole('button', { name: '계획 조건', exact: true }).click();
+  await page.getByRole('button', { name: '선택 자료', exact: true }).click();
+  await expect(page.getByLabel('체중 값', { exact: true })).toHaveValue('70');
   await page.getByLabel('체중 값', { exact: true }).fill('71');
   await page.getByRole('button', { name: '초안 편집', exact: true }).click();
   await expect(page.getByText('평가 갱신 필요 · 이전 결과', { exact: true })).toBeVisible();
@@ -341,7 +344,7 @@ test('확인한 동작과 활동량을 반영해 일반 초안을 만들고 저�
   await storageAction(page,'이 브라우저에 저장');
   await expect(page.getByRole('status')).toContainText('저장했습니다');
   await page.reload();
-  await storageAction(page,'저장한 작업 불러오기');
+  await storageAction(page,'저장한 운동계획');
   await page.getByRole('button', { name: '확정본 1', exact: true }).click();
   await expect(page.locator('.member-output')).toContainText('고정식 자전거');
 });
@@ -445,7 +448,7 @@ test('기존 계획의 복수 덤벨 규격을 직접 골라 수량 오류 수�
   await field('사용 수량 (개)').fill('1');
   await storageAction(page,'작업 저장');
   await page.reload();
-  await storageAction(page,'저장한 작업 불러오기');
+  await storageAction(page,'저장한 운동계획');
   await expect(field('장소별 장비 선택').locator('option:checked')).toContainText('개당 8 kg');
   await expect(field('사용 수량 (개)')).toHaveValue('1');
   const sourceCheck=page.getByRole('checkbox',{name:/원문과 일정/});
@@ -496,7 +499,7 @@ test('생활 운동 · 가져온 물병 컬을 튜빙 컬로 바꾸고 수행 �
   await field('강도·척도').fill('노력 0~10 중 3');
   await field('부하 또는 현장 부하 결정 방법').fill('확인한 손잡이 튜빙 사용');
   await field('준비·전환·휴식 포함 총시간 (분)').fill('4');
-  await storageAction(page,'작업 저장');await page.reload();await storageAction(page,'저장한 작업 불러오기');
+  await storageAction(page,'작업 저장');await page.reload();await storageAction(page,'저장한 운동계획');
   await expect(field('양쪽 손잡이 잡기')).toHaveValue('yes');
   await expect(source).not.toBeChecked();
   await source.check();
@@ -576,7 +579,7 @@ test('좌우 운동 · 한 팔 로우 원문에서 서로 다른 덤벨을 배�
   await loop.getByLabel('부하 또는 현장 부하 결정 방법').fill('확인한 루프 사용');
   await expect(page.locator('.plan-metrics')).toContainText('4분 24초');
   await source.check();
-  await storageAction(page,'작업 저장');await page.reload();await storageAction(page,'저장한 작업 불러오기');
+  await storageAction(page,'작업 저장');await page.reload();await storageAction(page,'저장한 운동계획');
   await expect(f('오른팔 덤벨').locator('option:checked')).toContainText('6 kg');
   await finish(page);
   for(const s of ['왼팔 · 개당 4 kg','오른팔 · 개당 6 kg','오른쪽 방향 1세트 × 6걸음','무릎 바로 위','4분 24초'])

@@ -1,0 +1,142 @@
+import { expect, test, type Page } from '@playwright/test';
+import { storageAction, submitPassword } from './vaultTask';
+
+const button = (page:Page,name:string) => page.getByRole('button',{name,exact:true});
+const field = (page:Page,name:string) => page.getByLabel(name,{exact:true});
+
+test('빈 상담 보관함은 비밀번호를 요구하지 않고 저장 후에는 잠금 해제 뒤 목록에 초점을 둔다',async({page})=>{
+  await page.goto('/');
+  await button(page,'저장한 상담').click();
+  const list=page.getByRole('heading',{name:'이 브라우저에 보관한 상담'});
+  await expect(list).toBeFocused();
+  await expect(list).toBeInViewport();
+  await expect(page.getByText('보관한 상담이 없습니다.')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#task-heading')).toBeFocused();
+  await button(page,'저장한 상담').click();
+  await button(page,'빈 상담 시작').click();
+  await field(page,'방문 이유').fill('합성 상담 기록');
+  await storageAction(page,'이 상담 저장');
+  await expect(page.getByText(/현재 화면에 새 변경/)).toBeVisible();
+  await page.reload();
+  await button(page,'저장한 상담').click();
+  await expect(list).toHaveCount(0);
+  await expect(page.locator('.vault-dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(button(page,'목록 다시 열기')).toBeFocused();
+  await button(page,'목록 다시 열기').click();
+  await submitPassword(page);
+  await expect(list).toBeFocused();
+  const saved=page.getByRole('button',{name:/보관 번호 .* 열기/});
+  await saved.click();
+  await page.keyboard.press('Escape');
+  await expect(saved).toBeFocused();
+  await saved.click();
+  // Start a read and cancel in the same turn, before the asynchronous storage request completes.
+  await button(page,'선택한 상담 열기').evaluate(el=>{
+    (el as HTMLButtonElement).click();
+    el.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+  });
+  await page.evaluate(()=>navigator.locks.request('studio-backup',()=>undefined));
+  await expect(saved).toBeVisible();
+  await expect(field(page,'방문 이유')).toHaveCount(0);
+  await saved.click();
+  await button(page,'선택한 상담 열기').click();
+  await expect(field(page,'방문 이유')).toHaveValue('합성 상담 기록');
+});
+
+test('기존 계획에서 처음 가져온 회원 정보는 상담을 저장하기 전까지 미저장으로 표시한다',async({page})=>{
+  await page.goto('/');
+  await button(page,'케이스로 계획 만들기').click();
+  await field(page,'실제 나이').fill('38');
+  await button(page,'시작으로').click();
+  await button(page,'메모로 상담 시작').click();
+  await button(page,'같은 방문자의 상담 시작').click();
+  await expect(button(page,'이 기기에 저장')).toHaveAccessibleDescription('저장하지 않은 변경');
+  await button(page,'다음 방문자 시작').click();
+  const confirm=page.getByRole('region',{name:'방문자 전환 확인'});
+  await expect(confirm).toContainText('저장하지 않은 변경');
+  await storageAction(page,'닫기 전 상담 저장');
+  await expect(confirm).toContainText('현재 초안에 새 변경은 없습니다.');
+  await button(page,'현재 상담 유지').click();
+  await expect(button(page,'이 기기에 저장')).not.toHaveAccessibleDescription('저장하지 않은 변경');
+});
+
+test('메모를 검토하며 상담자를 변경하면 직전 저장 안내를 지우고 확인을 다시 받는다',async({page})=>{
+  await page.goto('/');
+  await button(page,'메모로 상담 시작').click();
+  await field(page,'회원이 한 말').fill('43세 퇴근 후 걷기 시작 고민. 평소 산책. 작년 수영. 학교 운동장, 15분 가능. 저녁 식후 10분 걷고 싶어요. 운동장 개방 시간 확인.');
+  await page.getByRole('button',{name:/운동 제한 모두 없음/}).click();
+  await field(page,'직접 관찰한 내용').fill('쉬는 동작을 관찰함');
+  await field(page,'회원 답변').fill('개방 시간을 묻겠다고 답함');
+  await page.getByRole('button',{name:/회원과 10분/}).click();
+  await field(page,'검토 상담자').fill('가상 상담자');
+  const confirmation=page.getByRole('checkbox',{name:/상담자로서 요점/});
+  await confirmation.check();
+  await storageAction(page,'이 기기에 저장');
+  const saved=page.getByRole('status').filter({hasText:'이 브라우저에 저장했습니다'});
+  await expect(saved).toBeVisible();
+  await field(page,'검토 상담자').fill('합성 상담자');
+  await expect(saved).toHaveCount(0);
+  await expect(confirmation).not.toBeChecked();
+  await expect(button(page,'방문자 안내문 확정')).toBeDisabled();
+});
+
+test('좁은 화면에서 메모를 입력한 뒤에만 대조 항목을 열고 원문으로 돌아온다',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/');
+  await button(page,'메모로 상담 시작').click();
+  const memo=field(page,'회원이 한 말');
+  await expect(memo).toBeFocused();
+  await expect(field(page,'정리한 질문')).toHaveCount(0);
+  await memo.fill('운동은 어디서 시작하면 될까요?');
+  await button(page,'정리한 항목 보기').click();
+  await expect(page.getByText('원문 대조 · 기본 정리',{exact:true})).toBeFocused();
+  await button(page,'메모로 돌아가기').click();
+  await expect(memo).toBeFocused();
+  await expect(memo).toHaveValue('운동은 어디서 시작하면 될까요?');
+  await memo.clear();
+  await page.keyboard.press('Escape');
+  await expect(button(page,'회원의 말로 한 번에 입력')).toBeFocused();
+});
+
+for(const width of [390,820,1440])test(width+'px 설명 안내에서 검토 의견으로 직접 이동하고 같은 판의 중복 확정을 막는다',async({page})=>{
+  await page.setViewportSize({width,height:900});
+  const hit=async(name:string)=>button(page,name).click();
+  await page.goto('/');
+  await hit('항목별로 입력');
+  await field(page,'오늘 해결할 질문').fill('센터 운영 시간은 어디서 확인하나요?');
+  await hit('설명 안내 바로 작성');
+  const summary=field(page,'오늘 상담의 요점');
+  await expect(summary).toBeFocused();
+  await summary.fill('안내 데스크에서 운영 시간을 안내합니다.');
+  await field(page,'먼저 확인하거나 다시 상담할 내용').fill('방문 전에 휴관일을 확인하세요.');
+  await field(page,'확인 상담자').fill('합성 상담자');
+  await hit('현재 상담 내용 검토');
+  const confirm=page.getByRole('checkbox',{name:/상담자로서 요점/});
+  await confirm.check();
+  await expect(button(page,'방문자 안내문 확정')).toBeDisabled();
+  await hit('방문 이유 입력');
+  const reason=field(page,'방문 이유');
+  await expect(reason).toBeFocused();
+  await expect(reason).toBeInViewport();
+  await reason.fill('운영 시간 확인');
+  await hit('검토 준비');
+  await expect(summary).toHaveValue('안내 데스크에서 운영 시간을 안내합니다.');
+  await hit('현재 상담 내용 검토');
+  await hit('질문 기회 기록');
+  const response=field(page,'방문자가 말한 내용·질문 기회 기록');
+  await expect(response).toBeFocused();
+  await response.fill('합성 내부 기록');
+  await hit('현재 상담 내용 검토');
+  await expect(confirm).not.toBeChecked();
+  await confirm.check();
+  await hit('방문자 안내문 확정');
+  await expect(field(page,'방문자용 확정 안내문')).not.toContainText('합성 내부 기록');
+  await hit('상담 입력');
+  await hit('현재 상담 내용 검토');
+  await expect(button(page,'방문자 안내문 확정')).toHaveCount(0);
+  await hit('안내문 1판 · 미전달');
+  await expect(field(page,'방문자용 확정 안내문')).toContainText('안내 데스크');
+});

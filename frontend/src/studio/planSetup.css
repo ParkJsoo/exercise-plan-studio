@@ -1,51 +1,51 @@
 @media screen {
-  main.studio[data-step=setup] {
-    font-size:16px;
-  }
+  main.studio[data-step=setup] {font-size:16px}
   main.studio[data-step=setup] > .studio-content {
     max-width:1360px;
-    padding:0 clamp(18px,4vw,48px) 48px;
+    padding:0 clamp(16px,4vw,48px) 48px;
   }
   main.studio[data-step=setup] .setup-task h1 {
-    font-size:clamp(26px,3vw,36px);
-    font-weight:750;
-    letter-spacing:-.055em;
-    margin-bottom:28px;
+    font-size:24px; font-weight:700; letter-spacing:-.035em; margin-bottom:20px;
   }
-  main.studio[data-step=setup] .setup-task h2 {font-size:20px; margin-bottom:16px}
+  main.studio[data-step=setup] .setup-task h2 {font-size:19px; margin-bottom:16px}
+  main.studio[data-step=setup] :is(.setup-task,#member-heading) {scroll-margin-top:150px}
   main.studio[data-step=setup] .setup-task :is(input,textarea,select):focus-visible {
     border-color:var(--accent);outline:2px solid var(--accent);outline-offset:1px;
   }
   main.studio[data-step=setup] :is(.setup-task,#member-heading):focus-visible {outline:none}
-  main.studio[data-step=setup] #member-heading:focus-visible {text-decoration:underline; text-underline-offset:8px; text-decoration-color:var(--accent)}
+  main.studio[data-step=setup] #member-heading:focus-visible {text-decoration:underline; text-underline-offset:6px; text-decoration-color:var(--accent)}
   main.studio[data-step=setup] :is(#setup-member,#setup-body,.plan-actions,.import-writing) {
-    border-radius:16px;
+    border-radius:12px;
     border:1px solid var(--line);
-    background:white;
+    background:var(--paper);
     padding:var(--panel-padding);
   }
-  main.studio[data-step=setup] .plan-actions {border-top:4px solid var(--accent)}
+  main.studio[data-step=setup] #setup-member {padding-bottom:12px}
   .calendar-fields {display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); gap:12px}
   .studio[data-step=setup] .calendar-fields .studio-field {min-width:0; margin:0}
-  .studio[data-step=setup] .calendar-fields input {padding:9px; font-size:16px; border-color:#c9d8d1}
-  .studio[data-step=setup] .calendar-fields span {font-weight:550; color:var(--muted)}
-  .studio .plan-schedule .end-date {margin-block:12px 0; color:var(--muted); font-size:14px; font-variant-numeric:tabular-nums}
-  .end-date strong {margin-left:6px}
+  .studio[data-step=setup] .calendar-fields input {padding:9px; font-size:16px; min-height:46px}
+  .studio[data-step=setup] .calendar-fields .studio-field span {font-size:15px; font-weight:600;color:var(--label)}
+  .studio .plan-schedule .end-date {display:flex;gap:10px; margin-block:12px 0; color:var(--muted); font-size:15px; font-variant-numeric:tabular-nums}
+  .end-date strong {font-weight:550; color:var(--ink)}
   .studio[data-step=setup] :is(.edit-conditions,.use-first-date) {
-    padding:6px 0; background:transparent; border:0; color:var(--accent); font-size:14px; text-decoration:underline; text-underline-offset:4px;
+    padding:6px 0; background:transparent; border:0; color:var(--accent); font-size:15px; text-decoration:underline; text-underline-offset:4px;
   }
-  .studio[data-step=setup] .edit-conditions {display:block; margin:6px auto -10px; color:var(--muted)}
+  .studio[data-step=setup] .edit-conditions {display:block; margin:6px auto -8px}
   .studio[data-step=setup] .plan-actions .setup-footer {display:grid; grid-template-columns:1fr; gap:8px; margin-top:22px}
   .studio .plan-actions .setup-footer button {min-height:48px; font-size:16px; border-color:var(--line)}
   .studio .plan-actions .setup-footer .primary {border-color:var(--accent)}
-  main.studio[data-step=setup] #setup-body {margin:14px 0 0}
+  main.studio[data-step=setup] #setup-body {margin:16px 0 0}
+  main.studio[data-step=setup] #setup-body[data-active=false] {padding-block:12px}
   main.studio[data-step=setup] .body-heading h2 {font-size:16px; margin:0}
-  main.studio[data-step=setup] .body-heading button {border:none;color:var(--accent);padding:4px 8px}
+  main.studio[data-step=setup] .body-heading small {margin-left:6px;font-size:14px}
+  main.studio[data-step=setup] .body-heading button {border:none;color:var(--accent);padding:4px 8px;font-size:15px}
   main.studio[data-step=setup] .import-writing textarea {
-    min-height:clamp(180px,34vh,360px); padding:20px; margin:6px 0; background:#fafcfb;
-    font-size:16px; line-height:1.9; border:1px solid #b3c8bd; border-radius:10px;
+    min-height:clamp(180px,29vh,360px); padding:16px; margin:2px 0; background:var(--subtle);
+    font-size:16px; line-height:1.8; border:1px solid var(--control); border-radius:8px;
+    resize:vertical;
   }
-  main.studio[data-step=setup] .import-writing .studio-field > span {font-size:16px; color:var(--ink)}
+  main.studio[data-step=setup] .import-writing .studio-field > span {font-size:15px;color:var(--label)}
+  main.studio[data-step=setup] .import-writing .muted {font-size:15px;margin:6px 0 0}
   main.studio[data-step=setup] #setup-error {position:static}
   main.studio[data-step] .task-navigation {background:white; border:1px solid var(--line); border-radius:10px; padding:0; gap:0}
   main.studio[data-step] .task-navigation button {
@@ -56,7 +56,7 @@
 @media screen and (min-width:1101px) {
   main.studio[data-step=setup] .setup-grid,
   main.studio[data-mode=import] #setup-prepare {
-    display:grid; grid-template-columns:minmax(0,1fr) minmax(370px,34%); gap:22px; align-items:start
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(370px,34%); gap:20px; align-items:start;
   }
   main.studio[data-mode=new] .setup-secondary:not(:has(#setup-body[data-active=true])) {
     position:sticky; top:20px; max-height:calc(100dvh - 40px); overflow:auto;
@@ -64,16 +64,29 @@
   main.studio[data-mode=import] .setup-secondary {display:contents}
   main.studio[data-mode=import] #setup-prepare {grid-column:1/-1}
   main.studio[data-mode=import] #setup-member {grid-area:2/1}
-  main.studio[data-mode=import] .setup-grid:has(#setup-body[data-active=true]) #setup-member {grid-area:3/1}
-  main.studio[data-mode=import] #setup-body[data-active=true] {grid-column:1/-1}
-  main.studio[data-mode=import] #setup-body {grid-area:2/2; margin-top:0}
-  main.studio[data-mode=import] #setup-member h1 {font-size:22px}
+  main.studio[data-mode=import] #setup-member > .compact-only.primary {
+    display:flex;margin:12px 0 8px auto;width:auto;background:var(--paper);color:var(--accent);
+  }
+  main.studio[data-mode=import] #setup-member > .compact-only.primary:hover {background:var(--accent-soft)}
+  main.studio[data-mode=import] #setup-body[data-active=false] {grid-area:2/2; margin-top:0}
+  /* Compare the document and its values across the full canvas, keeping both other panels mounted. */
+  main.studio[data-step=setup] .setup-grid:has(#setup-body[data-active=true]) {display:block}
+  main.studio[data-step=setup] .setup-grid:has(#setup-body[data-active=true]) :is(#setup-member,#setup-prepare) {display:none}
+  main.studio[data-step=setup] #setup-body[data-active=true] {margin:0}
 }
 @media screen and (max-width:1100px) {
-  main.studio[data-step=setup] > .studio-content {max-width:800px; padding-top:8px}
-  main.studio[data-step=setup] .task-navigation {margin-bottom:26px}
-  .studio[data-step=setup] .import-writing {margin-bottom:20px}
+  main.studio[data-step=setup] > .studio-content {max-width:850px}
+  main.studio[data-step=setup] .task-navigation {margin-bottom:16px}
+  main.studio[data-step=setup] :is(.setup-task,#member-heading) {scroll-margin-top:210px}
+  .studio[data-step=setup] .import-writing {margin-bottom:16px}
   main.studio[data-step=setup] #setup-body {margin-top:0}
+  main.studio[data-step=setup] .body-heading {display:none}
+}
+@media screen and (max-width:600px) {
+  main.studio[data-step=setup] > .studio-content {padding-inline:10px}
+  main.studio[data-step=setup] :is(#setup-member,#setup-body,.plan-actions,.import-writing) {padding:16px}
+  main.studio[data-step=setup] .setup-task h1 {font-size:22px; margin-bottom:16px}
+  main.studio[data-step=setup] .import-writing textarea {min-height:180px}
 }
 @media screen and (max-width:380px) {
   .calendar-fields {grid-template-columns:1fr}
@@ -83,7 +96,7 @@
   .studio .draft-next {border-top:1px solid var(--line);margin-top:20px;padding-top:18px}
   .studio .draft-next p {font-size:15px;line-height:1.55;margin:0 0 12px;color:var(--label);word-break:keep-all}
   main.studio[data-mode=new] :is(.draft-next,.member-next) > .primary {
-    width:100%;min-height:54px;font-size:17px;gap:12px;align-items:center;justify-content:center;
+    width:100%;min-height:50px;font-size:16px;gap:12px;align-items:center;justify-content:center;
   }
   .studio :is(.draft-next,.member-next) .primary {display:flex}
   .studio .draft-options {margin:6px 0 0}
@@ -98,21 +111,18 @@
   }
   .studio .draft-options[open] summary::after {transform:rotate(225deg);margin-block:4px 0}
   .studio .draft-options button {width:100%;margin:4px 0}
-  main.studio[data-mode=new] .plan-actions .edit-conditions {margin:4px auto -8px}
   main.studio[data-mode=new][data-step=setup] .storage-tools .save-state button.save-current {
     color:var(--accent);background:white;border-color:var(--control);
   }
   main.studio[data-mode=new][data-step=setup] .storage-tools .save-state button.save-current:hover {background:var(--accent-soft)}
-  main.studio[data-mode=new] #setup-member :is(.quick-number,.wish-shortcut,.talk-row) button[aria-pressed=true] {
+  main.studio[data-step=setup] #setup-member :is(.wish-shortcut,.talk-row) button[aria-pressed=true] {
     color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent);font-weight:650;
   }
-  main.studio[data-mode=new] #setup-member .quick-number [role=group] {gap:2px}
-  main.studio[data-mode=new] #setup-member .quick-number button {font-weight:550}
 }
 @media screen and (max-width:1100px) {
   main.studio[data-mode=new] #setup-member > .member-next {
     position:sticky;bottom:0;z-index:3;background:white;
-    margin:12px -8px 0;padding:10px 8px max(12px,env(safe-area-inset-bottom));
+    margin:4px -8px 0;padding:10px 8px max(12px,env(safe-area-inset-bottom));
     border-top:1px solid var(--line);
   }
   main.studio[data-mode=new] #setup-member .member-editor :is(button,input,textarea,select,summary) {scroll-margin-bottom:88px}

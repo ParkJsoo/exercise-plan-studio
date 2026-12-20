@@ -40,7 +40,7 @@ test('합의 전에는 안내 후보만 보이며 시간 변경 후 다시 확�
   const field=(name:string)=>page.getByLabel(name,{exact:true});
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   await page.goto('/');
-  await click('1회 상담·실천 안내');
+  await click('항목별로 입력');
   await page.getByRole('button',{name:/회원의 말로 한 번에 입력/}).click();
   await field('회원이 한 말').fill('48세/퇴근 후 걷기 시작?/평소 걸음/작년 탁구/회사 복도/15분 가능/퇴근 직후 걷기 10분 희망/확인: 개방 시간');
   await click('활동 여건 확인하고 걷기 후보 추가');
@@ -79,7 +79,7 @@ test('합의 전에는 안내 후보만 보이며 시간 변경 후 다시 확�
 test('설명만 선택하면 합의나 현장 관찰 없이 추가 확인 안내 초안을 만든다',async({page})=>{
   await page.goto('/');
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
-  await click('1회 상담·실천 안내');
+  await click('항목별로 입력');
   await page.getByRole('button',{name:/회원의 말로 한 번에 입력/}).click();
   await page.getByLabel('회원이 한 말').fill('운동할 공간은 어디가 좋을까요?/확인: 체육관 운영일');
   await page.getByRole('dialog').getByText('생활 속 활동 방법',{exact:true}).click();

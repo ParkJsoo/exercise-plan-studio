@@ -84,7 +84,7 @@ async function finalizeVisit(page: Page) {
 }
 
 test('1회 상담의 시간 대안을 확정하고 이전 실천 안내문을 미전달 상태로 다운로드한다', async ({ page }) => {
-  await page.getByRole('button', { name: /1회 상담·실천 안내/ }).click();
+  await page.getByRole('button', { name: /항목별로 입력/ }).click();
   await field(page, '방문 이유').fill('점심시간에 할 수 있는 활동 찾기');
   await field(page, '오늘 해결할 질문').fill('점심 뒤 짧은 시간에 어떻게 걷기를 시작할까요?');
   await page.locator('.visit-date summary').click();

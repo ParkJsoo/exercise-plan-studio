@@ -52,6 +52,7 @@ test('기존의 운동 제한과 상충 기록은 빠른 선택으로 지울 수
   const field=(name:string)=>page.getByLabel(name,{exact:true});
   await field('내용 · 운동 제한').fill('걷기 10분 이내');
   await field('확인 상태 · 현재 증상·건강 확인').selectOption('conflict');
+  await page.locator('.interview-fold > summary').click();
   await expect(page.getByRole('button',{name:'운동 제한 없음 확인'})).toHaveCount(0);
   await expect(page.getByRole('button',{name:'현재 불편한 증상 없음 확인'})).toHaveCount(0);
   await page.getByRole('button',{name:'상충 기록 확인'}).click();
@@ -90,6 +91,7 @@ for(const width of [390,820,1440])test(width+'px 면담에서 끝낸 기록은 �
   await page.goto('/');
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   await click('케이스로 계획 만들기');
+  await page.locator('.interview-fold > summary').click();
   for(const name of ['헬스장','현재 불편한 증상 없음 확인','운동 제한 없음 확인'])await click(name);
   const heading=page.locator('.member-check > summary');
   await heading.click();

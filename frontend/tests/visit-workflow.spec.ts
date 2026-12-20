@@ -8,7 +8,7 @@ import { expect, test, type Page } from '@playwright/test';
 const by = (page:Page,name:string) => page.getByRole('button',{name,exact:true});
 const field = (page:Page,name:string) => page.getByLabel(name,{exact:true});
 async function pane(page:Page,title:string){ const nav=page.getByRole('navigation',{name:'상담 입력 이동'}); if(await nav.isVisible())await nav.getByRole('button',{name:title,exact:true}).click(); }
-async function begin(page:Page){await page.goto('/');await page.getByRole('button',{name:/1회 상담·실천 안내/}).click();await expect(page.locator('.visit-shell')).toBeVisible();}
+async function begin(page:Page){await page.goto('/');await page.getByRole('button',{name:/항목별로 입력/}).click();await expect(page.locator('.visit-shell')).toBeVisible();}
 async function intro(page:Page){await field(page,'방문 이유').fill('합성 상담: 여건 확인'); await field(page,'오늘 해결할 질문').fill('어떤 점부터 확인하면 될까요?');}
 async function notes(page:Page,fact='집에서 시작하기를 선호합니다.'){await pane(page,'검토 준비'); await field(page,'오늘 상담의 요점').fill('무리 없이 시작할 여건부터 함께 확인했습니다.');await field(page,'안내문에 담을 확인 사실·출처 (선택)').fill('오늘 대화에서 확인한 내용: '+fact);await field(page,'먼저 확인하거나 다시 상담할 내용').fill('운동을 시작하기 전 담당자가 허용한 범위를 확인하세요.');await field(page,'방문자가 말한 내용·질문 기회 기록').fill('방문자가 첫 단계와 남은 질문을 자신의 말로 설명했습니다.');await field(page,'확인 상담자').fill('합성 상담자');}
 async function finish(page:Page){await by(page,'현재 상담 내용 검토').click();await expect(page.getByLabel('방문자용 안내문 미리보기')).toContainText('미확정 초안');await page.getByRole('checkbox',{name:/상담자로서 요점/}).check();await by(page,'방문자 안내문 확정').click();await expect(page.getByLabel('방문자용 확정 안내문',{exact:true})).toBeVisible();}
@@ -106,7 +106,7 @@ test('현장 인계는 일반 종결·전달을 차단하며 저장 실패에서
 });
 
 test('기간 작업의 기존 재활 제한 유지·현장 인계 확인 중 배경 변경 금지',async({page})=>{
-  await page.goto('/');await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();await openMemberSections(page,'check');await by(page,'재활 허용 범위 입력').click();await field(page,'프로토콜·수술/상태').fill('합성 제한표');await by(page,'시작으로').click();await page.getByRole('button',{name:/1회 상담·실천 안내/}).click();await storageAction(page,'현재 계획 먼저 저장');await by(page,'같은 방문자의 상담 시작').click();await intro(page);await pane(page,'정보·측정');await page.getByText('불편·건강 상태와 운동 제한',{exact:true}).click();await expect(page.getByText(/유지한 재활 정보:/)).toContainText('합성 제한표');await notes(page);
+  await page.goto('/');await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();await openMemberSections(page,'check');await by(page,'재활 허용 범위 입력').click();await field(page,'프로토콜·수술/상태').fill('합성 제한표');await by(page,'시작으로').click();await page.getByRole('button',{name:/항목별로 입력/}).click();await storageAction(page,'현재 계획 먼저 저장');await by(page,'같은 방문자의 상담 시작').click();await intro(page);await pane(page,'정보·측정');await page.getByText('불편·건강 상태와 운동 제한',{exact:true}).click();await expect(page.getByText(/유지한 재활 정보:/)).toContainText('합성 제한표');await notes(page);
   await by(page,'다음 방문자 시작').click();await expect(page.getByRole('checkbox',{name:/담당자가 현장 대응 필요/})).toHaveCount(0);await by(page,'현재 상담 유지').click();await finish(page);await expect(page.locator('.visit-guide')).not.toContainText('합성 제한표');
 });
 
@@ -616,7 +616,7 @@ test('TUG · 같은 방문자 전환 시 작성 중인 검사도 상담에 이�
   await openMemberSections(page,'training');
   await page.getByText(/보행 검사 TUG · 선택/).first().click();await by(page,'TUG 검사 기록 추가').click();
   await field(page,'TUG 검사 상태').selectOption('측정 완료');await field(page,'TUG 실측 시간 (초)').fill('15.30');
-  await by(page,'시작으로').click();await page.getByRole('button',{name:/1회 상담·실천 안내/}).click();
+  await by(page,'시작으로').click();await page.getByRole('button',{name:/항목별로 입력/}).click();
   await expect(page.getByRole('region',{name:'상담 전환 확인'})).toContainText('작성 중인 TUG');
   await by(page,'같은 방문자의 상담 시작').click();
   await expect(page.locator('.visit-save')).toContainText('저장하지 않은 상담 변경');
@@ -638,7 +638,7 @@ test('유산소 상한 · 케이스에서 온 5분 상한을 넘는 8분 걷기�
     await f('출처 · '+n).fill('합성 확인');await f('확인일 · '+n).fill('2026-12-11');
   }
   await f('내용 · 기본 정보·환경').fill('합성 장비 확인');await click('시작으로');
-  await page.getByRole('button',{name:/1회 상담·실천 안내/}).click();await click('같은 방문자의 상담 시작');
+  await page.getByRole('button',{name:/항목별로 입력/}).click();await click('같은 방문자의 상담 시작');
   await intro(page);await pane(page,'행동 선택');await click('운동 행동 직접 추가');await f('비교할 운동 카드').selectOption('walk');
   for(const [n,v] of Object.entries({'언제 시작할지':'퇴근 후','어디서 할지':'실내 복도','구체적인 시작 방법':'8분 연속 걷기','행동에 드는 시간 (분)':'8','강도와 척도':'대화 가능','휴식 방법':'계획된 휴식 없음','여건이 어려울 때의 대안':'보류하고 다시 확인','조절·중단·재확인 조건':'불편하면 중단','현장 수행 확인':'합성 확인'}))await f(n).fill(v);
   await f('선택 상태').selectOption('selected');await notes(page);await click('현재 상담 내용 검토');

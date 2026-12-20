@@ -1,9 +1,5 @@
 @media screen {
   .studio[data-step=output] {
-    --ink: #172622;
-    --muted: #53645e;
-    --line: #dfe6e2;
-    --accent: #12644f;
     font-size: 16px;
     color: var(--ink);
   }
@@ -27,7 +23,35 @@
     border-color: var(--accent);
     font-weight: 700;
   }
-  .studio[data-step=output] .saved-versions .handout-actions { margin-inline-start: auto; }
+  main.studio[data-step=output] > .studio-content {max-width:calc(900px + 2 * var(--gutters))}
+  .studio[data-step=output] .saved-versions {
+    display: grid;
+    align-items: center;
+    gap: 12px;
+    padding: 16px var(--panel-padding);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    margin-block: 0 12px;
+  }
+  .studio .edition-heading,.studio .edition-list { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .studio .edition-heading { justify-content:space-between; }
+  .studio .edition-heading h2 { font-size:19px; }
+  .studio[data-step=output] .edition-heading button {
+    padding-inline:4px; border:0; background:transparent; color:var(--accent); font-size:15px;
+  }
+  .studio .edition-list { max-height:116px; overflow:auto; padding:4px; margin:-4px; }
+  .studio .edition-list button, main.studio .handout-actions > button {
+    display:inline-flex; gap:8px; align-items:center; justify-content:center;
+  }
+  .studio[data-step=output] .saved-versions .handout-actions {padding-top:14px; border-top:1px solid var(--line)}
+  @media (max-width:600px) {
+    .studio .handout-actions > button {flex:auto}
+    .studio .edition-heading {gap:0}
+    .studio[data-step=output] .edition-heading h2 {font-size:17px}
+    .studio[data-step=output] .edition-heading button {font-size:14px}
+    .studio[data-step=output] .saved-versions {padding-block:10px; gap:8px}
+  }
   .studio[data-step=output] .handout-actions button.primary {
     border-color: var(--accent);
     background: var(--accent);
@@ -40,8 +64,8 @@
   .studio[data-step=output] .output-save {
     border: 1px solid #d4e4dc;
     border-radius: 14px;
-    padding: 14px var(--panel-padding);
-    background: #e8f3ee;
+    padding: 12px var(--panel-padding);
+    background: #f1f6f6;
     color: var(--muted);
   }
   .studio[data-step=output] .output-save strong { font-size: 16px; color: var(--ink); }
@@ -50,7 +74,7 @@
     align-items: end;
     gap: 10px;
     padding-block: 16px;
-    margin-block: 0 36px;
+    margin-block: 0 20px;
     border-block: 1px solid var(--line);
   }
   .studio .plan-jump label { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; }

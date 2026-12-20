@@ -1,5 +1,6 @@
 import { revealField } from './disclosure';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { MessageSquareText } from 'lucide-react';
 import { factReady, seoulDate, type Fact, type Member } from './model';
 import { unresolved } from './tools';
 import './interview.css';
@@ -45,6 +46,8 @@ function blank(fact:Fact) {
 
 export function Interview({member,factual,change}:{member:Member;factual:Changes;change:Changes}) {
   const panel=useRef<HTMLElement>(null);
+  const interview=useRef<HTMLDetailsElement>(null);
+  const opened=useRef(false);
   const today=seoulDate();
   const source='회원 면담';
   const [answers,setAnswers]=useState<Partial<Record<Topic,Fact>>>({});
@@ -69,14 +72,29 @@ export function Interview({member,factual,change}:{member:Member;factual:Changes
     ['health','현재 증상·건강 확인','현재 불편한 증상 없음 확인','현재 불편한 증상 없음'],
     ['restrictions','운동 제한','운동 제한 없음 확인',''],
   ] as const;
-  const missing=[
+  const scheduleMissing=[
     !(member.age!=null && Number.isInteger(member.age) && member.age>=18 && member.age<=120) && '성인 나이',
     !(member.daysPerWeek!=null && Number.isInteger(member.daysPerWeek) && member.daysPerWeek>0 && member.daysPerWeek<=7) && '주당 횟수',
     !(member.minutes!=null && member.minutes>0 && member.minutes<=240) && '회당 시간',
+  ].filter(Boolean);
+  const missing=[
+    ...scheduleMissing,
     unresolved(member.activity) && '평소 활동',unresolved(member.experience) && '운동 경험',
     !member.equipment.length && '장비'
   ].filter(Boolean);
-  return <section ref={panel} className="interview" aria-label="회원 면담">
+  // Expose the next task once without moving focus or reopening a manually closed interview.
+  useLayoutEffect(()=>{
+    const group=interview.current;
+    if(!group || opened.current || scheduleMissing.length) return;
+    opened.current=true;
+    if(!group.parentElement?.querySelector('.schedule-options details[open], .member-section[open]')) group.open=true;
+  },[scheduleMissing.length]);
+  return <details className="interview-fold" ref={interview}>
+    <summary onClick={()=>{opened.current=true;}}>
+      <strong><MessageSquareText aria-hidden="true"/>회원 면담</strong>
+      <span>활동·경험·장소·장비</span>
+    </summary>
+    <section ref={panel} className="interview" aria-label="회원 면담">
     <Answer collapseSelection label="평소 활동" value={member.activity} options={['출퇴근 걷기','산책','규칙적인 운동 없음']}
       write={activity=>factual({activity})}/>
     <Answer collapseSelection label="운동 경험" value={member.experience} options={['운동 처음','맨몸 스쿼트 경험','웨이트 경험']}
@@ -96,7 +114,7 @@ export function Interview({member,factual,change}:{member:Member;factual:Changes
       {!member.inventory && <span>{member.equipment.filter(e=>!['맨몸','의자','매트'].includes(e)).join(' · ')}</span>}
     </div>
     <div className="talk-confirm">
-      <div className="talk-origin"><strong>회원 면담</strong><span>{today}</span></div>
+      <div className="talk-origin"><strong>면담 확인</strong><span>회원 면담 · {today}</span></div>
       {topics.map(([key,label,prompt,value])=>{
         const fact=member[key];
         const own=answers[key] && fact===answers[key];
@@ -125,5 +143,6 @@ export function Interview({member,factual,change}:{member:Member;factual:Changes
         </div>;
       })}
     </div>
-  </section>;
+    </section>
+  </details>;
 }

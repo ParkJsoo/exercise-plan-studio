@@ -36,3 +36,72 @@
   .body-input .body-values-pane fieldset select { width:78px; flex:none; }
   .body-input .body-confirm-actions >button { width:100%; min-height:48px; }
 }
+
+@media screen {
+  .studio .body-input {font-size:15px;line-height:1.6}
+  .studio .body-input h3 {margin:0 0 12px;font-size:20px}
+  .studio .body-input > p {margin:10px 0;max-width:76ch}
+  .studio .body-input > details > summary {
+    cursor:pointer;font-weight:550;color:var(--accent);padding:8px 0;
+  }
+  .studio .body-input > details > p {max-width:76ch;margin:8px 0}
+  .studio .body-input .body-reader-status {
+    font-size:15px;border:0;border-radius:8px;color:var(--muted);background:var(--subtle);
+  }
+  .studio .body-file-field {font-weight:600}
+  .studio .body-file-field input {
+    padding:6px 8px;background:var(--paper);border:1px dashed var(--control);font-size:15px;line-height:1.6;
+  }
+  .studio .body-file-field input::file-selector-button {
+    min-height:44px;padding:6px 14px;background:var(--accent-soft);color:var(--accent);
+    font:inherit;font-weight:600;border:0;border-radius:6px;cursor:pointer;margin-right:12px;
+  }
+  .studio .body-values-pane {container:body-values / inline-size}
+  .studio .body-values-pane .body-date-fields {display:grid;gap:12px 16px;margin:12px 0}
+  .studio .body-date-fields [role=alert] {grid-column:1/-1;color:var(--alert)}
+  .studio .body-values-pane .body-metrics {display:grid;gap:12px 16px;margin:18px 0}
+  .studio .body-metrics h4 {grid-column:1/-1;font-size:17px;margin:0}
+  .studio .body-metrics h4 small {margin-left:6px;font-size:14px;color:var(--muted);font-weight:450}
+  .studio .body-values-pane .body-metrics fieldset {border:0;padding:0;margin:0;min-width:0}
+  .studio .body-values-pane .body-metrics legend {
+    padding:0;margin-bottom:5px;font-size:15px;font-weight:600;color:var(--label);
+  }
+  .studio .body-input .body-measurement {display:flex;gap:8px;flex-wrap:wrap}
+  .studio .body-input .body-measurement input {min-width:0;flex:1 1 88px}
+  .studio .body-input .body-measurement select {flex:none;width:72px}
+  .studio .body-compare.has-preview .body-metrics fieldset {border-bottom:1px solid var(--line);border-radius:0;padding-bottom:16px}
+  .studio .body-input .body-compare-metric {font-size:15px;color:var(--accent);padding-inline:8px;margin:0}
+  .studio .body-input .body-values-pane label {display:block;min-width:0}
+  .studio .body-input .body-metrics fieldset label {margin-top:10px}
+  .studio .body-input :is(.body-date-fields,.body-metrics) label input {margin-top:5px}
+  .studio .body-input .body-values-pane label:has(input[type=checkbox]) {display:flex;align-items:start;gap:10px}
+  .studio .body-input .body-values-pane :is(input:not([type=checkbox]),textarea,select) {font-size:16px}
+  .studio .body-input .body-values-pane textarea {min-height:76px}
+  .studio .body-return {
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
+    margin-top:12px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);
+  }
+  .studio .body-return button {margin-left:auto}
+  .studio .body-return[data-pending=false] button,
+  .studio .body-confirm-actions button:first-child:enabled {background:var(--accent);color:var(--paper);border-color:var(--accent)}
+  .studio .body-return[data-pending=false] button:hover,
+  .studio .body-confirm-actions button:first-child:enabled:hover {background:var(--accent-hover)}
+  @container body-values (width >= 460px) {
+    .studio .body-values-pane .body-date-fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .studio .body-compare:not(.has-preview) .body-values-pane .body-metrics {grid-template-columns:repeat(auto-fit,minmax(194px,1fr))}
+  }
+}
+@media screen and (min-width:801px) {
+  .studio #setup-body .body-compare.has-preview .body-source-pane {align-self:start}
+  .studio #setup-body .body-image-viewport {max-height:clamp(220px,100dvh - 330px,65dvh)}
+}
+@media screen and (min-width:801px) and (min-height:600px) {
+  .studio #setup-body .body-compare.has-preview .body-source-pane {position:sticky;top:70px}
+  .studio #setup-body .body-source-pane object {max-height:calc(100dvh - 340px)}
+}
+@media screen and (min-width:1101px) {
+  .studio #setup-body .body-input h3 {display:none}
+  main.studio[data-step=setup] #setup-body[data-active=true] h2 {font-size:21px}
+  .studio #setup-body .body-compare:not(.has-preview) {margin-block:18px;border-top:1px solid var(--line)}
+  .studio #setup-body .body-compare:not(.has-preview) .body-values-pane > label {max-width:760px}
+}

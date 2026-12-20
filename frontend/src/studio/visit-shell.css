@@ -1,15 +1,10 @@
 .visit-shell { padding-bottom:24px; }
-.visit-shell .visit-toolbar,.visit-shell .visit-panel,.visit-shell .visit-save,.visit-shell .guide-selector { padding:18px 22px; border:1px solid var(--line); border-radius:12px; background:var(--paper); margin:14px 0; }
-.visit-shell .visit-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.visit-shell .visit-toolbar h1 { font-size:26px; }
+.visit-shell .visit-panel,.visit-shell .guide-selector { margin:14px 0; }
 .visit-shell .visit-control-row { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:12px 0; }
 .visit-shell .visit-panel h2 { margin-bottom:10px; }
 .visit-shell .visit-panel label { display:block; margin:10px 0; }
 .visit-shell .visit-panel label input[type=checkbox] { margin-right:8px; }
 .visit-shell .visit-save { display:grid; gap:8px; }
-.visit-shell .visit-records { list-style:none; padding:0; }
-.visit-shell .visit-records li { margin:8px 0; }
-.visit-shell .visit-review-issues { padding-inline-start:22px; }
 .visit-shell .visit-guide { max-width:820px; margin:16px auto; background:#fff; color:#19352b; border:1px solid var(--line); border-radius:12px; padding:clamp(18px,5vw,52px); overflow-wrap:anywhere; }
 .visit-guide p,.visit-guide h3 { white-space:pre-wrap; }
 .visit-guide header { border-bottom:2px solid #34644c; padding-bottom:14px; }
@@ -20,7 +15,6 @@
 .visit-guide .guide-action { padding:10px 0; border-top:1px solid #ccd6cc; }
 .visit-guide .guide-note { margin:16px 0; padding:10px 12px; border-left:3px solid #789775; }
 .visit-guide footer { border-top:1px solid #bfcbbf; padding-top:10px; margin-top:20px; font-size:12px; }
-@media(max-width:700px){ .visit-shell .visit-toolbar { display:block; } .visit-shell .visit-toolbar button { margin-top:10px; } .visit-shell .visit-panel,.visit-shell .visit-save { padding:16px; } }
 @media print {
  @page { size:A4; margin:16mm; }
  .visit-shell,.visit-shell .studio-content { margin:0; padding:0; }
@@ -32,37 +26,55 @@
 }
 
 @media screen {
+  .studio.visit-shell .visit-archive h3 {font-size:22px; margin-bottom:10px}
+  .studio.visit-shell .visit-archive .visit-control-row {
+    justify-content:flex-end; margin:20px 0 0; padding-top:14px; border-top:1px solid var(--line);
+  }
   .studio.visit-shell .visit-decision,.studio.visit-shell .visit-overview,
   .studio.visit-shell .visit-approve {
     display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;
   }
-  .studio.visit-shell .visit-decision {padding:14px 0}
+  .studio.visit-shell .visit-decision {padding-bottom:12px}
   .studio.visit-shell .visit-overview {
-    padding:14px 0; border-block:1px solid var(--line); color:var(--muted);
+    padding:12px 16px; border-radius:8px; color:var(--muted); background:var(--accent-soft);
   }
+  .studio.visit-shell .visit-overview[data-blocked=true] { background:#fff5ed; }
   .studio.visit-shell .visit-overview strong {color:var(--accent); font-size:18px}
   .studio.visit-shell .visit-review-issues {padding:0; list-style:none; margin:0 0 24px}
   .studio.visit-shell .visit-review-issues li {
-    border-bottom:1px solid var(--line); margin:0; padding:16px 0;
-    display:grid; grid-template-columns:minmax(160px,32%) minmax(0,1fr); gap:6px 20px;
-    align-items:baseline; font-size:16px; line-height:1.65;
+    border-bottom:1px solid var(--line); margin:0; padding:14px 0;
+    display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 16px;
+    align-items:center; font-size:15px; line-height:1.6;
   }
+  .studio.visit-shell .visit-review-issues span {grid-column:1; color:var(--muted)}
+  .studio.visit-shell .visit-review-issues button {grid-column:2; grid-row:1/3; font-size:15px; color:var(--accent)}
   .studio.visit-shell .visit-review-issues [data-blocked=true] b,
   .studio.visit-shell .visit-overview[data-blocked=true] strong {color:var(--alert)}
-  .studio.visit-shell .visit-approve {margin:20px 0; padding:12px 0}
+  .studio.visit-shell .visit-approve {margin-top:20px; border-top:1px solid var(--line); padding-top:12px}
   .studio.visit-shell .visit-approve label {display:flex; align-items:flex-start; flex:1 1 330px; font-size:16px}
   .studio.visit-shell .visit-approve label input {flex:none; margin-top:4px}
   .studio.visit-shell .visit-approve button {min-height:48px; font-size:16px}
   .studio.visit-shell .studio-content .visit-guide {font-size:16px; line-height:1.75; border-radius:0}
   .studio.visit-shell .studio-content .visit-guide footer {font-size:14px}
+  main.studio.visit-shell .studio-content .guide-selector {padding-block:16px}
+  .studio.visit-shell .guide-selector .visit-control-row {margin:0}
   .studio.visit-shell .guide-selector .visit-control-row button {font-size:15px}
-  .studio.visit-shell .studio-content .visit-delivery {margin-top:36px; padding-top:24px; border-top:1px solid var(--line)}
+  .studio.visit-shell .guide-selector .visit-export {
+    margin-top:14px; padding-top:14px; border-top:1px solid var(--line);
+  }
+  .studio.visit-shell .guide-selector .visit-export > button {margin-inline-start:auto}
+  .studio.visit-shell .guide-selector .visit-decision b {font-size:18px}
+  .studio.visit-shell .guide-selector .visit-decision button {border:0; color:var(--accent); font-size:15px; padding-inline:4px}
+  .studio.visit-shell .studio-content .output-save {max-width:920px}
+  .studio.visit-shell .visit-delivery-heading {scroll-margin-top:24px}
   .studio.visit-shell .visit-delivery p {color:var(--muted); font-size:15px; margin-block:10px}
   .studio.visit-shell .visit-delivery .visit-pair {margin-top:16px}
   .studio.visit-shell .visit-delivery .visit-pair label {min-width:0}
   .studio.visit-shell .visit-delivery .primary {margin-top:10px; font-size:16px}
   @media(max-width:650px) {
     .studio.visit-shell .visit-review-issues li {grid-template-columns:minmax(0,1fr)}
+    .studio.visit-shell .visit-review-issues button {grid-column:1; grid-row:auto; justify-self:start; margin-top:4px}
+    .studio.visit-shell .visit-export .handout-actions {width:100%}
     .studio.visit-shell .visit-approve button,.studio.visit-shell .visit-delivery .primary {width:100%}
   }
 }

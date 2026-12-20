@@ -1,105 +1,141 @@
 @media screen {
-  main.studio[data-step] .studio-header {
+  main.studio {
+    --panel-padding: clamp(20px,1.8vw,28px);
+    --edge: clamp(18px,3vw,48px);
+  }
+  main.studio .studio-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 0 16px;
-    padding: 10px max(4%, 20px);
-    min-height: 68px;
-    color: #172622;
-    background: white;
-    border-bottom: 1px solid #dfe6e2;
+    padding: 8px max(var(--edge),calc((100% - 1640px)/2));
+    min-height: 64px;
+    gap: 0 12px;
+    background: #12383b;
+    color: white;
+    border: 0;
+    letter-spacing: -.02em;
   }
-  main.studio[data-step] .studio-brand {
+  main.studio[data-step=start] .studio-header { padding-inline: max(var(--edge),calc((100% - 1032px)/2)); }
+  .studio .studio-header :is(.studio-brand,.task-title,.header-tools,button) {
     display: flex;
     align-items: center;
     gap: 8px;
-    flex-shrink: 1;
   }
-  .studio .studio-brand svg { color: #12644f; }
-  main.studio[data-step] .brand-name {
-    font-size: 17px;
-    font-weight: 720;
-    letter-spacing: -.045em;
-  }
-  main.studio[data-step] .header-tools {
-    gap: 4px 16px;
-    margin-left: auto;
-    flex-wrap: wrap;
-  }
-  main.studio[data-step="setup"] .header-tools .return-start { display: block; }
-
-  main.studio[data-step] .header-tools > button {
-    min-height: 44px;
-    padding: 6px 0;
-    border: none;
-    border-radius: 0;
-    background: transparent;
-    color: #12644f;
+  .studio .studio-header .brand-name { font-size: 19px; letter-spacing: -.045em; }
+  .studio .studio-brand > svg { color: #75dfc8; }
+  .studio .studio-brand .task-title { gap: 14px; flex-wrap: wrap; }
+  .studio .task-title :is(h1,strong) { color: inherit; font-size: 18px; font-weight: 680; }
+  .studio .task-title h1:focus-visible { outline-color: #8ef1da; }
+  .studio .task-title small { font-size: 14px; color: #cce1df; font-variant-numeric: tabular-nums; }
+  .studio .studio-header .header-tools { margin-left: auto; gap: 4px; flex-wrap: wrap; }
+  main.studio .studio-header button {
+    font-weight: 550;
     font-size: 15px;
-    font-weight: 600;
-    letter-spacing: -.02em;
+    padding: 6px 12px;
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    color: #edf7f6;
   }
-  main.studio[data-step] .header-tools > button:hover,
-  .studio .frame-info :is(a,summary):hover {
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-  @media (max-width: 650px) {
-    main.studio[data-step] .studio-header { min-height: 58px; padding: 6px 16px; gap: 0 8px; }
-    main.studio[data-step] .studio-brand { gap: 4px; }
-    .studio .studio-brand svg { width: 22px; height: 22px; }
-    main.studio[data-step] .brand-name { font-size: 15px; }
-    main.studio[data-step] .header-tools { column-gap: 12px; }
-    main.studio[data-step] .header-tools > button { font-size: 14px; }
-  }
-  main.studio[data-step], main.studio.visit-shell {
-    --canvas: #f3f6f6;
-    --ink: #192e31;
-    --muted: #4e6264;
-    --line: #d5e0df;
-    --panel-padding: clamp(20px,2vw,30px);
-    background: var(--canvas);
+  main.studio .studio-header button:is(:hover,:focus-visible) { background: #255255; outline-color: #96e9d9; }
+  main.studio .studio-header .return-start { margin-left: -10px; }
+  .studio .return-start + .task-title { border-left: 1px solid #497173; padding-left: 18px; }
+  main.studio .studio-header .header-save[data-dirty=true] { background: #275557; }
+  .studio .header-save[data-dirty=true]::after {
+    display: block; content: ''; width: 6px; height: 6px; border-radius: 50%; background: #ffc681;
   }
   .studio .workflow-steps {
     display: flex;
+    gap: 16px;
     align-items: center;
-    gap: 14px;
-    margin: 22px auto;
+    margin: 6px 0;
     padding: 0;
-    max-width: 680px;
-    list-style: none;
-    font-size: 16px;
+    min-height: 44px;
     color: var(--muted);
-    font-weight: 550;
+    font-size: 14px;
+    font-weight: 540;
+    list-style: none;
   }
-  .studio .workflow-steps li {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+  .studio .workflow-steps :is(li,button) { display: flex; align-items: center; gap: 7px; }
+  .studio .workflow-steps li > svg { color: #778890; margin-right: 9px; }
+  .studio .workflow-steps li[aria-current=step] { color: var(--accent-hover); font-weight: 720; }
+  main.studio .workflow-steps button {
+    font-size: inherit; color: var(--accent); border: 0; background: transparent; padding: 0;
+    text-decoration: underline; text-decoration-color: #90b7b1; text-underline-offset: 4px;
   }
-  .studio .workflow-steps li:not(:last-child) { flex: 1; }
-  .studio .workflow-steps li:not(:last-child)::after {
-    content: '';
-    height: 1px;
-    background: #c0cfcc;
-    flex: 1;
-    margin-left: 6px;
-  }
+  main.studio .workflow-steps button:hover { text-decoration-color: currentColor; }
   .studio .workflow-steps span {
     display: grid;
     place-items: center;
-    background: white;
-    border: 1px solid #bccdc9;
+    width: 21px;
+    height: 21px;
+    background: #e3e9ed;
+    color: #485a65;
     border-radius: 50%;
-    width: 28px;
-    height: 28px;
-    font-size: 14px;
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
   }
-  .studio .workflow-steps [aria-current] { color: var(--accent); font-weight: 750; }
-  .studio .workflow-steps [aria-current] span { background: var(--accent); border-color: var(--accent); color: white; }
+  .studio .workflow-steps [aria-current] span { background: var(--accent); color: white; }
+  .studio[data-step=start] .case-context {
+    justify-content: space-between;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    padding: 16px 22px;
+    border-radius: 12px;
+    margin-bottom: 24px;
+  }
+  .studio .case-context > div { display: grid; gap: 2px; }
+  .studio .case-context strong { font-size: 17px; }
+  .studio .case-context nav { display: flex; gap: 8px; flex-wrap: wrap; }
+  .studio .case-context nav button { color: var(--accent); font-size: 15px; }
+  .studio .switch-panel {
+    margin: 20px auto;
+    padding: clamp(20px,3vw,36px);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    max-width: 720px;
+    font-size: 16px;
+    scroll-margin-top: 20px;
+  }
+  .studio .switch-panel h2 { margin-bottom: 14px; font-size: 23px; }
+  .studio .switch-panel dl { margin: 16px 0; display: grid; gap: 10px; }
+  .studio .switch-panel dl div { display: grid; grid-template-columns: 6em 1fr; gap: 6px; }
+  .studio .switch-panel dt { color: var(--muted); font-weight: 600; }
+  main.studio .switch-panel :is(.button-row,.visit-control-row) {
+    margin: 20px 0 0; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px;
+  }
+  .studio .switch-panel button { font-size: 15px; }
+  .studio .frame-info :is(a,summary):hover { text-decoration: underline; text-underline-offset: 4px; }
+  @media (max-width: 850px) {
+    .studio .task-title small { display: none; }
+    main.studio .studio-header { gap: 0 6px; padding-block: 6px; min-height: 56px; }
+    main.studio .studio-header button { font-size: 14px; padding-inline: 8px; }
+    .studio .studio-header .header-tools { gap: 2px; }
+    .studio .studio-header .task-title { padding-left: 12px; }
+  }
+  @media (max-width: 650px) {
+    main.studio { --edge: 14px; --panel-padding: 16px; }
+    .studio .studio-header .brand-name { font-size: 17px; }
+    main.studio .studio-header .studio-brand { gap: 2px; }
+    .studio .studio-header .task-title { padding-left: 10px; }
+    .studio .task-title :is(h1,strong) { font-size: 16px; }
+    .studio .studio-header button span { display: none; }
+    main.studio .studio-header .header-save { position: relative; }
+    .studio .header-save[data-dirty=true]::after { position: absolute; top: 6px; right: 6px; }
+    .studio .workflow-steps { justify-content: center; gap: 7px; margin: 2px 0; font-size: 13px; }
+    .studio .workflow-steps :is(li,button) { gap: 4px; }
+    .studio .workflow-steps li > svg { margin-right: 2px; width: 12px; }
+    .studio .workflow-steps span { width: 18px; height: 18px; font-size: 11px; }
+    .studio .switch-panel :is(.button-row,.visit-control-row) button { flex: 1 1 100%; }
+    .studio .switch-panel dl div { grid-template-columns: 1fr; gap: 2px; }
+  }
+  @media (max-width: 370px) {
+    .studio .workflow-steps span { display: none; }
+  }
   main.studio[data-step] .studio-footer,
   main.studio.visit-shell .studio-content .visit-save {
     display: block;
@@ -195,26 +231,17 @@
     background:radial-gradient(circle at 22px center,white 0 6px,transparent 7px),var(--accent);
   }
   .studio .frame-info { margin: 6px 4px; }
-  .studio.visit-shell .visit-toolbar .visit-control-row {gap:6px}
-  .studio.visit-shell .visit-toolbar .visit-control-row button {flex:auto}
 
   .studio .frame-info summary { width: fit-content; padding-block: 11px; cursor: pointer; }
   .studio .frame-info p { max-width: 76ch; margin: 0 0 10px; }
   .studio .frame-notices { display: flex; gap: 20px; }
   .studio .frame-notices a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); }
   @media (max-width: 650px) {
-    main.studio[data-step], main.studio.visit-shell { --panel-padding: 14px; }
-    .studio .workflow-steps { margin: 16px auto; font-size: 14px; gap: 6px; }
-    .studio .workflow-steps span { width: 22px; height: 22px; font-size: 13px; }
-    .studio .workflow-steps li { gap: 4px; }
-    .studio .workflow-steps li:not(:last-child)::after { margin-left: 0; }
     .storage-bar strong { width: 100%; margin: 0; }
     .studio .storage-tools {width:100%}
     main.studio .storage-tools .save-state {padding:12px}
     main.studio .storage-tools .save-state > button.save-current {flex:1 1 90px}
     main.studio .storage-tools .save-state > button.storage-toggle {border-top:1px solid var(--line);border-radius:0;flex-basis:100%}
-    .studio.visit-shell .visit-toolbar .visit-control-row {flex:1 1 auto}
-    .studio.visit-shell .visit-toolbar .visit-control-row button {margin-top:0;font-size:14px}
     main.studio .storage-bar :is(.save-state,.frame-actions) { gap: 8px; }
     main.studio .storage-bar :is(.save-state,.frame-actions) > button { flex: 1 1 auto; padding-inline: 9px; }
   }

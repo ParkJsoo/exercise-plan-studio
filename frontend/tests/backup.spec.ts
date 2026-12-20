@@ -70,7 +70,7 @@ for(const width of [390,820,1320]) test(width+'px 암호화 다운로드 후 새
     const page=await browser.newPage(options);
     await page.goto('/');
     const click=(name:string)=>page.getByRole('button',{name,exact:true})[width<1000?'tap':'click']();
-    await click(visit?'1회 상담·실천 안내':'케이스로 계획 만들기');
+    await click(visit?'항목별로 입력':'케이스로 계획 만들기');
     return {page,click,field:page.getByLabel(visit?'방문 이유':'실제 나이',{exact:true})};
   };
   const a=await make();
@@ -108,7 +108,7 @@ for(const width of [390,820,1320]) test(width+'px 암호화 다운로드 후 새
   await expect(field).toHaveValue('46');
   expect(await page.evaluate(()=>Object.values(localStorage).some(x=>x.startsWith('EPSL1.')))).toBe(true);
   await openStorage(page);
-  await click(visit?'보관한 상담 열기':'저장한 작업 불러오기');
+  await click(visit?'보관한 상담 열기':'저장한 운동계획');
   if(visit) {
     await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();
     await click('현재 화면 닫고 전환');

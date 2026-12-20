@@ -7,10 +7,10 @@ export function QuickNumber({label,values,value,onChange,max,unit,min=1,prefix}:
   label:string;values:number[];value:number|null;onChange:(value:number|null)=>void;max:number;unit:string;min?:number;prefix?:string;
 }){
   return <div className="quick-number">
-    {prefix ? <label className="schedule-entry">{prefix}
-      <input aria-label={label} type="number" inputMode="numeric" min={min} max={max}
+    {prefix ? <label className="schedule-entry"><span>{prefix}</span>
+      <span className="number-field"><input aria-label={label} type="number" inputMode="numeric" min={min} max={max}
         value={value??''} onChange={e=>onChange(e.target.value===''?null:Number(e.target.value))}/>
-      {unit}까지
+        <span>{unit}까지</span></span>
     </label> : <Field type="number" min={min} max={max} value={value} label={label} onChange={n=>onChange(n===''?null:Number(n))}/>}
     <div role="group" aria-label={label+' 빠른 선택'}>{values.map(n=><button type="button" key={n}
       aria-pressed={n===value} onClick={()=>{if(value!==n)onChange(n);}}>{n}{unit}</button>)}</div>

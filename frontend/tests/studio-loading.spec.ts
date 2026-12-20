@@ -13,7 +13,7 @@ test('데이터 절약 중에는 작업 선택만 읽고 백업 화면에서 상
   await click('백업·복원');
   await expect(page.getByLabel('백업 파일')).toBeVisible();
   await click('닫기');
-  await click('1회 상담·실천 안내');
+  await click('항목별로 입력');
   await click('시작 화면으로');
   await click('현재 화면 닫고 전환');
   await expect(page.getByRole('heading',{name:'작업 선택'})).toBeVisible();
@@ -43,7 +43,7 @@ test('시작 화면 후 편집기를 예열하고, 요청 중 선택해도 중�
   await page.goto('/');
   await expect(page.getByRole('heading',{name:'작업 선택'})).toBeVisible();
   await expect.poll(()=>requests.filter(url=>/\/Studio-.*\.js$/.test(url)).length).toBe(1);
-  await page.getByRole('button',{name:'1회 상담·실천 안내',exact:true}).click();
+  await page.getByRole('button',{name:'항목별로 입력',exact:true}).click();
   await expect(page.getByRole('status')).toContainText('작업 화면');
   release();
   await expect(page.getByLabel('방문 이유',{exact:true})).toBeVisible();
@@ -73,7 +73,7 @@ test('이전 검사기 주소도 세 작업이 있는 시작 화면을 열고 �
   });
   await page.goto('/?legacy=1');
   const tasks=page.getByRole('region',{name:'작업 선택'});
-  for (const name of ['케이스로 계획 만들기','기존 계획 검토하기','1회 상담·실천 안내']) {
+  for (const name of ['케이스로 계획 만들기','기존 계획 검토하기','항목별로 입력']) {
     await expect(tasks.getByRole('button',{name,exact:true})).toBeVisible();
   }
   const oldLink=page.locator('a[href*="legacy"]');

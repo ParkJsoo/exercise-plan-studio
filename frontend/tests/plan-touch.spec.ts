@@ -41,12 +41,23 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await expect(page.getByText('회당 시간 제한 초과',{exact:true})).toBeVisible();
     await expect(button('회원용 계획 확정')).toBeHidden();
     await hit('1회차 · 30분 이내 대안 보기');
+    const comparison=page.locator('.alternative-results');
+    await expect(comparison).toBeFocused();
+    const heading=comparison.getByRole('heading',{name:/비교 가능한 대안/});
+    await expect(heading).toBeInViewport({ratio:1});
+    expect(await heading.evaluate(node=>{
+      const {left,top,width,height}=node.getBoundingClientRect();
+      return node.contains(document.elementFromPoint(left+width/2,top+height/2));
+    })).toBe(true);
     await expect(field('단축 후 목표 시간 (분 이하)')).toHaveValue('30');
     await expect(page.locator('.alternative-card')).toContainText('6세트 유지');
     await expect(page.locator('.alternative-card')).toContainText('17분 6초');
     await fits();
     await hit('적용하고 검토로 이동');
     await expect(page.getByText('확인한 명시 조건에서 충돌 없음',{exact:true})).toBeVisible();
+    await hit('확정 항목으로 이동');
+    await expect(page.locator('#plan-approval')).toBeFocused();
+    await expect(button('회원용 계획 확정')).toBeDisabled();
     await fill('계획 확인자','교육용 합성 사례');
     const ack=page.getByRole('checkbox',{name:/실행량·제한·부하/});
     if(width<1000)await ack.tap();else await ack.check();
@@ -100,7 +111,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await storageAction(page,'이 브라우저에 저장');
     await expect(notice).toContainText('마지막 저장 이후 작업 변경 없음');
     await page.reload();
-    await storageAction(page,'저장한 작업 불러오기');
+    await storageAction(page,'저장한 운동계획');
     await hit('확정본 1');
     await expect(sheet).toBeVisible();
     expect(await sheet.innerText()).toBe(text);

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, ClipboardList, NotebookPen } from 'lucide-react';
 import { VisitFieldNotes } from './VisitFieldNotes';
 import { answerEligible, type Answer } from './visit/answer';
 import { editionState } from './plan/evidence';
@@ -19,20 +20,26 @@ export const visitReasons = ['측정 결과 이해', '운동 시작', '현재 �
 
 export function VisitTranscript(props: Props) {
   const [open,setOpen]=useState(props.startMemo);
+  const trigger=useRef<HTMLButtonElement>(null);
   return <div className="visit-transcript">
-    <button type="button" aria-haspopup="dialog" onClick={()=>setOpen(true)}>
-      <strong>회원의 말로 한 번에 입력</strong>
-      <span>짧은 메모로 상담 요점과 안내문 초안을 만드세요.</span>
+    <button ref={trigger} type="button" aria-haspopup="dialog" onClick={()=>setOpen(true)}>
+      <NotebookPen size={17} aria-hidden="true"/>회원의 말로 한 번에 입력
     </button>
-    {open && <TranscriptDialog {...props} close={()=>setOpen(false)}/>}
+    {open && <TranscriptDialog {...props} close={cancelled=>{
+      setOpen(false);
+      if(cancelled)requestAnimationFrame(()=>{
+        if(document.activeElement===document.body) trigger.current?.focus();
+      });
+    }}/>}
   </div>;
 }
 
-function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
+function TranscriptDialog({draft,apply,close}:Props & {close:(cancelled?:boolean)=>void}) {
   const {date}=draft;
   const [fieldDraft,setFieldDraft]=useState<VisitDraft|null>(null);
   const [wording,setWording]=useState<string>();
   const dialog=useRef<HTMLDialogElement>(null);
+  const original=useRef<HTMLTextAreaElement>(null);
   const [text,setText]=useState('');
   const [manualReason,setReason]=useState('');
   const [corrections,setCorrections]=useState<Answers|null>(null);
@@ -42,9 +49,10 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
   const [prose,setProse]=useState<ProposedWording>();
   const [answer,setAnswer]=useState<{reference:Answer['reference'];previous?:ProposedWording;contextLine:string}>();
   const heading=useRef<HTMLElement>(null);
+  const hasProse=!!prose;
   useEffect(()=>{
-    if(answer) heading.current?.focus();
-  },[answer]);
+    if(hasProse) heading.current?.focus();
+  },[hasProse,answer]);
   const [edits,setEdits]=useState<Partial<Wording>>({});
   const [quoteChecked,setQuoteChecked]=useState(false);
   const written=prose && {...prose,...edits};
@@ -205,7 +213,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
   useEffect(()=>{
     const el=dialog.current!;
     el.showModal();
-    el.querySelector('textarea')?.focus();
+    original.current?.focus();
     return ()=>el.close();
   },[]);
   useEffect(()=>{
@@ -214,8 +222,9 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
     return ()=>window.removeEventListener('beforeunload',leave);
   },[text,corrections,reason]);
   function cancel(){
-    if(!(text || corrections || reason || fieldDraft) || window.confirm('입력한 원문과 수정 내용을 버릴까요?')) close();
+    if(!(text || corrections || reason || fieldDraft) || window.confirm('입력한 원문과 수정 내용을 버릴까요?')) close(true);
   }
+  const hasText=!!text.trim();
   function field(key:keyof Answers,label:string,numeric=false){
     const props={
       value:values[key] ?? '', placeholder:'직접 보완', 'aria-label':'정리한 '+label,
@@ -238,10 +247,10 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
     }}>
       <header><h2 id="transcript-heading">한 번의 메모로 상담 준비</h2><button type="button" onClick={cancel}>취소</button></header>
       <div className="transcript-columns">
-        <div>
+        <div className="transcript-source">
           <label>회원이 한 말
             <small>이름과 내부 기록은 빼세요. 안내문에 옮긴 문장은 저장됩니다.</small>
-            <textarea aria-label="회원이 한 말" rows={5} maxLength={4000} value={text} readOnly={!!corrections || edited}
+            <textarea ref={original} aria-label="회원이 한 말" rows={5} maxLength={4000} value={text} readOnly={!!corrections || edited}
               onKeyDown={e=>{
                 if((e.ctrlKey || e.metaKey) && e.key==='Enter' && !e.nativeEvent.isComposing){
                   e.preventDefault();
@@ -251,7 +260,14 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
               placeholder="예) 42세 운동 시작 고민. 평소 출근길 걸음. 작년 수영. 회사 복도, 점심 직후 15분 여유. 걷기 8분 희망. 개방 시간 확인"
               onChange={e=>{stop();clearResult();setText(e.target.value);}}/>
           </label>
-          {!corrections && <div className="local-assist">
+          {caution && <p role="alert" className="memo-warning">{caution}</p>}
+          <b>방문 이유{!manualReason && suggested && ' · 질문에서 제안'}</b>
+          <div className="transcript-reasons">{visitReasons.map(r=><button key={r} type="button" aria-pressed={reason===r} onClick={()=>{if(reason && reason!==r) retireAnswer();setReason(r);}}>{r}</button>)}</div>
+          {hasText && <button className="transcript-jump" type="button" onClick={()=>{
+            heading.current?.focus({preventScroll:true});
+            heading.current?.scrollIntoView({block:'start'});
+          }}>{written?'안내문 초안 보기':'정리한 항목 보기'}<ArrowDown aria-hidden="true" size={16}/></button>}
+          {hasText && !corrections && <div className="local-assist">
             {pending ? <button type="button" onClick={stop}>정리 중단</button>
               : ai || prose ? <button type="button" className="quote-only" onClick={()=>{
                 if(!edited || window.confirm('수정한 안내 문장을 버리고 원문으로 돌아갈까요?')) clearResult();
@@ -308,8 +324,6 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
             if(window.confirm('수정한 항목을 원문 기준으로 되돌리고 다시 입력할까요?')) {setCorrections(null);setWording(undefined);setAi(undefined);}
           }}>원문 다시 편집</button>}
 
-          <b>방문 이유{!manualReason && suggested && ' · 질문에서 제안'}</b>
-          <div className="transcript-reasons">{visitReasons.map(r=><button key={r} type="button" aria-pressed={reason===r} onClick={()=>{if(reason && reason!==r) retireAnswer();setReason(r);}}>{r}</button>)}</div>
           {!prose && text.trim() && <aside className="ai-outline">
             <strong>상담 요점 초안</strong>
             <label>회원용 질문 · 수정 가능
@@ -332,14 +346,24 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
             <strong>여건·실천 검토 시 가져올 후보</strong>
             <p>{facts.join(' · ')}</p>
           </aside>}
-          {caution && <p role="alert" className="memo-warning">{caution}</p>}
           {!pending && text.trim() && <VisitEvidence
             key={JSON.stringify([evidenceQuestion,evidenceContext,reason,corrections,draft.revision])}
             question={evidenceQuestion} context={evidenceContext}
             preview={offer?{contextLine,replaceCheck:!!written?.check,choose}:undefined}/>}
         </div>
-        {written ? <div className="member-wording">
-          <b ref={heading} tabIndex={-1}>회원용 안내문 초안</b>
+        {!hasText ? <div className="transcript-empty">
+          <ClipboardList size={32} strokeWidth={1.6} aria-hidden="true"/>
+          <b>메모를 쓰면 여기에 정리됩니다</b>
+          <p>원문과 대조해 필요한 문장을 고치고 건강 상태와 운동 제한은 직접 확인하세요.</p>
+        </div> : <div className={written?'member-wording':'transcript-results'}>
+          <div className="transcript-result-title">
+            <b ref={heading} tabIndex={-1}>{written?'회원용 안내문 초안':ai?'원문 대조 · 기본 정리 + 로컬 AI':'원문 대조 · 기본 정리'}</b>
+            <button className="transcript-jump" type="button" onClick={()=>{
+              original.current?.focus({preventScroll:true});
+              original.current?.scrollIntoView({block:'center'});
+            }}>메모로 돌아가기<ArrowUp aria-hidden="true" size={16}/></button>
+          </div>
+          {written ? <>
           {answer && <aside className="memo-gaps">
             <strong>{answer.reference?'일반 지침 · '+answer.reference.author:'답변 예시'}를 가져왔습니다.</strong>
             {answer.previous?.model && !answer.previous.sourceQuote && answer.previous.summary &&
@@ -361,8 +385,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
           </label>}
           {[written.question,written.summary,written.check].some(v=>!v.trim()) &&
             <p role="alert" className="memo-warning">근거와 표현을 확인하지 못한 문장은 비워 두었습니다.</p>}
-        </div> : <div>
-          <b>원문 대조 · {ai?'기본 정리 + 로컬 AI':'기본 정리'}</b>
+        </> : <>
           <p>빠지거나 잘못 읽은 항목만 고치세요. 불편·제한과 합의는 직접 확인합니다.</p>
           {wording===undefined ? field('question','질문') : <p>회원용 질문을 직접 수정했습니다.</p>}
           <div className="transcript-pair">{field('age','나이',true)}{field('minutes','가능 시간 (분)',true)}</div>
@@ -374,6 +397,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
             <p>총시간을 지우면 걷기 후보와 시작 시점을 제외합니다.</p>
           </>}
           {field('check','안내문에 넣을 확인 사항')}
+        </>}
         </div>}
       </div>
       {written ? <footer>

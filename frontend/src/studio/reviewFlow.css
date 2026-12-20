@@ -1,9 +1,5 @@
 @media screen {
   #work-review {
-    --ink: #172622;
-    --muted: #53645e;
-    --line: #dfe6e2;
-    --accent: #12644f;
     color: var(--ink);
     background: white;
     font-size: 16px;
@@ -12,7 +8,7 @@
     padding: var(--panel-padding);
     border: 1px solid var(--line);
     border-top: 4px solid var(--accent);
-    border-radius: 16px;
+    border-radius: 12px;
     overflow-wrap: anywhere;
     font-variant-numeric: tabular-nums;
   }
@@ -175,4 +171,19 @@
     color:var(--accent);background:white;border-color:var(--control);
   }
   .studio[data-step=work] .review-next > button.primary {width:100%;font-size:17px;min-height:52px;margin-top:20px}
+}
+@media screen {
+  #work-review .jump-to-sign {
+    display:inline-flex; align-items:center; gap:8px;
+    font-size:15px; border:none; background:transparent;
+    padding-inline:6px; margin-left:12px;
+  }
+  #work-review .review-heading h2 {font-size:20px}
+  #work-review #plan-approval {scroll-margin-top:80px}
+  #work-review .review-findings .finding-title {font-size:17px}
+  #work-review .review-findings li > p:not(.finding-title) {color:var(--muted); font-size:15px;}
+  #work-review .review-findings li[data-required=true] .finding-title {color:#863618}
+  #work-review .review-findings li[data-status=previous] {background:var(--subtle)}
+  #work-review .confirmation-form {border-top:1px solid var(--line);}
+  #work-review .confirmation-form .primary {width:100%}
 }

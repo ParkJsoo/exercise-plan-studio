@@ -9,23 +9,10 @@
     padding:0 var(--gutters) 54px;
     max-width:var(--workspace);
   }
-  .studio .work-bar {
-    background:white;
-    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
-    gap:0 20px; padding:8px max(var(--gutters),calc((100% - var(--workspace))/2 + var(--gutters)));
-    border-bottom:1px solid var(--line);
-  }
-  .work-bar .case-context {margin:0; font-size:14px; gap:10px}
-  .work-bar .case-context strong {font-variant-numeric:tabular-nums; font-size:19px; letter-spacing:-.025em}
-  .studio .work-bar .header-tools {display:flex; align-items:center; flex-wrap:wrap; gap:0 20px}
-  main.studio .work-bar .header-tools button {
-    padding:4px 0; min-height:44px; background:none; border:0; border-radius:0;
-    font-size:15px; color:var(--accent); font-weight:600;
-  }
-  .work-bar .header-tools button:hover, #work-member > details > summary:hover {text-decoration:underline; text-underline-offset:5px}
+  #work-member > details > summary:hover {text-decoration:underline; text-underline-offset:5px}
   .studio[data-step=work] .studio-workspace {margin-top:0; font-variant-numeric:tabular-nums}
   #work-member {
-    background:white; border:1px solid var(--line); border-radius:14px; padding:var(--panel-padding);
+    background:white; border:1px solid var(--line); border-radius:12px; padding:var(--panel-padding);
     color:var(--ink); font-size:16px; line-height:1.55;
   }
   #work-member > h3 {font-size:19px; line-height:1.4; margin:0}
@@ -52,8 +39,9 @@
   #work-plan .source-review .check-line {font-size:15px; align-items:baseline; margin:8px 0 0}
   #work-plan .alternative-panel {
     background:white; color:var(--ink); border:1px solid var(--line); border-radius:14px;
-    border-top:2px solid var(--accent); padding:var(--panel-padding); margin-top:18px;
+    border-top:2px solid var(--accent); padding:var(--panel-padding); margin:0 0 18px; scroll-margin-top:80px;
   }
+  #work-plan .alternative-panel .alternative-results {scroll-margin-top:12px}
   #work-plan .alternative-panel h3 {font-size:22px}
   #work-plan .alternative-panel .studio-field > span {font-size:15px; color:var(--ink); font-weight:600}
   #work-plan .alternative-panel :is(input,textarea,select) {border-color:var(--control); font-size:16px}
@@ -69,11 +57,11 @@
 @media screen and (min-width:1101px) {
   main.studio[data-step=work] .studio-workspace {
     display:grid; grid-template-columns:minmax(0,1fr) clamp(354px,30%,460px);
-    gap:18px; align-items:start;
+    gap:12px 18px; align-items:start;
   }
   #work-member {
-    display:flex; align-items:center; flex-wrap:wrap; gap:0 24px;
-    grid-column:1/-1; padding:8px var(--panel-padding);
+    display:flex; align-items:center; flex-wrap:wrap; gap:4px 22px;
+    grid-column:1/-1; background:transparent; border:0; padding:0;
   }
   #work-member > details:first-of-type {margin-left:auto}
   #work-member > details[open] {flex-basis:100%; order:2}
@@ -82,15 +70,12 @@
 }
 @media screen and (max-width:1100px) {
   main.studio[data-step=work] .studio-content {max-width:900px}
+  #work-plan .alternative-panel .alternative-results {scroll-margin-top:64px}
   main.studio[data-step=work] .task-navigation {margin:0 0 20px; padding-top:4px}
   #work-member .member-summary {margin-block:10px}
   #work-member > details {border-top:1px solid var(--line); margin-top:10px}
 }
 @media screen and (max-width:720px) {
-  .studio .work-bar {gap:0; padding-block:4px}
-  .studio .work-bar .case-context {font-size:13px; justify-content:space-between; width:100%; margin-top:6px}
-  .studio .work-bar .header-tools {width:100%; justify-content:space-between; gap:0 10px}
-  main.studio .work-bar .header-tools button {font-size:14px}
   .studio[data-step=work] .task-navigation button {padding-inline:2px}
   #work-plan .source-review {padding:12px}
 }
@@ -106,4 +91,43 @@
 @media screen and (max-width:1100px) {
   .studio .member-return {top:60px}
   #work-member .member-editor :is(input,textarea,select) {scroll-margin-top:140px}
+}
+
+@media screen {
+  .studio .task-title .case-context {margin:0; color:#cce1df}
+  #work-member > h3, #work-review .review-heading h2 {
+    display:flex; gap:9px; align-items:center;
+  }
+  #work-member h3 svg, #work-review h2 svg {color:var(--accent)}
+  #work-member > details > summary {list-style:none; display:flex; align-items:center; gap:10px;}
+  #work-member > details > summary::-webkit-details-marker {display:none}
+  #work-member > details > summary::after {
+    content:''; width:7px; height:7px; margin:0 4px 3px 0; border:solid currentColor;
+    border-width:0 2px 2px 0; transform:rotate(45deg);
+  }
+  #work-member > details[open] > summary::after {transform:rotate(225deg); margin-block:3px 0}
+  #work-plan .alternative-panel .section-top {margin-bottom:16px}
+  #work-plan .alternative-panel textarea {min-height:72px}
+  #work-plan .alternative-results > h4 {
+    font-size:17px; line-height:1.45; color:var(--accent); margin:18px 0 8px;
+  }
+  #work-plan .alternative-panel .alternative-results:focus-visible {outline-offset:3px}
+}
+@media screen and (min-width:1101px) {
+  #work-member:has(>details[open]) {background:var(--paper); border:1px solid var(--line); padding:8px var(--panel-padding)}
+  #work-member > h3 {font-size:17px;}
+  #work-member .member-summary {gap:18px}
+  #work-member > .muted {max-width:30ch;}
+  #work-member summary {font-size:15px;}
+}
+@media screen and (max-width:850px) {
+  .studio .task-title small.case-context { display:none; }
+}
+@media screen and (max-width:1100px) and (min-height:560px) {
+  #work-plan:not(:has(.alternative-panel)) .review-next {
+    position:sticky; bottom:0; z-index:2; padding:8px 0 max(8px,env(safe-area-inset-bottom));
+    background:var(--canvas); border-top:1px solid var(--line);
+  }
+  #work-plan .review-next > button.primary {margin-top:0}
+  #work-plan :is(input,select,textarea,button,summary) {scroll-margin-bottom:88px}
 }

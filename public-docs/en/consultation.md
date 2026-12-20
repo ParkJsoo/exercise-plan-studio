@@ -2,7 +2,7 @@
 
 [Exercise Plan Studio](../../README.en.md) · [한국어](../ko/consultation.md) · [Sample guide with synthetic data (PDF, Korean)](../assets/sample-outputs/consultation.pdf)
 
-Choose **메모로 상담 시작** (Start with a note) on the start screen, or **1회 상담·실천 안내** to enter the question first. You can finish a visit without an account, a return appointment, an exercise log, a plan duration or a body composition report.
+Choose **메모로 상담 시작** (Start with a note) on the start screen, or **항목별로 입력** (Enter by field) to start with the question. You can finish a visit without an account, a return appointment, an exercise log, a plan duration or a body composition report.
 
 | Decision made with the visitor | Guide to finalize |
 |---|---|
@@ -109,7 +109,7 @@ The PDF delivery shortcut fills the delivery method and the professional’s nam
 
 Choose **이 상담 저장** to save manually or **자동 저장** to autosave this visit in this browser. Check that saving finished after edits or delivery. The **이 브라우저에 저장** (Save in this browser) button above the final guide saves the same visit. Downloading a PDF does not save the visit. Original body composition reports and unconfirmed measurements are excluded. In-progress walking tests and their correction history are included. Avoid entering or saving real health information on shared devices.
 
-Choose **다음 방문자 시작** at the top and check for unsaved changes and undelivered guides before opening a blank visit. Use **저장본·백업 → 보관한 상담 열기** at the bottom and the storage number to reopen a specific visit. Consultation records are separate from plan records. Visits do not automatically become longer plans or sync to another device.
+Choose **다음 방문자 시작** at the top and check for unsaved changes and undelivered guides before opening a blank visit. Choose **저장한 상담** (Saved visits) on the start screen or **저장본·백업 → 보관한 상담 열기** at the bottom of the editor. Use the storage number to find the visit. Consultation records are separate from plan records. Visits do not automatically become longer plans or sync to another device.
 
 Select an edition to find its PDF and print controls above the guide. **전달 기록으로 이동** jumps to its delivery record. Downloading, printing or navigating leaves delivery status unchanged. After actual delivery, verify the person confirming it and the method before recording it.
 
@@ -121,7 +121,7 @@ See [local AI setup](getting-started.md#local-ai-setup) for installation and sta
 - **로컬 AI로 정리** and **AI로 원문 질문 찾기** require Qwen3 4B. This model alone can run all three AI features.
 - The default port is 11434. Set `STUDIO_OLLAMA_PORT` before starting the API to use another local port. Set `STUDIO_WRITING_PORT` to run drafting on a separate local server. Use servers with locally installed models only. Run the web app and API [at the same address](getting-started.md#optional-api-setup) on the same computer. A separate tablet cannot access the PC model remotely.
 
-The AI options are also available in a blank visit under **1회 상담·실천 안내 → 회원의 말로 한 번에 입력**. Choose **로컬 AI로 정리** or press Ctrl/⌘ + Enter to find excerpts for empty fields only. Drafting and location skip model inference when the request check puts them on hold. AI drafting and excerpt extraction send the entire note up to 1,000 characters to the local API and Ollama. Question location sends one line up to 280 characters. Omit names, contact details and private records. The app does not persist this request separately. Check the runtime logging configuration independently.
+The AI options are also available in a blank visit under **항목별로 입력 → 회원의 말로 한 번에 입력**. Choose **로컬 AI로 정리** or press Ctrl/⌘ + Enter to find excerpts for empty fields only. Drafting and location skip model inference when the request check puts them on hold. AI drafting and excerpt extraction send the entire note up to 1,000 characters to the local API and Ollama. Question location sends one line up to 280 characters. Omit names, contact details and private records. The app does not persist this request separately. Check the runtime logging configuration independently.
 
 > 퇴근 후 걷기 시작 고민. 출근길 계단 이용. 예전엔 수영. 점심 직후 15분 여유. 8분 걷고 싶음.
 

@@ -17,7 +17,8 @@ import { placeAt, spec, perUnit, requirement, loan } from './inventory';
 import { visitLoan, visitPlaceId } from './visitEquipment';
 import { sessionEnvironment } from './sessionEquipment';
 import { seoulDate, validDate } from './model';
-import { useRef, useState } from 'react';
+import { useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { ClipboardCheck, HeartPulse, ListChecks, MessageSquare } from 'lucide-react';
 import { BodyInput, type BodyMeasurement } from './BodyInput';
 import { Field, FactEditor, EquipmentEditor } from './MemberEditor';
 import { setupLabel, toolKeys } from './tools';
@@ -29,7 +30,14 @@ import {
 import './visit.css';
 
 type Pane = 'question' | 'facts' | 'actions' | 'review';
-const panes: Array<[Pane, string]> = [['question', '오늘 질문'], ['facts', '정보·측정'], ['actions', '행동 선택'], ['review', '검토 준비']];
+const panes = [
+  ['question', '오늘 질문', MessageSquare],
+  ['facts', '정보·측정', HeartPulse],
+  ['actions', '행동 선택', ListChecks],
+  ['review', '검토 준비', ClipboardCheck],
+] as const;
+export type VisitDestination = {pane:Pane; field?:string; action?:number; label:string};
+export type VisitNavigation = {go:(target:VisitDestination)=>void};
 const statusNames: Record<VisitAction['status'], string> = { candidate: '논의할 후보', selected: '함께 선택', held: '보류', declined: '미선택' };
 const statuses = { confirmed: '확인됨', not_applicable: '해당 없음', unknown: '미확인', conflict: '자료 간 상충' };
 
@@ -211,7 +219,8 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
   </article>;
 }
 
-export function VisitEditor({ draft, startMemo, onMemoReview, onChange, onBodyDraftChange, onReview }: {
+export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onBodyDraftChange, onReview }: {
+  ref:Ref<VisitNavigation>;
   draft: VisitDraft; startMemo:boolean; onMemoReview:(next:VisitDraft)=>void; onChange: (next: VisitDraft) => void; onBodyDraftChange: (dirty: boolean) => void; onReview: () => void;
 }) {
   const [pane, setPane] = useState<Pane>('question');
@@ -257,25 +266,36 @@ export function VisitEditor({ draft, startMemo, onMemoReview, onChange, onBodyDr
   const canShareSource=validDate(draft.date) && draft.date<=seoulDate() &&
     [health,restrictions].every(f=>!f.source && !f.confirmedAt &&
       (f.status==='confirmed' ? !!f.value.trim() : f.status==='not_applicable' && !f.value.trim()));
-  const move = (to: Pane, focus?:string) => {
+  const move = (to: Pane, focus?:string, action?:number) => {
     const trigger=document.activeElement;
     setPane(to);
     requestAnimationFrame(()=>{
       const el=sectionRefs.current[to];
-      if (!el?.isConnected || (document.activeElement!==trigger && document.activeElement!==document.body)) return;
+      if (!el?.isConnected || !el.getClientRects().length || (document.activeElement!==trigger && document.activeElement!==document.body)) return;
+      if(action!==undefined) return focusAction(action);
+      // Keep the shell and navigation in place for short panes. From deep
+      // inside a form, return to the start of the next task.
+      const field=focus && el.querySelector<HTMLElement>(focus);
+      if(field) {
+        const details=field.closest('details');
+        if(details) details.open=true;
+        field.focus({preventScroll:true});
+        const box=field.getBoundingClientRect();
+        if(box.top<72 || box.bottom>window.innerHeight-16) field.scrollIntoView({block:'center'});
+        return;
+      }
       el.focus({preventScroll:true});
-      el.scrollIntoView({block:'start'});
-      if(focus) el.querySelector<HTMLElement>(focus)?.focus();
+      if(el.getBoundingClientRect().top<72) window.scrollTo(0,0);
     });
   };
+  useImperativeHandle(ref,()=>({go:target=>move(target.pane,target.field,target.action)}));
   const prepareReview = (agree=false) => {
     const next=editVisit(draft,v=>{
       if(agree) v.actions[0].status='selected';
       if(memoId!==undefined && !v.summary) v.summary=guideSummary(v);
     });
     if(agree || next.summary!==draft.summary) onChange(next);
-    move('review', !next.summary ? '[aria-label="오늘 상담의 요점"]' :
-      !next.professional && next.summary!==draft.summary ? '#visit-professional' : undefined);
+    move('review', !next.summary ? '[aria-label="오늘 상담의 요점"]' : undefined);
   };
   const attributes = (key: Pane) => ({
     'data-active': pane === key, tabIndex: -1,
@@ -315,10 +335,21 @@ export function VisitEditor({ draft, startMemo, onMemoReview, onChange, onBodyDr
     setCandidateMessage(newActions.length ? `${newActions.length}개 후보를 추가했습니다. 방문자와 논의한 행동만 선택하세요.` : '새로 추가할 후보가 없습니다. 질문·확인 정보와 이미 있는 행동을 살피거나 직접 작성하세요.');
   };
   return <div className="visit-editor">
-    <nav className="visit-pane-nav" aria-label="상담 입력 이동">{panes.map(([id, label]) => <button type="button" key={id} aria-label={label} aria-pressed={pane === id} onClick={() => id==='review' && memoId!==undefined ? prepareReview() : move(id)}>{label}</button>)}</nav>
+    <nav className="visit-pane-nav" aria-label="상담 입력 이동">
+      {panes.map(([id,label,Icon])=><button type="button" key={id} aria-label={label} aria-pressed={pane===id}
+        onClick={()=>id==='review' && memoId!==undefined ? prepareReview() : move(id)}>
+        <Icon size={19} aria-hidden="true"/>{label}
+      </button>)}
+    </nav>
     <div className="visit-editor-panes">
       <div className="visit-intake-column">
       <section className="visit-pane visit-question" aria-label="오늘의 상담" {...attributes('question')}>
+        {startMemo && !emptyInterview && <p className="visit-hint">이 회원의 기존 정보를 유지했습니다. 질문과 방문 이유를 입력하고 정보·측정에서 기록을 확인하세요.</p>}
+        <label className="visit-opening">
+          <span>오늘 어떤 점이 궁금하세요?</span>
+          <textarea aria-label="오늘 해결할 질문" rows={3} value={draft.question} onChange={e=>field('question', e.target.value)}
+            placeholder="예) 점심시간에 10분 정도 걸을 수 있는데, 어떻게 시작하면 좋을까요?" />
+        </label>
         {emptyInterview && <VisitTranscript draft={draft} startMemo={startMemo} apply={(next,raw,review,explanation)=>{
           setMemoId(next.actions[0]?.id ?? '');
           setInterview(true);
@@ -328,14 +359,9 @@ export function VisitEditor({ draft, startMemo, onMemoReview, onChange, onBodyDr
           sectionRefs.current.facts?.querySelectorAll<HTMLDetailsElement>('.visit-answer').forEach((d,i)=>{
             d.open=i===1 || !next.member.activity || !next.member.experience;
           });
-          if(explanation) move('review','#visit-professional');
+          if(explanation) move('review');
           else move(next.actions[0]?.method ? 'actions':'facts');
         }}/>}
-        <label className="visit-opening">
-          <span>오늘 어떤 점이 궁금하세요?</span>
-          <textarea aria-label="오늘 해결할 질문" rows={3} value={draft.question} onChange={e=>field('question', e.target.value)}
-            placeholder="예) 점심시간에 10분 정도 걸을 수 있는데, 어떻게 시작하면 좋을까요?" />
-        </label>
         <div className="visit-topic">
           <label htmlFor="visit-reason">방문 이유</label>
           <div className="visit-reasons" role="group" aria-label="방문 이유 예시">
@@ -349,7 +375,10 @@ export function VisitEditor({ draft, startMemo, onMemoReview, onChange, onBodyDr
           <summary>상담일 {draft.date || '입력 필요'} · {draft.organization || '기관 추가'}</summary>
           <div className="visit-pair"><Field label="상담일" type="date" value={draft.date} onChange={v => {setInterview(false);field('date', v);}} /><Field label="기관 이름 (선택)" value={draft.organization} onChange={v => field('organization', v)} /></div>
         </details>
-        <button type="button" className="visit-next" onClick={() => move('facts')}>정보·측정 확인 →</button>
+        <div className="visit-decide">
+          {!draft.actions.length && <button type="button" onClick={()=>prepareReview()}>설명 안내 바로 작성</button>}
+          <button type="button" className="visit-next" onClick={() => move('facts')}>정보·측정 확인 →</button>
+        </div>
       </section>
       <section className="visit-pane visit-facts" aria-label="상담 정보와 선택 자료" {...attributes('facts')}>
         <h2>상담 여건과 제한</h2><p className="visit-hint">운동을 함께 정할 때는 활동 여건과 건강 상태, 운동 제한을 확인하세요.</p>
@@ -441,7 +470,7 @@ export function VisitEditor({ draft, startMemo, onMemoReview, onChange, onBodyDr
           <EquipmentEditor visit member={draft.member} onChange={patch => member(patch, true)} />
         </details>
         <AssessmentEditor throughDate={draft.date} value={draft.member.assessments} onChange={assessments=>member({assessments})}/>
-        <details><summary><span>선택 측정 자료 대조·입력</span>
+        <details className="visit-body"><summary><span>선택 측정 자료 대조·입력</span>
           {draft.body && <small>{draft.body.measuredOn} · {draft.selectedMetrics.length}개 선택</small>}</summary><BodyInput value={draft.body} onChange={changeBody} onInvalidate={() => { /* BodyInput removes the confirmed value via onChange(null) in the same event. */ }} onDraftChange={onBodyDraftChange} /></details>
         {draft.body && <fieldset><legend>이번 설명에 사용할 확인 지표</legend><p className="visit-hint">{draft.body.measuredOn} 측정 · 확인자 {draft.body.confirmedBy} · 측정 조건 {draft.body.conditions || '미확인'}. 질문에 관련된 지표만 직접 선택하세요.</p>
           {draft.body.values.map(metric => <label className="visit-check" key={metric.metric}><input type="checkbox" checked={draft.selectedMetrics.includes(metric.metric)} onChange={e => update(v => { v.selectedMetrics = e.target.checked ? [...new Set([...v.selectedMetrics, metric.metric])] : v.selectedMetrics.filter(x => x !== metric.metric); })} />{metricName(metric.metric)} {metric.value} {metric.unit}</label>)}
@@ -512,7 +541,7 @@ export function VisitEditor({ draft, startMemo, onMemoReview, onChange, onBodyDr
         <fieldset className="visit-handoff"><legend>현장 대응·인계</legend><label className="visit-check"><input type="checkbox" checked={draft.handoff.active} onChange={e => update(v => { v.handoff.active = e.target.checked; })} />담당자가 현장 대응 필요를 확인했습니다</label>
           {draft.handoff.active && <><p>일반 안내문 확정·전달 대신 기관 절차를 따릅니다. 이 도구가 증상이나 질환명으로 응급도를 판단하지 않습니다.</p><Field label="기관 절차·출처" value={draft.handoff.procedure} onChange={procedure => update(v => { v.handoff.procedure = procedure; })} /><Note label="중단·인계 기록" value={draft.handoff.record} onChange={record => update(v => { v.handoff.record = record; })} /></>}
         </fieldset>
-        <button type="button" className="primary" onClick={onReview}>현재 상담 내용 검토</button>
+        {!draft.handoff.active && <button type="button" className="primary" onClick={onReview}>현재 상담 내용 검토</button>}
       </section>
     </div>
   </div>;

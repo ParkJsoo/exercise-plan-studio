@@ -60,7 +60,7 @@ for(const width of [390,768,1440])test(width+'px 장비 선택 · 범주와 전�
 
 test('상담 장비 선택 · 검색을 지워도 머신 종류와 선택한 장비를 유지한다',async({page})=>{
   await page.goto('/');
-  await page.getByRole('button',{name:/1회 상담·실천 안내/}).click();
+  await page.getByRole('button',{name:/항목별로 입력/}).click();
   await expect(page.locator('.visit-shell')).toBeVisible();
   const nav=page.getByRole('navigation',{name:'상담 입력 이동'});
   if(await nav.isVisible())await nav.getByRole('button',{name:'정보·측정',exact:true}).click();
@@ -89,7 +89,7 @@ test('저장본을 불러오면 이전 검색 조건은 지우고 저장된 장�
   await storageAction(page,'작업 저장');
   await search.fill('다른 합성 사례의 검색어');
   await expect(machine).toHaveCount(0);
-  await storageAction(page,'저장한 작업 불러오기');
+  await storageAction(page,'저장한 운동계획');
   await openMemberSections(page,'training');
   await expect(search).toHaveValue('');
   await expect(machine).toBeChecked();

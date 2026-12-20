@@ -70,11 +70,12 @@ function localMacReaderAvailable(): boolean {
   return loopback && /Mac/i.test(navigator.platform) && !mobile;
 }
 
-export function BodyInput({ value, onChange, onInvalidate, onDraftChange }: {
+export function BodyInput({ value, onChange, onInvalidate, onDraftChange, onReturn }: {
   value: BodyMeasurement | null;
   onChange: (value: BodyMeasurement | null) => void;
   onInvalidate: () => void;
   onDraftChange?: (dirty: boolean) => void;
+  onReturn?: () => void;
 }) {
   const headingId = useId();
   const [draftDirty, setDraftDirty] = useState(false);
@@ -159,7 +160,7 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange }: {
       const target = pane === "source" ? sourcePane.current :
         (returnMetric.current ? rowRefs.current[returnMetric.current] : null) ?? valuesPane.current;
       target?.focus({ preventScroll: true });
-      target?.scrollIntoView({ block: "start", behavior: "smooth" });
+      target?.scrollIntoView({ block: "start" });
     });
   }
   async function read() {
@@ -225,8 +226,9 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange }: {
   }
   return <section className="body-input" aria-labelledby={headingId}>
     <h3 id={headingId}>선택 · 체성분 자료</h3>
-    <p>자료 없이도 진행할 수 있습니다. 측정 대상자의 동의와 사용 권한을 확인한 자료만 입력하세요. 확인값은 목표 상담과 재평가 참고에 사용하며 근력·통증 원인·재활 단계·운동 허가를 추정하지 않습니다.</p>
+    <p>측정 대상자의 동의와 사용 권한을 확인한 자료만 입력하세요. 자료 없이도 진행할 수 있습니다.</p>
     <details><summary>지원 형식과 자료 처리</summary>
+      <p>확인값은 목표 상담과 재평가에 참고합니다. 근력·통증 원인·재활 단계·운동 허가를 추정하지 않습니다.</p>
       <p>10 MB 이하 PNG·JPEG 사진/스크린샷과 단일 페이지 PDF를 원본 대조용으로 엽니다. HEIC·HEIF는 지원하지 않으며 JPEG·PNG로 내보내거나 화면 캡처/PDF를 사용하세요.</p>
       <p>자동 읽기는 Swift/Vision과 로컬 API가 실행되는 macOS 컴퓨터에서만 시도할 수 있습니다. 휴대폰·태블릿·Windows에서는 원본을 대조해 직접 입력합니다. 화면을 휴대폰에서 연다고 PC 읽기 서비스에 연결되거나 휴대폰 안에서 OCR이 실행되는 것은 아닙니다.</p>
       <p>자동 읽기를 요청한 경우에만 파일을 같은 컴퓨터의 로컬 API에 보냅니다. 수기 대조는 브라우저 안에서 처리하며 외부 AI 전송·결과지 원본 저장은 하지 않습니다. 앱의 원본 미리보기는 확인·제외 시 해제됩니다. 별도로 연 원본 탭은 직접 닫아 주세요.</p>
@@ -265,27 +267,39 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange }: {
         <button type="button" className="body-return-values" onClick={() => showPane("values")}>확인값으로 돌아가기</button>
       </div>}
       <div ref={valuesPane} tabIndex={-1} className="body-values-pane" role="region" aria-label="체성분 확인값 입력">
-        <label>측정일<input type="date" max={today} value={measuredOn} onChange={(event) => editDate(event.target.value)} /></label>
-        {future && <p role="alert">측정일이 미래입니다. 한국시간 오늘({today})까지의 실제 측정일을 확인하세요.</p>}
-        {reading && blockedCandidates && <p role="alert">{reading.dates.length > 1
-          ? `날짜가 여러 개 읽혔습니다 (${reading.dates.join(", ")}).`
-          : `직접 입력한 측정일과 읽은 날짜(${reading.dates[0]})가 다릅니다.`} 읽은 수치는 후보로만 표시합니다. 하루치 자료를 다시 첨부하거나 원본에서 같은 날짜의 값과 단위를 확인해 직접 입력하세요.</p>}
-        <label>기기 표기 (선택)<input value={device} onChange={(event) => { edit(); setDevice(event.target.value); }} placeholder="원본에 적힌 모델명" /></label>
-        {metrics.map(({ id, label, units }) => {
-          const candidates = reading?.candidates.filter((item) => item.metric === id) ?? [];
-          return <fieldset key={id} ref={element => { if (element) rowRefs.current[id] = element; else delete rowRefs.current[id]; }} tabIndex={-1}><legend>{label} <small>비워 두면 제외</small></legend>
-            <div style={{ display: "flex", gap: ".5rem" }}><input aria-label={`${label} 값`} type="number" inputMode="decimal" min="0" step="any" value={rows[id].value} onChange={(event) => editRow(id, { value: event.target.value, typedValue: true })} /><select aria-label={`${label} 단위`} value={rows[id].unit} onChange={(event) => changeUnit(id, event.target.value)}>{units.map((unit) => <option key={unit}>{unit}</option>)}</select></div>
-            {file && <button type="button" className="body-compare-metric" onClick={() => showPane("source", id)}>{label} 원본 대조</button>}
-            {file && <label>원본 위치<input aria-label={`${label} 원본 위치`} value={rows[id].region} placeholder="예: 1페이지 체성분 분석의 체중 행" onChange={(event) => editRow(id, { region: event.target.value, typedRegion: true })} /></label>}
-            {candidates.length > 1 && !blockedCandidates && <p>자료 간 상충 또는 반복 값입니다. 사용할 항목을 원본과 대조해 선택하세요.</p>}
-            {candidates.map((item, index) => <div key={index}><small>읽힌 후보: {item.reading} · {item.page}페이지 · {location(item)}</small>{candidates.length > 1 && !blockedCandidates && <button type="button" onClick={() => editRow(id, { ...candidateRow(item), selected: true })}>이 후보 선택 ({item.value} {item.unit})</button>}</div>)}
-          </fieldset>;
-        })}
+        <div className="body-date-fields">
+          <label>측정일<input type="date" max={today} value={measuredOn} onChange={(event) => editDate(event.target.value)} /></label>
+          {future && <p role="alert">측정일이 미래입니다. 한국시간 오늘({today})까지의 실제 측정일을 확인하세요.</p>}
+          {reading && blockedCandidates && <p role="alert">{reading.dates.length > 1
+            ? `날짜가 여러 개 읽혔습니다 (${reading.dates.join(", ")}).`
+            : `직접 입력한 측정일과 읽은 날짜(${reading.dates[0]})가 다릅니다.`} 읽은 수치는 후보로만 표시합니다. 하루치 자료를 다시 첨부하거나 원본에서 같은 날짜의 값과 단위를 확인해 직접 입력하세요.</p>}
+          <label>기기 표기 (선택)<input value={device} onChange={(event) => { edit(); setDevice(event.target.value); }} placeholder="원본에 적힌 모델명" /></label>
+        </div>
+        <div className="body-metrics">
+          <h4>측정값 <small>사용할 항목만 입력하세요.</small></h4>
+          {metrics.map(({ id, label, units }) => {
+            const candidates = reading?.candidates.filter((item) => item.metric === id) ?? [];
+            return <fieldset key={id} ref={element => { if (element) rowRefs.current[id] = element; else delete rowRefs.current[id]; }} tabIndex={-1}><legend>{label}</legend>
+              <div className="body-measurement">
+                <input aria-label={`${label} 값`} type="number" inputMode="decimal" min="0" step="any" value={rows[id].value} onChange={(event) => editRow(id, { value: event.target.value, typedValue: true })} />
+                <select aria-label={`${label} 단위`} value={rows[id].unit} onChange={(event) => changeUnit(id, event.target.value)}>{units.map((unit) => <option key={unit}>{unit}</option>)}</select>
+                {file && <button type="button" className="body-compare-metric" aria-label={`${label} 원본 대조`} onClick={() => showPane("source", id)}>원본 대조</button>}
+              </div>
+              {file && <label>원본 위치<input aria-label={`${label} 원본 위치`} value={rows[id].region} placeholder="예: 1페이지 체성분 분석의 체중 행" onChange={(event) => editRow(id, { region: event.target.value, typedRegion: true })} /></label>}
+              {candidates.length > 1 && !blockedCandidates && <p>자료 간 상충 또는 반복 값입니다. 사용할 항목을 원본과 대조해 선택하세요.</p>}
+              {candidates.map((item, index) => <div key={index}><small>읽힌 후보: {item.reading} · {item.page}페이지 · {location(item)}</small>{candidates.length > 1 && !blockedCandidates && <button type="button" onClick={() => editRow(id, { ...candidateRow(item), selected: true })}>이 후보 선택 ({item.value} {item.unit})</button>}</div>)}
+            </fieldset>;
+          })}
+        </div>
         <label>측정 조건 / 다음 비교 때 확인할 점 (선택)<textarea value={conditions} placeholder="측정 시점·수분 상태 등 확인한 조건. 변화의 원인을 운동 효과로 단정하지 않습니다." onChange={(event) => { edit(); setConditions(event.target.value); }} /></label>
         <label>체성분 확인자<input value={confirmedBy} onChange={(event) => { edit(); setConfirmedBy(event.target.value); }} /></label>
         <label><input type="checkbox" checked={checked} onChange={(event) => setChecked(event.target.checked)} disabled={!draftDirty || busy} />한 측정일의 지표명·수치·소수점·단위를 원본 또는 직접 확인한 기록과 대조했습니다.</label>
         <div className="button-row body-confirm-actions"><button type="button" disabled={!canConfirm} onClick={confirm}>확인값 사용 · 원본 제거</button>
           <button type="button" onClick={() => { edit(); clearPreview(); setRows(emptyRows()); setDateInput({ value: "", edited: false }); setDevice(""); setConditions(""); setReading(null); setPrevious(null); setConfirmedBy(""); setDraftDirty(false); onChange(null); setMessage("체성분 자료를 제외했습니다. 자료 없이 계획을 계속 작성할 수 있습니다."); }}>체성분 없이 계속</button></div>
+        {onReturn && <div className="body-return" data-pending={draftDirty}>
+          {draftDirty && <span>확인 전 입력은 계획에 반영되거나 저장되지 않습니다.</span>}
+          <button type="button" onClick={onReturn}>계획 준비로 돌아가기</button>
+        </div>}
       </div>
     </div>
   </section>;

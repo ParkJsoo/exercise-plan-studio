@@ -315,3 +315,33 @@
     .studio .session-editor .round-heading h3 {font-size:18px}
   }
 }
+
+@media screen {
+  .studio .studio-workspace .plan-editor > :is(.session-nav,.session-editor,.period-settings,.period-comparison) {border-radius:12px}
+  .studio .round-jump > button {display:flex; align-items:center; justify-content:center; gap:5px}
+  .studio .studio-workspace .plan-editor > .session-nav:has(+ .session-editor) {
+    border-radius:12px 12px 0 0;
+    background:#f9fbfc;
+  }
+  .studio .studio-workspace .plan-editor > .session-nav + .session-editor {
+    margin-top:0; border-top:0; border-radius:0 0 12px 12px; padding-top:12px;
+  }
+  .studio .sheet-line .exercise-card > summary small {line-height:1.55}
+  .studio .sheet-line .exercise-index {font-size:14px; font-weight:600}
+  .studio .sheet-line .exercise-fields > button:first-child {color:var(--accent)}
+  .studio .sheet-line .exercise-card[open] > summary {padding-inline:10px; border-radius:8px}
+  .studio .exercise-sheet .sheet-columns {background:#edf2f5; border-radius:6px 6px 0 0; color:var(--label)}
+  .studio .sheet-line .dose-row input {border-color:#c4d1d8}
+  .studio .sheet-line .dose-row input:focus {border-color:var(--accent)}
+  @container worksheet (width < 440px) {
+    .studio .session-nav .round-jump button {font-size:14px; gap:4px}
+    .studio .round-options > summary {font-size:14px; gap:6px}
+    .studio .exercise-sheet .sheet-line {padding-block:0 14px}
+    .studio .sheet-line .exercise-card > summary {padding-block:10px}
+    .studio .sheet-line .exercise-index {width:16px}
+    .studio .sheet-line .sheet-toggle {padding-inline:2px}
+    .studio .session-editor .round-time {font-size:14px}
+    .studio .dose-row label span {font-size:13px}
+    .studio .session-editor .timing-note {font-size:14px}
+  }
+}

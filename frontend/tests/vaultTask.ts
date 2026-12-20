@@ -13,7 +13,7 @@ export async function openStorage(page:Page) {
   if(await toggle.isVisible() && await toggle.getAttribute('aria-expanded')==='false')await toggle.click();
 }
 export async function storageAction(page:Page,name:string) {
-  if(name==='저장한 작업 불러오기'||name==='보관한 상담 열기')await openStorage(page);
+  if(name==='저장한 운동계획'||name==='보관한 상담 열기')await openStorage(page);
   const locked=await page.locator('.vault-lock').count()===0;
   await page.getByRole('button',{name,exact:true}).click();
   if(locked)await submitPassword(page);

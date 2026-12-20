@@ -1,3 +1,4 @@
+import { ArrowRight, Check, ClipboardCheck, ListChecks, UserRound } from 'lucide-react';
 import { revealField } from './disclosure';
 import { PreviousPlans } from './ResponseHistoryPanel';
 import { PlanReviewContext } from './ReviewContext';
@@ -8,7 +9,7 @@ import { useTransitionFocus } from './useTransitionFocus';
 import { createEntryId } from './entryId';
 import { useAutosave } from './useAutosave';
 import { VaultProvider, useVault } from './VaultProvider';
-import type { VaultAccess } from './vault';
+import { vaultInfo, type VaultAccess } from './vault';
 import { BackupButton } from './BackupDialog';
 import {doseText as observedDoseText} from './resistanceDose';
 import { WorkspacePicker, savedChoices, newKey, workNumber, type WorkChoice } from './WorkspacePicker';
@@ -39,6 +40,8 @@ import './workFlow.css';
 import './reviewFlow.css';
 import { factComplete, StrengthHistory } from './Intake';
 
+const emptyArchive='이 브라우저에 저장한 운동계획이 없습니다.';
+
 type SavedPlan = { snapshot: FinalizedPlan; body: BodyMeasurement | null };
 
 type VisitContext = { member: Member; body: BodyMeasurement | null; bodyRevision: number };
@@ -48,21 +51,21 @@ export function Studio({entry}:{entry?:Entry}) {
 function StudioSession({entry}:{entry?:Entry}) {
   const [generation,reset]=useState(0);
   const seed = useRef<VisitContext | null>(null);
-  const [visiting, setVisiting] = useState(entry==='visit' || entry==='memo' ? entry : null);
+  const [visiting, setVisiting] = useState(entry==='visit' || entry==='memo' || entry==='archive' ? entry : null);
   useEffect(() => { if (visiting) seed.current = null; }, [visiting]);
   return visiting
-    ? <VisitStudio initialContext={seed.current ?? {}} startMemo={visiting==='memo'}
+    ? <VisitStudio initialContext={seed.current ?? {}} startMemo={visiting==='memo'} startArchive={visiting==='archive'}
         onExit={()=>{reset(v=>v+1);setVisiting(null);}} />
-    : <PlanStudio entry={generation===0?entry:undefined} key={generation} onNew={()=>reset(v=>v+1)}
+    : <PlanStudio entry={generation===0?entry:undefined} key={generation} onNew={()=>reset(v=>v+1)} onArchive={()=>setVisiting('archive')}
         onVisit={(context,startMemo)=>{seed.current=context;setVisiting(startMemo?'memo':'visit');}} />;
 }
-function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onVisit: (context: VisitContext, startMemo:boolean) => void }) {
+function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive:()=>void; onNew:()=>void; onVisit: (context: VisitContext, startMemo:boolean) => void }) {
   const vault=useVault();
   const [workKey,setWorkKey]=useState(newKey);
   const baseline=useRef<string|null>(null);
   const [picker,setPicker]=useState<WorkChoice[]|null>(null);
-  const [switching, setSwitching] = useState(false);
-  const transition = useTransitionFocus(switching, () => setSwitching(false));
+  const [switching, setSwitching] = useState<'visit'|'memo'|null>(null);
+  const transition = useTransitionFocus(!!switching, () => setSwitching(null));
   const [step, setStep] = useState<'start' | 'setup' | 'work' | 'output'>(entry==='new'||entry==='import'?'setup':'start');
   const [mode, setMode] = useState<'new' | 'import'>(entry==='import'?'import':'new');
   const [member, setMember] = useState<Member>(blankMember);
@@ -87,7 +90,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
     input?.focus({preventScroll:true});
     input?.scrollIntoView({block:'center'});
   }, [inputError]);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<string | {saved: string}>('');
   const [pendingSource,setPendingSource]=useState<Plan|null>(null);
   const [previous, setPrevious] = useState<Plan | null>(null);
   // Only the exact generated object can identify its inputs. Edits, restored
@@ -127,6 +130,9 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
     return true;
   }
   const dirty = choicePending || workspaceText !== savedText || bodyDraftDirty;
+  useEffect(()=>{
+    if (typeof message !== 'string' && (message.saved !== workspaceText || choicePending)) setMessage('');
+  },[message,workspaceText,choicePending]);
   const returning = useRef(false);
   useEffect(() => {
     const leaving = (event: BeforeUnloadEvent) => { if (dirty) event.preventDefault(); };
@@ -164,7 +170,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
   const output = finals.find(f => f.snapshot.id === shownFinal);
   // Follow changes of screen, leaving in-panel edits and field jumps alone.
   useLayoutEffect(() => {
-    if (step !== 'start') setSwitching(false);
+    if (step !== 'start') setSwitching(null);
     if (step === 'output' || document.querySelector('dialog[open]')) return;
     const target = step === 'start' ? '#task-heading' : step === 'work' ? '#work-' + workPanel : '#setup-' + setupPanel;
     const panel = document.querySelector<HTMLElement>(
@@ -224,11 +230,12 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
   function chooseVisit(button: HTMLButtonElement,startMemo:boolean) {
     if (canonical(member) !== canonical(blankMember()) || body || bodyDraftDirty || plan || finals.length || dirty) {
       transition.remember(button);
-      setSwitching(true);
+      setSwitching(startMemo?'memo':'visit');
     }
     else enterVisit(startMemo);
   }
   function begin(kind: 'new' | 'import') {
+    if(message===emptyArchive)setMessage('');
     setSetupPanel(kind==='import'?'prepare':'member');
     setShowRequirements(false);
     setMode(kind); setStep('setup'); setError('');
@@ -353,7 +360,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
     setError('');setMessage('');
     void vault.run(async db=>{
       await persist(db);
-      setMessage('현재 초안·확정 이력·확인값을 이 브라우저에 저장했습니다. 작성 중인 TUG와 정정 이력도 포함합니다. 체성분 원본과 확인 전 체성분 입력은 제외합니다.');
+      setMessage({saved:workspaceText});
     },setError);
   }
   function duplicateDraft() {
@@ -382,9 +389,16 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
   }
   function restoreLocal(manage=false) {
     setError('');setMessage('');
+    try {
+      const {header,legacy}=vaultInfo(localStorage);
+      if(header===null && !legacy.length){
+        setMessage(emptyArchive);
+        return;
+      }
+    } catch { /* Delegate storage errors to the common vault handler. */ }
     void vault.run(async db=>{
       const choices=await savedChoices(db);
-      if(!choices.length)throw new Error('이 브라우저에 저장된 작업이 없습니다.');
+      if(!choices.length){setMessage(emptyArchive);return;}
       const [only]=choices;
       if(!manage && choices.length===1 && !dirty && !only.invalid)await loadChoice(db,only);
       else setPicker(choices);
@@ -402,7 +416,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
       if (!saved) throw new Error('이 브라우저에 저장된 작업이 없습니다.');
       const {restoredFinals,reopen,draft}=restoreDraft(saved,key===workKey ? finals : []);
       setWorkKey(key);baseline.current=raw;
-      setSwitching(false);setConfirmedBy('');setPendingSource(null);setFocusTarget(null);
+      setSwitching(null);setConfirmedBy('');setPendingSource(null);setFocusTarget(null);
       setBodyDraftDirty(false);
       window.scrollTo(0,0);
       setMember(saved.member); setPlan(draft); setBody(saved.body); setBodyRevision(saved.bodyRevision); setFinals(restoredFinals);
@@ -433,14 +447,15 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
     '다음 화면에서 운동과 분량을 수정할 수 있습니다.';
   const memberForm = (
       <section key="member" id="setup-member" aria-labelledby="member-heading" tabIndex={-1} data-active={setupPanel === 'member'} className="setup-task">
-        <h1 id="member-heading" tabIndex={-1}>{mode==='new'?'새 운동계획':'회원 조건'}</h1>
+        {mode==='new' ? <h1 id="member-heading" tabIndex={-1}>운동 목표와 일정</h1>
+          : <h2 id="member-heading" tabIndex={-1}>회원 조건</h2>}
         <button className="panel-skip no-print" onClick={()=>movePanel('setup','prepare')}>계획 준비로 건너뛰기</button>
         {step === 'setup' && <PreviousPlans.Provider value={mode==='new'?finals:[]}>
           <MemberEditor compact draftError={draftError} key={workspaceEpoch} onPendingChange={setChoicePending} period={{startDate,weeks}} member={member} onChange={modifyMember} />
         </PreviousPlans.Provider>}
         {mode==='new' ? <div className="compact-only member-next">
           <button className="primary" onClick={()=>movePanel('setup','prepare')}>
-            다음 · 계획 기간 설정<span aria-hidden="true">→</span>
+            다음 · 계획 기간 설정<ArrowRight size={19} aria-hidden="true"/>
           </button>
         </div> : <button className="compact-only primary" onClick={()=>movePanel('setup','prepare')}>계획 준비로 이동</button>}
       </section>
@@ -449,13 +464,13 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
       <div key="prepare" className="setup-secondary">
         <section id="setup-prepare" aria-label="계획 준비" tabIndex={-1} data-active={setupPanel === 'prepare'} className="setup-task">
         {mode==='import' && <div className="import-writing">
-          <h1>기존 계획 검토</h1>
+          <h1>운동계획 붙여넣기</h1>
           <label className="studio-field"><span>기존 계획 원문</span><textarea
           id="setup-source" aria-label="기존 계획 원문" value={source} maxLength={12000}
-          aria-invalid={sourceError ? true : undefined} aria-describedby={sourceError ? 'source-error' : undefined}
-          onChange={e => { setSource(e.target.value); if(sourceError) setError(''); }} placeholder={'2026-12-14\n맨몸 스쿼트 2세트 8회; 휴식 60초\n걷기 15분; 휴식 0초'} /></label>
+          aria-invalid={sourceError ? true : undefined} aria-describedby={sourceError ? 'source-error' : 'source-format'}
+          onChange={e => { setSource(e.target.value); if(sourceError) setError(''); }} placeholder={startDate+'\n맨몸 스쿼트 2세트 8회; 휴식 60초\n걷기 15분; 휴식 0초'} /></label>
           {sourceError && <p id="source-error" role="alert" className="studio-notice error">{sourceError.message}</p>}
-          <p className="muted">날짜는 YYYY-MM-DD로, 운동은 한 줄에 하나씩 적어 주세요.</p>
+          <p className="muted" id="source-format">날짜는 YYYY-MM-DD로, 운동은 한 줄에 하나씩 적어 주세요.</p>
         </div>}
         <div className="plan-actions">
         <PlanSchedule start={startDate} weeks={weeks} source={mode==='import'?source:undefined} error={periodError}
@@ -479,7 +494,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
               {plan && <p>새로 만들거나 직접 작성하면 현재 초안을 교체합니다. 확정본은 유지됩니다.</p>}
             </div>
             <button type="button" className="primary" aria-describedby="draft-hint" disabled={underage} onClick={()=>compose('generate')}>
-              운동계획 초안 만들기<span aria-hidden="true">→</span>
+              운동계획 초안 만들기<ArrowRight size={19} aria-hidden="true"/>
             </button>
           </div>
           <details className="draft-options" key={workspaceEpoch}>
@@ -503,7 +518,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
           <h2>체성분 자료 <small>{bodyDraftDirty?'확인 전 입력':body?'확인값 있음':'선택'}</small></h2>
           <button aria-expanded={setupPanel==='body'} aria-label="선택 자료"
             onClick={()=>movePanel('setup',setupPanel==='body'?'prepare':'body')}>{setupPanel==='body'?'접기':'열기'}</button>
-        </div><BodyInput key={workspaceEpoch} value={body} onChange={modifyBody} onDraftChange={setBodyDraftDirty} onInvalidate={() => { setBodyRevision(v => v + 1); setProfessionalChecked(false); }} /></section></div>
+        </div><BodyInput onReturn={()=>movePanel('setup','prepare')} key={workspaceEpoch} value={body} onChange={modifyBody} onDraftChange={setBodyDraftDirty} onInvalidate={() => { setBodyRevision(v => v + 1); setProfessionalChecked(false); }} /></section></div>
   );
   const inWorkspace = step==='work' || step==='output';
   const canSign = current && blockers.length===0;
@@ -513,8 +528,19 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
     if(!current)runReview();
     movePanel('work','review');
   }
+  function openLatest() {
+    if (pendingChoice())return;
+    setShownFinal(finals.at(-1)!.snapshot.id);
+    setStep('output');
+  }
   const openStage = (stage:typeof step) => {
     if (pendingChoice()) return;
+    if(message===emptyArchive)setMessage('');
+    if(stage==='work')setWorkPanel('plan');
+    if(step==='output' && stage!=='start') {
+      setSetupPanel('prepare');
+      setMessage('기존 확정본은 유지됩니다. 현재 초안을 수정하거나 새로 구성한 뒤 다시 검토·확정하세요.');
+    }
     setStep(stage);
     setError('');
   };
@@ -527,52 +553,67 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
           throw new Error('회원 조건이나 검토 기준이 바뀌었습니다. 초안을 다시 확인하세요.');
         setNotices([]); openDraft(preview,checked);
       })}/>}
-    {inWorkspace ? <header className="work-bar no-print">
-      <div className="case-context">
-        <strong>{step==='output' ? '확정한 운동계획' : '운동계획 편집'}</strong>
-        {baseline.current && <span>작업 {workNumber(workKey)}</span>}
-        <span>{step==='output' ? output?.snapshot.plan.startDate : plan?.startDate} 시작</span>
-      </div>
-      <nav className="header-tools" aria-label="계획 작성 단계">
-        <button onClick={()=>openStage('start')}>시작으로</button>
-        <button onClick={()=>openStage('setup')}>계획 조건</button>
-        {step==='work' && finals.length>0 && <button onClick={()=>{
-          if(pendingChoice())return;
-          setShownFinal(finals.at(-1)!.snapshot.id);
-          setStep('output');
-        }}>확정본 {finals.length}</button>}
-        {step==='work' && output && output!==finals.at(-1) &&
-          <button onClick={()=>openStage('output')}>이전 선택본 {finals.indexOf(output)+1}</button>}
-        <button onClick={()=>setPicker([])}>새 회원 시작</button>
-      </nav>
-    </header> : <StudioHeader newMember={step==='setup'?()=>setPicker([]):undefined} count={finals.length} home={()=>{if(pendingChoice())return;setStep('start');setError('');}}
-      show={()=>{if(pendingChoice())return;setShownFinal(finals.at(-1)!.snapshot.id);setStep('output');}}/>}
+    <StudioHeader home={step==='start'?undefined:()=>openStage('start')}
+      newMember={step==='start'?undefined:()=>setPicker([])}
+      save={step==='start'?undefined:saveLocal} dirty={dirty}
+      title={step==='start'?undefined:<>
+        <strong>{step==='output' ? '확정한 운동계획' : step==='work' ? '운동계획 편집' : mode==='new' ? '계획 만들기' : '계획 검토'}</strong>
+        {baseline.current && <small>작업 {workNumber(workKey)}</small>}
+        {inWorkspace && <small className="case-context">{step==='output'?output?.snapshot.plan.startDate:plan?.startDate} 시작</small>}
+      </>}>
+      {!switching && step!=='output' && step!=='work' && finals.length>0 && <button onClick={openLatest}>확정본 {finals.length}</button>}
+      {step==='work' && output && output!==finals.at(-1) &&
+        <button onClick={()=>openStage('output')}>이전 선택본 {finals.indexOf(output)+1}</button>}
+    </StudioHeader>
     <div className="studio-content">
     {step!=='start' && <WorkflowSteps labels={['계획 조건','편집·검토','확정본 전달']}
-      active={step==='setup'?0:step==='work'?1:2}/>}
+      active={step==='setup'?0:step==='work'?1:2}
+      links={[
+        step!=='setup'?{name:'계획 조건',open:()=>openStage('setup')}:undefined,
+        plan && step!=='work'?{name:'초안 편집',open:()=>openStage('work')}:undefined,
+        step==='work' && finals.length ? {name:'확정본 '+finals.length,open:openLatest} :
+          output && step==='setup'?{name:'회원용 확정본',open:()=>openStage('output')}:undefined,
+      ]}/>}
     {vault.dialogs}
       {picker && <WorkspacePicker refresh={items=>setPicker(items.length?items:null)} choices={picker} current={workKey} dirty={dirty} close={()=>setPicker(null)}
         choose={item=>{setPicker(null);if(item)openWork(item);else {window.scrollTo(0,0);onNew();}}}/>}
-      {step==='setup' && baseline.current && <div className="case-context no-print"><strong>작업 {workNumber(workKey)}</strong></div>}
-      {step==='start' && (plan||dirty||baseline.current) && <div className="case-context no-print">
-        <strong>작업 {workNumber(workKey)}</strong>
-        <span>같은 회원으로 계속합니다.</span>
-        <button onClick={()=>setPicker([])}>새 회원 시작</button>
+      {step==='start' && !switching && (plan||dirty||baseline.current) && <div className="case-context no-print">
+        <div><strong>작업 {workNumber(workKey)}</strong><span>같은 회원으로 계속합니다.</span>{dirty && <strong>저장하지 않은 변경이 있습니다</strong>}</div>
+        <nav aria-label="계획 작성 단계">
+          <button onClick={()=>openStage('setup')}>계획 조건</button>
+          {plan && <button onClick={()=>openStage('work')}>초안 편집</button>}
+          {output && <button onClick={()=>openStage('output')}>회원용 확정본</button>}
+          <button onClick={()=>setPicker([])}>새 회원 시작</button>
+        </nav>
       </div>}
-      {!inWorkspace && (plan || finals.length>0) &&
-      <nav className="flow-steps" aria-label="계획 작성 단계">
-        {step==='start' && <button onClick={()=>openStage('setup')}>계획 조건</button>}
-        {plan && <button onClick={()=>openStage('work')}>초안 편집</button>}
-        {output && <button onClick={()=>openStage('output')}>회원용 확정본</button>}
-      </nav>}
-      {typeof error === 'string' && error && <p id="setup-error" role="alert" className="studio-notice error">{error}</p>}{message && <p role="status" className="studio-notice">{message}</p>}
-      {step === 'start' && <><StartChoices begin={begin} chooseVisit={chooseVisit}/>{switching && <section {...transition.panelProps} className="studio-panel" aria-label="상담 전환 확인" aria-describedby="plan-transition"><h2>현재 방문자의 상담으로 전환</h2><p id="plan-transition">현재 회원 정보·건강 제한과 확인된 측정값을 상담에 가져옵니다. 현재 계획 화면을 닫으므로 보관하려는 계획과 확정본은 먼저 저장하세요. 작성 중인 TUG와 정정 이력도 가져옵니다. 체성분 원본과 확인 전 체성분 입력은 제외합니다. 저장한 기간 계획은 유지됩니다.</p><div className="button-row"><button onClick={transition.cancel}>계획 화면 유지</button><button onClick={saveLocal}>현재 계획 먼저 저장</button><button onClick={()=>enterVisit()}>같은 방문자의 상담 시작</button></div></section>}</>}
+      {typeof error === 'string' && error && <p id="setup-error" role="alert" className="studio-notice error">{error}</p>}
+      {message && <p role="status" className="studio-notice">
+        {typeof message==='string'?message:'현재 초안·확정 이력·확인값을 이 브라우저에 저장했습니다. 작성 중인 TUG와 정정 이력도 포함합니다. 체성분 원본과 확인 전 체성분 입력은 제외합니다.'}
+      </p>}
+      {step === 'start' && <>
+        <div hidden={!!switching}><StartChoices begin={begin} chooseVisit={chooseVisit}/></div>
+        {switching && <section {...transition.panelProps} className="switch-panel" aria-label="상담 전환 확인" aria-describedby="plan-transition">
+          <h2>같은 회원의 상담을 시작할까요?</h2>
+          <div id="plan-transition">
+            <p>현재 계획 화면을 닫습니다. 초안과 확정본을 보관하려면 먼저 저장하세요. 이미 저장한 계획은 유지됩니다.</p>
+            <dl>
+              <div><dt>가져올 정보</dt><dd>회원 정보와 건강 제한, 확인된 측정값, 작성 중인 TUG와 정정 이력</dd></div>
+              <div><dt>제외할 정보</dt><dd>체성분 원본과 확인 전 체성분 입력</dd></div>
+            </dl>
+          </div>
+          <div className="button-row">
+            <button onClick={transition.cancel}>계획 화면 유지</button>
+            <button onClick={saveLocal}>현재 계획 먼저 저장</button>
+            <button className="primary" onClick={()=>enterVisit(switching==='memo')}>같은 방문자의 상담 시작</button>
+          </div>
+        </section>}
+      </>}
       {step === 'setup' && <PanelNavigation kind="setup" active={setupPanel} onChange={next => movePanel('setup', next)} items={[["member", "회원 정보"], ["prepare", "계획 준비"], ["body", "선택 자료"]]} />}
       <div hidden={step !== 'setup'} className="setup-grid">
         {mode==='import' ? [prepare,memberForm] : [memberForm,prepare]}
       </div>
       {step === 'work' && <PanelNavigation kind="work" active={workPanel} onChange={next => movePanel('work', next)} items={[["member", "회원 정보"], ["plan", "계획·대안"], ["review", "검토·확정"]]} />}
-      {plan && <div hidden={step !== 'work'} className="studio-workspace"><aside id="work-member" aria-label="회원 정보" tabIndex={-1} data-active={workPanel === 'member'} className="member-sidebar work-task"><h3>{goals[member.goal]}</h3><dl className="member-summary"><div><dt>가능 횟수</dt><dd>주 {member.daysPerWeek ?? '?'}회</dd></div><div><dt>회당 시간</dt><dd>{member.minutes ?? '?'}분</dd></div></dl><p className="muted">{member.inventory ? member.inventory.places.map(p=>p.name+' '+p.items.length+'종').join(' · ') : member.equipment.join(' · ') || '장비 확인 필요'}</p><details><summary>회원 정보 확인·수정</summary>
+      {plan && <div hidden={step !== 'work'} className="studio-workspace"><aside id="work-member" aria-label="회원 정보" tabIndex={-1} data-active={workPanel === 'member'} className="member-sidebar work-task"><h3><UserRound size={18} aria-hidden="true"/>{goals[member.goal]}</h3><dl className="member-summary"><div><dt>가능 횟수</dt><dd>주 {member.daysPerWeek ?? '?'}회</dd></div><div><dt>회당 시간</dt><dd>{member.minutes ?? '?'}분</dd></div></dl><p className="muted">{member.inventory ? member.inventory.places.map(p=>p.name+' '+p.items.length+'종').join(' · ') : member.equipment.join(' · ') || '장비 확인 필요'}</p><details><summary>회원 정보 확인·수정</summary>
           <div className="member-return">
             <button type="button" onClick={()=>movePanel('work','plan')}>계획으로 돌아가기</button>
             <button type="button" className="primary" onClick={()=>attempt(()=>{
@@ -586,17 +627,18 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
           <button className="panel-skip no-print" onClick={()=>movePanel('work','review')}>검토 의견으로 건너뛰기</button>
           {workPanel!=='review' && undo}
           {plan.origin === 'imported' && <section className="source-review" tabIndex={-1}><h3>계획 원문 대조</h3><pre>{plan.sourceText}</pre>{!plan.sourceConfirmed && plan.revision>1 && <p className="notice">편집한 운동 목록과 실행량·강도·부하·장비를 원문과 다시 대조하세요.</p>}{notices.map((text, i) => <p key={i} className="muted">{text}</p>)}<label className="check-line"><input type="checkbox" checked={plan.sourceConfirmed} onChange={e=>compareSource(e.target.checked)} />원문과 일정·항목·수치·단위{member.rehab?' 및 현재 재활 지시':''}를 대조하고 누락을 수정했습니다{pendingSource===plan && ' · 확인하면 재검토 후 검토 화면으로 이동합니다'}</label></section>}
-          {editor}
           <ComparisonPanel member={member} plan={plan} comparison={comparison}
             close={closeComparison} focus={target=>movePanel('work','plan',target)}
             attempt={attempt} chooseAlternative={chooseAlternative}/>
+          {editor}
           <div className="compact-only review-next">
             <button type="button" className="primary" onClick={()=>attempt(reviewFromEditor)}>
-              전체 계획 검토<span aria-hidden="true"> →</span>
+              <ClipboardCheck size={18} aria-hidden="true"/>전체 계획 검토
+              <ArrowRight size={18} aria-hidden="true"/>
             </button>
           </div>
         </div><aside id="work-review" aria-label="검토·확정" tabIndex={-1} data-active={workPanel === 'review'} className="review-sidebar work-task">
-          <div className="review-heading"><h2>검토 의견</h2>
+          <div className="review-heading"><h2><ListChecks size={22} aria-hidden="true"/>검토 의견</h2>
             <span aria-live="polite" className={`review-status ${current && !blockers.length ? 'current' : ''}`}>
               {current ? blockers.length ? '확정 전 해결 '+blockers.length+'건' : '현재 버전 검토 완료'
                 : review ? '평가 갱신 필요 · 이전 결과' : '초안 · 검토 전'}
@@ -608,6 +650,11 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
             <p>전체 회차의 일정과 운동량을 회원 조건과 대조합니다. 적합성과 안전성은 전문가가 확인하세요.</p>
           </div>}
           <button className={current ? 'review-refresh' : 'review-refresh primary'} onClick={() => attempt(() => runReview())}>전체 계획 검토</button>
+          {canSign && <button type="button" className="jump-to-sign" onClick={()=>{
+            const target=document.getElementById('plan-approval');
+            target?.focus({preventScroll:true});
+            target?.scrollIntoView({block:'start'});
+          }}>확정 항목으로 이동<ArrowRight size={17} aria-hidden="true"/></button>}
           <RehabChanges finals={finals} plan={plan} member={member}/>
           {review && <>
             <ReviewFindings key={plan.id+'-'+workspaceEpoch} findings={review.findings} plan={plan} onNavigate={navigateFinding}
@@ -633,7 +680,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
             <details className="review-meta"><summary>검토 시점과 기준</summary><p className="muted">{review.policyVersion.split('/')[0]} · {new Date(review.reviewedAt).toLocaleString('ko-KR')}</p></details>
           </>}
           <div className="confirmation-form" data-ready={canSign} hidden={!canSign && !invalidMeasurement && !repeated.length}>
-            {canSign && <h3>전문가 확정</h3>}
+            {canSign && <h3 id="plan-approval" tabIndex={-1}>전문가 확정</h3>}
             {step==='work' && current && !blockers.length && <PlanReviewContext member={member} plan={plan}
               onMember={field=>movePanel('work','member',field==='rehab'
                 ? '#work-member .rehab-editor' : '#work-member select[aria-label="확인 상태 · 현재 증상·건강 확인"]')}
@@ -668,18 +715,34 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
             {canSign && <p className="muted">확정하면 이 버전이 별도로 남습니다.</p>}
           </div>
         </aside></div>}
-      {step === 'output' && output && <><div className="saved-versions no-print">{finals.map((item, i) => <button key={item.snapshot.id} ref={item.snapshot.id===shownFinal?selectedVersion:null} aria-pressed={item.snapshot.id === shownFinal} onClick={() => setShownFinal(item.snapshot.id)}>확정본 {i + 1} · v{item.snapshot.plan.revision}</button>)}<button onClick={() => { setStep(plan ? 'work' : 'setup'); setWorkPanel('plan'); setSetupPanel('prepare'); setMessage('기존 확정본은 유지됩니다. 현재 초안을 수정하거나 새로 구성한 뒤 다시 검토·확정하세요.'); }}>{plan ? '초안 이어서 편집' : '새 초안 준비하기'}</button><HandoutActions key={output.snapshot.id} prepare={async signal=>(await import('./handoutPdf')).preparePlanPdf(output.snapshot,output.body,finals.indexOf(output)+1,signal)}/></div>
+      {step === 'output' && output && <>
+        <section className="saved-versions no-print" aria-label="확정본 선택과 전달">
+          <div className="edition-heading">
+            <h2>회원용 운동계획서</h2>
+            <button onClick={()=>openStage(plan?'work':'setup')}>{plan?'초안 이어서 편집':'새 초안 준비하기'}</button>
+          </div>
+          <div className="edition-list">
+            {finals.map((item,i)=>{
+              const chosen=item.snapshot.id===shownFinal;
+              return <button key={item.snapshot.id} ref={chosen?selectedVersion:null} aria-pressed={chosen}
+                onClick={()=>setShownFinal(item.snapshot.id)}>
+                {chosen && <Check size={17} aria-hidden="true"/>}확정본 {i+1} · v{item.snapshot.plan.revision}
+              </button>;
+            })}
+          </div>
+          <HandoutActions key={output.snapshot.id} prepare={async signal=>(await import('./handoutPdf')).preparePlanPdf(output.snapshot,output.body,finals.indexOf(output)+1,signal)}/>
+        </section>
         <OutputSaveNotice changed={workspaceText!==savedText} bodyPending={bodyDraftDirty} save={saveLocal}/>
         <HistoricalEvidence key={output.snapshot.id} snapshot={output.snapshot}/>
         <PlanOutput key={output.snapshot.id} document={projectPlan(output.snapshot,output.body,finals.indexOf(output)+1)}/></>}
-      <StudioFooter start={step==='start' && !plan && !dirty && !baseline.current} lock={vault.lock}
+      <StudioFooter hidden={!!switching} start={step==='start' && !plan && !dirty && !baseline.current} lock={vault.lock}
         status={step==='work' || (step==='setup' && (dirty || baseline.current || bodyDraftDirty))
           ? bodyDraftDirty ? '체성분 자료에 확인 전 입력이 있습니다. 체성분 원본·확인 전 입력은 작업 저장에 포함되지 않습니다.'
             : dirty ? '저장하지 않은 변경이 있습니다' : '현재 초안·확인값은 저장 이후 변경 없음'
           : undefined}
         save={step==='work' || step==='setup' || (step==='start' && (plan || dirty || baseline.current)) ||
           (step==='output' && workspaceText===savedText) ? saveLocal : undefined}
-        restore={()=>restoreLocal()}
+        archive={onArchive} restore={()=>restoreLocal()}
         automatic={(step!=="start"||plan||dirty||baseline.current)&&automatic}
         backup={<><button onClick={()=>restoreLocal(true)}>계획 저장본 관리</button>
           {plan && baseline.current && !dirty && step==='work' && <button onClick={duplicateDraft}>같은 회원의 초안 복사</button>}

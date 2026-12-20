@@ -7,7 +7,7 @@ for(const width of [360,390,768,1101,1440]) test(width+'px 시작과 상담 · �
   await page.goto('/');
   await fits();
   await page.screenshot({path:info.outputPath('entry.png')});
-  const visit=page.getByRole('button',{name:'1회 상담·실천 안내',exact:true});
+  const visit=page.getByRole('button',{name:'항목별로 입력',exact:true});
   await visit.focus();
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
@@ -54,13 +54,13 @@ for(const width of [390,820,1440]) test(width+'px 저장 메뉴와 백업 창을
   await age.fill('40');
   const toggle=button('저장본·백업');
   await expect(button('작업 저장')).toBeVisible();
-  await expect(button('저장한 작업 불러오기')).toBeHidden();
+  await expect(button('저장한 운동계획')).toBeHidden();
   await toggle.click();
   await button('백업·복원').click();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(toggle).toHaveAttribute('aria-expanded','true');
-  await button('저장한 작업 불러오기').focus();
+  await button('저장한 운동계획').focus();
   await page.keyboard.press('Escape');
   await expect(toggle).toBeFocused();
   await expect(toggle).toHaveAttribute('aria-expanded','false');

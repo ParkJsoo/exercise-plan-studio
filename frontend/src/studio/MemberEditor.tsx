@@ -1,5 +1,6 @@
 import { onRecordHeading, revealField } from './disclosure';
 import { Interview } from "./Interview";
+import { CalendarDays, Dumbbell, History, ShieldCheck } from 'lucide-react';
 import {supportsMixedPriority} from './plan/priority';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ExerciseChoices } from './ExerciseChoices';
@@ -81,12 +82,13 @@ export function FactEditor({ label, fact, onChange, freshSource, reuse }: {
   </details>;
 }
 function IntakeSection({compact,group,title,status,children}:{
-  compact:boolean;group:string;title:string;status:string;children:ReactNode;
+  compact:boolean;group:'training'|'check';title:string;status:string;children:ReactNode;
 }) {
-  if (!compact) return <>{children}</>;
+  const Icon=group==='check'?ShieldCheck:Dumbbell;
+  if (!compact) return <><h3 className="member-subheading"><Icon aria-hidden="true"/>{title}</h3>{children}</>;
   return <details className={'member-section member-'+group}>
     <summary onClick={group==='check'?onRecordHeading:undefined}>
-      <strong>{title}</strong><span>{status}</span>
+      <strong><Icon aria-hidden="true"/>{title}</strong><span>{status}</span>
     </summary>
     {children}
   </details>;
@@ -166,19 +168,19 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
   return <div className="member-editor" data-shared-source={!!grouped}>
     <div id="intake-basics" tabIndex={-1}>
       <div className="field-pair intake-basics">
-        <label className="member-goal">우선 목표
+        <label className="member-goal"><span>우선 목표</span>
           <select aria-label="우선 목표 / 케이스" value={member.goal} onChange={e => factual({ goal: e.target.value as Member['goal'] })}>
             {Object.entries(goals).map(([v, title]) => <option key={v} value={v}>{title}</option>)}
           </select>
         </label>
         <label className="member-age"><span>나이</span>
-          <input aria-label="실제 나이" aria-describedby={draftError ? "draft-error" : undefined} type="number" inputMode="numeric" min={0} max={120} value={member.age??''}
-            onChange={e=>factual({age:e.target.value===''?null:Number(e.target.value)})}/>세
+          <span className="number-field"><input aria-label="실제 나이" aria-describedby={draftError ? "draft-error" : undefined} type="number" inputMode="numeric" min={0} max={120} value={member.age??''}
+            onChange={e=>factual({age:e.target.value===''?null:Number(e.target.value)})}/><span>세</span></span>
         </label>
       </div>
       <div className="field-pair intake-availability">
-        <QuickNumber label="주당 가능 횟수" prefix="일주일에" unit="회" max={7} values={[2,3,4,5]} value={member.daysPerWeek} onChange={daysPerWeek=>factual({daysPerWeek})}/>
-        <QuickNumber label="회당 가능 시간 (분)" prefix="한 번에" unit="분" max={240} values={[20,30,45,60]} value={member.minutes} onChange={minutes=>factual({minutes})}/>
+        <QuickNumber label="주당 가능 횟수" prefix="주당 가능 횟수" unit="회" max={7} values={[2,3,4,5]} value={member.daysPerWeek} onChange={daysPerWeek=>factual({daysPerWeek})}/>
+        <QuickNumber label="회당 가능 시간 (분)" prefix="회당 가능 시간" unit="분" max={240} values={[20,30,45,60]} value={member.minutes} onChange={minutes=>factual({minutes})}/>
       </div>
       <ScheduleWish member={member}/>
       {needsCheck && member.information.status==='unknown' && <div className="recheck-member" role="status">
@@ -197,7 +199,7 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
     {compact && !rehab && member.goal!=="rehab" && <Interview member={member} factual={factual} change={change}/>}
     <div className="schedule-options">
     {!rehab && member.goal !== 'rehab' && <details className="fact-field recent-sessions" tabIndex={-1}>
-      <summary><strong>최근 7일 운동·희망 일정 (선택)</strong>
+      <summary><strong><History aria-hidden="true"/>최근 7일 운동·희망 일정 (선택)</strong>
         <span>{[member.recentSessions!=null && '최근 7일 '+member.recentSessions+'회',
           member.recentResistanceDays!=null && '근력 '+member.recentResistanceDays+'일'].filter(Boolean).join(' · ')}</span>
       </summary>
@@ -234,7 +236,7 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
       </div>
     </details>}
     <details className="fact-field weekday-editor" tabIndex={-1}>
-      <summary><strong>운동 가능 요일 · {member.availableWeekdays==null?'미지정':member.availableWeekdays.map(d=>weekdayNames[d-1]).join('·') || '선택 필요'}</strong></summary>
+      <summary><strong><CalendarDays aria-hidden="true"/>운동 가능 요일 · {member.availableWeekdays==null?'미지정':member.availableWeekdays.map(d=>weekdayNames[d-1]).join('·') || '선택 필요'}</strong></summary>
       <p className="muted">실제로 가능한 요일만 고르세요. 일정은 시작일부터 7일씩 나눠 날짜 간격을 고르게 배치합니다. 직접 작성하거나 가져온 날짜는 검토할 때 대조합니다.</p>
       <div className="available-days">{weekdayNames.map((name,i)=>{
         const selected=member.availableWeekdays?.includes(i+1) ?? false;

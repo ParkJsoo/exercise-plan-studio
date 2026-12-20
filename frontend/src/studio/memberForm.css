@@ -1,66 +1,78 @@
 @media screen {
   .studio[data-step] .member-editor {
-    --ink:#172622;
-    --accent:#12644f;
-    --line:#dfe6e2;
-    --muted:#52645e;
     container:intake / inline-size;
     color:var(--ink);
     font-size:16px;
   }
   .studio[data-step] .member-editor #intake-basics {
     display:grid;
-    gap:20px;
-    padding-block:6px 18px;
+    gap:16px;
+    padding-bottom:22px;
   }
   .studio[data-step] .member-editor :is(.intake-basics,.intake-availability) {
     grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:12px 32px;
+    gap:12px 20px;
   }
   .studio[data-step] .member-editor :is(.member-age,.member-goal,.schedule-entry) {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:6px;
+    font-size:15px;
+    color:var(--label);
+    font-weight:600;
+  }
+  .studio .member-editor .number-field {
+    position:relative;
     display:flex;
     align-items:center;
-    min-width:0;
-    gap:10px;
-    font-size:16px;
-    font-weight:550;
+  }
+  .studio .member-editor .number-field > span {
+    position:absolute;
+    right:12px;
+    pointer-events:none;
+    font-size:15px;
+    font-weight:500;
+    color:var(--muted);
   }
   .studio[data-step] .member-editor #intake-basics :is(input,select) {
     min-width:0;
-    width:84px;
-    padding:7px 8px;
-    color:var(--accent);
-    font-size:18px;
-    font-weight:700;
-    line-height:1.4;
+    width:100%;
+    min-height:46px;
+    padding:8px 12px;
+    color:var(--ink);
+    font-size:16px;
+    font-weight:550;
+    line-height:1.5;
     border:1px solid var(--control);
     border-radius:8px;
-    text-align:center;
-    background:#fff;
+    background:var(--paper);
   }
-  .studio[data-step] .member-editor #intake-basics select {
-    flex:1;
-    text-align:left;
-    font-size:18px;
-  }
+  .studio[data-step] .member-editor #intake-basics input {padding-right:62px}
+  .studio[data-step] .member-editor #intake-basics .member-age input {padding-right:32px}
   .studio[data-step] .member-editor #intake-basics :is(input,select):focus-visible {
     outline:2px solid var(--accent);
     outline-offset:2px;
   }
   .studio[data-step] .member-editor .quick-number [role=group] {
     margin:6px 0 0;
-    gap:6px;
+    gap:4px;
   }
   .studio[data-step] .member-editor .quick-number button {
-    background:#f4f7f5;
+    background:var(--subtle);
     border:0;
     color:var(--muted);
-    border-radius:3px;
+    border-radius:8px;
     font-size:15px;
+    font-weight:550;
     min-height:44px;
   }
-  .studio[data-step] .member-editor .quick-number button:hover { background:#e2efe8; }
-  .studio[data-step] .member-editor .quick-number button[aria-pressed=true] { color:white; background:var(--accent); }
+  .studio[data-step] .member-editor .quick-number button:hover { background:var(--accent-soft);color:var(--accent) }
+  .studio[data-step] .member-editor .quick-number button[aria-pressed=true] {
+    background:var(--accent-soft);
+    box-shadow:inset 0 0 0 1.5px var(--accent);
+    color:var(--accent);
+    font-weight:650;
+  }
   .studio[data-step] .member-editor .schedule-wish {
     display:flex;
     flex-wrap:wrap;
@@ -79,8 +91,8 @@
   .studio[data-step] .member-editor .intake-notes { margin-top:18px; }
   .studio[data-step] .member-editor .studio-field > span { color:var(--ink); font-size:15px; }
   .studio[data-step] .member-editor :is(.member-memo,.source-fact input,.source-fact select,.picker-controls input,.picker-controls select) {
-    border-color:#b7c6bf;
-    border-radius:5px;
+    border-color:var(--control);
+    border-radius:8px;
     color:var(--ink);
     font-size:16px;
   }
@@ -93,24 +105,21 @@
   }
   .studio[data-step] .member-editor .picker-grid label { border-color:var(--line); border-radius:5px; color:var(--ink); }
   .studio[data-step] .member-editor .picker-grid label[data-selected=true],
-  .studio[data-step] .member-editor .source-shortcut button { color:var(--accent); background:#eef6f1; border-color:#9dbfb1; }
+  .studio[data-step] .member-editor .source-shortcut button { color:var(--accent); background:var(--accent-soft); border-color:var(--control); }
   .studio[data-step] .member-editor .picker-grid input[type=checkbox] { accent-color:var(--accent); }
   .studio[data-step] .member-editor :is(.picker-heading span,.picker-selected) { color:var(--accent); }
   .studio[data-step] .member-editor .missing-records { display:flex; align-items:center; flex-wrap:wrap; gap:0 16px; }
   .studio[data-step] .member-editor .missing-records button { text-decoration:underline; text-underline-offset:4px; }
-  @container intake (max-width:550px) {
-    .studio[data-step] .member-editor .intake-basics { grid-template-columns:minmax(0,1fr) auto; gap:14px; }
-    .studio[data-step] .member-editor :is(.member-goal,.member-age) { flex-direction:column; align-items:start; gap:0; }
-    .studio[data-step] .member-editor .member-age { display:grid; grid-template-columns:auto auto; align-items:center; column-gap:5px; }
-    .studio[data-step] .member-editor .member-age span { grid-column:1 / -1; }
-    .studio[data-step] .member-editor #intake-basics select { width:100%; flex:auto; }
-    .studio[data-step] .member-editor .intake-availability { grid-template-columns:1fr; }
-    .studio[data-step] .member-editor #intake-basics { gap:14px; }
+  @container intake (width < 480px) {
+    .studio[data-step] .member-editor .intake-basics {grid-template-columns:minmax(0,1fr) 100px;gap:12px}
+    .studio[data-step] .member-editor .intake-availability {grid-template-columns:1fr;gap:14px}
+    .studio[data-step] .member-editor .schedule-entry {grid-template-columns:1fr minmax(132px,48%);align-items:center}
+    .studio[data-step] .member-editor #intake-basics {gap:14px;padding-bottom:16px}
   }
-  @container intake (max-width:285px) {
-    .studio[data-step] .member-editor .intake-basics { grid-template-columns:1fr; }
-    .studio[data-step] .member-editor .member-age { display:flex; flex-direction:row; align-items:center; }
-    .studio[data-step] .member-editor .schedule-entry { flex-wrap:wrap; gap:6px; }
+  @container intake (width < 280px) {
+    .studio[data-step] .member-editor .intake-basics {grid-template-columns:1fr}
+    .studio[data-step] .member-editor .member-age {grid-template-columns:1fr minmax(132px,48%);align-items:center}
+    .studio[data-step] .member-editor #intake-basics input {padding-inline-start:8px}
   }
 }
 @media screen {
@@ -147,41 +156,53 @@
 
 @media screen {
   /* Schedule and member sections share a fixed heading position in both states. */
-  .studio .member-editor .schedule-options {display:grid;gap:10px}
-  .studio[data-step] .member-editor :is(.schedule-options > details.fact-field,details.member-section) {
-    border:1px solid var(--line); border-radius:12px; padding:0 18px;
+  .studio .member-editor .member-subheading {
+    display:flex;align-items:center;gap:10px;margin:28px 0 12px;padding-top:20px;border-top:1px solid var(--line);
+  }
+  .studio .member-editor .schedule-options {display:grid}
+  .studio .member-editor :is(.member-section,.interview-fold,.schedule-options > details) > summary strong {
+    display:flex;align-items:center;gap:10px;font-weight:600;
+  }
+  .studio .member-editor :is(.member-subheading,summary > strong) svg {
+    width:19px;height:19px;flex:none;stroke-width:1.8;color:var(--muted);
+  }
+  .studio .member-editor details[open] > summary strong svg {color:var(--accent)}
+  .studio[data-step] .member-editor :is(.schedule-options > details.fact-field,details.member-section,details.interview-fold) {
+    border:0; border-top:1px solid var(--line); border-radius:0; padding:0;
     background:white; min-width:0;
   }
   .studio[data-step] .member-editor .schedule-options > details.fact-field {margin:0}
-  main.studio[data-step] .member-editor details.member-section {margin:10px 0 0}
-  .studio[data-step] .member-editor :is(.schedule-options > details.fact-field,details.member-section)[open] {
-    padding-bottom:18px; border-color:#afc9c1;
+  main.studio[data-step] .member-editor details.member-section {margin:8px 0 0}
+  main.studio[data-step] .member-editor details.member-training {margin-top:0}
+  .studio[data-step] .member-editor :is(.schedule-options > details.fact-field,details.member-section,details.interview-fold)[open] {
+    padding-bottom:12px;
   }
-  .studio[data-step] .member-editor :is(.schedule-options > details.fact-field,details.member-section) > summary,
+  .studio[data-step] .member-editor :is(.schedule-options > details.fact-field,details.member-section,details.interview-fold) > summary,
   main.studio .record-panel > summary {
-    display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center;
+    display:grid; grid-template-columns:minmax(0,auto) minmax(0,1fr) auto; align-items:center;
     gap:5px 14px; padding:15px 0; cursor:pointer; color:var(--ink); list-style:none;
-    font-size:17px; line-height:1.5; font-weight:650; overflow-wrap:anywhere;
+    font-size:16px; line-height:1.5; font-weight:600; overflow-wrap:anywhere;
   }
-  .studio .member-editor :is(.schedule-options > details,.member-section) > summary > span {
+  .studio .member-editor :is(.schedule-options > details,.member-section,.interview-fold) > summary > span {
     color:var(--muted); text-align:right; font-size:14px; font-weight:500;
   }
+  .studio .member-editor .member-check:has(.record-panel[data-conflict=true]) > summary > span {color:var(--alert);font-weight:600}
   .studio .member-editor :is(.resistance-settings,.tug-editor,.exercise-choices details) > summary {
     display:flex;align-items:center;gap:8px;list-style:none;min-height:48px;cursor:pointer;
   }
-  .studio :is(.schedule-options > details,.member-section,.record-panel,.visit-facts > details,.member-editor :is(.resistance-settings,.tug-editor,.exercise-choices details)) > summary::-webkit-details-marker {display:none}
-  .studio :is(.schedule-options > details,.member-section,.record-panel,.visit-facts > details,.member-editor :is(.resistance-settings,.tug-editor,.exercise-choices details)) > summary::after {
+  .studio :is(.schedule-options > details,.member-section,.interview-fold,.record-panel,.visit-facts > details,.member-editor :is(.resistance-settings,.tug-editor,.exercise-choices details)) > summary::-webkit-details-marker {display:none}
+  .studio :is(.schedule-options > details,.member-section,.interview-fold,.record-panel,.visit-facts > details,.member-editor :is(.resistance-settings,.tug-editor,.exercise-choices details)) > summary::after {
     content:''; grid-column:3; grid-row:1; width:9px; height:9px; margin:0 5px 4px;
     border:solid var(--accent); border-width:0 2px 2px 0; transform:rotate(45deg);
   }
-  .studio :is(.schedule-options > details,.member-section,.record-panel,.visit-facts > details,.member-editor :is(.resistance-settings,.tug-editor,.exercise-choices details))[open] > summary::after {
+  .studio :is(.schedule-options > details,.member-section,.interview-fold,.record-panel,.visit-facts > details,.member-editor :is(.resistance-settings,.tug-editor,.exercise-choices details))[open] > summary::after {
     transform:rotate(225deg); margin-block:5px 0;
   }
   main.studio .member-editor :is(.resistance-settings,.tug-editor,.exercise-choices details) > summary::after {
     margin-left:auto;flex:none;
   }
-  .studio[data-step] .member-editor :is(.schedule-options > details.fact-field,details.member-section)[open] > summary {
-    color:var(--accent); margin-bottom:12px; border-bottom:1px solid var(--line);
+  .studio[data-step] .member-editor :is(.schedule-options > details.fact-field,details.member-section,details.interview-fold)[open] > summary {
+    color:var(--accent); margin-bottom:6px;
   }
   .studio .member-editor .recent-sessions h4 {font-size:16px;margin:8px 0}
   .studio .member-editor .recent-sessions h4:not(:first-of-type) {margin-top:20px;border-top:1px solid var(--line);padding-top:16px}
@@ -194,13 +215,12 @@
   .studio .member-editor #intake-check .source-shortcut p {width:auto;max-width:100%;font-size:15px}
   .studio .member-editor #intake-check .source-shortcut button {min-height:44px;font-size:15px}
   @container intake (width < 600px) {
-    .studio[data-step] .member-editor :is(.schedule-options > details.fact-field,details.member-section) {padding-inline:12px}
-    .studio[data-step] .member-editor :is(.schedule-options > details.fact-field,details.member-section) > summary {
+    .studio[data-step] .member-editor :is(.schedule-options > details.fact-field,details.member-section,details.interview-fold) > summary {
       grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;font-size:16px;
     }
-    .studio .member-editor :is(.schedule-options > details,.member-section) > summary > span {grid-column:1;text-align:left}
-    .studio .member-editor :is(.schedule-options > details,.member-section) > summary > span:empty {display:none}
-    .studio .member-editor :is(.schedule-options > details,.member-section) > summary::after {grid-column:2}
+    .studio .member-editor :is(.schedule-options > details,.member-section,.interview-fold) > summary > span {grid-column:1;text-align:left;padding-inline-start:29px}
+    .studio .member-editor :is(.schedule-options > details,.member-section,.interview-fold) > summary > span:empty {display:none}
+    .studio .member-editor :is(.schedule-options > details,.member-section,.interview-fold) > summary::after {grid-column:2}
     .studio .member-editor .recent-sessions .quick-number {gap:6px}
     .studio .member-editor .recent-sessions .field-pair {grid-template-columns:minmax(0,1fr)}
   }

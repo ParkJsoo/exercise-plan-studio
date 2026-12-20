@@ -72,11 +72,11 @@ for (const width of [390,820,1320]) test.describe(width+'px', () => {
     await expect(button('회원용 계획 확정')).toBeHidden();
     await enter('시작으로');
     await check('#task-heading');
-    await enter('1회 상담·실천 안내');
+    await enter('항목별로 입력');
     await check('[aria-label="상담 전환 확인"]');
     await page.keyboard.press('Escape');
-    await expect(button('1회 상담·실천 안내')).toBeFocused();
-    await enter('1회 상담·실천 안내');
+    await expect(button('항목별로 입력')).toBeFocused();
+    await enter('항목별로 입력');
     await enter('같은 방문자의 상담 시작');
     await page.getByLabel('방문 이유',{exact:true}).fill('합성 사례');
     await enter('다음 방문자 시작');
@@ -124,7 +124,7 @@ test('펼친 회원 정보를 유지한 채 계획으로 돌아와도 초점이 
 test('포인터로 연 전환 안내를 키보드로 취소하면 해당 버튼이 다시 선택된다', async ({page}) => {
   const button = (name:string) => page.getByRole('button',{name,exact:true});
   await page.goto('/');
-  await button('1회 상담·실천 안내').click();
+  await button('항목별로 입력').click();
   await page.getByLabel('방문 이유',{exact:true}).fill('합성 사례');
   await button('다음 방문자 시작').click();
   await page.keyboard.press('Escape');

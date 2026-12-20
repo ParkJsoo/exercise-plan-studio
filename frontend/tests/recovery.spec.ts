@@ -53,7 +53,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await page.close();
     const next=await context.newPage();
     await next.goto('/');
-    await actions(next).hit('1회 상담·실천 안내');
+    await actions(next).hit('항목별로 입력');
     await storageAction(next,'이 작업 자동 저장 켜기');
     await actions(next).fill('방문 이유','합성 상담 복원');
     await expect(next.getByText('자동 저장 완료',{exact:true})).toBeVisible();
@@ -78,10 +78,10 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await storageAction(target,'이 브라우저에 복원');
     await expect(target.getByRole('dialog')).toContainText('추가 2건');
     await t.hit('닫기');
-    await t.hit('저장한 작업 불러오기');
+    await t.hit('저장한 운동계획');
     await expect(t.field('실제 나이')).toHaveValue('42');
     await target.reload();
-    await t.hit('1회 상담·실천 안내');
+    await t.hit('항목별로 입력');
     await expect(t.field('방문 이유')).toHaveValue('');
     await storageAction(target,'보관한 상담 열기');
     await target.getByRole('button',{name:/보관 번호 .* 열기/}).click();

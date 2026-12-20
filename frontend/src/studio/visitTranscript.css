@@ -1,14 +1,13 @@
 @media screen {
   .studio .visit-transcript > button {
-    width:100%; display:flex; align-items:center; text-align:left; gap:8px 20px; flex-wrap:wrap;
-    padding:18px 22px; background:var(--accent-soft); color:var(--accent-hover); border:1px solid #acd3c1;
-    margin-bottom:28px; font-size:16px;
+    display:inline-flex; align-items:center; gap:8px; padding:6px 0;
+    color:var(--accent); border:0; font-size:15px;
   }
-  .visit-transcript > button strong {font-size:19px}
-  .visit-transcript > button strong::after {content:' →'}
+  .studio .visit-transcript > button:hover { text-decoration:underline; background:none }
   .visit-transcript dialog {
-    width:min(1080px,96vw); max-width:none; padding:0; border:none; border-radius:16px;
+    width:min(1080px,96vw); max-width:none; padding:0; border:none; border-radius:12px;
     max-height:94dvh; color:var(--ink); background:white; overscroll-behavior:contain;
+    margin:3dvh auto 0; box-shadow:0 18px 62px #142d3921;
   }
   .visit-transcript dialog::backdrop { background:#102e287a }
   .visit-transcript form { display:block; margin:0 }
@@ -16,20 +15,29 @@
     display:flex; align-items:center; justify-content:space-between; gap:16px;
     padding:14px 24px; background:white;
   }
-  .studio .visit-transcript header h2 {margin:0}
+  .studio .visit-transcript header h2 {margin:0; font-size:clamp(19px,3vw,22px)}
+  .studio .visit-transcript header button {flex:none}
   .visit-transcript header {border-bottom:1px solid var(--line)}
   .visit-transcript footer {border-top:1px solid var(--line); color:var(--muted); font-size:14px; line-height:1.55}
   .visit-transcript footer button {flex:none; min-height:48px}
-  .transcript-columns {display:grid; grid-template-columns: 4fr 5fr}
-  .transcript-columns > div {min-width:0; padding:20px 24px; display:grid; gap:10px; align-content:start}
-  .transcript-columns > div:first-child {background:#f3f8f5}
+  .transcript-columns {display:grid; grid-template-columns:minmax(0,4fr) minmax(0,5fr)}
+  .transcript-columns > div {min-width:0; padding:20px 24px; display:grid; gap:10px; align-content:start; overflow-wrap:anywhere}
+  .transcript-columns > div:first-child {background:var(--subtle)}
+  .studio .transcript-columns .transcript-empty {justify-items:center;align-content:center;text-align:center}
+  .studio .transcript-columns .transcript-empty svg {color:var(--accent);margin-bottom:4px}
+  .studio .transcript-columns .transcript-empty b {font-size:18px}
+  .studio .transcript-columns .transcript-empty p {max-width:30ch; line-height:1.7; font-size:15px}
+  .studio .transcript-columns .transcript-result-title {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;color:var(--ink);font-size:18px}
+  .studio .transcript-columns .transcript-result-title b {scroll-margin-top:12px;}
+  .studio .transcript-columns .transcript-jump {display:none}
+  .studio .transcript-source > label small {font-weight:400;color:var(--muted);font-size:14px}
   .studio .transcript-columns label {display:grid; gap:4px; min-width:0; color:var(--label); font-size:15px; font-weight:600}
   .studio .transcript-columns :is(textarea,input) {
     width:100%; min-width:0; min-height:44px; padding:9px 12px; font:inherit; font-weight:400;
     line-height:1.45; font-size:16px; border:1px solid var(--control); border-radius:8px; background:white;
   }
   .studio .transcript-columns textarea {resize:vertical; field-sizing:content; max-height:34dvh}
-  .studio .transcript-columns > div:first-child > label textarea {min-height:136px; line-height:1.55}
+  .studio .transcript-columns > div:first-child > label textarea {min-height:136px; line-height:1.55; margin-block:6px}
   .studio .transcript-columns p {margin:0; color:var(--muted); line-height:1.5; font-size:14px}
   .transcript-reasons,.transcript-pair {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
   .studio .transcript-reasons button {min-height:44px}
@@ -38,15 +46,21 @@
   .transcript-reference p {white-space:pre-wrap; max-height:24vh; overflow:auto}
   .transcript-reference button {margin:0 8px}
   @media(min-width:740px) and (min-height:620px) {
-    .visit-transcript footer {position:sticky;bottom:0}
-    .studio .transcript-columns :is(input,textarea,button) {scroll-margin-block:96px}
-    .transcript-columns > div:first-child {position:sticky; top:0; align-self:start; max-height:calc(94dvh - 152px); overflow:auto}
+    .visit-transcript dialog > :is(form,.field-notes) {
+      display:grid; grid-template-rows:auto minmax(0,1fr) auto; max-height:94dvh;
+    }
+    .transcript-columns > div {overflow:auto;scroll-padding-block:14px}
   }
   @media(max-width:739px) {
-    .transcript-columns {grid-template-columns:1fr}
+    .transcript-columns {grid-template-columns:minmax(0,1fr)}
+    .studio .transcript-columns .transcript-empty {display:none}
+    .studio .transcript-columns .transcript-jump {
+      display:flex;align-items:center;justify-content:center;gap:6px;color:var(--accent);
+      padding:6px 2px;border:0;background:transparent;font-size:14px;
+    }
+    .studio .transcript-columns .transcript-jump svg {flex:none}
     .visit-transcript :is(header,footer),.transcript-columns > div {padding:14px}
     .visit-transcript footer {flex-direction:column;align-items:stretch}
-    .studio .visit-transcript > button {padding:14px}
   }
 }
 @media screen {
@@ -67,10 +81,11 @@
   }
 }
 @media screen {
-  .local-assist {display:grid; gap:8px}
-  .studio .local-assist button {min-height:46px; color:white; background:var(--accent)}
-  .studio .local-assist button:disabled {background:var(--muted)}
-  .studio .local-assist button:hover:not(:disabled) {background:var(--accent-hover)}
+  .local-assist {display:flex; flex-wrap:wrap; gap:6px; border-top:1px solid var(--line); padding-top:12px; margin-top:6px}
+  .studio .local-assist button {min-height:44px; flex:1 1 auto; padding:8px; font-size:14px; color:var(--accent); background:white}
+  .studio .local-assist button:disabled {color:var(--muted)}
+  .studio .local-assist button:hover:not(:disabled) {background:var(--accent-soft)}
+  .studio .local-assist p {width:100%}
   .ai-tag {color:var(--accent-hover); background:var(--accent-soft); padding:2px 6px; border-radius:4px}
   .ai-outline {padding:14px; border-left:3px solid var(--accent); background:#f3f8f5; overflow-wrap:anywhere}
   .studio .ai-outline p {margin-top:4px; color:var(--ink)}
@@ -102,12 +117,7 @@
   }
 }
 @media screen {
-  .studio .local-assist .quote-only:not(:hover) {
-    color:var(--accent-hover); border:1px solid var(--control); background:white;
-  }
-  .studio .local-assist .quote-only:disabled {color:var(--muted)}
   .studio .member-wording {gap:16px}
-  .studio .member-wording > b {font-size:20px;color:var(--accent-hover)}
   .studio .member-wording label {gap:8px}
   .studio .member-wording textarea {line-height:1.65}
   .studio .member-wording .quote-review {
