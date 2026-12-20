@@ -13,6 +13,9 @@ Choose a session above the exercise list. For session or weekly changes, expand 
 
 Enter **바꾸려는 이유** (Reason) or choose a shortcut. Check **유지할 목표** (Goal to preserve) and revise the wording if needed. Once the comparison criterion and required conditions are ready, results appear automatically. Use **대안 찾기** (Find alternatives) to retry. Verify free-text requests and whether the result meets the goal yourself. Edit requests outside the available criteria manually.
 
+- In the results, use **조건 수정** (Edit criteria) to change the comparison, or **계획으로 복귀** (Return to plan) to go back without applying an option.
+- To make a manual change, choose **다른 요청 — 직접 편집** (Other request — edit manually) under **자동 대안 기준** (Comparison criterion). Use the edit button to open the selected exercise, session or workout date. Returning to the previous criterion keeps the entered settings. Confirm any change to the initial amount again.
+
 ## Fit a session into a time limit
 
 Suppose the member has 30 minutes and the estimate is 37 minutes 54 seconds.
@@ -60,6 +63,8 @@ Compare calendar gaps to neighboring sessions across both week boundaries. When 
 ## Apply and review again
 
 Choose **적용하고 검토로 이동** (Apply and open review) or **적용하고 계속 편집** (Apply and keep editing). For imported plans that require another comparison, check the changes against the source first, then review again.
+
+When replacing an exercise, check the proposed volume, rest, equipment, intensity and adjustment criteria. Expand **기존 조건과 비교** (Compare with current conditions) when available. If the replacement leaves amounts blank, choose **적용하고 계속 편집** to enter the new amounts first.
 
 Applying or undoing an option creates a new revision and reruns checks on the entire plan. Before further plan edits, choose **대안 적용 전으로 되돌리고 재검토** (Undo the alternative and review again) if needed. Check [remaining findings before finalization](plan-review.md).
 

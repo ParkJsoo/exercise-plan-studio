@@ -94,31 +94,36 @@ function ImpactScope({title,before,after,member}: {
   </section>;
 }
 
-function ExerciseChange({before,after,heading}: {before:Exercise; after:Exercise; heading:boolean}) {
+function ExerciseChange({before,after,heading,swap}: {before:Exercise; after:Exercise; heading:boolean; swap:boolean}) {
   const a=execution(before), b=execution(after);
   const keys=(Object.keys(a) as (keyof typeof a)[]).filter(k=>k!=='수행 시간' || a[k] || b[k]);
-  const immediate=keys.filter(k=> k==='실행량' || k==='휴식' || (k!=='수행' && a[k]!==b[k]));
+  const conditions=keys.filter(k=>swap && (k==='강도' || k==='부하' || k==='조절·중단') && a[k]!==b[k]);
+  const immediate=keys.filter(k=> k==='실행량' || k==='휴식' || (k!=='수행' && a[k]!==b[k] && !conditions.includes(k)));
   const remaining=keys.filter(k=>!immediate.includes(k));
   const row=(key:keyof typeof a)=><Difference key={key} title={key} before={a[key]} after={b[key]}/>;
   return <div className="impact-exercise">
     {heading && <strong>{before.name}</strong>}
     <ColumnLabels/>
     <dl>
-      {before.name!==after.name && <Difference title="운동" before={before.name} after={after.name}/>}
+      {!swap && before.name!==after.name && <Difference title="운동" before={before.name} after={after.name}/>}
       {immediate.map(row)}
     </dl>
+    {conditions.length>0 && <dl className="replacement-conditions" aria-label="교체 후 조건">
+      {conditions.map(key=><div key={key}><dt>{key}</dt><dd>{b[key] || '미확인'}</dd></div>)}
+    </dl>}
     {!!remaining.length && <details>
-      <summary>수행 조건 비교{a.수행!==b.수행 && ' · 수행 방법 변경'}</summary>
+      <summary>{conditions.length?'기존 조건과 비교':'수행 조건 비교'}{a.수행!==b.수행 && ' · 수행 방법 변경'}</summary>
+      {conditions.length>0 && <ColumnLabels/>}
       <dl>{remaining.map(row)}</dl>
     </details>}
   </div>;
 }
 
 type Comparison = {plan:Plan; member:Member; option:Alternative};
-export function AlternativeImpact({plan,member,option}: Comparison) {
+function comparisonChanges(plan:Plan,option:Alternative) {
   // Every current alternative retains exercise IDs, session IDs and week boundaries.
   const originals=new Map(plan.sessions.map(s=>[s.id,s]));
-  const changes=option.plan.sessions.flatMap(after=>{
+  return option.plan.sessions.flatMap(after=>{
     const before=originals.get(after.id);
     if (!before) return [];
     const nextById=new Map(after.exercises.map(ex=>[ex.id,ex]));
@@ -128,6 +133,9 @@ export function AlternativeImpact({plan,member,option}: Comparison) {
     });
     return exercises.length || before.date!==after.date?[{before,after,exercises}]:[];
   }).sort((a,b)=>a.before.date.localeCompare(b.before.date));
+}
+
+function AlternativeImpact({plan,member,option,changes}: Comparison & {changes:ReturnType<typeof comparisonChanges>}) {
   if (!changes.length) return null;
   const index=(s:Session)=>Math.floor(daysBetween(plan.startDate,s.date)/7);
   const week=index(changes[0].before);
@@ -142,7 +150,10 @@ export function AlternativeImpact({plan,member,option}: Comparison) {
     before={plan.sessions.filter(inWeek)} after={option.plan.sessions.filter(inWeek)} member={member}/>
     : <p>운동일을 확인한 뒤 주간 합계를 비교하세요.</p>;
   const edited=changes.flatMap(c=>c.exercises);
-  const exercises=edited.map(pair=><ExerciseChange key={pair.before.id} {...pair} heading={option.scope!=='exercise'}/>);
+  const swap=option.objective==='replace_exercise' && !member.rehab && member.goal!=='rehab' && plan.goal!=='rehab' &&
+    edited.length===1 && !sideInfo(edited[0].before) && !sideInfo(edited[0].after) &&
+    option.title===edited[0].before.name+' → '+edited[0].after.name;
+  const exercises=edited.map(pair=><ExerciseChange key={pair.before.id} {...pair} heading={option.scope!=='exercise'} swap={swap}/>);
   const quote=option.objective==='use_start' && edited[0]?.before.sourceQuote;
   // Discard only a byte-identical date list already shown as aligned pairs.
   const schedule=option.objective==='redistribute_week'
@@ -165,11 +176,15 @@ export function AlternativeImpact({plan,member,option}: Comparison) {
     </>}
     {!weekly && <>
       {option.scope==='exercise' && exercises}
-      {sessions}
-      {option.scope==='session' && (edited.length===1 ? exercises : <details>
-        <summary>변경 운동 {edited.length}개 · {edited.slice(0,2).map(pair=>pair.after.name).join(', ')}{edited.length>2 && ' 외 '+(edited.length-2)+'개'}</summary>
+      {swap ? <details>
+        <summary>{single?'회차·주간 합계':'회차 합계'}{!sessionTimingReady(changes[0].after,member.rehab) && ' · 시간 계산 대기'}</summary>
+        {sessions}
+      </details> : sessions}
+      {option.scope==='session' && <details>
+        <summary>{edited.length===1 ? edited[0].after.name+' · 실행량과 휴식'
+          : '변경 운동 '+edited.length+'개 · '+edited.slice(0,2).map(pair=>pair.after.name).join(', ')+(edited.length>2?' 외 '+(edited.length-2)+'개':'')}</summary>
         {exercises}
-      </details>)}
+      </details>}
       {!single && <details>
         <summary>주간 합계 비교</summary>
         {subtotal}
@@ -179,7 +194,8 @@ export function AlternativeImpact({plan,member,option}: Comparison) {
   </div>;
 }
 
-export function AlternativeCard({index,member,plan,option:base,onChoose}:Comparison & {
+export function AlternativeCard({index,member,plan,option:base,editedGoal,onChoose}:Comparison & {
+  editedGoal?:boolean;
   index:number; onChoose:(goToReview:boolean,option:Alternative)=>void;
 }) {
   const id='choice-'+index;
@@ -189,6 +205,25 @@ export function AlternativeCard({index,member,plan,option:base,onChoose}:Compari
     changed:'교체 운동의 실제 기록 · '+record.description+' · 이번 회차만 반영',
     tradeoff:'기존 중량은 옮기지 않습니다. 이번 회차의 강도와 부하를 검토하세요.'} : base;
   const reconfirm=plan.origin==='imported' && !option.plan.sourceConfirmed;
+  const changes=comparisonChanges(plan,option);
+  const needsDose=option.objective==='replace_exercise' && changes.some(c=>c.exercises.some(({after})=>
+    !sideInfo(after) && (after.restSeconds==null || (after.kind==='resistance' ? after.sets==null || after.reps==null : after.minutes==null))));
+  const goals=<dl className="impact-goals">
+    <div><dt>바꾸려는 이유</dt><dd>{option.reason}</dd></div>
+    <div><dt>요청 목표 · 이행 확인 필요</dt><dd>{option.requestedGoal}</dd></div>
+    <div><dt>실제로 유지한 항목</dt><dd>{option.preserved}</dd></div>
+  </dl>;
+  const showGoals=editedGoal || member.rehab || member.goal==='rehab' || plan.goal==='rehab' || option.scope==='week';
+  const supporting=<>
+    {option.scope!=='week' && <details className="impact-note" open={!!member.rehab && option.scope==='exercise'}>
+      <summary>{showGoals?'바뀌는 점 상세':'요청 목표와 변경 내용'}</summary>
+      {!showGoals && goals}
+      <p>{option.changed}</p>
+    </details>}
+    <CandidateEvidence member={member} before={plan} plan={option.plan}/>
+  </>;
+  const review=<button type="button" className={needsDose?undefined:'primary'} onClick={()=>onChoose(true,option)}>적용하고 검토로 이동</button>;
+  const keepEditing=<button type="button" className={needsDose?'primary':undefined} onClick={()=>onChoose(false,option)}>적용하고 계속 편집</button>;
   return <article id={id} tabIndex={-1} className="alternative-card" aria-labelledby={id+'-title'}>
     <h3 id={id+'-title'}>{option.title}</h3>
     {record && <div className="observed-option">
@@ -197,22 +232,16 @@ export function AlternativeCard({index,member,plan,option:base,onChoose}:Compari
         장비 설정·부하·동작 범위와 현재 반응을 확인했습니다. 이번 회차에만 이 분량 사용</label>
         : <p>{record.unavailable}</p>}
     </div>}
-    <AlternativeImpact member={member} plan={plan} option={option}/>
-    <dl className="impact-goals">
-      <div><dt>요청 목표 · 이행 확인 필요</dt><dd>{option.requestedGoal}</dd></div>
-      <div><dt>실제로 유지한 항목</dt><dd>{option.preserved}</dd></div>
-    </dl>
-    {option.scope!=='week' && <details className="impact-note" open={!!member.rehab && option.scope==='exercise'}>
-      <summary>바뀌는 점 상세</summary>
-      <p>{option.changed}</p>
-    </details>}
+    <AlternativeImpact member={member} plan={plan} option={option} changes={changes}/>
+    {showGoals && goals}
     <p className="impact-caution"><strong>확인할 점</strong> · {option.tradeoff}</p>
-    <CandidateEvidence member={member} before={plan} plan={option.plan}/>
-    <p className="impact-action-note">적용 후 전체 계획을 다시 검토합니다.{reconfirm && ' 원문을 다시 대조해야 합니다.'}</p>
+    {showGoals && supporting}
+    <p className="impact-action-note">적용 후 전체 계획 재검토{reconfirm && ' · 원문 재대조 필요'}</p>
     <div className="impact-buttons">
-      <button type="button" className="primary" onClick={()=>onChoose(true,option)}>적용하고 검토로 이동</button>
-      <button type="button" onClick={()=>onChoose(false,option)}>적용하고 계속 편집</button>
+      {needsDose ? keepEditing : review}
+      {needsDose ? review : keepEditing}
     </div>
+    {!showGoals && supporting}
   </article>;
 }
 

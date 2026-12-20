@@ -1,3 +1,4 @@
+import { ArrowLeft, SlidersHorizontal } from 'lucide-react';
 import { AlternativeCard, briefMinutes } from './AlternativeImpact';
 import { sessionEnvironment } from './sessionEquipment';
 import { Field } from './EquipmentFields';
@@ -9,26 +10,38 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
   close:()=>void; focus:(target:string)=>void; attempt:(action:()=>void)=>void;
   chooseAlternative:(choice:Alternative,goToReview:boolean)=>void;
 }) {
-  const {alternativeRequest,alternativeSession,alternatives,canCompareStart,confirmation,needsNewEquipment,
+  const {alternativeRequest,alternativeSession,alternatives,canCompareStart,confirmation,needsNewEquipment,manual,editedGoal,
     needsSessionTiming,ready,search,selectAlternativeObjective,showSpacing,spacing,updateAlternative}=comparison;
   if(!alternativeRequest)return null;
-  return <section className="alternative-panel" tabIndex={-1} aria-label="대안 비교">
+  const exercise=alternativeSession?.exercises.find(ex=>ex.id===alternativeRequest.exerciseId);
+  const weekly=alternativeRequest.scope==='week';
+  const target=exercise?'[data-exercise-id="'+CSS.escape(exercise.id)+'"]':'.session-editor';
+  const editLabel=exercise?'운동 직접 편집':weekly?'운동일 직접 편집':'회차 직접 편집';
+  function leave(editor=target) {
+    close();
+    focus(editor);
+  }
+  function edit() {
+    leave(exercise ? target+' input[id$="-name"]' : weekly ? target+' input[type="date"]' : target);
+  }
+  return <section className="alternative-panel" tabIndex={-1} aria-label="대안 비교"
+    onKeyDown={event=>{
+      if(event.key==='Escape' && !event.defaultPrevented && !event.nativeEvent.isComposing &&
+        !(event.target as HTMLElement).closest('select,dialog,[role=listbox]')) {
+        event.preventDefault();
+        leave();
+      }
+    }}>
     <div className="section-top">
       <div>
         <span className="muted">{alternativeSession?.date} · {alternativeSession?.title}</span>
-        <h3>{alternativeSession?.exercises.find(ex=>ex.id===alternativeRequest.exerciseId)?.name ||
-          (alternativeRequest.scope==='week'?'주간 구성':'세션')} 대안 비교</h3>
+        <h3>{exercise?.name || (weekly?'주간 구성':'세션')} 대안 비교</h3>
       </div>
-      <button onClick={() => {
-        close();
-        focus(alternativeRequest.exerciseId
-          ? '[data-exercise-id="'+CSS.escape(alternativeRequest.exerciseId)+'"]'
-          : '.session-editor');
-      }}>닫기</button>
+      <button type="button" onClick={()=>leave()}>닫기</button>
     </div>
     <label className="studio-field">
       <span>자동 대안 기준</span>
-      <select aria-label="자동 대안 기준" value={alternativeRequest.objective}
+      <select id="comparison-criterion" aria-label="자동 대안 기준" value={manual?'manual':alternativeRequest.objective}
         onChange={e => selectAlternativeObjective(e.target.value as AlternativeRequest['objective'])}>
         {canCompareStart && <option value="use_start">선택한 시작량으로 이번 회차만 변경</option>}
         {alternativeRequest.scope === 'exercise' && <option value="replace_exercise">같은 움직임 목적의 운동으로 교체</option>}
@@ -40,6 +53,10 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
         <option value="manual">다른 요청 — 직접 편집</option>
       </select>
     </label>
+    {manual ? <div className="manual-alternative">
+      <p>현재 계획은 그대로 유지됩니다. {exercise?'선택한 운동의 상세에서':weekly?'선택한 회차의 날짜를':'선택한 회차의 운동과 분량을'} 직접 수정한 뒤 전체 계획을 다시 검토하세요.</p>
+      <button type="button" className="primary" onClick={edit}>{editLabel}</button>
+    </div> : <>
     {alternativeRequest.objective === 'replace_exercise' && <label className="studio-field">
       <span>바꿀 장비 (선택)</span>
       <select id="comparison-equipment" aria-label="바꿀 장비 (선택)" value={alternativeRequest.targetEquipment ?? ''}
@@ -85,13 +102,14 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
         : <p className="muted">같은 7일 구간에서 모든 날짜를 함께 옮깁니다. 날짜를 비우면 {member.availableWeekdays?'가능한 요일에 맞는 이동안을':'하루 앞이나 뒤를'} 비교합니다.</p>}
     </>}
     <p className="muted">자동 비교는 선택한 기준에 적용됩니다. 자유롭게 적은 추가 조건과 목표 달성은 전문가가 확인하세요.</p>
-    <Field label="바꾸려는 이유" value={alternativeRequest.reason} onChange={reason => updateAlternative({ reason })} />
+    <Field inputId="comparison-reason" label="바꾸려는 이유" value={alternativeRequest.reason} onChange={reason => updateAlternative({ reason })} />
     {!alternativeRequest.reason && <div className="reason-shortcuts" role="group" aria-label="이유 빠른 입력">
       {({replace_exercise:['장비 변경','동작 선호 변경'],shorten_session:['운동 시간 부족'],extend_aerobic:['남는 시간 활용'],
         reschedule_week:['가능한 날짜 변경'],redistribute_week:['가능한 날짜 변경'],use_start:['합의한 시작량 반영'],manual:[]}[alternativeRequest.objective ?? 'manual'] ?? [])
-        .map(reason=><button key={reason} onClick={()=>{
+        .map(reason=><button key={reason} onClick={event=>{
           updateAlternative({reason});
           if(reason==='장비 변경') document.getElementById('comparison-equipment')?.focus();
+          else if(!event.detail) document.getElementById('comparison-reason')?.focus();
         }}>{reason}</button>)}
     </div>}
     <label className="studio-field"><span>유지할 목표</span>
@@ -114,14 +132,26 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
       <label className="check-line"><input type="checkbox" checked={alternativeRequest.aerobicConfirmationKey===confirmation.key}
         onChange={e=>updateAlternative({aerobicConfirmationKey:e.target.checked ? confirmation.key : undefined})}/>진행 조건을 대조했고 이 회차의 초기 분량 변경이 허용됨을 확인했습니다</label>
     </section>}
-    {needsSessionTiming && <p className="studio-notice">이 세션의 운동량과 휴식을 먼저 확인해야 시간을 비교할 수 있습니다.</p>}
+    {needsSessionTiming && <div className="studio-notice comparison-blocked">
+      <p>이 세션의 운동량과 휴식을 먼저 확인해야 시간을 비교할 수 있습니다.</p>
+      <button type="button" onClick={edit}>{editLabel}</button>
+    </div>}
     <p className="muted">적용 전까지 현재 계획은 유지됩니다.</p>
     <button onClick={() => attempt(() => {
       search();
       focus('.alternative-results');
     })} disabled={!ready}>대안 찾기</button>
     {alternatives && <div className="alternative-results" tabIndex={-1}>
-      <h4 aria-live="polite">{spacing?'기존 간격을 유지하는 후보 없음':'비교 가능한 대안 '+alternatives.length+'개'} · {alternativeRequest.reason}</h4>
+      <div className="comparison-header">
+        <div>
+          <h4 aria-live="polite">{spacing?'기존 간격을 유지하는 후보 없음':'비교 가능한 대안 '+alternatives.length+'개'}</h4>
+          <span>{alternativeSession?.date} · 적용 전</span>
+        </div>
+        <div className="comparison-actions">
+          <button type="button" onClick={()=>focus('#comparison-criterion')}><SlidersHorizontal size={16} aria-hidden="true"/>조건 수정</button>
+          <button type="button" onClick={()=>leave()}><ArrowLeft size={16} aria-hidden="true"/>계획으로 복귀</button>
+        </div>
+      </div>
       {alternativeRequest.objective==='shorten_session' && alternatives.length>1 && <nav className="compare-jump" aria-label="단축 방식별 결과로 이동">
         {alternatives.map((option,i)=>{
           const target=option.plan.sessions.find(s=>s.id===alternativeRequest.sessionId)!;
@@ -139,10 +169,16 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
         focus('.alternative-results');
       }}>회차 간격 조정안 보기</button>
     </div>}
-    {alternatives.length === 0 && !spacing && <p className="studio-notice">현재 조건에서 후보가 없습니다. {alternativeObstacle(member,plan,alternativeRequest) ||
-      ((!member.rehab && member.goal!=='rehab' && member.trainingProfile?.familiarOnly && alternativeRequest.scope==='exercise' ? '저항운동은 확인 목록에서 같은 목적의 다른 동작을 찾습니다. ' : '')+'장비·허용 범위·시간 충돌을 확인하거나 해당 세션을 직접 편집하세요.')}</p>}
-    {alternatives.map((option,i) => <AlternativeCard key={option.id} index={i} member={member} plan={plan} option={option}
-      onChoose={(goToReview,choice)=>attempt(()=>chooseAlternative(choice,goToReview))}/>)}
+    {alternatives.length === 0 && !spacing && <div className="studio-notice comparison-blocked">
+      <p>현재 조건에서 후보가 없습니다. {alternativeObstacle(member,plan,alternativeRequest) ||
+        ((!member.rehab && member.goal!=='rehab' && member.trainingProfile?.familiarOnly && alternativeRequest.scope==='exercise' ? '저항운동은 확인 목록에서 같은 목적의 다른 동작을 찾습니다. ' : '')+'장비·허용 범위·시간 충돌을 확인하거나 해당 세션을 직접 편집하세요.')}</p>
+      {exercise && !exercise.purpose.trim() && !member.rehab && member.goal!=='rehab'
+        ? <button type="button" onClick={()=>leave(target+' input[id$="-purpose"]')}>운동 목적 입력</button>
+        : <button type="button" onClick={edit}>{editLabel}</button>}
     </div>}
+    {alternatives.map((option,i) => <AlternativeCard key={option.id} index={i} member={member} plan={plan} option={option}
+      editedGoal={editedGoal} onChoose={(goToReview,choice)=>attempt(()=>chooseAlternative(choice,goToReview))}/>)}
+    </div>}
+    </>}
   </section>;
 }

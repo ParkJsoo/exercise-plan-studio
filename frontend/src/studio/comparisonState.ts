@@ -1,11 +1,12 @@
 import type { AlternativeRequest, compareAlternatives } from './model';
 
 type Results=ReturnType<typeof compareAlternatives>;
-type Active={request:AlternativeRequest; editedGoal:boolean; results:Results|null};
+type Active={request:AlternativeRequest; editedGoal:boolean; results:Results|null; manual?:boolean};
 type Action=
   | {type:'open'; request:AlternativeRequest; results?:Results}
   | {type:'edit'; patch:Partial<AlternativeRequest>; goalLabel:string}
   | {type:'results'; request:AlternativeRequest; results:Results}
+  | {type:'manual'; active:boolean}
   | {type:'invalidate'}
   | {type:'spacing'}
   | {type:'close'};
@@ -23,6 +24,10 @@ export function comparisonReducer(state:Active|null,action:Action):Active|null {
   if(action.type==='open')return {request:action.request,editedGoal:false,results:action.results??null};
   if(!state)return null;
   switch(action.type){
+    case 'manual':
+      // Keep the last automatic settings for a return to that criterion, but
+      // never revive its candidates, timers or exercise-specific approval.
+      return {...state,manual:action.active,request:{...state.request,aerobicConfirmationKey:undefined},results:null};
     case 'invalidate':
       // Preserve user input, but detach old timers, proposals and approval.
       return {...state,request:{...state.request,aerobicConfirmationKey:undefined},results:null};

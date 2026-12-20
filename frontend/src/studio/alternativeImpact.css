@@ -5,6 +5,55 @@
   background: var(--subtle);
   word-break: keep-all;
 }
+.comparison-header {
+  display:flex;
+  justify-content:space-between;
+  gap:8px 16px;
+  flex-wrap:wrap;
+  align-items:center;
+  margin:16px 0 8px;
+}
+.studio .comparison-header h4 {
+  color:var(--accent);
+  margin:0;
+  line-height:1.4;
+  font-size:17px;
+}
+.comparison-header span {color:var(--muted);font-size:14px}
+.comparison-actions {display:flex;gap:8px;flex-wrap:wrap}
+.studio .comparison-actions button {
+  display:inline-flex;
+  gap:6px;
+  align-items:center;
+  justify-content:center;
+  min-height:44px;
+  padding:8px 12px;
+  font-size:15px;
+}
+.studio .manual-alternative,.studio .comparison-blocked {
+  line-height:1.55;
+  color:var(--ink);
+  font-size:16px;
+}
+.studio .comparison-blocked p {margin:0 0 12px}
+.studio .comparison-blocked button,.studio .manual-alternative button {min-height:44px}
+.studio .replacement-conditions {margin:6px 0;font-size:15px;line-height:1.45}
+.replacement-conditions > div {
+  display:grid;
+  grid-template-columns:4em minmax(0,1fr);
+  gap:4px;
+  margin-top:6px;
+}
+.replacement-conditions dt {font-weight:600;color:var(--accent)}
+.replacement-conditions dd {white-space:pre-line}
+@media screen and (max-width:560px) {
+  .comparison-header > div:first-child {display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap}
+  .comparison-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .studio .comparison-actions button {padding-inline:4px}
+  #work-plan .alternative-panel .alternative-results .alternative-card {padding-top:10px}
+  #work-plan .alternative-results .alternative-card h3 {font-size:20px;margin-bottom:8px}
+  .studio .alternative-results .impact-heading,.studio .alternative-results .impact-line {padding-block:4px}
+}
 .studio .alternative-panel textarea {
   min-height: 5.5em;
   line-height: 1.45;
@@ -47,6 +96,7 @@
   font-weight: 600;
   color: var(--accent);
 }
+.studio .alternative-card summary:focus-visible {outline-offset:1px}
 .studio .alternative-card details {
   margin: 0;
   padding: 0;
@@ -123,9 +173,11 @@
 }
 .impact-buttons {
   display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(min(100%,168px),1fr));
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,152px),1fr));
   gap: 8px;
 }
+.studio .impact-buttons + .impact-note {margin-top:10px}
+.studio .alternative-card .impact-buttons button {font-size:15px;padding-inline:6px}
 .studio .impact-buttons button, .studio .alternative-undo button {
   min-height: 44px;
   padding: 9px;

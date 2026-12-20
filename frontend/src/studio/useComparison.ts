@@ -10,6 +10,7 @@ export function useComparison(member:Member,plan:Plan|null,bodyRevision:number,g
   const edition=editionState(today);
   useLayoutEffect(()=>dispatch({type:'invalidate'}),[edition]);
   const alternativeRequest=state?.request;
+  const manual=!!state?.manual;
   const alternatives=state?.results?.options??null;
   const spacing=state?.results?.spacing;
   const alternativeSession = plan?.sessions.find(session => session.id === alternativeRequest?.sessionId);
@@ -19,7 +20,7 @@ export function useComparison(member:Member,plan:Plan|null,bodyRevision:number,g
     (!alternativeSession || !sessionTimingReady(alternativeSession,member.rehab));
   const needsNewEquipment=alternativeRequest?.objective==='replace_exercise' && alternativeRequest.reason.trim()==='장비 변경' &&
     (!alternativeRequest.targetEquipment || alternativeRequest.targetEquipment===alternativeSession?.exercises.find(ex=>ex.id===alternativeRequest.exerciseId)?.equipment);
-  const ready=!needsNewEquipment && !!alternativeRequest && !needsSessionTiming && !!alternativeRequest.reason.trim() && !!alternativeRequest.goal.trim() &&
+  const ready=!manual && !needsNewEquipment && !!alternativeRequest && !needsSessionTiming && !!alternativeRequest.reason.trim() && !!alternativeRequest.goal.trim() &&
     (alternativeRequest.objective!=='extend_aerobic' || !!alternativeRequest.maxAddedAerobicMinutes);
   const confirmation=ready && plan && alternativeRequest?.objective==='extend_aerobic'
     ? aerobicConfirmation(member,plan,alternativeRequest) : undefined;
@@ -63,6 +64,10 @@ export function useComparison(member:Member,plan:Plan|null,bodyRevision:number,g
     dispatch({type:'edit',patch,goalLabel});
   }
   function selectAlternativeObjective(objective: AlternativeRequest['objective']) {
+    if (objective==='manual' || (manual && objective===alternativeRequest?.objective)) {
+      dispatch({type:'manual',active:objective==='manual'});
+      return;
+    }
     const targetMinutes = objective === 'extend_aerobic' ? member.minutes ?? undefined
       : objective === 'shorten_session' && alternativeSession && sessionTimingReady(alternativeSession,member.rehab)
         ? Math.max(1, Math.floor(sessionMinutes(alternativeSession) * 0.75)) : undefined;
@@ -74,7 +79,7 @@ export function useComparison(member:Member,plan:Plan|null,bodyRevision:number,g
     if (!plan || !ready || !alternativeRequest || alternatives) return;
     dispatch({type:'results',request:alternativeRequest,results:compareAlternatives(member,plan,alternativeRequest,bodyRevision,spacingGoal)});
   }
-  return {start,search,close:()=>dispatch({type:'close'}),showSpacing:()=>dispatch({type:'spacing'}),
+  return {start,search,manual,editedGoal:state?.editedGoal,close:()=>dispatch({type:'close'}),showSpacing:()=>dispatch({type:'spacing'}),
     alternativeRequest,alternatives,spacing,alternativeSession,needsNewEquipment,canCompareStart,
     needsSessionTiming,ready,confirmation,updateAlternative,selectAlternativeObjective};
 }
