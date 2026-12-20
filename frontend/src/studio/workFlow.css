@@ -1,22 +1,22 @@
 @media screen {
   main.studio:is([data-step=work],[data-step=output]) {
-    background: white;
     color: var(--ink);
     font-size:16px;
     --gutters:clamp(18px,3vw,52px);
-    --workspace:1480px;
+    --workspace:1740px;
   }
   .studio:is([data-step=work],[data-step=output]) > .studio-content {
     padding:0 var(--gutters) 54px;
     max-width:var(--workspace);
   }
   .studio .work-bar {
+    background:white;
     display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
     gap:0 20px; padding:8px max(var(--gutters),calc((100% - var(--workspace))/2 + var(--gutters)));
     border-bottom:1px solid var(--line);
   }
   .work-bar .case-context {margin:0; font-size:14px; gap:10px}
-  .work-bar .case-context strong {font-variant-numeric:tabular-nums; letter-spacing:.015em}
+  .work-bar .case-context strong {font-variant-numeric:tabular-nums; font-size:19px; letter-spacing:-.025em}
   .studio .work-bar .header-tools {display:flex; align-items:center; flex-wrap:wrap; gap:0 20px}
   main.studio .work-bar .header-tools button {
     padding:4px 0; min-height:44px; background:none; border:0; border-radius:0;
@@ -25,7 +25,7 @@
   .work-bar .header-tools button:hover, #work-member > details > summary:hover {text-decoration:underline; text-underline-offset:5px}
   .studio[data-step=work] .studio-workspace {margin-top:0; font-variant-numeric:tabular-nums}
   #work-member {
-    background:none; border:0; border-radius:0; padding:16px 0;
+    background:white; border:1px solid var(--line); border-radius:14px; padding:var(--panel-padding);
     color:var(--ink); font-size:16px; line-height:1.55;
   }
   #work-member > h3 {font-size:19px; line-height:1.4; margin:0}
@@ -51,8 +51,8 @@
   #work-plan :is(.source-review,.alternative-panel) .muted {color:var(--muted); font-size:14px; line-height:1.65}
   #work-plan .source-review .check-line {font-size:15px; align-items:baseline; margin:8px 0 0}
   #work-plan .alternative-panel {
-    background:white; color:var(--ink); border:0; border-radius:0;
-    border-top:2px solid var(--accent); padding:24px 0; margin-top:28px;
+    background:white; color:var(--ink); border:1px solid var(--line); border-radius:14px;
+    border-top:2px solid var(--accent); padding:var(--panel-padding); margin-top:18px;
   }
   #work-plan .alternative-panel h3 {font-size:22px}
   #work-plan .alternative-panel .studio-field > span {font-size:15px; color:var(--ink); font-weight:600}
@@ -65,16 +65,15 @@
   #work-plan .alternative-card small {font-size:14px}
   #work-plan .alternative-panel button:not(.primary):not(:disabled) {color:var(--accent); border-color:var(--control)}
   #work-plan .alternative-panel button[aria-pressed=true]:not(.primary) {background:var(--accent-soft)}
-  .studio[data-step=work] .save-state {margin-top:28px}
 }
 @media screen and (min-width:1101px) {
   main.studio[data-step=work] .studio-workspace {
-    display:grid; grid-template-columns:minmax(0,1fr) clamp(350px,29%,405px);
-    column-gap:clamp(28px,3vw,54px); row-gap:28px; align-items:start;
+    display:grid; grid-template-columns:minmax(0,1fr) clamp(354px,30%,460px);
+    gap:18px; align-items:start;
   }
   #work-member {
     display:flex; align-items:center; flex-wrap:wrap; gap:0 24px;
-    grid-column:1/-1; padding:10px 0; border-bottom:1px solid var(--line);
+    grid-column:1/-1; padding:8px var(--panel-padding);
   }
   #work-member > details:first-of-type {margin-left:auto}
   #work-member > details[open] {flex-basis:100%; order:2}

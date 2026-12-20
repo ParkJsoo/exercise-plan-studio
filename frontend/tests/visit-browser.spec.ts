@@ -9,6 +9,8 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     const {hit,button,field,fill,fits}=actions(page);
     await page.goto('/');
     const footer=page.locator('.studio-footer');
+    await expect(footer.locator('.frame-notices')).toBeHidden();
+    await footer.getByText('저장 안내 및 지원 범위',{exact:true}).click();
     await expect(footer.getByRole('link',{name:'웹 의존성'})).toHaveAttribute('href','/licenses/dependencies.md');
     for(const [file,notice] of [['dependencies.md','Apache License'],['pdf-components.txt','Jean-loup Gailly']]){
       const href='/licenses/'+file;
@@ -19,6 +21,8 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     }
     await fits();
     await hit('1회 상담·실천 안내');
+    const stage=page.locator('.workflow-steps [aria-current=step]');
+    await expect(stage).toContainText('상담 입력');
     await fill('방문 이유','실천할 여건 확인');
     await fill('오늘 해결할 질문','어떤 점부터 확인하면 될까요?');
     const date=await field('상담일').inputValue();
@@ -56,7 +60,9 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await expect(page.getByRole('heading',{name:'안내문 확정 전 검토'})).toBeFocused();
     await expect(page.getByLabel('방문자용 안내문 미리보기')).toContainText('미확정 초안');
     await page.getByRole('checkbox',{name:/상담자로서 요점/}).check();
+    await expect(stage).toContainText('검토·확정');
     await hit('방문자 안내문 확정');
+    await expect(stage).toContainText('안내문 전달');
     const guide=page.locator('.visit-guide');
     await expect(guide).toContainText('설명·추가 확인 안내');
     await expect(guide).not.toContainText('합성 내부 기록');
@@ -97,6 +103,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await hit('현재 상담 초안 수정');
     if(await button('검토 준비').isVisible())await hit('검토 준비');
     await page.getByRole('checkbox',{name:/담당자가 현장 대응 필요/}).check();
+    await expect(stage).toHaveCount(0);
     await storageAction(page,'이 상담 저장');
     await hit('보관한 상담 열기');
     await fill('저장본 검색','인계 대기');

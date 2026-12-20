@@ -18,27 +18,31 @@
   container:worksheet / inline-size;
   min-width:0;
   padding:0;
-  background:white;
+  background:transparent;
   border:0;
   border-radius:0;
   font-size:16px;
 }
-.studio .plan-editor > :is(.agenda,.session-editor,.period-notes,.period-comparison) {
-  padding:0;
-  margin:0;
-  background:white;
-  border:0;
-  border-radius:0;
+@media screen {
+  .studio .studio-workspace .plan-editor > :is(.agenda,.session-editor,.period-settings,.period-comparison) {
+    padding:var(--panel-padding);
+    margin:0;
+    background:white;
+    border:1px solid var(--line);
+    border-radius:16px;
+    scroll-margin-top:90px;
+  }
+  .studio .studio-workspace .plan-editor > :is(.session-editor,.period-settings,.period-comparison) {margin-top:16px}
+  .studio .studio-workspace .plan-editor > :is(.period-settings,.period-comparison) {padding-block:9px}
+  .studio .plan-editor :is(.period-settings,.period-comparison) > summary {
+    cursor:pointer; font-size:17px; font-weight:650; padding-block:10px; color:var(--accent);
+  }
+  .studio .period-notes {scroll-margin-top:90px}
+  .studio .period-notes textarea {field-sizing:content; min-height:5em; line-height:1.6; resize:vertical}
 }
-.studio .plan-editor :is(.muted,.agenda-basis,.studio-field > span,.scope-note,legend,blockquote span) { font-size:14px; }
+.studio .plan-editor :is(.muted,.agenda-basis,.studio-field > span,.scope-note,legend,blockquote span) { font-size:15px; }
 .studio .plan-editor :is(input,select,textarea) { min-width:0; font-size:16px; }
 .studio .plan-editor button { font-size:14px; }
-.studio .plan-editor > :is(.session-editor,.period-notes,.period-comparison) {
-  border-top:1px solid var(--line);
-  margin-top:6px;
-  padding-top:10px;
-  scroll-margin-top:90px;
-}
 .studio .plan-editor .agenda-toolbar {
   display:flex;
   gap:12px;
@@ -135,7 +139,8 @@
 .studio .exercise-sheet .sheet-columns {
   grid-template-columns:minmax(0,1fr) var(--numbers);
   text-align:center;
-  font-size:14px;
+  background:var(--subtle);
+  font-size:15px;
   color:var(--muted);
   font-weight:600;
   padding:10px 0;
@@ -217,7 +222,9 @@
 .studio .session-settings > .field-pair { flex:2; gap:16px; }
 .studio .session-settings :is(.field-pair,label) { min-width:0; margin:0; }
 .studio .session-editor .timing-note { margin:12px 0 20px; }
-.studio .plan-editor .period-notes h3 { margin:0 0 16px; font-size:20px; }
+.studio .session-settings {background:var(--subtle); padding:14px; border-radius:10px}
+.studio .session-settings .studio-field > span {color:var(--ink); font-weight:600}
+.studio .session-editor .danger-quiet {margin-top:12px; color:var(--alert)}
 
 @container worksheet (width >= 680px) {
   .studio .agenda .schedule-list button {
@@ -248,7 +255,7 @@
   .studio .session-editor .round-date {order:0}
   .studio .session-editor .exercise-sheet {margin-top:4px}
   .studio .agenda .plan-metrics { gap:4px 10px; }
-  .studio .plan-editor > .session-editor { margin-top:6px; padding-top:16px; }
+
   .studio .session-settings { display:block; }
   .studio .session-settings > .field-pair { margin-top:14px; gap:14px; }
 }

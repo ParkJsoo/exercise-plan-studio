@@ -30,28 +30,7 @@
   }
   main.studio[data-step="setup"] .header-tools .return-start { display: block; }
 
-  main.studio[data-step] .studio-footer {
-    display: block;
-    border-top: 1px solid #dfe6e2;
-    margin-top: 28px;
-    padding-top: 12px;
-    font-size: 14px;
-    color: #53645e;
-  }
-  main.studio[data-step="start"] .studio-footer,
-  main.studio[data-step] .save-state + .studio-footer {
-    border-top: 0;
-    margin-top: 0;
-  }
-  .studio .frame-actions,
-  .studio .frame-info,
-  .studio .frame-notices {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0 20px;
-  }
-  main.studio[data-step] :is(.header-tools,.frame-actions) > button {
+  main.studio[data-step] .header-tools > button {
     min-height: 44px;
     padding: 6px 0;
     border: none;
@@ -62,29 +41,10 @@
     font-weight: 600;
     letter-spacing: -.02em;
   }
-  main.studio[data-step] :is(.header-tools,.frame-actions) > button:hover,
+  main.studio[data-step] .header-tools > button:hover,
   .studio .frame-info :is(a,summary):hover {
     text-decoration: underline;
     text-underline-offset: 4px;
-  }
-  .studio .frame-info {
-    align-items: flex-start;
-    justify-content: space-between;
-    margin-top: 12px;
-  }
-  .studio .frame-info details { min-width: 0; flex: 1 1 220px; }
-  .studio .frame-info summary {
-    width: fit-content;
-    padding-block: 10px;
-    cursor: pointer;
-  }
-  .studio .frame-info p { max-width: 640px; margin: 0 0 10px; }
-  .studio .frame-info a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    color: inherit;
-    text-decoration: none;
   }
   @media (max-width: 650px) {
     main.studio[data-step] .studio-header { min-height: 58px; padding: 6px 16px; gap: 0 8px; }
@@ -93,7 +53,124 @@
     main.studio[data-step] .brand-name { font-size: 15px; }
     main.studio[data-step] .header-tools { column-gap: 12px; }
     main.studio[data-step] .header-tools > button { font-size: 14px; }
-    .studio .frame-info details { flex-basis: 100%; }
-    .studio .frame-actions { column-gap: 16px; }
+  }
+  main.studio[data-step], main.studio.visit-shell {
+    --canvas: #f3f6f6;
+    --ink: #192e31;
+    --muted: #4e6264;
+    --line: #d5e0df;
+    --panel-padding: clamp(20px,2vw,30px);
+    background: var(--canvas);
+  }
+  .studio .workflow-steps {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 22px auto;
+    padding: 0;
+    max-width: 680px;
+    list-style: none;
+    font-size: 16px;
+    color: var(--muted);
+    font-weight: 550;
+  }
+  .studio .workflow-steps li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .studio .workflow-steps li:not(:last-child) { flex: 1; }
+  .studio .workflow-steps li:not(:last-child)::after {
+    content: '';
+    height: 1px;
+    background: #c0cfcc;
+    flex: 1;
+    margin-left: 6px;
+  }
+  .studio .workflow-steps span {
+    display: grid;
+    place-items: center;
+    background: white;
+    border: 1px solid #bccdc9;
+    border-radius: 50%;
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .studio .workflow-steps [aria-current] { color: var(--accent); font-weight: 750; }
+  .studio .workflow-steps [aria-current] span { background: var(--accent); border-color: var(--accent); color: white; }
+  main.studio[data-step] .studio-footer,
+  main.studio.visit-shell .studio-content .visit-save {
+    display: block;
+    padding: 0;
+    margin: 24px 0 0;
+    max-width: none;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  main.studio[data-step=output] .studio-footer { margin-inline: auto; }
+  .studio .storage-bar {
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: white;
+  }
+  main.studio .storage-bar :is(.save-state,.frame-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px 12px;
+    padding: 16px var(--panel-padding);
+    margin: 0;
+    border: 0;
+    color: var(--ink);
+    font-size: 15px;
+  }
+  main.studio .storage-bar .save-state {
+    background: #e8f3ee;
+    border-radius: 14px 14px 0 0;
+    border-bottom: 1px solid #d4e4dc;
+  }
+  .storage-bar strong {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-right: 8px;
+    font-size: 16px;
+    max-width: 54ch;
+  }
+  .storage-bar .frame-actions strong svg { color: var(--accent); }
+  main.studio .storage-bar :is(.save-state,.frame-actions) > button {
+    flex: none;
+    min-height: 44px;
+    max-width: 100%;
+    background: white;
+    color: var(--accent);
+    border: 1px solid #b7ccc7;
+    border-radius: 8px;
+    padding: 8px 15px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  main.studio .storage-bar :is(.save-state,.frame-actions) > button:hover { background: var(--accent-soft); border-color: var(--accent); }
+  main.studio .storage-bar .save-state > button:first-of-type { background: var(--accent); border-color: var(--accent); color: white; }
+  main.studio .storage-bar .save-state > button:first-of-type:hover { background: var(--accent-hover); }
+  .studio .frame-info, .studio .visit-save > details { margin: 6px 4px; }
+  .studio .frame-info summary { width: fit-content; padding-block: 11px; cursor: pointer; }
+  .studio .frame-info p { max-width: 76ch; margin: 0 0 10px; }
+  .studio .frame-notices { display: flex; gap: 20px; }
+  .studio .frame-notices a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); }
+  @media (max-width: 650px) {
+    main.studio[data-step], main.studio.visit-shell { --panel-padding: 14px; }
+    .studio .workflow-steps { margin: 16px auto; font-size: 14px; gap: 6px; }
+    .studio .workflow-steps span { width: 22px; height: 22px; font-size: 13px; }
+    .studio .workflow-steps li { gap: 4px; }
+    .studio .workflow-steps li:not(:last-child)::after { margin-left: 0; }
+    .storage-bar strong { width: 100%; margin: 0; }
+    main.studio .storage-bar :is(.save-state,.frame-actions) { gap: 8px; }
+    main.studio .storage-bar :is(.save-state,.frame-actions) > button { flex: 1 1 auto; padding-inline: 9px; }
   }
 }

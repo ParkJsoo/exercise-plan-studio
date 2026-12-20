@@ -9,9 +9,10 @@
     font-size: 16px;
     line-height: 1.6;
     letter-spacing: -.015em;
-    padding: 4px 0 24px;
-    border: none;
-    border-radius: 0;
+    padding: var(--panel-padding);
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--accent);
+    border-radius: 16px;
     overflow-wrap: anywhere;
     font-variant-numeric: tabular-nums;
   }
@@ -114,13 +115,12 @@
     top: 12px;
     max-height: calc(100dvh - 24px);
     overflow: auto;
-    padding: 4px 12px 28px 22px;
-    border-left: 1px solid var(--line);
+    padding: 20px;
     scroll-padding-block: 12px;
   }
 }
 @media screen and (max-width:1100px) {
-  #work-review { max-width: 700px; padding-inline: 6px; }
+  #work-review { max-width: 760px; margin-inline: auto; }
   #work-review :is(button,input,summary) { scroll-margin-top: 84px; }
 }
 @media screen {

@@ -12,6 +12,8 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await page.clock.setFixedTime(new Date(width===390?'2026-12-13T16:00:00Z':width===820?'2026-12-15T00:00:00Z':'2027-01-01T00:00:00Z'));
     await page.goto('/');
     await hit('케이스로 계획 만들기');
+    const stage=page.locator('.workflow-steps [aria-current=step]');
+    await expect(stage).toContainText('계획 조건');
     await fill('실제 나이','35');await hit('2회');await hit('30분');
     await openMemberSections(page,'training');
     await fill('운동 경험·수행 가능한 동작','걷기와 맨몸 스쿼트 경험');
@@ -26,6 +28,8 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     if(!await field('계획 시작일').isVisible())await hit('계획 준비');
     await fill('계획 시작일','2026-12-14');await fill('계획 기간 (주)','2');
     await hit('초안 구성하기');
+    await expect(stage).toContainText('편집·검토');
+    await expect(page.locator('.storage-bar .save-state')).toContainText('저장하지 않은 변경');
     const walk=field('5번 걷기 시간 (분)');
     await expect(walk).toHaveValue('17');
     await page.setViewportSize({width:900,height:width});
@@ -57,6 +61,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await expect(notice).toBeInViewport();
     await expect(notice).toContainText('저장하지 않은 변경');
     await notice.screenshot({path:info.outputPath('save-notice.png')});
+    await expect(stage).toContainText('확정본 전달');
     await output(page,info,'plan',5);
     const jump=field('확정본 회차 선택');
     await expect(jump.locator('option:checked')).toContainText(width===390?'오늘 · 1회차':width===820?'다음 · 2회차':'1회차');

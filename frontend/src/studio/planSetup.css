@@ -1,11 +1,10 @@
 @media screen {
   main.studio[data-step=setup] {
-    background:white;
     font-size:16px;
   }
   main.studio[data-step=setup] > .studio-content {
-    max-width:1184px;
-    padding:clamp(22px,5vh,56px) clamp(18px,4vw,48px) 48px;
+    max-width:1360px;
+    padding:0 clamp(18px,4vw,48px) 48px;
   }
   main.studio[data-step=setup] .setup-task h1 {
     font-size:clamp(26px,3vw,36px);
@@ -19,11 +18,13 @@
   }
   main.studio[data-step=setup] :is(.setup-task,#member-heading):focus-visible {outline:none}
   main.studio[data-step=setup] #member-heading:focus-visible {text-decoration:underline; text-underline-offset:8px; text-decoration-color:var(--accent)}
-  main.studio[data-step=setup] .plan-actions {
-    padding:24px;
-    background:#f2f7f4;
-    border-radius:14px;
+  main.studio[data-step=setup] :is(#setup-member,#setup-body,.plan-actions,.import-writing) {
+    border-radius:16px;
+    border:1px solid var(--line);
+    background:white;
+    padding:var(--panel-padding);
   }
+  main.studio[data-step=setup] .plan-actions {border-top:4px solid var(--accent)}
   .calendar-fields {display:grid; grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); gap:12px}
   .studio[data-step=setup] .calendar-fields .studio-field {min-width:0; margin:0}
   .studio[data-step=setup] .calendar-fields input {padding:9px; font-size:16px; border-color:#c9d8d1}
@@ -37,7 +38,7 @@
   .studio[data-step=setup] .plan-actions .setup-footer {display:grid; grid-template-columns:1fr; gap:8px; margin-top:22px}
   .studio .plan-actions .setup-footer button {min-height:48px; font-size:16px; border-color:var(--line)}
   .studio .plan-actions .setup-footer .primary {border-color:var(--accent)}
-  main.studio[data-step=setup] #setup-body {margin:14px 0 0; padding:10px 0; border-top:1px solid var(--line)}
+  main.studio[data-step=setup] #setup-body {margin:14px 0 0}
   main.studio[data-step=setup] .body-heading h2 {font-size:16px; margin:0}
   main.studio[data-step=setup] .body-heading button {border:none;color:var(--accent);padding:4px 8px}
   main.studio[data-step=setup] .import-writing textarea {
@@ -46,30 +47,33 @@
   }
   main.studio[data-step=setup] .import-writing .studio-field > span {font-size:16px; color:var(--ink)}
   main.studio[data-step=setup] #setup-error {position:static}
-  main.studio[data-step] .task-navigation {background:white; border-bottom:1px solid var(--line); padding:0; gap:0}
+  main.studio[data-step] .task-navigation {background:white; border:1px solid var(--line); border-radius:10px; padding:0; gap:0}
   main.studio[data-step] .task-navigation button {
     background:none; border:none; border-bottom:2px solid transparent; color:var(--muted); font-size:15px; border-radius:0;
   }
-  main.studio[data-step] .task-navigation button[aria-current=true] {color:var(--accent); border-color:var(--accent); background:none}
+  main.studio[data-step] .task-navigation button[aria-current=true] {color:var(--accent); border-color:var(--accent); background:var(--accent-soft)}
 }
 @media screen and (min-width:1101px) {
   main.studio[data-step=setup] .setup-grid,
   main.studio[data-mode=import] #setup-prepare {
-    display:grid; grid-template-columns:minmax(0,1fr) 352px; gap:64px; align-items:start
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(370px,34%); gap:22px; align-items:start
   }
   main.studio[data-mode=new] .setup-secondary:not(:has(#setup-body[data-active=true])) {
     position:sticky; top:20px; max-height:calc(100dvh - 40px); overflow:auto;
   }
-  main.studio[data-mode=import] .setup-grid {display:block}
-  main.studio[data-mode=import] #setup-member {border-top:1px solid var(--line); margin:30px 0 0; padding-top:30px; max-width:760px}
+  main.studio[data-mode=import] .setup-secondary {display:contents}
+  main.studio[data-mode=import] #setup-prepare {grid-column:1/-1}
+  main.studio[data-mode=import] #setup-member {grid-area:2/1}
+  main.studio[data-mode=import] .setup-grid:has(#setup-body[data-active=true]) #setup-member {grid-area:3/1}
+  main.studio[data-mode=import] #setup-body[data-active=true] {grid-column:1/-1}
+  main.studio[data-mode=import] #setup-body {grid-area:2/2; margin-top:0}
   main.studio[data-mode=import] #setup-member h1 {font-size:22px}
-  main.studio[data-mode=import] #setup-body[data-active=false] {max-width:352px; margin-left:auto}
 }
 @media screen and (max-width:1100px) {
   main.studio[data-step=setup] > .studio-content {max-width:800px; padding-top:8px}
   main.studio[data-step=setup] .task-navigation {margin-bottom:26px}
   .studio[data-step=setup] .import-writing {margin-bottom:20px}
-  main.studio[data-step=setup] .plan-actions {padding:0; background:white}
+  main.studio[data-step=setup] #setup-body {margin-top:0}
 }
 @media screen and (max-width:380px) {
   .calendar-fields {grid-template-columns:1fr}

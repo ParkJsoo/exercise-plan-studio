@@ -20,26 +20,30 @@
 .visit-editor .visit-handoff { background:#fffaf0; }
 @media screen {
   .studio.visit-shell {
-    --canvas:#fff; --ink:#172622; --accent:#12644f; --accent-hover:#0a4d3d;
+    --ink:#172622; --accent:#12644f; --accent-hover:#0a4d3d;
     --accent-soft:#e8f5ee; --muted:#52645e; --line:#dfe6e2; --control:#adbbb5; --label:#31483f;
     font-size:16px;
   }
-  .studio.visit-shell > .studio-content { max-width:980px; padding-inline:clamp(16px,5vw,56px); margin:auto; }
+  .studio.visit-shell > .studio-content { max-width:1060px; padding-inline:clamp(16px,5vw,56px); margin:auto; }
   .studio.visit-shell .studio-content :is(.visit-toolbar,.visit-save,.visit-panel,.guide-selector) {
     background:none; border:0; border-radius:0; padding:0;
   }
-  .studio.visit-shell .studio-content .visit-toolbar { margin:8px 0 20px; }
+  main.studio.visit-shell .studio-content .visit-toolbar { max-width:none; margin:8px 0 0; }
+  main.studio.visit-shell .studio-content :is(.visit-editor,.visit-panel,.guide-selector) {
+    background:white; border:1px solid var(--line); border-radius:16px;
+    padding:var(--panel-padding); max-width:none;
+  }
   .studio.visit-shell .studio-content .visit-toolbar h1 { font-size:clamp(18px,3vw,23px); }
   .studio.visit-shell .visit-editor .visit-pane-nav {
-    display:flex; margin:0 0 clamp(24px,4vw,48px); padding:0; gap:clamp(8px,3vw,32px);
+    display:flex; margin:0 0 24px; padding:0; gap:8px;
     border-bottom:1px solid var(--line);
   }
   .studio.visit-shell .visit-editor .visit-pane-nav button {
-    min-height:46px; padding:4px 0; color:var(--muted); border:0; background:none;
+    flex:1; min-height:46px; padding:4px 0; color:var(--muted); border:0; background:none;
     border-radius:0; border-bottom:2px solid transparent; font-size:15px;
   }
   .studio.visit-shell .visit-editor .visit-pane-nav button[aria-pressed=true] {
-    color:var(--accent); border-bottom-color:currentColor;
+    color:var(--accent); background:var(--accent-soft); border-bottom-color:currentColor;
   }
   .studio.visit-shell .visit-editor .visit-pane { padding:0; }
   .studio.visit-shell .visit-opening { display:grid; gap:16px; }
@@ -68,11 +72,7 @@
   }
   .studio.visit-shell .visit-editor .visit-decide .visit-next { margin:0; }
   .studio.visit-shell .visit-editor .visit-pane .visit-next:hover { background:var(--accent-hover); }
-  .studio.visit-shell .studio-content .visit-save { margin-top:48px; border-top:1px solid var(--line); padding-top:16px; font-size:14px; }
   .studio.visit-shell .visit-save summary { cursor:pointer; color:var(--muted); padding-block:10px; }
-  .studio.visit-shell .visit-save .visit-control-row > button:not([aria-pressed=true]) {
-    color:var(--muted); background:transparent; border:0; text-decoration:underline; text-underline-offset:4px; padding-inline:6px;
-  }
   @media(max-width:650px) {
     .studio.visit-shell .visit-editor .visit-pane-nav { justify-content:space-between; gap:0; }
     .studio.visit-shell .visit-editor .visit-pane-nav button { font-size:14px; }
@@ -203,7 +203,6 @@
     grid-template-columns:repeat(4,minmax(0,1fr));
     gap:0;
     margin-bottom:22px;
-    counter-reset:visit-step;
   }
   .studio.visit-shell .visit-editor .visit-pane-nav button {
     display:flex;
@@ -212,24 +211,10 @@
     gap:10px;
     min-height:52px;
     font-size:16px;
-    counter-increment:visit-step;
-  }
-  .studio.visit-shell .visit-editor .visit-pane-nav button::before {
-    content:counter(visit-step);
-    font-size:14px;
-    line-height:24px;
-    width:24px;
-    border-radius:50%;
-    background:#eff3f1;
   }
   .studio.visit-shell .visit-editor .visit-pane-nav button:is(:hover,[aria-pressed=true]) {
     background:var(--accent-soft);
   }
-  .studio.visit-shell .visit-editor .visit-pane-nav button[aria-pressed=true]::before {
-    background:var(--accent);
-    color:white;
-  }
-
   /* Pair neighbouring inputs in their original keyboard order. Keep conditional
      instructions, equipment and validation messages on a full row. */
   .studio.visit-shell .visit-editor .visit-review[data-active=true],

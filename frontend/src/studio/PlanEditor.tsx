@@ -19,7 +19,7 @@ import { AllocationFields, PlaceSelect } from './InventoryEditor';
 import { applyExercisePatch } from './exerciseEdit';
 import { allocationLabel, placeAt } from './inventory';
 import { assignStock, sessionEnvironment } from './sessionEquipment';
-import { setupLabel } from './tools';
+import { setupLabel, unresolved } from './tools';
 import { createEntryId } from './entryId';
 import type { Member, Exercise, ExerciseField, Plan, Session } from './model';
 import { CARDS, EXERCISE_FIELD_LABELS, defaultExerciseLoad, makeExercise, sessionMinutes, sessionTimeText, seoulDate, filterSessions, totals, validDate, sessionTimingReady } from './model';
@@ -306,6 +306,26 @@ export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, 
         section?.focus({preventScroll:true});section?.scrollIntoView({block:'start'});
       });
     }}/>
-    <section className="period-notes" tabIndex={-1}><h3>기간 목표와 재검토</h3>{protocol && protocol.progression!==plan.progression && <div className="order-note"><p>담당자 지시 · {protocol.progression}</p><button onClick={()=>onEdit(p=>{p.progression=protocol.progression;})}>담당자 진행 조건 반영</button></div>}<Field label="다음 확인 시점" type="date" value={plan.checkpoint} onChange={checkpoint => onEdit(p => { p.checkpoint = checkpoint; })} /><Field label="진도 변경 조건" value={plan.progression} onChange={progression => onEdit(p => { p.progression = progression; })} /><p className="muted">증량과 재활 단계 변경은 직접 결정합니다.</p></section>
+    <details className="period-settings">
+      <summary>기간 목표와 재검토 · {validDate(plan.checkpoint) ? '다음 확인 '+plan.checkpoint : '다음 확인 시점 미정'}
+        {unresolved(plan.progression) ? ' · 진행 조건 확인 필요' :
+          protocol && protocol.progression!==plan.progression && ' · 담당자 지시 대조 필요'}
+      </summary>
+      <section className="period-notes" tabIndex={-1} aria-label="기간 목표와 재검토">
+        {protocol && protocol.progression!==plan.progression && <div className="order-note">
+          <p>담당자 지시 · {protocol.progression}</p>
+          <button onClick={()=>onEdit(p=>{p.progression=protocol.progression;})}>담당자 진행 조건 반영</button>
+        </div>}
+        <Field label="다음 확인 시점" type="date" value={plan.checkpoint}
+          onChange={checkpoint => onEdit(p => { p.checkpoint = checkpoint; })} />
+        <label className="studio-field"><span>진도 변경 조건</span>
+          <textarea rows={3} value={plan.progression} onChange={event=>{
+            const progression=event.currentTarget.value;
+            onEdit(p=>{p.progression=progression;});
+          }}/>
+        </label>
+        <p className="muted">증량과 재활 단계 변경은 직접 결정합니다.</p>
+      </section>
+    </details>
   </div>;
 }

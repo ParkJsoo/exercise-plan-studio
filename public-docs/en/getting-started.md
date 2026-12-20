@@ -107,6 +107,8 @@ Under **계획 기간** (Plan dates), set the start date to `2026-12-14` and the
 
 ### 2. Exceed the limit and compare alternatives
 
+Below the session editor, expand **기간 목표와 재검토** (Period goals and review) to edit the next check date and progression criteria. If the review flags **재확인 시점·진행 조건 필요** (Missing check date or progression criteria), select **계획 항목 확인하기** (Check plan item) to open those fields.
+
 On wide screens, choose a session in **운동 일정** (Exercise schedule) and review it on the right. On narrow screens, switch between **계획·대안** (Plan and alternatives) and **검토·확정** (Review and finalize). Edit volume and rest directly in each exercise row. Expand **상세** (Details) to change equipment and instructions.
 
 1. In **계획·대안** (Plan and alternatives), find the first session on December 14. Change exercise 5, 걷기 (walking), from `17` to `25` minutes.
@@ -144,6 +146,8 @@ To continue through finalization, see [Plan review](plan-review.md).
 Before starting a [new plan](plan-creation.md) or [consultation](consultation.md) for someone else, select **새 회원 시작** (start new member). Choose **변경을 버리고 새 회원 시작** (discard changes and start a new member) only if you have nothing to keep from the exercise. To keep your work, choose **현재 작업 유지** (stay here), save first, then select **새 회원 시작 → 빈 작업 열기** (open a blank workspace).
 
 ## Save and reopen
+
+At the bottom of the editor you can check the save status, save your current work or enable autosave. **이 기기의 작업** (Work on this device) groups reopening, backup and restore. On the start screen, expand **저장 안내 및 지원 범위** (Storage and scope) to see what the app stores and read the PDF and font notices. Production builds also show the web dependency notices.
 
 > **Work stays in browser memory until you save it.** Save explicitly even after finalizing. Avoid entering or saving real health information on a shared device.
 

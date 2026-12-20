@@ -119,3 +119,36 @@ test('한 회차만 있는 계획도 빈 달에서 원래 회차를 바로 찾�
   await jump.selectOption('0');
   await expect(page.getByLabel('세션 날짜',{exact:true})).toHaveValue('2026-12-14');
 });
+
+for (const width of [390,820,1440]) test(width+'px 기간 설정이 닫혀 있어도 검토에서 해당 입력으로 돌아간다',async({page})=>{
+  await page.setViewportSize({width,height:900});
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  await page.goto('/');
+  await click('케이스로 계획 만들기');
+  await page.getByLabel('실제 나이',{exact:true}).fill('40');
+  await click('3회');
+  await click('45분');
+  if(width<=1100)await click('계획 준비');
+  await click('초안 구성하기');
+  const summary=page.locator('.period-settings > summary');
+  const criteria=page.getByRole('textbox',{name:'진도 변경 조건',exact:true});
+  const date=page.getByLabel('다음 확인 시점',{exact:true});
+  await expect(summary).toBeVisible();
+  await expect(page.locator('.period-settings textarea')).toBeHidden();
+  await summary.click();
+  const text='2주차 반응 확인\n담당자와 다음 운동량 논의';
+  await criteria.fill(text);
+  await date.fill('');
+  await summary.click();
+  await expect(summary).toContainText('다음 확인 시점 미정');
+  if(width<=1100)await click('검토·확정');
+  await click('현재 계획 재검토');
+  await page.locator('.review-findings li').filter({hasText:'재확인 시점·진행 조건 필요'})
+    .getByRole('button',{name:'계획 항목 확인하기'}).click();
+  await expect(page.locator('.period-notes')).toBeFocused();
+  await expect(date).toBeInViewport();
+  await expect(criteria).toHaveValue(text);
+  await date.fill('2027-01-20');
+  await summary.click();
+  await expect(summary).toContainText('2027-01-20');
+});

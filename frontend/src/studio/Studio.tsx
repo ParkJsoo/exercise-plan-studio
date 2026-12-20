@@ -30,7 +30,7 @@ import { VisitStudio } from './VisitStudio';
 import { PlanOutput } from './PlanOutput';
 import { HandoutActions } from './Handout';
 import { projectPlan } from './handoutDocument';
-import { OutputSaveNotice, StudioHeader, StudioFooter, type Entry } from './StudioFrame';
+import { OutputSaveNotice, StudioHeader, StudioFooter, WorkflowSteps, type Entry } from './StudioFrame';
 import { StartChoices } from './StartChoices';
 import { PlanSchedule } from './PlanSchedule';
 import './planSetup.css';
@@ -511,6 +511,8 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
     </header> : <StudioHeader newMember={step==='setup'?()=>setPicker([]):undefined} count={finals.length} home={()=>{if(pendingChoice())return;setStep('start');setError('');}}
       show={()=>{if(pendingChoice())return;setShownFinal(finals.at(-1)!.snapshot.id);setStep('output');}}/>}
     <div className="studio-content">
+    {step!=='start' && <WorkflowSteps labels={['계획 조건','편집·검토','확정본 전달']}
+      active={step==='setup'?0:step==='work'?1:2}/>}
     {vault.dialogs}
       {picker && <WorkspacePicker refresh={items=>setPicker(items.length?items:null)} choices={picker} current={workKey} dirty={dirty} close={()=>setPicker(null)}
         choose={item=>{setPicker(null);if(item)openWork(item);else {window.scrollTo(0,0);onNew();}}}/>}
@@ -623,13 +625,18 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
         <OutputSaveNotice changed={workspaceText!==savedText} bodyPending={bodyDraftDirty} save={saveLocal}/>
         <HistoricalEvidence key={output.snapshot.id} snapshot={output.snapshot}/>
         <PlanOutput key={output.snapshot.id} document={projectPlan(output.snapshot,output.body,finals.indexOf(output)+1)}/></>}
-      {(step==='work' || (step==='setup' && (dirty || baseline.current || bodyDraftDirty))) && <div className="save-state no-print"><span>{bodyDraftDirty ? '체성분 자료에 확인 전 입력이 있습니다. 체성분 원본·확인 전 입력은 작업 저장에 포함되지 않습니다.' : dirty ? '저장하지 않은 변경이 있습니다' : '현재 초안·확인값은 저장 이후 변경 없음'}</span><button onClick={saveLocal}>작업 저장</button></div>}
-      <StudioFooter save={(step==='start' && (plan || dirty || baseline.current)) ||
-        (step==='setup' && !dirty && !baseline.current && !bodyDraftDirty) ||
-        (step==='output' && workspaceText===savedText) ? saveLocal : undefined} restore={()=>restoreLocal()}
+      <StudioFooter
+        status={step==='work' || (step==='setup' && (dirty || baseline.current || bodyDraftDirty))
+          ? bodyDraftDirty ? '체성분 자료에 확인 전 입력이 있습니다. 체성분 원본·확인 전 입력은 작업 저장에 포함되지 않습니다.'
+            : dirty ? '저장하지 않은 변경이 있습니다' : '현재 초안·확인값은 저장 이후 변경 없음'
+          : undefined}
+        save={step==='work' || step==='setup' || (step==='start' && (plan || dirty || baseline.current)) ||
+          (step==='output' && workspaceText===savedText) ? saveLocal : undefined}
+        restore={()=>restoreLocal()}
+        automatic={(step!=="start"||plan||dirty||baseline.current)&&automatic}
         backup={<><button onClick={()=>restoreLocal(true)}>계획 저장본 관리</button>
           {plan && baseline.current && !dirty && step==='work' && <button onClick={duplicateDraft}>같은 회원의 초안 복사</button>}
-          {(step!=="start"||plan||dirty||baseline.current)&&automatic}{vault.control}<BackupButton initialOpen={entry==='backup'} source={{kind:"plan",key:workKey,data:workspace}} canExport={!choicePending && (step!=="start" || !!plan || dirty || !!baseline.current)}/></>}/>
+          {vault.control}<BackupButton initialOpen={entry==='backup'} source={{kind:"plan",key:workKey,data:workspace}} canExport={!choicePending && (step!=="start" || !!plan || dirty || !!baseline.current)}/></>}/>
     </div>
   </main>;
 }
