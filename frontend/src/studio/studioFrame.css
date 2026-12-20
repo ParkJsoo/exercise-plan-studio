@@ -148,6 +148,9 @@
     font-size: 15px;
   }
   main.studio[data-step=output] .studio-footer { margin-inline: auto; }
+  /* A save notice above the editor can trigger a delayed viewport adjustment
+     in WebKit between pressing and releasing the next storage button. */
+  html:has(.storage-toggle[aria-expanded=true]) { overflow-anchor: none; }
   .studio .storage-bar {
     border-radius: 14px;
     border: 1px solid var(--line);

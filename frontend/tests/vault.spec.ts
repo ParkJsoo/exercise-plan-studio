@@ -166,6 +166,26 @@ test('상담 전환 중 암호 창에 키보드로 접근하고 다른 탭의 �
   await expect(page.getByLabel('방문 이유',{exact:true})).toHaveValue('합성 방문자');
 });
 
+test('저장 안내가 추가된 직후에도 펼친 저장 도구에서 한 번 클릭해 잠근다',async({page})=>{
+  await page.setViewportSize({width:1280,height:720});
+  await page.goto('/');
+  await page.getByRole('button',{name:'케이스로 계획 만들기'}).click();
+  const age=page.getByLabel('실제 나이',{exact:true});
+  await age.fill('44');
+  await storageAction(page,'작업 저장');
+  await openStorage(page);
+  await age.fill('45');
+  await storageAction(page,'작업 저장');
+  await expect(page.getByRole('status').first()).toContainText('저장했습니다');
+  await page.getByRole('button',{name:'저장소 잠그기'}).click();
+  const dialog=page.getByRole('dialog',{name:'열린 저장소 잠그기'});
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button',{name:'입력 유지하고 잠그기'}).click();
+  await expect(age).toBeHidden();
+  await submitPassword(page);
+  await expect(age).toHaveValue('45');
+});
+
 test('비밀번호 변경은 다른 탭의 미저장 입력을 가리고 새 암호로만 이어갈 수 있다',async({page,context})=>{
   await page.goto('/');
   await page.getByRole('button',{name:'케이스로 계획 만들기'}).click();
