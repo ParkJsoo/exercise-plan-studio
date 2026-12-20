@@ -104,6 +104,7 @@ for(const width of [390,820,1320])test(width+'px 저장소 잠금, 비밀번호 
   await expect(age).toHaveValue('44');
   await page.reload();
   await click('1회 상담·실천 안내');
+  await expect(page.getByLabel('방문 이유',{exact:true})).toHaveValue('');
   await storageAction(page,'보관한 상담 열기');
   await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();
   await click('현재 화면 닫고 전환');
@@ -246,6 +247,7 @@ test('평문 이전을 재시도한 직후 열린 상담을 저장하고 백업 
   },legacy());
   const hit=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   await hit('1회 상담·실천 안내');
+  await expect(page.getByLabel('방문 이유',{exact:true})).toHaveValue('');
   await storageAction(page,'보관한 상담 열기');
   await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();
   await hit('현재 화면 닫고 전환');
