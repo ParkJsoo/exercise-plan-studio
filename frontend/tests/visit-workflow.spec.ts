@@ -990,6 +990,7 @@ test('면담의 걷기 상한과 전체 가능 시간을 구분한 채 8분 걷�
 });
 
 test('면담 장소에서 운동을 고른 뒤 합의 시간이 바뀌면 현장 확인 후에만 바로 선택한다',async({page})=>{
+  await page.clock.setFixedTime(new Date('2026-12-20T15:10:41+09:00'));
   await page.setViewportSize({width:820,height:1024});
   const f=(label:string)=>field(page,label),click=(name:string)=>by(page,name).click();
   const agree=by(page,'합의한 행동으로 선택하고 검토 준비');
@@ -1018,6 +1019,10 @@ test('면담 장소에서 운동을 고른 뒤 합의 시간이 바뀌면 현장
   await agree.click();
   await expect(f('오늘 상담의 요점')).toBeVisible();
   await notes(page);await finish(page);
-  await expect(f('방문자용 확정 안내문')).toContainText('7분');
-  await expect(f('방문자용 확정 안내문')).not.toContainText('10분');
+  const guide=f('방문자용 확정 안내문');
+  const action=guide.locator('.guide-action');
+  await expect(action).toContainText('실행량: 휴식 포함 총 7분');
+  await expect(action).toContainText('소요 시간: 7분');
+  // 확정 시각의 분 표기를 제외하고 안내문 본문 전체에서 이전 시간을 검사한다.
+  await expect(guide.locator('section').filter({hasText:'10분'})).toHaveCount(0);
 });
