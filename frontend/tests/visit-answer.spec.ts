@@ -66,6 +66,30 @@ test('여러 요청과 제한, 철회, 내부 기록에는 답변을 붙이지 �
   }
 });
 
+for(const width of [1366,820,390]){
+  test('쉬라는 지시나 증상이 있으면 설명 예시와 문헌 답변을 가져오지 않는다 '+width,async({page})=>{
+    await page.setViewportSize({width,height:920});
+    const d=page.getByRole('dialog');
+    const memo=d.getByLabel('회원이 한 말',{exact:true});
+    const restart='운동 재개 계획은 어떻게 세우나요?';
+    for(const background of ['운동을 쉬랬어요.', '한 달간 뛰지 말랬어요.', '발목을 접질렀어요.', '팔이 시큰해요.']){
+      await memo.fill(background+' '+restart);
+      await expect(d.getByText(button)).toHaveCount(0);
+      await expect(d.getByRole('alert')).toContainText('건강·제한');
+      await memo.fill(background+' '+question);
+      const panel=d.getByLabel('문헌 검토');
+      await panel.getByText('이 질문의 근거 찾기').click();
+      await expect(panel.getByRole('status')).toContainText(/관련 근거|원문이나 담당자/);
+      await expect(d.getByText(button)).toHaveCount(0);
+      await expect(memo).toHaveValue(background+' '+question);
+    }
+    for(const background of ['주말에 쉬었어요.', '운동에 시큰둥해졌어요.']){
+      await memo.fill(background+' '+restart);
+      await expect(d.getByText(button)).toBeVisible();
+    }
+  });
+}
+
 test('검색 후 판본 기한이 지나면 미확인 문장을 넘기지 않는다',async({page})=>{
   const d=page.getByRole('dialog');
   await d.getByLabel('회원이 한 말',{exact:true}).fill(question);
