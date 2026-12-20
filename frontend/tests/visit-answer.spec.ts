@@ -90,6 +90,24 @@ for(const width of [1366,820,390]){
   });
 }
 
+test('질문과 앞 문장의 연령 범위를 줄여서 문헌 답변을 제안하지 않는다',async({page})=>{
+  const d=page.getByRole('dialog');
+  const memo=d.getByLabel('회원이 한 말',{exact:true});
+  const panel=d.getByLabel('문헌 검토');
+  for(const age of ['50대 이상','만 15〜24세','만 15 또는 24세','20대 중반 이상','만 15 또는 18~24세']){
+    for(const text of [age+'의 WHO 중강도 유산소 권장량은 얼마인가요?',age+' 대상입니다. '+question]){
+      await memo.fill(text);
+      await panel.getByText('이 질문의 근거 찾기').click();
+      await expect(panel.getByRole('status')).toContainText(/연령 조건|조건이 여러/);
+      await expect(panel.locator('article')).toHaveCount(0);
+      await expect(d.getByText(button)).toHaveCount(0);
+    }
+  }
+  await memo.fill('50대의 WHO 중강도 유산소 권장량은 얼마인가요?');
+  await panel.getByText('이 질문의 근거 찾기').click();
+  await expect(d.getByText(button)).toBeVisible();
+});
+
 test('검색 후 판본 기한이 지나면 미확인 문장을 넘기지 않는다',async({page})=>{
   const d=page.getByRole('dialog');
   await d.getByLabel('회원이 한 말',{exact:true}).fill(question);

@@ -208,19 +208,23 @@ export function reviewThrough(registry) {
 
 function ages(query, selected) {
   const found = []
-  const agePattern = /([0-9]+)(?:세|살)?(?:부터|에서|[~∼–-]|이상(?=(?:만)?\d+(?:세|살)이하))(?:만)?([0-9]+)(?:세(?!트)|살)/g
+  // Never treat the final number in a shared-unit list as the only age.
+  // A range ending in a decade is also ambiguous without the first unit.
+  const list = /\d(?:또는|혹은|아니면|및|와|과|이나|나|그리고|[\/·ᆞ&+]|만)(?:만)?\d+(?:세(?!트)|살|대|부터|에서|내지|[~∼〜–—−-])/
+  if (list.test(query) || /\d(?:부터|에서|내지|[~∼〜–—−-])(?:만)?\d+대/.test(query) ||
+      /\d0대[초중후](?:반)?(?:이상|부터|초과|이하|까지|미만)/.test(query)) return null
+  const agePattern = /([0-9]+)(?:세|살)?(?:부터|에서|내지|[~∼〜–—−-]|이상(?=(?:만)?\d+(?:세|살)이하))(?:만)?([0-9]+)(?:세(?!트)|살)/g
   const rest = query.replace(agePattern, (_, a, b) => {
     found.push([Number(a), Number(b)])
-    return ''
+    return ' '
   })
-  for (const [, decade] of rest.matchAll(/([0-9]+0)대/g)) {
-    found.push([Number(decade), Number(decade) + 9])
-  }
-  for (const [, age, op] of rest.matchAll(/([0-9]+)(?:세(?!트)|살)(이상|부터|초과|이하|까지|미만)?/g)) {
-    const n = Number(age)
-    if (op === '이상' || op === '초과' || op === '부터') found.push([n + Number(op === '초과'), Infinity])
-    else if (op) found.push([0, n - Number(op === '미만')])
-    else found.push([n, n])
+  for (const [, age, unit, op] of rest.matchAll(/([0-9]+)(세(?!트)|살|(?<=0)대)(이상|부터|초과|이하|까지|미만)?/g)) {
+    const lo = Number(age)
+    const hi = unit === '대' ? lo + 9 : lo
+    if (op === '이상' || op === '부터') found.push([lo, Infinity])
+    else if (op === '초과') found.push([hi + 1, Infinity])
+    else if (op) found.push([0, op === '미만' ? lo - 1 : hi])
+    else found.push([lo, hi])
   }
   if (found.some(([lo, hi]) => hi < lo)) return null
   if (selected !== null && found.some(([lo, hi]) => selected < lo || selected > hi)) return null
