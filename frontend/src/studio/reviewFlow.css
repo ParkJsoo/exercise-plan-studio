@@ -127,7 +127,8 @@
   #work-review .omission-row {
     display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px;
   }
-  #work-review .omission-row button { border:0; padding:6px 4px; }
+  #work-review .omission-row button { border:0; padding:6px 12px; }
+  #work-review .omission-row button.primary {width:auto;font-size:15px}
 }
 @media screen and (pointer:coarse) {
   #work-review .enter-hint { display:none; }
@@ -160,8 +161,18 @@
   #work-review .review-intro strong {font-size:17px}
   #work-review .review-intro p {margin:6px 0 0;font-size:15px;line-height:1.6;color:var(--muted)}
   #work-review .review-refresh.primary {min-height:50px;font-size:17px}
-  #work-review .review-refresh:not(.primary) {width:auto;border:0;padding:0;font-size:15px}
-  #work-review .review-heading:has(~ .review-refresh:not(.primary)) {margin-bottom:0}
+  #work-review .review-actions {
+    display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;
+  }
+  #work-review .review-actions .alternative-undo {
+    background:transparent;border:0;padding:0;margin:0;gap:4px 8px;flex-wrap:wrap;
+  }
+  #work-review .review-actions :is(.review-refresh:not(.primary),.alternative-undo button) {
+    width:auto;border:0;padding:0;font-size:14px;color:var(--muted);text-decoration:underline;text-underline-offset:4px;
+  }
+  #work-review .review-actions .alternative-undo strong {font-size:14px;color:var(--accent)}
+  #work-review .review-heading:has(~ .review-actions .review-refresh:not(.primary)) {margin-bottom:4px}
+  #work-review .comparison-note {font-size:15px;color:var(--muted);margin:8px 0}
   #work-review .confirmation-form[data-ready=true] > h3 {
     background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:12px 14px;
   }
@@ -176,11 +187,7 @@
   .studio[data-step=work] .review-next > button.primary {width:100%;font-size:17px;min-height:52px;margin-top:20px}
 }
 @media screen {
-  #work-review .jump-to-sign {
-    display:inline-flex; align-items:center; gap:8px;
-    font-size:15px; border:none; background:transparent;
-    padding-inline:6px; margin-left:12px;
-  }
+  #work-review .jump-to-sign.primary {display:flex;justify-content:center;align-items:center;gap:8px;margin-top:12px;min-height:48px}
   #work-review .review-heading h2 {font-size:20px}
   #work-review #plan-approval {scroll-margin-top:80px}
   #work-review .review-findings .finding-title {font-size:17px}

@@ -20,6 +20,41 @@ for(const width of [390,820,1440])test.describe(width+'px 계획 작성과 검�
   const compact=width<=1100;
   test.use({viewport:{width,height:840},hasTouch:compact});
 
+  test('검토 목록 순서대로 경험과 활동을 먼저 보충한 뒤 기본 정보는 한 번만 확인한다',async({page})=>{
+    const {click,field,schedule}=controls(page);
+    await page.goto('/');
+    await click('케이스로 계획 만들기');
+    await schedule();
+    if(compact)await click('계획 준비');
+    await click('운동계획 초안 만들기');
+    await click('전체 계획 검토');
+    const first=page.locator('.omission-row button').first();
+    await expect(first).toHaveAccessibleName('운동 경험 확인하기');
+    await expect(first).toBeInViewport();
+    await first.press('Enter');
+    await expect(field('운동 경험·수행 가능한 동작')).toBeFocused();
+    await field('운동 경험·수행 가능한 동작').fill('맨몸 스쿼트 경험');
+    await field('현재 활동·확인한 기능').fill('주 2회 산책');
+    await click('수정 후 재검토');
+    await expect(first).toHaveAccessibleName(/회원 정보 확인 필요/);
+    await first.click();
+    await page.getByRole('button',{name:/^오늘 회원 면담/}).click();
+    await field('내용 · 기본 정보·환경').fill('집에서 맨몸 운동 가능');
+    await field('확인 상태 · 기본 정보·환경').selectOption('confirmed');
+    await click('수정 후 재검토');
+    await expect(first).toHaveAccessibleName(/현재 증상·건강 확인 필요/);
+    await first.click();
+    await field('내용 · 현재 증상·건강 확인').fill('현재 불편한 증상 없음');
+    await field('확인 상태 · 현재 증상·건강 확인').selectOption('confirmed');
+    await field('확인 상태 · 운동 제한').selectOption('not_applicable');
+    await click('수정 후 재검토');
+    const approval=page.getByRole('button',{name:'확정 항목으로 이동'});
+    await expect(approval).toBeInViewport();
+    await approval.press('Enter');
+    await expect(page.locator('#plan-approval')).toBeFocused();
+    await expect(page.getByRole('button',{name:'회원용 계획 확정'})).toBeDisabled();
+  });
+
   test('면담을 접고 계획 기간으로 넘어가도 남은 회원 정보부터 이어서 입력한다',async({page})=>{
     const {click,field,remaining,schedule,confirm}=controls(page);
     await page.goto('/');
@@ -44,8 +79,11 @@ for(const width of [390,820,1440])test.describe(width+'px 계획 작성과 검�
     await expect(remaining).toHaveCount(0);
     await expect(field('계획 기간 (주)')).toHaveValue('2');
     await click('운동계획 초안 만들기');
-    await click('전체 계획 검토');
+    await page.getByRole('button',{name:'전체 계획 검토'}).press('Enter');
     await expect(page.locator('.review-status')).toContainText('현재 버전 검토 완료');
+    await expect(page.locator('#work-review')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button',{name:'확정 항목으로 이동'})).toBeFocused();
   });
 
   test('면담으로 이동할 때 자동 확인하지 않고 상충 기록은 직접 편집하도록 연다',async({page})=>{

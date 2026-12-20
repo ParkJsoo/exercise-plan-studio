@@ -695,17 +695,24 @@ function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive
                 : review ? '평가 갱신 필요 · 이전 결과' : '초안 · 검토 전'}
             </span>
           </div>
-          {workPanel==='review' && undo}
+          {alternativeRequest && <p className="comparison-note">대안을 적용하기 전 계획을 기준으로 검토합니다.</p>}
           {!current && <div className="review-intro">
             <strong>{plan.weeks}주 · 총 {plan.sessions.length}회</strong>
             <p>전체 회차의 일정과 운동량을 회원 조건과 대조합니다. 적합성과 안전성은 전문가가 확인하세요.</p>
           </div>}
-          <button className={current ? 'review-refresh' : 'review-refresh primary'} onClick={() => attempt(() => runReview())}>전체 계획 검토</button>
-          {canSign && <button type="button" className="jump-to-sign" onClick={()=>{
+          {canSign && <button type="button" className="jump-to-sign primary" onClick={()=>{
             const target=document.getElementById('plan-approval');
             target?.focus({preventScroll:true});
             target?.scrollIntoView({block:'start'});
           }}>확정 항목으로 이동<ArrowRight size={17} aria-hidden="true"/></button>}
+          <div className="review-actions">
+            <button className={current ? 'review-refresh' : 'review-refresh primary'} onClick={event=>{
+              // Keyboard users should encounter the newly inserted approval link on Tab.
+              if(!event.detail)event.currentTarget.closest('aside')?.focus({preventScroll:true});
+              attempt(()=>runReview());
+            }}>전체 계획 검토</button>
+            {workPanel==='review' && undo}
+          </div>
           <RehabChanges finals={finals} plan={plan} member={member}/>
           {review && <>
             <ReviewFindings key={plan.id+'-'+workspaceEpoch} findings={review.findings} plan={plan} onNavigate={navigateFinding}

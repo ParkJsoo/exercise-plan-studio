@@ -16,6 +16,14 @@ const basicTitles=new Set([
 function basicOmission(item:Finding) {
   return item.blocking && item.status==='unknown' && !!item.memberField && !item.sessionId && basicTitles.has(item.title);
 }
+// Activity and scheduling edits invalidate the confirmation of basic information.
+// Order only the displayed omissions. Keep the signed review and conflicts intact.
+const intakeOrder=['age','daysPerWeek','experience','activity','information','health','restrictions'];
+function displayOrder(a:Finding,b:Finding) {
+  if(basicOmission(a) && basicOmission(b))
+    return intakeOrder.indexOf(a.memberField!) - intakeOrder.indexOf(b.memberField!);
+  return priority(a)-priority(b);
+}
 function memberAction(item:Finding) {
   switch (item.memberField) {
     case 'recentResistanceDays': return '근력운동 일수 입력';
@@ -41,7 +49,7 @@ export function ReviewFindings({ findings, plan, onNavigate, onShorten, ...props
 }) {
   const sessions = new Map([...plan.sessions].sort((a, b) => a.date.localeCompare(b.date))
     .map((session, index) => [session.id, { session, round: index + 1 }]));
-  const ordered=[...findings].sort((a,b)=>priority(a)-priority(b));
+  const ordered=[...findings].sort(displayOrder);
   const omissions=ordered.filter(basicOmission);
   const quick=useReviewEdits(plan,findings,props);
   const sourcePending=plan.origin==='imported' && !plan.sourceConfirmed;
@@ -69,11 +77,14 @@ export function ReviewFindings({ findings, plan, onNavigate, onShorten, ...props
         {finding===omissions[0] && <div className="omission-heading">
           <strong>{!props.current && '이전 검토 · '}회원 정보 {omissions.length}건 확인 필요</strong>
           {omissions.some(item=>['information','health','restrictions'].includes(item.memberField!)) &&
-            <p>기본 정보와 건강·제한은 확인 내용, 출처, 확인일을 함께 기록하세요.</p>}
+            <p>{omissions.some(item=>item.memberField==='information') && omissions.some(item=>item.memberField==='experience'||item.memberField==='activity')
+              ? '운동 경험과 최근 활동을 먼저 입력하면 기본 정보를 한 번만 확인할 수 있습니다.'
+              : '기본 정보와 건강·제한은 확인 내용, 출처, 확인일을 함께 기록하세요.'}</p>}
         </div>}
         <div className="omission-row">
           <span>{titleOf(finding)}</span>
-          <button type="button" aria-label={memberAction(finding)} onClick={()=>onNavigate(finding)}>확인하기</button>
+          <button type="button" className={props.current && finding===ordered[0]?'primary':undefined}
+            aria-label={memberAction(finding)} onClick={()=>onNavigate(finding)}>확인하기</button>
         </div>
       </li>;
     }
