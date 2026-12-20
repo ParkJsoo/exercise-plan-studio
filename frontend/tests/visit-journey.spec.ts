@@ -109,6 +109,7 @@ for(const [width,height] of [[320,640],[390,844],[820,1024],[1440,900]])test.des
     await fill('직접 관찰한 내용','걷다가 쉬는 동작 확인');
     await fill('회원 답변','개방 시간을 확인하겠다고 답함');
     await hit('회원과 9분 걷기 합의 후 검토');
+    await expect(field('검토 상담자')).toBeFocused();
     await hit('상담자 입력');
     await expect(field('검토 상담자')).toBeFocused();
     await expect(field('검토 상담자')).toBeInViewport();
@@ -149,10 +150,13 @@ test('항목별로 작성한 안내도 검토를 떠나지 않고 상담자를 �
   await fill('먼저 확인하거나 다시 상담할 내용','방문 전에 휴관일을 확인하세요.');
   await fill('방문자가 말한 내용·질문 기회 기록','추가 질문 기회 제공');
   await hit('현재 상담 내용 검토');
+  await expect(page.getByRole('heading',{name:'안내문 확정 전 검토'})).toBeFocused();
   const ack=page.getByRole('checkbox',{name:/상담자로서 요점/});
   await ack.check();
   await expect(button('방문자 안내문 확정')).toBeDisabled();
   await hit('상담자 입력');
+  await expect(field('검토 상담자')).toBeFocused();
+  await field('검토 상담자').pressSequentially('QA');
   await expect(field('검토 상담자')).toBeFocused();
   await fill('검토 상담자','합성 상담자');
   await expect(ack).not.toBeChecked();

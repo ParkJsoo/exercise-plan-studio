@@ -59,7 +59,7 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
   const {draft,entries,handoffAt} = record;
   const [view,setView] = useState<'edit'|'review'|'guide'>('edit');
   const [review,setReview] = useState<VisitReview|null>(null);
-  const [signing,setSigning]=useState(false);
+  const [signatureMode,setSignatureMode]=useState<'memo'|'correction'|null>(null);
   const signature=useRef<HTMLInputElement>(null);
   const [ack,setAck] = useState(false);
   const [shown,setShown] = useState('');
@@ -150,11 +150,11 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
       return;
     }
     const target = view === 'review' ? reviewHeading.current : view === 'guide' ? edition.current : heading.current;
-    if(view==='review' && signature.current) signature.current.focus({preventScroll:true});
+    if(view==='review' && signatureMode==='memo' && signature.current) signature.current.focus({preventScroll:true});
     else target?.focus({preventScroll:true});
     window.scrollTo(0,0);
     if (view === 'guide') target?.scrollIntoView({block:'nearest'});
-  },[view,epoch,shown,browsing]);
+  },[view,epoch,shown,browsing,signatureMode]);
   useEffect(()=>{if(error || message) statusBox.current?.scrollIntoView({block:'nearest'});},[error,message]);
   function act(fn:()=>void){setError('');setMessage('');try{fn();}catch(e){setError(errorText(e));}}
   async function persist(db:import('./vault').VaultAccess){
@@ -214,15 +214,18 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
     setMessage('');
     setAck(false);
   }
-  function inspectMemo(next:VisitDraft){
+  function reviewChangedDraft(next:VisitDraft){
     const report=reviewVisit(next);
     changeDraft(next);
-    setSigning(true);
     setReview(report);
+  }
+  function inspectMemo(next:VisitDraft){
+    reviewChangedDraft(next);
+    setSignatureMode('memo');
     setView('review');
   }
   function inspect(){act(()=>{
-    setSigning(unresolved(draft.professional));
+    setSignatureMode(unresolved(draft.professional)?'correction':null);
     setReview(reviewVisit(draft));
     setAck(false);
     setView('review');
@@ -312,9 +315,9 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
           <h2 ref={reviewHeading} tabIndex={-1}>안내문 확정 전 검토</h2>
           <button onClick={resumeEditing}>상담 내용 수정</button>
         </div>
-        {signing && <label className="studio-field"><span>검토 상담자 · 이름을 입력하면 다시 검사합니다</span>
+        {signatureMode && <label className="studio-field"><span>검토 상담자 · 이름을 입력하면 다시 검사합니다</span>
           <input ref={signature} aria-label="검토 상담자" value={draft.professional}
-            onChange={e=>inspectMemo(editVisit(draft,v=>{v.professional=e.target.value;}))}/></label>}
+            onChange={e=>reviewChangedDraft(editVisit(draft,v=>{v.professional=e.target.value;}))}/></label>}
         <div role="status">
         <p className="visit-overview" data-blocked={blockers.length>0}>
           <strong>{!current ? '정보가 변경되어 재검토 필요' : blockers.length ? '확정 전 해결 '+blockers.length+'건' : '현재 상담 검토 완료'}</strong>
