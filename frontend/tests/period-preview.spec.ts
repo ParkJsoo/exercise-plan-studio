@@ -134,7 +134,17 @@ for(const width of [390,820,1320])test.describe('문헌 대조 '+width+'px',()=>
     await confirm();
     await expect(sheet).not.toContainText('17분 6초');
     await download('second');
+    const history=page.locator('.period-history');
+    await history.locator('summary').click();
     await page.getByRole('button',{name:/^확정본 1/}).click();
+    await expect(history).toHaveCount(1);
+    await expect(history).not.toHaveAttribute('open','');
+    expect(await sheet.innerText()).toBe(first);
+    await page.getByRole('button',{name:/^확정본 2/}).click();
+    await expect(history).toHaveCount(1);
+    await expect(sheet).not.toContainText('17분 6초');
+    await page.getByRole('button',{name:/^확정본 1/}).click();
+    await expect(history).toHaveCount(1);
     expect(await sheet.innerText()).toBe(first);
     await download('restored');
     await fits();

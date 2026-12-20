@@ -18,7 +18,7 @@ import { memoChecks } from './memoDose';
 import { AlternativeUndo } from './AlternativeImpact';
 import { ComparisonPanel } from './ComparisonPanel';
 import { useComparison } from './useComparison';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { repeatedObservations, CARDS, needsResistanceDays, resistanceDayQuestion, blankMember, emptyPlan, generatePlan, editPlan, reviewPlan, reviewIsCurrent, applyAlternative, restorePlan, finalizePlan, seoulDate, type Finding, type Member, type Plan, type Review, type Alternative, type FinalizedPlan, type ExerciseField } from './model';
 import { MemberEditor, Field, goals } from './MemberEditor';
 import { RehabChanges } from './RehabChanges';
@@ -733,8 +733,11 @@ function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive
           <HandoutActions key={output.snapshot.id} prepare={async signal=>(await import('./handoutPdf')).preparePlanPdf(output.snapshot,output.body,finals.indexOf(output)+1,signal)}/>
         </section>
         <OutputSaveNotice changed={workspaceText!==savedText} bodyPending={bodyDraftDirty} save={saveLocal}/>
-        <HistoricalEvidence key={output.snapshot.id} snapshot={output.snapshot}/>
-        <PlanOutput key={output.snapshot.id} document={projectPlan(output.snapshot,output.body,finals.indexOf(output)+1)}/></>}
+        <Fragment key={output.snapshot.id}>
+          <HistoricalEvidence snapshot={output.snapshot}/>
+          <PlanOutput document={projectPlan(output.snapshot,output.body,finals.indexOf(output)+1)}/>
+        </Fragment>
+      </>}
       <StudioFooter hidden={!!switching} start={step==='start' && !plan && !dirty && !baseline.current} lock={vault.lock}
         status={step==='work' || (step==='setup' && (dirty || baseline.current || bodyDraftDirty))
           ? bodyDraftDirty ? '체성분 자료에 확인 전 입력이 있습니다. 체성분 원본·확인 전 입력은 작업 저장에 포함되지 않습니다.'
