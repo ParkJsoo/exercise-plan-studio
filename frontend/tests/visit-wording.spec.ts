@@ -88,8 +88,10 @@ test('질문과 수치가 있는 인용은 검토 후에만 옮기고 편집 시
   await page.route(api,r=>r.fulfill({json:{draft:quote}}));
   const dialog=page.getByRole('dialog');
   await dialog.getByLabel('회원이 한 말',{exact:true}).fill(account);
+  const quoteTag=dialog.getByText('원문 인용',{exact:true});
+  await expect(quoteTag).toHaveCount(0);
   await dialog.getByText('AI로 안내문 작성').click();
-  await expect(dialog.getByText('원문 인용')).toBeVisible();
+  await expect(quoteTag).toBeVisible();
   await dialog.getByText('현재 운동 조절',{exact:true}).click();
   const explain=dialog.getByText('실천 미정 · 설명 안내 검토');
   const details=dialog.getByText('문장 반영 후 여건·실천 검토');
