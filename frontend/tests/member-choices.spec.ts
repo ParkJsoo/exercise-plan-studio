@@ -88,6 +88,7 @@ test(width+'px 원문에서 제외 기간 확인 후 교체·수정·확정',asy
   await b('회원용 계획 확정').click();
   const out=page.locator('.member-output');
   await expect(out).toBeVisible();
+  await b('전체 계획 보기').click();
   const result=await out.innerText();
   expect((result.match(/머신 체스트 프레스/g)||[])).toHaveLength(timed?9:0);
   expect((result.match(/벽 밀기/g)||[])).toHaveLength(timed?3:12);

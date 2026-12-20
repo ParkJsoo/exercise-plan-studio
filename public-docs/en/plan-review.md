@@ -69,7 +69,7 @@ In automatically generated general plans, check whether missing upper-body pushi
 
 ## Deliver the selected version
 
-Earlier versions retain the information and plan as finalized. [Save the workspace](getting-started.md) separately. Downloading a PDF does not save your editable workspace. On a private device, choose **이 브라우저에 저장** (Save in this browser) above the finalized plan to keep your work.
+Earlier versions retain the information and plan as finalized. [Save the workspace](getting-started.md) separately. Downloading a PDF does not save your editable workspace. On a private device, choose **이 브라우저에 저장** (Save in this browser) to keep your work.
 
 1. Select a version at the top of the finalized view and choose **PDF 파일 받기** (Download PDF) for the A4 plan. Find workout days on the first-page calendar and use the session index to locate each page. Long names wrap within a row. For a split exercise, match the session and exercise numbers and check the shared load guidance below the table.
 2. Check exercise order, amounts, intensity, rest, equipment and instructions. Shared load and adjustment notes identify the exercise numbers. A single set has no between-set break. The configured rest value is shown separately.
@@ -77,6 +77,6 @@ Earlier versions retain the information and plan as finalized. [Save the workspa
 
 On the member screen and in the PDF, **예상 시간** is the estimated duration of each session. **회당 상한** is the time available per session when the selected edition was finalized. General plans also show **희망 시간** if the preferred duration is shorter than this limit. There is no need to fill any remaining time.
 
-In a finalized edition, select a date under **회차 찾기** and press **회차 보기** to jump to its exercise list. The default is today’s session in Korean time, then the next session, or the first if all dates have passed. Switching editions resets the selection to that edition’s schedule. The PDF includes the full schedule for that edition.
+Choose a week (**주차**) and session (**회차**) to see the exercises, amounts and rest periods. Select an exercise for intensity, instructions and adjustment or stopping criteria. Use **모두 펼치기** to expand all exercises or **회원에게 보여주기** to show the session to the member. Use **전체 계획 보기** for the full schedule, then **회차 보기** to jump to the selected session. The default is today’s session in Korean time, then the next session, or the first if all dates have passed. Switching editions resets the selection to that edition’s schedule. The PDF includes the full schedule for that edition.
 
 If competing quantities share a unit, as in “걷기 13분 아니면 16”, the importer leaves the duration open. A separate “휴식 1분” remains 60 seconds of rest. Check the original text and enter the agreed duration.

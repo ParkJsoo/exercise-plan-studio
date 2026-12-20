@@ -18,7 +18,7 @@ import { memoChecks } from './memoDose';
 import { AlternativeUndo } from './AlternativeImpact';
 import { ComparisonPanel } from './ComparisonPanel';
 import { useComparison } from './useComparison';
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { repeatedObservations, CARDS, needsResistanceDays, resistanceDayQuestion, blankMember, emptyPlan, generatePlan, editPlan, reviewPlan, reviewIsCurrent, applyAlternative, restorePlan, finalizePlan, seoulDate, type Finding, type Member, type Plan, type Review, type Alternative, type FinalizedPlan, type ExerciseField } from './model';
 import { MemberEditor, Field, goals } from './MemberEditor';
 import { RehabChanges } from './RehabChanges';
@@ -222,7 +222,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive
     selectedVersion.current.focus({preventScroll:true});
     window.scrollTo(0,0);
     selectedVersion.current.scrollIntoView({block:'nearest'});
-  },[step]);
+  },[step,shownFinal]);
   function closeComparison() { setPendingSource(null); comparison.close(); }
   const modifyMember = (next: Member) => {
     if (canonical(member.rehab)!==canonical(next.rehab)) {
@@ -748,29 +748,31 @@ function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive
         </aside>
         </div>
       </div>}
-      {step === 'output' && output && <>
-        <section className="saved-versions no-print" aria-label="확정본 선택과 전달">
-          <div className="edition-heading">
-            <h2>회원용 운동계획서</h2>
-            <button onClick={()=>openStage(plan?'work':'setup')}>{plan?'초안 이어서 편집':'새 초안 준비하기'}</button>
-          </div>
-          <div className="edition-list">
-            {finals.map((item,i)=>{
-              const chosen=item.snapshot.id===shownFinal;
-              return <button key={item.snapshot.id} ref={chosen?selectedVersion:null} aria-pressed={chosen}
-                onClick={()=>setShownFinal(item.snapshot.id)}>
-                {chosen && <Check size={17} aria-hidden="true"/>}확정본 {i+1} · v{item.snapshot.plan.revision}
-              </button>;
-            })}
-          </div>
-          <HandoutActions key={output.snapshot.id} prepare={async signal=>(await import('./handoutPdf')).preparePlanPdf(output.snapshot,output.body,finals.indexOf(output)+1,signal)}/>
-        </section>
-        <OutputSaveNotice changed={workspaceText!==savedText} bodyPending={bodyDraftDirty} save={saveLocal}/>
-        <Fragment key={output.snapshot.id}>
-          <HistoricalEvidence snapshot={output.snapshot}/>
+      {step === 'output' && output && <div className="plan-delivery">
+        <div className="delivery-actions no-print">
+          <section className="saved-versions no-print" aria-label="확정본 선택과 전달">
+            <div className="edition-heading">
+              <h2>회원용 운동계획서</h2>
+              <button onClick={()=>openStage(plan?'work':'setup')}>{plan?'초안 이어서 편집':'새 초안 준비하기'}</button>
+            </div>
+            <div className="edition-list">
+              {finals.map((item,i)=>{
+                const chosen=item.snapshot.id===shownFinal;
+                return <button key={item.snapshot.id} ref={chosen?selectedVersion:null} aria-pressed={chosen}
+                  onClick={()=>setShownFinal(item.snapshot.id)}>
+                  {chosen && <Check size={17} aria-hidden="true"/>}확정본 {i+1} · v{item.snapshot.plan.revision}
+                </button>;
+              })}
+            </div>
+            <HandoutActions key={output.snapshot.id} prepare={async signal=>(await import('./handoutPdf')).preparePlanPdf(output.snapshot,output.body,finals.indexOf(output)+1,signal)}/>
+          </section>
+          <OutputSaveNotice changed={workspaceText!==savedText} bodyPending={bodyDraftDirty} save={saveLocal}/>
+        </div>
+        <div className="delivery-sheet" key={output.snapshot.id}>
           <PlanOutput document={projectPlan(output.snapshot,output.body,finals.indexOf(output)+1)}/>
-        </Fragment>
-      </>}
+          <HistoricalEvidence snapshot={output.snapshot}/>
+        </div>
+      </div>}
       <StudioFooter hidden={!!switching} start={step==='start' && !plan && !dirty && !baseline.current} lock={vault.lock}
         status={step==='work' || (step==='setup' && (dirty || baseline.current || bodyDraftDirty))
           ? bodyDraftDirty ? '체성분 자료에 확인 전 입력이 있습니다. 체성분 원본·확인 전 입력은 작업 저장에 포함되지 않습니다.'
