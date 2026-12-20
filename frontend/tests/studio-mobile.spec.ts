@@ -3057,8 +3057,16 @@ for (const width of [390,820,1440]) test(width+'px 확정본 수행 대조 · �
   await click('제안량을 시작량으로 선택');
   await finish(9);
   await storageAction(page,'이 브라우저에 저장');
+  await click('시작으로');
+  await click('기존 계획 검토하기');
+  await expect(f('기존 계획 원문')).toHaveValue('');
+  await storageAction(page,'작업 저장');
+  await expect(page.locator('.save-state')).toContainText('저장 이후 변경 없음');
   await page.reload();
   await storageAction(page,'저장한 작업 불러오기');
+  if(await page.getByRole('navigation',{name:'작업 패널 이동'}).isVisible()) await panel(page,'work','검토·확정');
+  await click('현재 계획 재검토');
+  await expect(f('계획 확인자')).toBeVisible();
   await click('확정본 2');
   await expect(out).toContainText('2세트 × 9회');
   await page.getByRole('button',{name:/확정본 1 ·/}).click();

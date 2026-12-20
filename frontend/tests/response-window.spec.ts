@@ -240,17 +240,21 @@ test('저장본은 이미 선택한 판의 실제 수행과 일치하는 연결�
   response.priorMatch!.finalId=prior.id;
   const storage={setItem:(_:string,v:string)=>{data=v;},getItem:()=>data} as unknown as Storage;
   let data='';
-  saveWorkspace(storage,{version:1,setup:{mode:'new',source:'',...period},member:m,plan:null,body:null,bodyRevision:0,
-    finals:[{snapshot:prior,body:null}]});
   const restore=()=>{
     const loaded=loadWorkspace(storage)!.member;
     return responseProposal(loaded,loaded.trainingProfile!.resistanceRecords![0],period).kind;
   };
-  expect(restore()).toBe('increase');
-  const stored=JSON.parse(data);
-  const r=stored.member.trainingProfile.resistanceRecords[0].response;
-  r.priorOn=r.priorMatch.priorOn='2026-12-03';
-  data=JSON.stringify(stored);
-  expect(restore()).toBe('maintain');
+  for(const mode of ['new','import'] as const){
+    saveWorkspace(storage,{version:1,setup:{mode,source:'',...period},member:m,plan:null,body:null,bodyRevision:0,
+      finals:[{snapshot:prior,body:null}]});
+    expect(restore()).toBe('increase');
+    const stored=JSON.parse(data);
+    data=JSON.stringify({...stored,finals:[]});
+    expect(restore()).toBe('maintain');
+    const r=stored.member.trainingProfile.resistanceRecords[0].response;
+    r.priorOn=r.priorMatch.priorOn='2026-12-03';
+    data=JSON.stringify(stored);
+    expect(restore()).toBe('maintain');
+  }
   expect(row.start).toBeNull();
 });

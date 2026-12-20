@@ -252,14 +252,14 @@ export function decodeWorkspace(value: unknown): SavedWorkspace {
     confirmedMeasurement(entry.body);
     deepFreeze(entry);
   }
-  // A copied draft can retain dates and a chosen dose, but no comparison
-  // with a version outside this workspace. Never change a historical plan.
+  // The setup screen controls new lookups, not an existing comparison.
+  // Keep it only while its selected source still matches in this workspace.
   for (const row of result.member.trainingProfile?.resistanceRecords??[]) {
     const r=row.response;
     const match=r?.priorMatch;
     if (!r || !match?.finalId) continue;
     const source=result.finals.find(entry=>entry.snapshot.id===match.finalId);
-    if (result.setup.mode!=='new' || !source || !matchesSavedPerformance(match,source.snapshot)) delete r.priorMatch;
+    if (!source || !matchesSavedPerformance(match,source.snapshot)) delete r.priorMatch;
   }
   return result;
 }
