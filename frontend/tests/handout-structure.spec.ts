@@ -97,6 +97,28 @@ test('계획서의 달력과 찾아보기는 날짜·회차·쪽수를 연결하
   expect(tables[2].text.match(/방법/g)).toHaveLength(1);
 });
 
+test('3주 6회차의 진행 기준과 확정 정보를 첫 장에 담고 실제 운동표 쪽수를 가리킨다',async()=>{
+  const sessions:SessionSheet[]=['02','05','09','12','16','19'].map((day,i)=>({
+    date:'2027-03-'+day,title:(i+1)+'번째 수업',minutes:30,rows:[{
+      phase:'본운동',name:'평지 걷기',dose:'10분',rest:'필요할 때',purpose:'유산소',equipment:'맨몸',
+      instructions:'천천히 걷기',intensity:'대화 가능',load:'추가 부하 없음',adjustment:'불편하면 중단',
+    }],
+  }));
+  const progression='주별 시간 확인\n회복 여부 확인\n다음 운동 전 상의';
+  const plan={start:sessions[0].date,weeks:3,timezone:'Asia/Seoul',checkpoint:'2027-03-08',progression,limits:[],sessions};
+  const data={title:'체력 증진 운동계획',meta:'전문가 확정 · 합성 · 계획서 1판',sections:[]};
+  const {blocks,stream,count}=await readTags({...data,plan});
+  expect(count).toBe(7);
+  expect(stream).toContain('진행·조절 기준 주별 시간 확인 회복 여부 확인 다음 운동 전 상의 '+data.meta+' 일정 시간대  Asia/Seoul 예상 시간은');
+  const directory=blocks.filter(block=>block.role==='Table')[1];
+  expect(directory.children.slice(1).map(row=>row.children.at(-1)?.text)).toEqual(['2쪽','3쪽','4쪽','5쪽','6쪽','7쪽']);
+
+  const longer=await readTags({...data,plan:{...plan,progression:progression+'\n추가 확인 사항'}});
+  expect(longer.count).toBe(8);
+  expect(longer.stream).toContain('다음 운동 전 상의 추가 확인 사항 '+data.meta);
+  expect(longer.blocks.filter(block=>block.role==='Table')[1].children.at(-1)?.text).toContain('8쪽');
+});
+
 test('상담지의 부정문과 보류 사유, 측정값 및 행동별 시간·장소를 순서대로 읽는다',async()=>{
   const guide={date:'2026-12-14',summary:'합성',question:'질문',next:'여건 확인',held:['달리기 보류'],
     measurement:{date:'2026-12-13',context:'같은 조건',rows:[{name:'키',value:'170 cm'},{name:'체중',value:'64 kg'}]}};

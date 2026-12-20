@@ -47,12 +47,12 @@ function calendar(s:Sheet,p:PlanBook){
 }
 
 // Reserve a fixed column and fill it once the real row/appendix pagination is known.
-function directory(s:Sheet,sessions:SessionSheet[],pages:number[]){
+function directory(s:Sheet,sessions:SessionSheet[],pages:number[],reserve:number){
   s.heading('회차 찾아보기',60);
   const table=s.table(['회차','날짜','수업 이름 / 본운동','예상 시간','쪽'],24,fog,(title,i)=>{
     s.text(title,[9,65,159,400,490][i],s.y+7,10,muted,true);
   });
-  sessions.forEach((session,index)=>{
+  const rows=sessions.map((session,index)=>{
     const width=session.duration?205:232;
     const title=s.wrap(session.title || (index+1)+'회차',width,11);
     const main=session.rows.filter(row=>row.phase==='본운동').map((row,i,rows)=>{
@@ -60,7 +60,17 @@ function directory(s:Sheet,sessions:SessionSheet[],pages:number[]){
       return separator+(row.hand ? row.name+' ('+row.hand+')' : row.name);
     }).join('');
     const lines=main ? [...title,...s.wrap(main,width,10)] : title;
-    if(lines.length<32)s.ensure(17+lines.length*15);
+    return {session,lines,titleCount:title.length};
+  });
+  // Tighten only the index, and only if the entire overview then fits on page one.
+  const gap=12, room=bottom-s.y-gap-reserve;
+  const lineCount=rows.reduce((n,row)=>n+row.lines.length,0);
+  const normal={leading:15,padding:17}, compact={leading:14,padding:6};
+  const fits=(style:typeof normal)=>lineCount*style.leading+rows.length*style.padding<=room;
+  const canTighten=s.doc.getPageCount()===1 && rows.every(row=>row.lines.length<=2);
+  const {leading,padding}=canTighten && !fits(normal) && fits(compact) ? compact : normal;
+  rows.forEach(({session,lines,titleCount},index)=>{
+    if(lines.length<32)s.ensure(padding+lines.length*leading);
     const row=s.tags.node('TR',table);
     const number=s.tags.node('TH',row,{Scope:'Row'});
     const date=s.tags.node('TD',row);
@@ -69,14 +79,14 @@ function directory(s:Sheet,sessions:SessionSheet[],pages:number[]){
     const destination=s.tags.node('TD',row);
     let start=0;
     while(start<lines.length){
-      s.ensure(32);
-      const part=lines.slice(start,start+Math.floor((bottom-s.y-17)/15));
-      const y=s.y+8;
+      s.ensure(padding+leading);
+      const part=lines.slice(start,start+Math.floor((bottom-s.y-padding)/leading));
+      const y=s.y+Math.floor(padding/2);
       s.tags.within(start?'Artifact':number,()=>s.text((index+1)+'회차',9,y,11,teal,true));
       s.tags.within(start?'Artifact':date,()=>s.text(dateLabel(session.date),65,y,11));
       s.tags.within(description,()=>part.forEach((line,i)=>{
-        const heading=start+i<title.length;
-        s.text(line,159,y+i*15,heading?11:10,heading?ink:muted,heading);
+        const heading=start+i<titleCount;
+        s.text(line,159,y+i*leading,heading?11:10,heading?ink:muted,heading);
       }));
       s.tags.within(start?'Artifact':duration,()=>s.right('약 '+(session.duration??session.minutes+'분'),444,y,11));
       const page=s.page;
@@ -84,12 +94,12 @@ function directory(s:Sheet,sessions:SessionSheet[],pages:number[]){
         s.page=page;
         s.right(pages[index]+'쪽',W-12,y,11,teal,true);
       }));
-      s.y+=17+part.length*15;
+      s.y+=padding+part.length*leading;
       s.line(0,s.y,W,s.y);
       start+=part.length;
     }
   });
-  s.onContinue=undefined;s.y+=12;
+  s.onContinue=undefined;s.y+=gap;
 }
 export function limits(s:Sheet,p:PlanBook){
   for(const entry of p.limits){
@@ -117,14 +127,22 @@ export function drawPlan(s:Sheet,h:Handout,p:PlanBook){
   s.y+=72;
   calendar(s,p);
   const pages:number[]=[];
-  directory(s,p.sessions,pages);
+  const notes=[
+    {text:h.meta,size:9.5,leading:15},
+    {text:'일정 시간대  '+p.timezone,size:9.5,leading:15},
+    {text:p.timing ?? '예상 시간은 반복당 3초, 세트 사이 휴식과 운동 간 전환 30초를 포함합니다.',size:10,leading:16},
+  ];
+  // Match Sheet.field's label column, vertical padding and 11 pt body text.
+  // Leave overviews with extra tables or restrictions on the normal multi-page path.
+  const reserve=p.limits.length || p.measurement?.rows.length ? Infinity :
+    (p.progression.trim()?18+s.wrap(p.progression,W-122,11).length*16:0)
+    +notes.reduce((h,note)=>h+s.wrap(note.text,W,note.size).length*note.leading,12);
+  directory(s,p.sessions,pages,reserve);
   s.field('진행·조절 기준',p.progression,'note');
   limits(s,p);
   s.measure(p.measurement);
   s.y+=12;
-  s.paragraph(h.meta,9.5,15,muted);
-  s.paragraph('일정 시간대  '+p.timezone,9.5,15,muted);
-  s.paragraph(p.timing ?? '예상 시간은 반복당 3초, 세트 사이 휴식과 운동 간 전환 30초를 포함합니다.',10,16,muted);
+  for(const note of notes)s.paragraph(note.text,note.size,note.leading,muted);
   p.sessions.forEach((session,i)=>{
     pages.push(s.doc.getPageCount()+1);
     drawSession(s,session,i+1,dayName(session.date),()=>limits(s,p),p.timeLimit);
