@@ -101,36 +101,61 @@ function datesReady(button:HTMLButtonElement,fields:readonly FactKey[]){
   });
 }
 
-// Copy a single pair, never the judgment or the note. Derive choices
+// Copy only missing source fields, never the judgment or the note. Derive choices
 // from the current member so edits and case changes cannot leave stale options.
 export function RecordSource({member,target,onChange}:{
   member:Member;target:FactKey;onChange:(fact:Fact)=>void;
 }) {
   const fact=member[target];
-  if(fact.source || fact.confirmedAt || fact.status==='unknown' || fact.status==='conflict') return null;
+  if((fact.source && fact.confirmedAt) || fact.status==='unknown' || fact.status==='conflict') return null;
   if(fact.status==='not_applicable' && (target==='information' || (target==='restrictions' && fact.value.trim()))) return null;
-  const choices:FactKey[]=[];
-  for(const key of keys){
-    if(key===target || !factComplete(member,key)) continue;
-    const {source,confirmedAt}=member[key];
-    if(!choices.some(k=>member[k].source===source && member[k].confirmedAt===confirmedAt)) choices.push(key);
+  type SourceField='source'|'confirmedAt';
+  const choices=keys.filter(key=>key!==target && factComplete(member,key));
+  function distinct(...fields:SourceField[]){
+    return choices.filter((key,i)=>!choices.slice(0,i).some(other=>
+      fields.every(field=>member[other][field]===member[key][field])));
   }
   if(!choices.length) return null;
-  return <div className="source-shortcut record-source">
-    <p>같은 자료에서 같은 날 확인했다면 출처와 확인일만 가져오세요.</p>
-    {choices.map(key=>{
+  const bothEmpty=!fact.source && !fact.confirmedAt;
+  function copy(button:HTMLButtonElement,key:FactKey,field?:SourceField){
+    if(!factComplete(member,key) || !datesReady(button,[target,key])) return;
+    const group=button.closest('fieldset');
+    if(field){
+      if(fact[field]) return;
+      onChange({...fact,[field]:member[key][field]});
+      if(bothEmpty){
+        const next=field==='source'?'확인일':'출처';
+        group?.querySelector<HTMLInputElement>('input[aria-label="'+next+' · '+factNames[target]+'"]')?.focus();
+        return;
+      }
+    } else {
+      if(!bothEmpty) return;
       const {source,confirmedAt}=member[key];
-      return <button type="button" key={key} onClick={e=>{
-        if(!factComplete(member,key) || !datesReady(e.currentTarget,[target,key])) return;
-        const group=e.currentTarget.closest('fieldset');
-        onChange({...fact,source,confirmedAt});
-        group?.focus({preventScroll:true});
-      }}>
+      onChange({...fact,source,confirmedAt});
+    }
+    group?.focus({preventScroll:true});
+  }
+  function single(field:SourceField,label:string){
+    if(fact[field]) return null;
+    const options=distinct(field);
+    return options.map(key=><button type="button" key={key} onClick={e=>copy(e.currentTarget,key,field)}>
+      <strong>{label}</strong> {member[key][field]}
+      {!bothEmpty && options.length>1 && <small>{factNames[key]}</small>}
+    </button>);
+  }
+  return <>
+    {bothEmpty && <div className="source-shortcut record-source">
+      <p>출처와 확인일이 모두 같다면 함께 가져오세요.</p>
+      {distinct('source','confirmedAt').map(key=><button type="button" key={key} onClick={e=>copy(e.currentTarget,key)}>
         <strong>{factNames[key]}에서 가져오기</strong>
-        <span>{source} · {confirmedAt}</span>
-      </button>;
-    })}
-  </div>;
+        <span>{member[key].source} · {member[key].confirmedAt}</span>
+      </button>)}
+    </div>}
+    <div className="source-fields">
+      {single('source','출처만')}
+      {single('confirmedAt','확인일만')}
+    </div>
+  </>;
 }
 
 export function confirmationSummary(member:Member) {

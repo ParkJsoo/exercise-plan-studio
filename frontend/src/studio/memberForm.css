@@ -171,5 +171,14 @@
     white-space:normal; padding:9px 12px; line-height:1.45;
   }
   .studio .member-editor .record-source button span {font-weight:400; font-size:14px}
+  .studio .member-editor .source-fields {
+    grid-column:1/-1; display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; min-width:0;
+  }
+  .studio .member-editor .source-fields button {
+    min-height:44px; min-width:0; max-width:100%; padding:8px 10px; white-space:normal;
+    overflow-wrap:anywhere; text-align:left; font-size:14px; line-height:1.45; font-weight:400;
+  }
+  .studio .member-editor .source-fields strong {margin-right:4px}
+  .studio .member-editor .source-fields small {display:block; color:var(--muted); font-size:13px}
   .studio .member-editor .source-fact:focus {outline:2px solid var(--accent); outline-offset:3px}
 }

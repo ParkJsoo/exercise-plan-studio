@@ -8,6 +8,8 @@ function record(page:Page,label:string){
   const group=page.getByRole('group',{name:label,exact:true});
   return {status:field('확인 상태'),value:field('내용'),source:field('출처'),date:field('확인일'),
     choices:group.locator('.record-source button'),
+    singles:group.locator('.source-fields button'),
+    only:(name:string)=>group.getByRole('button',{name}),
     copy:(from:string)=>group.getByRole('button',{name:new RegExp('^'+from+'에서 가져오기')})};
 }
 test.beforeEach(async({page})=>{
@@ -47,17 +49,19 @@ for(const width of [390,820,1366])test(width+'px 같은 확인 기록만 골라 
   await expect(page.locator('.member-editor')).toHaveAttribute('data-shared-source','false');
 });
 
-test('일부 기록, 상충과 미확인, 미래 날짜, 미완성 원본에는 복사를 제안하지 않는다',async({page})=>{
+test('미완성 원본·상충·미확인은 제외하고 부분 입력에는 두 칸 복사를 제안하지 않는다',async({page})=>{
   const a=record(page,info),b=record(page,health);
   await b.status.selectOption('confirmed');
   await b.value.fill('현재 상태 직접 확인');
   await a.status.selectOption('confirmed');
   await a.source.fill('합성 기록');
   await a.date.fill(date);
+  await expect(b.singles).toHaveCount(0);
   await expect(b.choices).toHaveCount(0);
   await a.value.fill('실외 걷기 가능');
   await expect(b.choices).toHaveCount(1);
   await a.date.fill('2026-12-20');
+  await expect(b.singles).toHaveCount(0);
   await expect(b.choices).toHaveCount(0);
   await a.date.fill(date);
   await a.source.fill('미확인');
@@ -66,6 +70,7 @@ test('일부 기록, 상충과 미확인, 미래 날짜, 미완성 원본에는 
   for(const r of [a,b]){
     for(const status of ['conflict','unknown']){
       await r.status.selectOption(status);
+      await expect(b.singles).toHaveCount(0);
       await expect(b.choices).toHaveCount(0);
     }
     await r.status.selectOption('confirmed');
@@ -98,6 +103,7 @@ test('일치한 두 기록은 한 번만 표시하고 제한 정정 시 기존 �
   await expect(c.status).toHaveValue('confirmed');
   page.once('dialog',dialog=>dialog.accept());
   await c.status.selectOption('not_applicable');
+  await expect(c.singles).toHaveCount(0);
   await expect(c.value).toHaveValue('달리기 금지');
   await expect(c.date).toHaveValue('');
   await expect(c.source).toHaveValue('');
@@ -125,6 +131,11 @@ test('일부만 입력한 날짜는 빈칸이 아니며 일괄·개별 복사를
   await a.date.fill(date);
   await c.status.selectOption('not_applicable');
   await partialDate();
+  for(const name of ['확인일만','출처만']){
+    await c.only(name).click();
+    await expect(c.source).toHaveValue('');
+    expect(await c.date.evaluate((e:HTMLInputElement)=>e.validity.badInput)).toBe(true);
+  }
   await c.copy(info).click();
   await expect(c.source).toHaveValue('');
   await expect(c.date).toHaveValue('');
@@ -132,4 +143,68 @@ test('일부만 입력한 날짜는 빈칸이 아니며 일괄·개별 복사를
   await c.date.fill('');
   await c.copy(info).click();
   await expect(c.source).toHaveValue('합성 기록');
+});
+
+for(const width of [390,820,1366])test(width+'px 출처와 날짜를 따로 가져와도 입력한 값과 판단은 독립적이다',async({page})=>{
+  await page.setViewportSize({width,height:880});
+  const a=record(page,info),b=record(page,health),c=record(page,limit);
+  await a.status.selectOption('confirmed');
+  await a.value.fill('실내 운동 공간');
+  await a.source.fill('합성 면담지');
+  await a.date.fill(date);
+  await b.status.selectOption('confirmed');
+  await b.value.fill('직접 확인한 건강 상태');
+  await b.only('출처만 합성 면담지').click();
+  await expect(b.date).toBeFocused();
+  await expect(b.date).toHaveValue('');
+  await expect(b.source).toHaveValue('합성 면담지');
+  await expect(b.only('출처만')).toHaveCount(0);
+  await expect(page.locator('#intake-check')).toContainText('입력 완료 1 / 3');
+  await b.date.fill('2026-12-15');
+  await c.status.selectOption('not_applicable');
+  await expect(c.only('출처만')).toHaveCount(1);
+  await expect(c.only('확인일만')).toHaveCount(2);
+  await c.source.fill('별도 확인서');
+  await expect(c.only('확인일만 '+date)).toContainText(info);
+  await c.only('확인일만 2026-12-15').click();
+  await expect(c.source).toHaveValue('별도 확인서');
+  await expect(c.date).toHaveValue('2026-12-15');
+  await expect(c.status).toHaveValue('not_applicable');
+  await expect(c.singles).toHaveCount(0);
+  await expect(page.locator('#intake-check')).toContainText('입력 완료 3 / 3');
+  await b.date.fill('2026-12-16');
+  await expect(c.date).toHaveValue('2026-12-15');
+  await b.source.fill('');
+  await b.only('출처만 별도 확인서').click();
+  await expect(b.date).toHaveValue('2026-12-16');
+  await expect(b.status).toHaveValue('confirmed');
+  await expect(b.value).toHaveValue('직접 확인한 건강 상태');
+  await expect(a.date).toHaveValue(date);
+  await expect(a.source).toHaveValue('합성 면담지');
+});
+
+test('날짜만 가져온 뒤 직접 출처를 쓰면 이전 평가는 갱신해야 한다',async({page})=>{
+  await page.setViewportSize({width:1366,height:900});
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  const a=record(page,info),b=record(page,health);
+  await a.status.selectOption('confirmed');
+  await a.value.fill('실내 운동 공간');
+  await a.source.fill('합성 기록');
+  await a.date.fill(date);
+  await b.status.selectOption('confirmed');
+  await b.value.fill('건강 직접 확인');
+  await click('직접 계획 작성');
+  await click('현재 계획 재검토');
+  await page.getByText('회원 정보 확인·수정',{exact:true}).click();
+  await b.only('확인일만 '+date).click();
+  await expect(b.date).toHaveValue(date);
+  await expect(b.source).toBeFocused();
+  await expect(b.source).toHaveValue('');
+  await expect(page.locator('.review-status')).toContainText('평가 갱신 필요');
+  await expect(page.getByRole('button',{name:'회원용 계획 확정'})).toBeDisabled();
+  await b.source.fill('다른 기록');
+  await click('현재 계획 재검토');
+  await expect(page.locator('.review-status')).not.toContainText('평가 갱신 필요');
+  await expect(b.date).toHaveValue(date);
+  await expect(b.source).toHaveValue('다른 기록');
 });
