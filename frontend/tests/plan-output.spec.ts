@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { confirmationTime, seoulDate } from '../src/studio/dates';
 import { actions } from './browserTask';
+import { olderWorkspace, storageAction } from './vaultTask';
 
 async function finalize(page:Page) {
   const {hit,fill,button}=actions(page);
@@ -101,9 +103,8 @@ for(const width of [390,820,1320])test.describe('확정본 읽기 '+width+'px',(
   });
 });
 
-test('전체 계획을 아래까지 읽고 이전 확정판을 열면 새로 선택한 회차와 날짜가 보인다',async({page})=>{
-  await page.setViewportSize({width:1320,height:640});
-  const {hit,fill,field}=actions(page);
+async function finalizeTwice(page:Page) {
+  const {hit,fill}=actions(page);
   await finalize(page);
   await hit('초안 이어서 편집');
   await fill('세션 이름','수정한 첫 회차');
@@ -111,11 +112,18 @@ test('전체 계획을 아래까지 읽고 이전 확정판을 열면 새로 선
   await fill('계획 확인자','합성 확인자 2');
   await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
   await hit('회원용 계획 확정');
+}
+
+test('전체 계획을 아래까지 읽고 이전 확정판을 열면 새로 선택한 회차와 날짜가 보인다',async({page})=>{
+  await page.setViewportSize({width:1320,height:640});
+  const {hit,field}=actions(page);
+  await finalizeTwice(page);
   await hit('전체 계획 보기');
   const session=field('확정본 회차 선택');
   await session.selectOption('3');
   await hit('회차 보기');
   const first=page.getByRole('button',{name:/확정본 1 ·/});
+  await expect(first).toContainText('확정본 1 · 2026-12-14');
   await expect(first).toBeInViewport();
   await first.click();
   await expect(first).toBeFocused();
@@ -123,4 +131,27 @@ test('전체 계획을 아래까지 읽고 이전 확정판을 열면 새로 선
   await expect(session).toBeInViewport();
   await expect(page.locator('.session-title')).toBeInViewport();
   await expect(page.locator('.session-title')).not.toContainText('수정한 첫 회차');
+});
+
+test('확정일은 존재하는 날짜와 시각만 한국 시간으로 변환한다',()=>{
+  for(const value of ['', '0', '2026-02-30T10:00:00Z', '2026-12-14T24:00:00Z'])expect(confirmationTime(value)).toBeNull();
+  expect(seoulDate(confirmationTime('2026-12-14T14:59:59Z')!)).toBe('2026-12-14');
+  expect(seoulDate(confirmationTime('2026-12-14T15:00:00.000Z')!)).toBe('2026-12-15');
+});
+
+test('이전 확정일이 비어 있어도 복원한 두 판의 원래 회차를 모두 읽을 수 있다',async({page})=>{
+  const {hit}=actions(page);
+  await finalizeTwice(page);
+  await storageAction(page,'이 브라우저에 저장');
+  const {id,saved}=await olderWorkspace(page);
+  saved.finals[0].snapshot.confirmedAt='';
+  await page.evaluate(({id,saved})=>localStorage.setItem(id,JSON.stringify(saved)),{id,saved});
+  await page.reload();
+  await storageAction(page,'저장한 운동계획');
+  await hit('확정본 2');
+  await expect(page.locator('.session-title')).toContainText('수정한 첫 회차');
+  await hit('확정본 1 · 날짜 미확인');
+  await expect(page.locator('.session-title')).not.toContainText('수정한 첫 회차');
+  await hit('전체 계획 보기');
+  await expect(page.locator('.full-handout')).toContainText('확정 날짜 미확인');
 });

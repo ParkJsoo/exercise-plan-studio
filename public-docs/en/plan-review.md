@@ -80,6 +80,8 @@ Earlier versions retain the information and plan as finalized. [Save the workspa
 
 On the member screen and in the PDF, **예상 시간** is the estimated duration of each session. **회당 상한** is the time available per session when the selected edition was finalized. General plans also show **희망 시간** if the preferred duration is shorter than this limit. There is no need to fill any remaining time.
 
+The date next to each edition number is the date of confirmation in Korea. For a session with just one exercise, the intensity and adjustment or stopping criteria are visible immediately.
+
 Choose a week (**주차**) and session (**회차**) to see the exercises, amounts and rest periods. Select an exercise for intensity, instructions and adjustment or stopping criteria. Use **모두 펼치기** to expand all exercises or **회원에게 보여주기** to show the session to the member. Use **전체 계획 보기** for the full schedule, then **회차 보기** to jump to the selected session. The default is today’s session in Korean time, then the next session, or the first if all dates have passed. Switching editions resets the selection to that edition’s schedule. The PDF includes the full schedule for that edition.
 
 If competing quantities share a unit, as in “걷기 13분 아니면 16”, the importer leaves the duration open. A separate “휴식 1분” remains 60 seconds of rest. Check the original text and enter the agreed duration.

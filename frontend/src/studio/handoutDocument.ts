@@ -1,3 +1,4 @@
+import { confirmationTime } from './dates';
 import { finitePositive } from './plan/timing';
 import { sideInfo, sideOf } from './sideMovement';
 import { siteRule, handTool, rowLabel, secondsLabel } from './sideDose';
@@ -26,7 +27,11 @@ export type PlanBook = {
   limits:HandoutSection[]; measurement?:MeasurementTable; sessions:SessionSheet[];
 };
 export type Handout = { plan?: PlanBook; guide?: Guide; title: string; meta: string; edition?: string; sections: HandoutSection[] };
-const dateTime = (stamp: string) => new Date(stamp).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false }) + ' (한국시간)';
+function dateTime(stamp: string) {
+  const date = confirmationTime(stamp);
+  if (!date) return '날짜 미확인';
+  return date.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false }) + ' (한국시간)';
+}
 function measurementTable(body: BodyMeasurement): MeasurementTable {
   return { date: body.measuredOn, context: measured(body)[1], rows: body.values.map(v => ({
     name: metricName(v.metric), value: v.value + ' ' + v.unit

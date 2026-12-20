@@ -2,6 +2,7 @@ import { ArrowRight, Check, ClipboardCheck, ListChecks } from 'lucide-react';
 import { revealField } from './disclosure';
 import { PreviousPlans } from './ResponseHistoryPanel';
 import { PlanReviewContext } from './ReviewContext';
+import { confirmationTime } from './dates';
 import { useSeoulDay } from './useSeoulDay';
 import { DraftPreview, HistoricalEvidence, ReviewEvidence } from './PeriodEvidence';
 import { ReviewFindings } from './ReviewFindings';
@@ -785,9 +786,11 @@ function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive
             <div className="edition-list">
               {finals.map((item,i)=>{
                 const chosen=item.snapshot.id===shownFinal;
+                const confirmed=confirmationTime(item.snapshot.confirmedAt);
                 return <button key={item.snapshot.id} ref={chosen?selectedVersion:null} aria-pressed={chosen}
+                  title={`작업 버전 v${item.snapshot.plan.revision}`}
                   onClick={()=>setShownFinal(item.snapshot.id)}>
-                  {chosen && <Check size={17} aria-hidden="true"/>}확정본 {i+1} · v{item.snapshot.plan.revision}
+                  {chosen && <Check size={17} aria-hidden="true"/>}확정본 {i+1} · {confirmed?seoulDate(confirmed):'날짜 미확인'}
                 </button>;
               })}
             </div>

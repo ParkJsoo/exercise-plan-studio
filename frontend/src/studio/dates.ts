@@ -4,6 +4,13 @@ export function validDate(value: string): boolean {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
+// Historical records can contain arbitrary strings. Date alone normalizes e.g. February 30.
+export function confirmationTime(stamp: string): Date | null {
+  if (!validDate(stamp.slice(0, 10)) || !/^T(?:[01]\d|2[0-3]):\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(stamp.slice(10))) return null;
+  const date = new Date(stamp);
+  return Number.isFinite(date.getTime()) ? date : null;
+}
+
 const seoulDayFormatter = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" });
 
 export function seoulDate(time = new Date()): string {

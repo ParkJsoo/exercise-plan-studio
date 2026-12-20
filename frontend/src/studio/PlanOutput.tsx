@@ -107,9 +107,10 @@ export function PlanOutput({document}:{document:Handout}) {
 
 // Only the projected session and its plan-wide limits belong in the member view.
 function MemberSession({document,index,presenting=false,onRead}:{document:Handout;index:number;presenting?:boolean;onRead?:()=>void}) {
-  const [opened,setOpened]=useState<number[]>([]);
   const plan=document.plan;
   const session=plan?.sessions[index];
+  // A single exercise needs no overview. Its instructions belong with the dose.
+  const [opened,setOpened]=useState<number[]>(()=>session?.rows.length===1?[0]:[]);
   if(!plan || !session)return null;
   const Heading=presenting?'h1':'h2';
   const period=document.sections.find(section=>section.title==='기간과 목표');
@@ -124,13 +125,13 @@ function MemberSession({document,index,presenting=false,onRead}:{document:Handou
       {plan.limits.map((item,i)=><section className="member-limit" key={i}>
         <h3>{item.title}</h3>{item.lines.map((line,j)=><p key={j}>{line}</p>)}
       </section>)}
-      <div className="movement-tools">
+      {session.rows.length>1 && <div className="movement-tools">
         <span>강도·방법·중단 기준</span>
         <button type="button" onClick={()=>{
           onRead?.();
           setOpened(allOpen?[]:session.rows.map((_,i)=>i));
         }}>{allOpen?'모두 접기':'모두 펼치기'}</button>
-      </div>
+      </div>}
       <ol aria-label="운동 순서" className="member-order">
         {session.rows.map((row,i)=><Movement key={i} row={row} index={i} expanded={opened.includes(i)}
           toggle={()=>{
