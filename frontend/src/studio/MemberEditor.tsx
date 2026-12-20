@@ -1,7 +1,7 @@
 import { onRecordHeading, revealField } from './disclosure';
 import { Interview } from "./Interview";
 import {supportsMixedPriority} from './plan/priority';
-import { useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ExerciseChoices } from './ExerciseChoices';
 import { TrainingResponseEditor, type ResponsePeriod } from './TrainingResponseEditor';
 import { hasResponse } from './trainingResponse';
@@ -53,7 +53,12 @@ export function FactEditor({ label, fact, onChange, freshSource, reuse }: {
     factReady(fact,label!=='활동·실천 여건') && !(fact.status==='not_applicable' && fact.value.trim());
   const status=complete ? options[fact.status] : fact.status==='conflict' ? '자료 간 상충' :
     fact.status==='unknown' ? '미확인' : '추가 확인 필요';
-  return <details open className="record-panel" data-complete={complete} data-conflict={fact.status==='conflict'}>
+  const panel=useRef<HTMLDetailsElement>(null);
+  // Changing a related field can invalidate a record while its summary is visible.
+  useLayoutEffect(()=>{
+    if(!complete && panel.current)panel.current.open=true;
+  },[complete,fact.status]);
+  return <details ref={panel} open className="record-panel" data-complete={complete} data-conflict={fact.status==='conflict'}>
     <summary>
       <strong>{label}</strong><span className="record-status">{status}</span>
       <span className="record-readout">

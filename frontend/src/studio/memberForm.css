@@ -150,9 +150,10 @@
   .studio .member-editor .schedule-options {display:grid;gap:10px}
   .studio[data-step] .member-editor :is(.schedule-options > details.fact-field,details.member-section) {
     border:1px solid var(--line); border-radius:12px; padding:0 18px;
-    margin:0; background:white; min-width:0;
+    background:white; min-width:0;
   }
-  main.studio[data-step] .member-editor details.member-section {margin-top:10px}
+  .studio[data-step] .member-editor .schedule-options > details.fact-field {margin:0}
+  main.studio[data-step] .member-editor details.member-section {margin:10px 0 0}
   .studio[data-step] .member-editor :is(.schedule-options > details.fact-field,details.member-section)[open] {
     padding-bottom:18px; border-color:#afc9c1;
   }

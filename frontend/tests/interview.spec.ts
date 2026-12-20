@@ -89,6 +89,9 @@ for(const width of [390,820,1440])test(width+'px 면담에서 끝낸 기록은 �
   for(const name of ['헬스장','현재 불편한 증상 없음 확인','운동 제한 없음 확인'])await click(name);
   const heading=page.locator('.member-check > summary');
   await heading.click();
+  const gap=await page.locator('.member-check').evaluate(el=>
+    el.getBoundingClientRect().top-el.previousElementSibling!.getBoundingClientRect().bottom);
+  expect(gap).toBeGreaterThanOrEqual(8);
   const records=page.locator('.member-check .record-panel');
   await expect(records.locator('fieldset:visible')).toHaveCount(1);
   await expect(records.first().getByLabel('내용 · 기본 정보·환경')).toHaveValue('운동 장소 · 헬스장');
@@ -107,4 +110,19 @@ for(const width of [390,820,1440])test(width+'px 면담에서 끝낸 기록은 �
   await expect(status).toBeVisible();
   await expect(status).toHaveValue('conflict');
   await expect(page.getByLabel('내용 · 현재 증상·건강 확인',{exact:true})).toHaveValue('현재 불편한 증상 없음');
+});
+
+test('면담에서 끝내지 않은 기록도 관련 입력이 바뀌면 재확인할 수 있다',async({page})=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'케이스로 계획 만들기'}).click();
+  await page.locator('.member-check > summary').click();
+  const status=page.getByLabel('확인 상태 · 기본 정보·환경',{exact:true});
+  await status.selectOption('confirmed');
+  await page.locator('.member-check .record-panel > summary').filter({hasText:'기본 정보·환경'}).click();
+  await expect(status).toBeHidden();
+  const age=page.getByLabel('실제 나이',{exact:true});
+  await age.fill('40');
+  await expect(age).toBeFocused();
+  await expect(status).toBeVisible();
+  await expect(status).toHaveValue('unknown');
 });

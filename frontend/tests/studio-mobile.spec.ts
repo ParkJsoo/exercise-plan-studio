@@ -1667,6 +1667,7 @@ for(const width of [390,768,1440])test(width+'px 시작량 직접 합의 · 과�
   if(!await f('시작 세트').isVisible())await settings.click();
   await expect(f('시작 세트')).toHaveValue('2');await expect(f('시작 휴식 (초)')).toHaveValue('');
   await f('시작 휴식 (초)').fill('75');
+  await expect(f('확인 상태 · 기본 정보·환경')).toBeVisible();
   await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
   await noOverflow(page);
   await page.locator('.resistance-record').screenshot({path:info.outputPath('agreed.png')});
@@ -1841,6 +1842,7 @@ for(const width of [390,768,1440])test(width+'px 두 문장 합의 · 원문 수
   await storageAction(page,'작업 저장');await page.reload();await storageAction(page,'저장한 작업 불러오기');
   if(compact)await panel(page,'setup','회원 정보');
   await openMemberSections(page,'training','check');
+  await page.locator('.member-check .record-panel > summary').filter({hasText:'기본 정보·환경'}).click();
   await expect(group).toContainText('3/3건 일치');
   await source.fill(original);
   await expect(group).toContainText('2/2건 일치');
@@ -1916,6 +1918,7 @@ for(const width of [390,768,1440])test(width+'px 과거 기록 뒤 변경 · 새
   await expect(out).toContainText('1세트 × 4회');
   await page.getByRole('button',{name:'계획 조건',exact:true}).click();await move('회원 정보');
   await openMemberSections(page,'check');
+  await page.locator('.member-check .record-panel > summary').filter({hasText:'기본 정보·환경'}).click();
   const history='지난주 '+previous+'.\n';
   const current='오늘부터 '+changed+'로 확정';
   await memo.fill(history+current+'.');await confirm();await move('계획 준비');
