@@ -82,6 +82,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await expect(t.field('실제 나이')).toHaveValue('42');
     await target.reload();
     await t.hit('1회 상담·실천 안내');
+    await expect(t.field('방문 이유')).toHaveValue('');
     await storageAction(target,'보관한 상담 열기');
     await target.getByRole('button',{name:/보관 번호 .* 열기/}).click();
     await t.hit('현재 화면 닫고 전환');
