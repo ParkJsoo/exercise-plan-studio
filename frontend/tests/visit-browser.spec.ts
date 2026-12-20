@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {openStorage,storageAction} from './vaultTask';
-import {actions,output} from './browserTask';
+import {actions,expectRevisedWalk,output} from './browserTask';
 
 for(const width of [390,820,1320])test.describe(width+'px',()=>{
   test.use({viewport:{width,height:900},hasTouch:width<1000,
@@ -128,6 +128,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
 });
 
 test('상담 메모에서 시간 정정 후 재관찰과 답변, 서명 변경 후 재확인까지 거쳐 확정한다',async({page})=>{
+  await page.clock.setFixedTime(new Date('2026-12-21T02:10:54+09:00'));
   const button=(name:string|RegExp)=>page.getByRole('button',{name,exact:typeof name==='string'});
   const field=(name:string)=>page.getByLabel(name,{exact:true});
   await page.setViewportSize({width:820,height:1024});
@@ -158,7 +159,8 @@ test('상담 메모에서 시간 정정 후 재관찰과 답변, 서명 변경 �
   await finish.click();
   const guide=field('방문자용 확정 안내문');
   await expect(guide).toContainText('학교 운동장에서 쉬는 시간까지 총 7분');
-  await expect(guide).not.toContainText(/10분|가상 상담자|관찰|답함/);
+  await expectRevisedWalk(guide,10,7);
+  await expect(guide).not.toContainText(/가상 상담자|관찰|답함/);
   await button('현재 상담 초안 수정').click();
   await button('행동 선택').click();
   await field('행동에 드는 시간 (분)').fill('5');

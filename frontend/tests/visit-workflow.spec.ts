@@ -1,4 +1,5 @@
 import { openMemberSections } from './memberSections';
+import { expectRevisedWalk } from './browserTask';
 import { openStorage, storageAction } from './vaultTask';
 import { readFile } from 'node:fs/promises';
 import { PDFDocument } from 'pdf-lib';
@@ -1066,6 +1067,7 @@ test('면담의 걷기 상한과 전체 가능 시간을 구분한 채 8분 걷�
 });
 
 test('면담 장소에서 운동을 고른 뒤 합의 시간이 바뀌면 현장 확인 후에만 바로 선택한다',async({page})=>{
+  await page.clock.setFixedTime(new Date('2026-12-21T02:10:54+09:00'));
   await page.setViewportSize({width:820,height:1024});
   const f=(label:string)=>field(page,label),click=(name:string)=>by(page,name).click();
   const agree=by(page,'합의한 행동으로 선택하고 검토 준비');
@@ -1094,6 +1096,5 @@ test('면담 장소에서 운동을 고른 뒤 합의 시간이 바뀌면 현장
   await agree.click();
   await expect(f('오늘 상담의 요점')).toBeVisible();
   await notes(page);await finish(page);
-  await expect(f('방문자용 확정 안내문')).toContainText('7분');
-  await expect(f('방문자용 확정 안내문')).not.toContainText('10분');
+  await expectRevisedWalk(f('방문자용 확정 안내문'),10,7);
 });

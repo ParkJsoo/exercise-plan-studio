@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {actions} from './browserTask';
+import {actions,expectRevisedWalk} from './browserTask';
 
 const walk='43세 퇴근 후 걷기 시작 고민. 평소 산책. 작년 수영. 학교 운동장, 15분 가능. 저녁 식후 10분 걷고 싶어요. 운동장 개방 시간 확인.';
 
@@ -88,6 +88,7 @@ for(const [width,height] of [[320,640],[390,844],[820,1024],[1440,900]])test.des
   });
 
   test('직접 바꾼 걷기 시간은 재확인하고 상담자 작성과 전달 후 초점을 현재 작업에 둔다',async({page})=>{
+    await page.clock.setFixedTime(new Date('2026-12-21T02:10:54+09:00'));
     const {button,field,fill,hit,fits}=actions(page);
     await page.goto('/');
     await hit('메모로 상담 시작');
@@ -118,12 +119,12 @@ for(const [width,height] of [[320,640],[390,844],[820,1024],[1440,900]])test.des
     await page.getByRole('checkbox',{name:/상담자로서 요점/}).check();
     await hit('방문자 안내문 확정');
     const guide=field('방문자용 확정 안내문');
-    await expect(guide).toContainText('총 9분');
+    await expectRevisedWalk(guide,10,9);
     if(width>=1101){
       await expect(guide.getByRole('heading',{level:1})).toBeInViewport();
       await expect(button('PDF 파일 받기')).toBeInViewport();
     }
-    await expect(guide).not.toContainText(/10분|이전 답변|개방 시간을 확인하겠다고 답함/);
+    await expect(guide).not.toContainText(/이전 답변|개방 시간을 확인하겠다고 답함/);
     await hit('전달 기록으로 이동');
     await field('실제 전달 방식').selectOption('screen');
     await fill('전달 확인자','합성 전달자');
