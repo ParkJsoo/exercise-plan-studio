@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { VisitFieldNotes } from './VisitFieldNotes';
-import { answerEligible, type Answer } from './visit/answer';
+import { answerEligible, guidelineQuestion, practicalAnswer, type Answer } from './visit/answer';
 import { editionState } from './plan/evidence';
-import { VisitEvidence, type EvidenceRecovery } from './VisitEvidence';
+import { AnswerCard, VisitEvidence, type EvidenceRecovery } from './VisitEvidence';
 import { askLocation, quoteContext, type Located } from './visit/localInterview';
 import type { VisitDraft } from './visitModel';
 import { applyInterview, confirmFieldInterview, fieldEligible, visitorQuestion, reminderText, holdWording } from './visit/memo';
-import { interviewCaution, parseTranscript } from './visit/transcript';
+import { interviewCaution, parseTranscript, privateInterview } from './visit/transcript';
 import { askLocal, askWording, RequestHeld, reviewPhrases, type ProposedWording, type Wording } from './visit/localInterview';
 import { editVisit } from './visit/edit';
 import { answerContext, sourcePair, twoQuestions } from './visit/sourcePair';
@@ -44,11 +44,18 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
   const request=useRef<AbortController|null>(null);
   const [pending,setPending]=useState<'quotes'|'write'|'locate'|null>(null);
   const [located,setLocated]=useState<Located>();
+  // Move the reason picker only on explicit adoption. Keep it there while
+  // editing the chosen draft, even after its suggested wording is retired.
+  const [reasonInDraft,setReasonInDraft]=useState(false);
   const [prose,setProse]=useState<ProposedWording>();
   const [answer,setAnswer]=useState<{reference:Answer['reference'];previous?:ProposedWording;contextLine:string}>();
   const heading=useRef<HTMLElement>(null);
+  const source=useRef<HTMLDivElement>(null);
   useEffect(()=>{
-    if(answer) heading.current?.focus();
+    if(!answer) return;
+    source.current?.scrollTo(0,0);
+    heading.current?.focus({preventScroll:true});
+    heading.current?.scrollIntoView({block:'start'});
   },[answer]);
   const [edits,setEdits]=useState<Partial<Wording>>({});
   const [quoteChecked,setQuoteChecked]=useState(false);
@@ -59,6 +66,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
   function clearResult(){
     setLocated(undefined);
     setProse(undefined);
+    setReasonInDraft(false);
     setAnswer(undefined);
     setEdits({});
     setQuoteChecked(false);
@@ -148,6 +156,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
     stop();
     setQuoteChecked(false);
     setAnswer({reference,previous:prose,contextLine});
+    setReasonInDraft(true);
     setProse({question:evidenceQuestion,summary:[contextLine,summary].filter(Boolean).join(' '),check,
       evidence:'',fallback:['question','summary','check']});
   }
@@ -235,6 +244,22 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
         : numeric ? <input type="number" min={key==='age'?0:1} max={key==='age'?120:undefined} {...props}/> : <input {...props}/>}
     </label>;
   }
+  const preview=offer && !privateInterview(evidenceQuestion) ? {writing:pending==='write',contextLine,replaceCheck:!!written?.check,choose,
+    reply:practicalAnswer(evidenceQuestion,text)} : undefined;
+  const earlySearch=preview && !preview.reply && guidelineQuestion(evidenceQuestion);
+  const literature=showEvidence && text.trim() && <VisitEvidence ref={evidence} onSearch={()=>{searched.current=true;}}
+    key={JSON.stringify([evidenceQuestion,evidenceContext,reasonRevision,corrections,draft.revision])}
+    question={evidenceQuestion} context={evidenceContext} preview={preview}/>;
+  const reasons=<div className="visit-reason-choice">
+    <b>방문 이유{!manualReason && suggested && ' · 질문에서 제안'}</b>
+    <div className="transcript-reasons">{visitReasons.map(r=><button key={r} type="button" aria-pressed={reason===r} onClick={()=>{
+      if(reason && reason!==r){
+        retireAnswer();
+        setReasonRevision(n=>n+1);
+      }
+      setReason(r);
+    }}>{r}</button>)}</div>
+  </div>;
   return <dialog ref={dialog} aria-labelledby="transcript-heading" onCancel={e=>{e.preventDefault();cancel();}}>
     {fieldDraft ? <VisitFieldNotes initial={fieldDraft} original={text} cancel={cancel}
       apply={(next,review)=>{apply(next,text,review);close();}}/> :
@@ -246,7 +271,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
     }}>
       <header><h2 id="transcript-heading">한 번의 메모로 상담 준비</h2><button type="button" onClick={cancel}>취소</button></header>
       <div className="transcript-columns">
-        <div>
+        <div ref={source} className={preview?.reply || earlySearch ? 'memo-preview' : undefined}>
           <label>회원이 한 말
             <small>이름과 내부 기록은 빼세요. 안내문에 옮긴 문장은 저장됩니다.</small>
             <textarea aria-label="회원이 한 말" rows={5} maxLength={4000} value={text} readOnly={!!corrections || edited}
@@ -259,6 +284,8 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
               placeholder="예) 42세 운동 시작 고민. 평소 출근길 걸음. 작년 수영. 회사 복도, 점심 직후 15분 여유. 걷기 8분 희망. 개방 시간 확인"
               onChange={e=>{stop();clearResult();searched.current=false;setText(e.target.value);}}/>
           </label>
+          {preview?.reply && <AnswerCard answer={preview.reply} preview={preview}/>}
+          {earlySearch && literature}
           {!corrections && <div className="local-assist">
             {pending ? <button type="button" onClick={stop}>정리 중단</button>
               : ai || prose ? <button type="button" className="quote-only" onClick={()=>{
@@ -316,14 +343,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
             if(window.confirm('수정한 항목을 원문 기준으로 되돌리고 다시 입력할까요?')) {setCorrections(null);setWording(undefined);setAi(undefined);}
           }}>원문 다시 편집</button>}
 
-          <b>방문 이유{!manualReason && suggested && ' · 질문에서 제안'}</b>
-          <div className="transcript-reasons">{visitReasons.map(r=><button key={r} type="button" aria-pressed={reason===r} onClick={()=>{
-            if(reason && reason!==r){
-              retireAnswer();
-              setReasonRevision(n=>n+1);
-            }
-            setReason(r);
-          }}>{r}</button>)}</div>
+          {!reasonInDraft && reasons}
           {!prose && text.trim() && <aside className="ai-outline">
             <strong>상담 요점 초안</strong>
             <label>회원용 질문 · 수정 가능
@@ -347,13 +367,11 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
             <p>{facts.join(' · ')}</p>
           </aside>}
           {caution && <p role="alert" className="memo-warning">{caution}</p>}
-          {showEvidence && text.trim() && <VisitEvidence ref={evidence} onSearch={()=>{searched.current=true;}}
-            key={JSON.stringify([evidenceQuestion,evidenceContext,reasonRevision,corrections,draft.revision])}
-            question={evidenceQuestion} context={evidenceContext}
-            preview={offer?{writing:pending==='write',contextLine,replaceCheck:!!written?.check,choose}:undefined}/>}
+          {!earlySearch && literature}
         </div>
         {written ? <div className="member-wording">
           <b ref={heading} tabIndex={-1}>회원용 안내문 초안</b>
+          {reasonInDraft && reasons}
           {answer && <aside className="memo-gaps">
             <strong>{answer.reference?'일반 지침 · '+answer.reference.author:'답변 예시'}를 가져왔습니다.</strong>
             {answer.previous?.model && !answer.previous.sourceQuote && answer.previous.summary &&
@@ -397,7 +415,8 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
           <button type="submit" name="explain" className="primary" disabled={!reason || !complete}>실천 미정 · 설명 안내 검토</button>
         </div>
       </footer> : <footer>
-        <span>{date} 회원 면담<br/>{!text.trim() || !reason || !question.trim() ? '메모와 질문을 입력하고 방문 이유를 선택하세요.' :
+        <span>{date} 회원 면담<br/>{!reason && (preview?.reply || earlySearch) ? '답변을 가져온 뒤 방문 이유를 고르거나 직접 입력하세요.' :
+          !text.trim() || !reason || !question.trim() ? '메모와 질문을 입력하고 방문 이유를 선택하세요.' :
           quick ? '현재 불편과 담당자의 운동 제한을 각각 물어보세요. 하나라도 있거나 미확인이면 개별 확인으로 진행하세요.' :
           '불편·제한은 다음 단계에서 기록하세요. 미확인 시 실천을 보류할 수 있습니다.'}</span>
         <div className="transcript-submit">

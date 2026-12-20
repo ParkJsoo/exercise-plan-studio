@@ -11,6 +11,12 @@ Choose **메모로 상담 시작** (Start with a note) on the start screen, or *
 
 For example, if the visitor is waiting for a work schedule, leave the exercise list empty. Under **먼저 확인하거나 다시 상담할 내용** (what to check next), you might write “Check next week’s work schedule for available breaks.”
 
+## Review a reply before drafting with AI
+
+Choose **메모로 상담 시작** and enter a short note with one question. When a sample reply is available, for example about returning equipment, the summary and follow-up appear just below the note. For some adult exercise guideline questions, select **이 질문의 근거 찾기** in the same place to check the population and source. Typing alone starts neither AI drafting nor a search.
+
+If the reply fits, select **답변과 확인 방법 가져오기**. Check the reason for the visit (**방문 이유**) at the top of the draft and compare all three fields with the note. You can also skip the example and enter your own wording or choose **AI로 안내문 작성**.
+
 ## Draft a guide from conversational notes
 
 After [local AI setup](getting-started.md#local-ai-setup), try this synthetic example. You can also use the [default fields](#enter-the-interview-in-one-pass) without AI.

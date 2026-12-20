@@ -21,6 +21,12 @@ export function answerEligible(draft:VisitDraft, text:string, question:string) {
   return start===0 || (start>0 && /[.。!！\n]\s*$/.test(note.slice(0,start)));
 }
 
+export function guidelineQuestion(question:string) {
+  const topic=question.replace(/\s/g,'');
+  return /성인/.test(topic) && /근력|유산소|신체활동/.test(topic) &&
+    /권장|권하|권고|기준|지침|WHO/i.test(topic) && !/미성인|청소년|아동|수업|강습|가격|비용/.test(topic);
+}
+
 // These are planning prompts or routes to a local decision maker, never
 // facility policy, exercise instructions or an agreement to act.
 const replies:Array<Answer & {matches:RegExp[];subject?:RegExp;exclude?:RegExp}>= [

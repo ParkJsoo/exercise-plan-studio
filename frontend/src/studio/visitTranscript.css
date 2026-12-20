@@ -32,6 +32,7 @@
   .studio .transcript-columns > div:first-child > label textarea {min-height:136px; line-height:1.55}
   .studio .transcript-columns p {margin:0; color:var(--muted); line-height:1.5; font-size:14px}
   .transcript-reasons,.transcript-pair {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
+  .visit-reason-choice {display:grid;gap:8px}
   .studio .transcript-reasons button {min-height:44px}
   .studio .transcript-reasons button[aria-pressed=true] {background:var(--accent);color:white}
   .transcript-reference {background:#f3f8f5; padding:14px; margin-bottom:16px; overflow-wrap:anywhere}
@@ -145,6 +146,15 @@
 }
 
 @media screen {
+  .studio .transcript-columns > .memo-preview:first-child > label textarea {
+    min-height:96px;
+  }
+  .studio .memo-preview .local-assist button:enabled:not(:hover) {
+    color:var(--accent-hover); border:1px solid var(--control); background:white;
+  }
+  .studio .member-wording > b,.studio .visit-evidence [role=status] {scroll-margin-top:14px}
+  .studio .transcript-columns label + .visit-evidence {border-color:#acd3c1}
+  .studio .transcript-columns label + .visit-evidence > button {color:white;background:var(--accent)}
   .studio .answer-card {display:grid;gap:8px;padding:14px;border-radius:10px;
     border:1px solid #acd3c1;background:var(--accent-soft);line-height:1.55;overflow-wrap:anywhere}
   .studio .answer-card strong {color:var(--accent-hover)}

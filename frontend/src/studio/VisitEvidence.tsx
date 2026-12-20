@@ -1,6 +1,6 @@
-import {useEffect, useImperativeHandle, useRef, useState, type Ref} from 'react';
+import {useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref} from 'react';
 import {privateInterview} from './visit/transcript';
-import {practicalAnswer, referenceAnswer, type Answer} from './visit/answer';
+import {guidelineQuestion, referenceAnswer, type Answer} from './visit/answer';
 import type {Review} from '../../../tools/retrieval.mjs';
 
 function Source({url,label}:{url:string;label:string}){
@@ -11,9 +11,9 @@ function Source({url,label}:{url:string;label:string}){
 
 export type EvidenceRecovery = {onEmpty:(allowSearch:boolean)=>string|undefined};
 
-type Preview = {writing:boolean;contextLine:string;replaceCheck:boolean;choose:(answer:Answer)=>void};
+type Preview = {reply?:Answer;writing:boolean;contextLine:string;replaceCheck:boolean;choose:(answer:Answer)=>void};
 
-function AnswerCard({answer,preview}:{answer?:Answer;preview?:Preview}){
+export function AnswerCard({answer,preview}:{answer?:Answer;preview?:Preview}){
   if(!answer || !preview) return null;
   return <section className="answer-card" aria-label="답변 미리보기">
     <strong>{answer.reference?'일반 지침 · '+answer.reference.author:'답변 예시'} · 설명 안내용</strong>
@@ -31,9 +31,25 @@ export function VisitEvidence({question,context,preview,ref,onSearch}:{
 }){
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState('');
+  const lookup=useRef<HTMLButtonElement>(null);
+  const status=useRef<HTMLParagraphElement>(null);
+  const manual=useRef(false);
   const [result,setResult]=useState<Review>();
   const active=useRef<AbortController|null>(null);
   useEffect(()=>()=>{active.current?.abort();active.current=null;},[]);
+  useLayoutEffect(()=>{
+    const button=lookup.current;
+    const focused=document.activeElement;
+    if(!result?.hits.length || !button || !focused) return;
+    if(manual.current && focused===button){
+      status.current?.focus({preventScroll:true});
+      status.current?.scrollIntoView({block:'start'});
+    } else if(button.closest('.memo-preview')?.contains(focused) &&
+      (button.compareDocumentPosition(focused) & Node.DOCUMENT_POSITION_FOLLOWING)){
+      // Results inserted above the next control must not push it out of view.
+      focused.scrollIntoView({block:'nearest'});
+    }
+  },[result]);
   useEffect(()=>{
     if(!result?.review_through) return;
     const handle=window.setInterval(()=>{
@@ -51,8 +67,10 @@ export function VisitEvidence({question,context,preview,ref,onSearch}:{
     setBusy(false);
     setMessage('검색을 중단했습니다. 입력은 유지됩니다.');
   }
-  async function search(){
+  async function search(byUser=false){
     if(active.current) return;
+    manual.current=byUser;
+    if(byUser) lookup.current?.focus({preventScroll:true});
     onSearch();
     const controller=new AbortController();
     active.current=controller;
@@ -78,30 +96,25 @@ export function VisitEvidence({question,context,preview,ref,onSearch}:{
       if(active.current===controller){active.current=null;setBusy(false);}
     }
   }
-  const reply=preview && practicalAnswer(question,context[0]);
   // Respond once to this completion, never on a later render or retry of a
   // cancelled search. A lookup fetches the catalogue, never the visitor's note.
   useImperativeHandle(ref,()=>({
     onEmpty(allowSearch){
       if(!preview || privateInterview(question)) return;
-      if(reply) return '아래 답변 예시와 확인 방법을 원문과 대조하세요.';
+      if(preview.reply) return '답변 예시와 확인 방법을 원문과 대조하세요.';
       if(!result && !busy && !message){
-        const topic=question.replace(/\s/g,'');
-        if(!allowSearch || !/성인/.test(topic) || !/근력|유산소|신체활동/.test(topic) ||
-           !/권장|권하|권고|기준|지침|WHO/i.test(topic) || /미성인|청소년|아동|수업|강습|가격|비용/.test(topic)) return;
+        if(!allowSearch || !guidelineQuestion(question)) return;
         void search();
       }
-      return '아래 문헌 검토에서 검색 상태와 근거를 확인하세요.';
+      return '문헌 검토에서 검색 상태와 근거를 확인하세요.';
     },
   }));
   if(!question.trim() || privateInterview(question)) return null;
-  return <>
-    {preview && <AnswerCard answer={reply} preview={preview}/>}
-    <aside className="visit-evidence" aria-label="문헌 검토">
+  return <aside className="visit-evidence" aria-label="문헌 검토">
     <div><strong>문헌 근거</strong><small>검토용 · 전달 제외</small></div>
     <p>{question}</p>
-    <button type="button" onClick={busy?stop:search}>{busy?'검색 중단':result?'근거 다시 찾기':'이 질문의 근거 찾기'}</button>
-    <p role="status">{busy?'등록된 문헌을 확인하고 있습니다…':
+    <button ref={lookup} type="button" onClick={busy?stop:()=>search(true)}>{busy?'검색 중단':result?'근거 다시 찾기':'이 질문의 근거 찾기'}</button>
+    <p role="status" ref={status} tabIndex={-1}>{busy?'등록된 문헌을 확인하고 있습니다…':
       message || result?.message || '브라우저에서 일반 지침과 연구 결과를 찾습니다. 개인의 운동 허가는 별도 확인하세요.'}</p>
     {result?.hits.map(hit=><article key={hit.id}>
       <strong>{hit.sentence}</strong>
@@ -113,5 +126,5 @@ export function VisitEvidence({question,context,preview,ref,onSearch}:{
     {result?.conflict && <Source url={result.conflict.url}
       label={result.conflict.version+' · '+result.conflict.locations.join(' / ')}/>}
     {!!result?.hits.length && <small>자료 재확인 기한 {result.review_through} · 출처는 외부 사이트에서 열립니다.</small>}
-  </aside></>;
+  </aside>;
 }
