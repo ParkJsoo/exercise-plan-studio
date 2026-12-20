@@ -114,7 +114,7 @@ for(const width of [390,820,1320]) test(width+'px 후보가 없는 운동과 회
   await field('내용 · 기본 정보·환경').fill(fact.value);
   await field('확인 상태 · 기본 정보·환경').selectOption('confirmed');
   if(!await field('계획 시작일').isVisible())await click('계획 준비');
-  await field('계획 시작일').fill(day);await click('초안 구성하기');
+  await field('계획 시작일').fill(day);await click('운동계획 초안 만들기');
   const squat=page.locator('.exercise-card').filter({hasText:'의자 앉았다 일어나기'});
   await squat.locator('summary').click();await click('운동 대안 비교');await click('동작 선호 변경');
   const results=page.locator('.alternative-results');

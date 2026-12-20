@@ -24,7 +24,7 @@ for (const width of [390,768,1440]) test(width+'px 주 경계의 전날 목적 �
   if(await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible())await click('계획 준비');
   await field('계획 시작일').fill('2026-12-14');
   await field('계획 기간 (주)').fill('2');
-  await click('초안 구성하기');
+  await click('운동계획 초안 만들기');
   await click('기간');
   const chair=page.locator('.exercise-card').filter({has:page.getByText('의자 앉았다 일어나기',{exact:true})});
   const basis=chair.locator('.dose-compare');

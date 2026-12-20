@@ -11,7 +11,9 @@ for(const width of [390,820,1280]) test(width+'px 면담 답변으로 운동 여
   await shot('open');
   await field('실제 나이').fill('41');
   await click('3회');
+  await page.locator('.recent-sessions > summary').click();
   await click('주 2회');
+  await page.locator('.recent-sessions > summary').click();
   for(const name of ['30분','출퇴근 걷기','맨몸 스쿼트 경험','집','맨몸'])await click(name);
   const basic='기본 정보와 운동 여건 확인';
   await click(basic);
@@ -28,7 +30,7 @@ for(const width of [390,820,1280]) test(width+'px 면담 답변으로 운동 여
   await click(basic);
   await expect(field('확인 상태 · 기본 정보·환경')).toHaveValue('confirmed');
   if(width<=1100)await click('계획 준비');
-  await click('초안 구성하기');
+  await click('운동계획 초안 만들기');
   await shot('plan');
   if(width<=1100)await click('검토·확정');
   await click('현재 계획 재검토');
@@ -64,12 +66,14 @@ test('직접 쓴 장소로 초안을 만든 뒤 돌아와도 장소를 이어서
   const f=(name:string)=>page.getByLabel(name,{exact:true});
   await click('케이스로 계획 만들기');
   await f('실제 나이').fill('47');
-  await click('3회');await click('30분');await click('주 2회');
+  await click('3회');await click('30분');await page.locator('.recent-sessions > summary').click();
+  await click('주 2회');
+  await page.locator('.recent-sessions > summary').click();
   await f('평소 활동 직접 기록').fill('장날에만 시장까지 왕복');
   await f('운동 경험 직접 기록').fill('지난겨울까지 수영');
   const place=f('운동 장소 직접 기록');
   await place.fill('관리동 독서실 옆 빈방');
-  await click('맨몸');await click('초안 구성하기');await click('계획 조건');
+  await click('맨몸');await click('운동계획 초안 만들기');await click('계획 조건');
   await expect(place).toHaveValue('관리동 독서실 옆 빈방');
   await click('기본 정보와 운동 여건 확인');
   await place.fill('관리동 지하 회의실');

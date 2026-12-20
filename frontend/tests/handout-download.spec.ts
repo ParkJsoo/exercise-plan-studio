@@ -190,7 +190,7 @@ test('2주 근력 계획을 수정·확정하고 첫 판의 다회차 실행계�
   await confirmFact(page, '운동 제한');
   await field(page, '계획 시작일').fill('2026-12-30');
   await field(page, '계획 기간 (주)').fill('2');
-  await button(page, '초안 구성하기').click();
+  await button(page, '운동계획 초안 만들기').click();
   await field(page, '세션 이름').fill('첫 수업 · 기초 근력과 동작 익히기');
   await button(page, '기간').click();
   await expect(page.locator('.schedule-list li')).toHaveCount(4);

@@ -13,7 +13,7 @@ for (const width of [390,768,1440]) test(width+'px 대안의 전후 비교 · �
   if(await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible())await click('계획 준비');
   await field('계획 시작일').fill('2026-12-14');
   await field('계획 기간 (주)').fill('2');
-  await click('초안 구성하기');
+  await click('운동계획 초안 만들기');
   await click('주간 대안');
   await click('가능한 날짜 변경');
   await expect(field('바꾸려는 이유')).toHaveValue('가능한 날짜 변경');
@@ -57,7 +57,7 @@ test('단축 대안에서 운동별 세트·휴식과 주간 합계를 펼쳐 �
     await page.getByRole('checkbox',{name,exact:true}).check();
   await click('계획 준비');
   await f('계획 시작일').fill('2026-12-14');
-  await click('초안 구성하기');await click('기간');
+  await click('운동계획 초안 만들기');await click('기간');
   const row=page.locator('.schedule-list li button').first();
   const original=await row.innerText();
   await click('세션 대안');
@@ -88,7 +88,7 @@ test('운동 교체로 비워지는 실행량과 장비 변경을 적용 전에 
   await openMemberSections(page,'training');
   for (const name of ['의자','덤벨']) await page.getByRole('checkbox',{name,exact:true}).check();
   await f('계획 시작일').fill('2026-12-14');
-  await click('초안 구성하기');
+  await click('운동계획 초안 만들기');
   await page.getByText('회원 정보 확인·수정',{exact:true}).click();
   await page.getByRole('checkbox',{name:'체스트 프레스 머신',exact:true}).check();
   const wall=page.locator('.exercise-card').filter({has:page.getByText('벽 밀기',{exact:true})});

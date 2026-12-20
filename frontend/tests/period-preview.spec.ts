@@ -1,6 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {actions} from './browserTask';
-import {openMemberSections} from './memberSections';
+import {openDraftOptions,openMemberSections} from './memberSections';
 
 async function prepare(page:Page) {
   const {hit,field,fill,button}=actions(page);
@@ -34,6 +34,7 @@ for(const width of [390,820,1320])test.describe('문헌 대조 '+width+'px',()=>
     const modal=page.getByRole('dialog',{name:'체력 증진 · 2주 초안'});
     const shot=(name:string)=>page.screenshot({path:info.outputPath(name+'.png')});
     const walk=field('5번 걷기 시간 (분)');
+    await openDraftOptions(page);
     await hit('초안과 근거 미리보기');
     await expect(modal).toContainText('01-06');
     await expect(modal).not.toContainText('ISBN');
@@ -42,6 +43,7 @@ for(const width of [390,820,1320])test.describe('문헌 대조 '+width+'px',()=>
     await hit('조건으로 돌아가기');
     await expect(modal).toHaveCount(0);
     await expect(walk).toHaveCount(0);
+    await openDraftOptions(page);
     await hit('초안과 근거 미리보기');
     await hit('초안 검사와 문헌 대조');
     await expect(modal).toContainText('ISBN 9789240015128');
@@ -115,6 +117,7 @@ for(const width of [390,820,1320])test.describe('문헌 대조 '+width+'px',()=>
     await hit('계획 조건');
     await move('계획 준비');
     await fill('계획 기간 (주)','8');
+    await openDraftOptions(page);
     await hit('초안과 근거 미리보기');
     const replacement=page.getByRole('dialog',{name:'체력 증진 · 8주 초안'});
     await expect(replacement).toContainText('현재 초안 전체가 교체');
@@ -142,6 +145,7 @@ for(const width of [390,820,1320])test.describe('문헌 대조 '+width+'px',()=>
 test('자료 확인 기한이 지나면 검토 표시·인용을 함께 비우고 재검토한다',async({page})=>{
   const {hit,button}=actions(page);
   await prepare(page);
+  await openDraftOptions(page);
   await hit('초안과 근거 미리보기');
   await hit('초안 검사와 문헌 대조');
   await hit('이 초안으로 편집');
@@ -165,6 +169,7 @@ test('건강 정보가 상충할 때 인용과 적용을 막고 조건을 보존
   await prepare(page);
   const health=field('확인 상태 · 현재 증상·건강 확인');
   await health.selectOption('conflict');
+  await openDraftOptions(page);
   await hit('초안과 근거 미리보기');
   await hit('초안 검사와 문헌 대조');
   const modal=page.getByRole('dialog');
@@ -180,7 +185,7 @@ test('건강 정보가 상충할 때 인용과 적용을 막고 조건을 보존
 test('대안 비교 중 자료 기한이 지나면 같은 요청으로 다시 비교해 적용할 수 있다',async({page})=>{
   const {field,hit}=actions(page);
   await prepare(page);
-  await hit('초안 구성하기');
+  await hit('운동계획 초안 만들기');
   const walk=field('5번 걷기 시간 (분)');
   await walk.fill('25');
   await hit('현재 계획 재검토');
@@ -203,7 +208,7 @@ test('대안 비교 중 자료 기한이 지나면 같은 요청으로 다시 �
 test('조건만 바꾸면 같은 날짜를 비교하고 편집이 개입하면 과거 생성 조건을 추정하지 않는다',async({page})=>{
   const {hit,button,field}=actions(page);
   await prepare(page);
-  await hit('초안 구성하기');
+  await hit('운동계획 초안 만들기');
   const walk=field('5번 걷기 시간 (분)');
   await hit('계획 조건');
   if(await button('회원 정보').isVisible())await hit('회원 정보');
@@ -213,6 +218,7 @@ test('조건만 바꾸면 같은 날짜를 비교하고 편집이 개입하면 �
   await setup.getByLabel('확인 상태 · 기본 정보·환경').selectOption('confirmed');
   const preview=async()=>{
     if(await button('계획 준비').isVisible())await hit('계획 준비');
+    await openDraftOptions(page);
     await hit('초안과 근거 미리보기');
     await page.getByRole('dialog').locator('summary').click();
   };
@@ -235,6 +241,7 @@ test('조건만 바꾸면 같은 날짜를 비교하고 편집이 개입하면 �
 test('서울 날짜가 바뀌면 미리보기를 닫고 조건을 보존한다',async({page})=>{
   const {hit,field}=actions(page);
   await prepare(page);
+  await openDraftOptions(page);
   await hit('초안과 근거 미리보기');
   await page.getByRole('dialog').locator('summary').click();
   await expect(page.locator('.draft-decisions')).toBeVisible();
@@ -242,6 +249,7 @@ test('서울 날짜가 바뀌면 미리보기를 닫고 조건을 보존한다',
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(field('계획 시작일')).toHaveValue('2026-12-30');
+  await openDraftOptions(page);
   await hit('초안과 근거 미리보기');
   await expect(page.getByRole('dialog')).toBeVisible();
 });

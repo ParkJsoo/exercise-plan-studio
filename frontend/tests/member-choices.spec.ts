@@ -48,7 +48,7 @@ test(width+'px 원문에서 제외 기간 확인 후 교체·수정·확정',asy
   await f('내용 · 기본 정보·환경').fill('머신 체스트 프레스'+request);
   await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
   await move('setup','계획 준비');
-  await b('초안 구성하기').click();
+  await b('운동계획 초안 만들기').click();
   const question=page.getByRole('group',{name:'메모의 운동 조건 대조'});
   await expect(question).toBeVisible();
   const accept=b('머신 체스트 프레스 제외 · '+(timed?'지정 기간':'기간 전체')+' 적용');
@@ -61,7 +61,7 @@ test(width+'px 원문에서 제외 기간 확인 후 교체·수정·확정',asy
   await accept.click();
   await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
   await move('setup','계획 준비');
-  await b('초안 구성하기').click();
+  await b('운동계획 초안 만들기').click();
   const basis=page.locator('.plan-basis');
   await basis.locator('summary').click();
   await expect(basis).toContainText('같은 목적 · 벽 밀기');
@@ -118,7 +118,7 @@ for(const width of [390,768,1440])test(width+'px 단발 수행 범위를 읽고 
   for(const [label,value] of Object.entries({'수행일':'2026-12-11','기록 출처':'합성 관찰','실제 세트':'1','실제 반복 (회)':'4','실제 휴식 (초)':'119'}))await f(label).fill(value);
   await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
   await move('setup','계획 준비');
-  await b('초안 구성하기').click();
+  await b('운동계획 초안 만들기').click();
   const card=page.locator('.exercise-card').filter({has:page.getByText('머신 체스트 프레스',{exact:true})});
   await card.locator('summary').click();
   await card.getByRole('button',{name:/선정과 분량 근거/}).click();
@@ -153,7 +153,7 @@ for(const width of [390,768,1440])test(width+'px 단발 수행 범위를 읽고 
   await expect(confirm).toBeDisabled();
   await b('계획 조건').click();
   await move('setup','계획 준비');
-  await b('초안 구성하기').click();
+  await b('운동계획 초안 만들기').click();
   await expect(card).toHaveCount(0);
   await expect(page.locator('.exercise-card').filter({has:page.getByText('벽 밀기',{exact:true})})).toHaveCount(1);
   await storageAction(page,'작업 저장');await page.reload();await storageAction(page,'저장한 작업 불러오기');

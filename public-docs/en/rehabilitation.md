@@ -21,7 +21,7 @@ Write the movement name first and record one per-session set limit or per-set re
 | Order type | How to schedule it |
 |---|---|
 | 매 회차 필수 (required) | Include each required exercise once per session. |
-| 선택 · 회차당 최대 한 번 (optional) | Add it manually at most once per session. If all orders are optional, choose **직접 계획 작성** (create manually). |
+| 선택 · 회차당 최대 한 번 (optional) | Add it manually at most once per session. If all orders are optional, choose **다른 작성 방법 → 직접 계획 작성** (create manually). |
 | 택일 · 묶음에서 하나 (choose one) | Give at least two exercises the same group name only when the professional allows substitution for the same purpose and side. Pick one from each group per session. |
 
 If a choice conflicts with a prohibition, pending approval or dose limit, the draft generator looks for another order within that group. Required orders stay in place. Recheck the source and the list of allowed exercises if no combination fits.

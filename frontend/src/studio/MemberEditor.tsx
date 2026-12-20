@@ -180,13 +180,6 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
         <QuickNumber label="주당 가능 횟수" prefix="일주일에" unit="회" max={7} values={[2,3,4,5]} value={member.daysPerWeek} onChange={daysPerWeek=>factual({daysPerWeek})}/>
         <QuickNumber label="회당 가능 시간 (분)" prefix="한 번에" unit="분" max={240} values={[20,30,45,60]} value={member.minutes} onChange={minutes=>factual({minutes})}/>
       </div>
-      {compact && !rehab && member.goal!=='rehab' && member.daysPerWeek!=null && member.daysPerWeek>1 && member.daysPerWeek<=7 &&
-        <div className="wish-shortcut" role="group" aria-label="주당 희망 횟수 정하기">
-          <span>더 적게 시작하려면</span>
-            {Array.from({length:member.daysPerWeek-1},(_,i)=>i+1).map(n=>
-              <button type="button" key={n} aria-pressed={member.preferredDaysPerWeek===n}
-                onClick={()=>change({preferredDaysPerWeek:member.preferredDaysPerWeek===n?null:n})}>주 {n}회</button>)}
-        </div>}
       <ScheduleWish member={member}/>
       {needsCheck && member.information.status==='unknown' && <div className="recheck-member" role="status">
         회원 정보가 바뀌어 기본 정보·환경을 다시 확인해야 합니다.
@@ -224,6 +217,13 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
         <p className="studio-notice">최근 근력운동은 0일입니다. 아래 희망 횟수에 시작 횟수를 정하세요.</p>}
       {member.recentSessions===0 && member.preferredDaysPerWeek==null && <p className="studio-notice">최근 0회입니다. 새 초안의 시작 횟수를 아래 희망 횟수에 정하세요.</p>}
       <h4>희망 일정</h4>
+      {compact && member.daysPerWeek!=null && member.daysPerWeek>1 && member.daysPerWeek<=7 &&
+        <div className="wish-shortcut" role="group" aria-label="주당 희망 횟수 정하기">
+          <span>더 적게 시작하려면</span>
+            {Array.from({length:member.daysPerWeek-1},(_,i)=>i+1).map(n=>
+              <button type="button" key={n} aria-pressed={member.preferredDaysPerWeek===n}
+                onClick={()=>change({preferredDaysPerWeek:member.preferredDaysPerWeek===n?null:n})}>주 {n}회</button>)}
+        </div>}
       {(member.goal==='strength'||member.goal==='hypertrophy') &&
         <p className="muted">희망 횟수, 확인한 근력운동 일수, 전체 운동 횟수 순으로 일정을 정합니다. 시간은 상한으로 사용합니다.</p>}
       <div className="field-pair">

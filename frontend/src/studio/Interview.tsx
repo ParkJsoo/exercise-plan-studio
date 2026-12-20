@@ -7,19 +7,34 @@ import './interview.css';
 type Changes=(patch:Partial<Member>)=>void;
 type Topic='information'|'health'|'restrictions';
 
-export function Answer({label,value,options,write,linked}:{
-  label:string;value:string;options:string[];write:(value:string)=>void;linked?:boolean;
+export function Answer({label,value,options,write,linked,collapseSelection}:{
+  label:string;value:string;options:string[];write:(value:string)=>void;linked?:boolean;collapseSelection?:boolean;
 }) {
   // Keep the same textarea mounted while composing Korean or correcting a preset.
-  const custom=!!value && !options.includes(value);
+  const [expanded,setExpanded]=useState(false);
+  const edit=useRef<HTMLTextAreaElement>(null);
+  const presets=useRef<HTMLDivElement>(null);
+  const preset=options.includes(value);
+  // A custom answer may also contain notes or restrictions from the full record.
+  const showOptions=!value || (preset && (!collapseSelection || expanded));
   return <div className="talk-row talk-entry" role="group" aria-label={label}>
     <strong>{label}</strong>
-    <textarea aria-label={label+' 직접 기록'} placeholder="직접 입력" rows={1} value={value}
-      onChange={e=>write(e.target.value)}/>
-    {!custom && <div className="talk-examples">
+    <textarea ref={edit} aria-label={label+' 직접 기록'} placeholder="직접 입력" rows={1} value={value}
+      onChange={e=>{setExpanded(false);write(e.target.value);}}/>
+    {showOptions ? <div ref={presets} className="talk-examples">
       {options.map(answer=><button key={answer} type="button" aria-pressed={value===answer}
-        onClick={()=>write(value===answer?'':answer)}>{answer}</button>)}
-    </div>}
+        onClick={event=>{
+          write(value===answer?'':answer);
+          if(collapseSelection){
+            setExpanded(false);
+            if(!event.detail)edit.current?.focus({preventScroll:true});
+          }
+        }}>{answer}</button>)}
+    </div> : collapseSelection && preset && <button type="button" className="talk-more" aria-label={label+' 다시 선택'}
+      onClick={()=>{
+        setExpanded(true);
+        requestAnimationFrame(()=>presets.current?.querySelector('button')?.focus({preventScroll:true}));
+      }}>다시 선택</button>}
     {linked && <small>직접 수정하면 동작 목록과의 연결이 해제됩니다.</small>}
   </div>;
 }
@@ -62,12 +77,12 @@ export function Interview({member,factual,change}:{member:Member;factual:Changes
     !member.equipment.length && '장비'
   ].filter(Boolean);
   return <section ref={panel} className="interview" aria-label="회원 면담">
-    <Answer label="평소 활동" value={member.activity} options={['출퇴근 걷기','산책','규칙적인 운동 없음']}
+    <Answer collapseSelection label="평소 활동" value={member.activity} options={['출퇴근 걷기','산책','규칙적인 운동 없음']}
       write={activity=>factual({activity})}/>
-    <Answer label="운동 경험" value={member.experience} options={['운동 처음','맨몸 스쿼트 경험','웨이트 경험']}
+    <Answer collapseSelection label="운동 경험" value={member.experience} options={['운동 처음','맨몸 스쿼트 경험','웨이트 경험']}
       linked={member.experienceFromMovements} write={experience=>factual({experience,experienceFromMovements:false})}/>
     {(blank(info) || pendingPlace || recordedHere || recordedPlace || answers.information===info) &&
-      <Answer label="운동 장소" value={place} options={places} write={name=>{
+      <Answer collapseSelection label="운동 장소" value={place} options={places} write={name=>{
         change({information:{status:'unknown',source:'',confirmedAt:'',value:name?prefix+name:''}});
       }}/>}
     <div className="talk-row" role="group" aria-label="사용할 장비">

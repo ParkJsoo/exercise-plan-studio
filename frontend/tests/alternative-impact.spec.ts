@@ -12,7 +12,7 @@ for (const width of [390,768,1440]) test(width+'px 단축 비교 · 주간 손�
   for(const name of ['레그 프레스 머신','힙 쓰러스트 머신','체스트 프레스 머신','시티드 로우 머신'])
     await page.getByRole('checkbox',{name,exact:true}).check();
   if(await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible())await click('계획 준비');
-  await field('계획 시작일').fill('2026-12-14');await click('초안 구성하기');await click('기간');
+  await field('계획 시작일').fill('2026-12-14');await click('운동계획 초안 만들기');await click('기간');
   const row=page.locator('.schedule-list li button').first();
   await click('세션 대안');await field('바꾸려는 이유').fill('30분 수업');await field('단축 후 목표 시간 (분 이하)').fill('30');
   await click('대안 찾기');
@@ -58,7 +58,7 @@ for (const width of [390,768,1440]) test(width+'px 30분 안에 유산소 18분 
   for(const name of ['레그 프레스 머신','힙 쓰러스트 머신','체스트 프레스 머신','시티드 로우 머신'])
     await page.getByRole('checkbox',{name,exact:true}).check();
   if(await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible())await click('계획 준비');
-  await field('계획 시작일').fill('2026-12-14');await click('초안 구성하기');await click('기간');
+  await field('계획 시작일').fill('2026-12-14');await click('운동계획 초안 만들기');await click('기간');
   const row=page.locator('.schedule-list li button').first();
   await click('세션 대안');await field('바꾸려는 이유').fill('30분 수업');await field('단축 후 목표 시간 (분 이하)').fill('30');
   const floor=field('유지할 유산소 시간 (분 이상, 선택)');

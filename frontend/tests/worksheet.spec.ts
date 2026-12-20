@@ -12,7 +12,7 @@ for(const width of [390,768,1440]) test(width+'px 회차 목록에서 세트·�
   await page.getByRole('checkbox',{name:'의자',exact:true}).check();
   if(width<1101)await click('계획 준비');
   await page.getByLabel('계획 시작일',{exact:true}).fill('2026-12-14');
-  await click('초안 구성하기');
+  await click('운동계획 초안 만들기');
   const row=page.locator('.sheet-line').filter({hasText:'의자 앉았다 일어나기'}).first();
   const dose=row.locator('.dose-row');
   const reps=dose.getByLabel(/세트당 반복$/);
@@ -86,7 +86,7 @@ test('걷기 분량을 바꿀 때 휴식과 전환을 포함한 시간 초과를
   await page.getByLabel('실제 나이',{exact:true}).fill('44');
   await click('3회');
   await click('30분');
-  await click('초안 구성하기');
+  await click('운동계획 초안 만들기');
   const duration=page.locator('.round-time');
   const walk=page.getByLabel('5번 걷기 시간 (분)',{exact:true});
   await walk.fill('22');
@@ -111,7 +111,7 @@ test('한 회차만 있는 계획도 빈 달에서 원래 회차를 바로 찾�
   await click('30분');
   await page.getByLabel('계획 시작일',{exact:true}).fill('2026-12-14');
   await page.getByLabel('계획 기간 (주)',{exact:true}).fill('1');
-  await click('초안 구성하기');
+  await click('운동계획 초안 만들기');
   await click('월');
   await page.getByLabel('보기 기준일',{exact:true}).fill('2027-01-05');
   const jump=page.getByLabel('편집할 회차',{exact:true});
@@ -129,7 +129,7 @@ for (const width of [390,820,1440]) test(width+'px 기간 설정이 닫혀 있�
   await click('3회');
   await click('45분');
   if(width<=1100)await click('계획 준비');
-  await click('초안 구성하기');
+  await click('운동계획 초안 만들기');
   const summary=page.locator('.period-settings > summary');
   const criteria=page.getByRole('textbox',{name:'진도 변경 조건',exact:true});
   const date=page.getByLabel('다음 확인 시점',{exact:true});

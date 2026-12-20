@@ -1,4 +1,4 @@
-import { openMemberSections } from './memberSections';
+import { openDraftOptions, openMemberSections } from './memberSections';
 import { storageAction } from './vaultTask';
 import { suspensionDose, impactDose,coneWalk,inputMovement,confirmConditions} from './equipmentTask';
 import {checkPrintSource} from './printComparison';
@@ -41,7 +41,7 @@ async function finish(page: Page) {
 
 test('직접 작성한 운동의 종류를 바꾸면 기본 부하 문구만 새 종류에 맞춘다', async ({ page }) => {
   await fillMember(page);
-  await page.getByRole('button', { name: '초안 구성하기', exact: true }).click();
+  await page.getByRole('button', { name: '운동계획 초안 만들기', exact: true }).click();
   await page.getByLabel('추가할 운동', { exact: true }).selectOption('custom');
   const custom = page.locator('.exercise-card').last();
   await expect(custom).toHaveAttribute('open','');
@@ -61,14 +61,14 @@ test('머신을 기종별로 선택해 초안을 만들고, 기존 벽 밀기를
   const field = (name: string) => page.getByLabel(name, { exact: true });
   const machine = page.getByRole('checkbox', { name: '체스트 프레스 머신', exact: true });
   await machine.check();
-  await button('초안 구성하기').click();
+  await button('운동계획 초안 만들기').click();
   await expect(page.locator('.exercise-card summary').filter({ hasText: '머신 체스트 프레스' })).toHaveCount(1);
   await expect(page.locator('.exercise-card summary').filter({ hasText: '벽 밀기' })).toHaveCount(0);
 
   await button('계획 조건').click();
   await openMemberSections(page,'training');
   await machine.uncheck();
-  await button('초안 구성하기').click();
+  await button('운동계획 초안 만들기').click();
   await page.getByText('회원 정보 확인·수정', { exact: true }).click();
   await machine.check();
   const wall = page.locator('.exercise-card').filter({ has: page.getByText('벽 밀기', { exact: true }) });
@@ -103,7 +103,7 @@ test('회당 상한에 가까운 유산소 대안을 비교·적용·재검토�
   for (const name of ['현재 증상·건강 확인', '운동 제한']) await field(`확인 상태 · ${name}`).selectOption('unknown');
   await field('현재 활동·확인한 기능').fill('');
   await page.getByRole('checkbox', { name: '체스트 프레스 머신', exact: true }).check();
-  await button('초안 구성하기').click();
+  await button('운동계획 초안 만들기').click();
   await button('기간').click();
   const rows = page.locator('.schedule-list li button');
   await expect(rows.nth(0)).toContainText('약 33분');
@@ -138,7 +138,7 @@ test('회당 상한에 가까운 유산소 대안을 비교·적용·재검토�
 
 test('새 케이스: 대안 적용·되돌리기·stale 차단·월 경계·이전 확정본 보존', async ({ page }) => {
   await fillMember(page);
-  await page.getByRole('button', { name: '초안 구성하기', exact: true }).click();
+  await page.getByRole('button', { name: '운동계획 초안 만들기', exact: true }).click();
   await page.getByRole('button', { name: '현재 계획 재검토', exact: true }).click();
   await page.getByLabel('세션 이름', { exact: true }).fill('수정한 첫 세션');
   await expect(page.getByText('평가 갱신 필요 · 이전 결과', { exact: true })).toBeVisible();
@@ -239,7 +239,7 @@ test('선택 자료: 읽기 장애에서 수기 복구·확인값 변경시 평�
   await page.getByLabel('체성분 확인자', { exact: true }).fill('합성 확인자');
   await page.getByRole('checkbox', { name: /한 측정일의 지표명/ }).check();
   await page.getByRole('button', { name: '확인값 사용 · 원본 제거', exact: true }).click();
-  await page.getByRole('button', { name: '초안 구성하기', exact: true }).click();
+  await page.getByRole('button', { name: '운동계획 초안 만들기', exact: true }).click();
   await finish(page);
   await expect(page.locator('.member-output')).toContainText('합성 운동 직후 측정');
   const first = await page.locator('.member-output').innerText();
@@ -254,7 +254,7 @@ test('선택 자료: 읽기 장애에서 수기 복구·확인값 변경시 평�
 test('R1: 필수 확인 부족 복구·허용 운동 대안·확정', async ({ page }) => {
   await fillMember(page);
   await page.getByLabel('우선 목표 / 케이스', { exact: true }).selectOption('rehab');
-  await page.getByRole('button', { name: '초안 구성하기', exact: true }).click();
+  await page.getByRole('button', { name: '운동계획 초안 만들기', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('프로토콜');
   await confirmMember(page);
   await page.getByRole('button', { name: '재활 허용 범위 입력', exact: true }).click();
@@ -270,7 +270,7 @@ test('R1: 필수 확인 부족 복구·허용 운동 대안·확정', async ({ p
     for (const [label, value] of Object.entries({ '확인 세트': '2', '확인 반복': '8', '확인 휴식 (초)': '60', '허용 강도·척도': '담당자 확인 노력 0~10 중 3', '허용 범위·수행 지시': '확인한 범위에서만 수행', '확인 부하·결정 방법': '외부 부하 없음', '확인 조절·중단 조건': '불편하면 중단 후 담당자 확인' })) await page.getByLabel(`${label} ${n}`, { exact: true }).fill(value);
   }
   await page.getByLabel('프로토콜 확인 상태',{exact:true}).selectOption('confirmed');
-  await page.getByRole('button', { name: '초안 구성하기', exact: true }).click();
+  await page.getByRole('button', { name: '운동계획 초안 만들기', exact: true }).click();
   await page.getByRole('button', { name: '운동 대안 비교', exact: true }).click();
   await page.getByLabel('바꾸려는 이유', { exact: true }).fill('확인된 지지 동작으로 변경');
   await page.getByRole('button', { name: '대안 찾기', exact: true }).click();
@@ -299,7 +299,7 @@ test('원문 표기 읽기는 범위·휴식·미지원 내용을 채워 넣지 
 
 test('주간 대안은 지정일과 이동할 날짜를 비교하고 다른 주차는 유지한다', async ({ page }) => {
   await fillMember(page);
-  await page.getByRole('button', { name: '초안 구성하기', exact: true }).click();
+  await page.getByRole('button', { name: '운동계획 초안 만들기', exact: true }).click();
   await page.getByRole('button', { name: '기간', exact: true }).click();
   await page.getByRole('button', { name: '주간 대안', exact: true }).click();
   await page.getByLabel('바꾸려는 이유', { exact: true }).fill('장소 일정 이틀 연기');
@@ -323,7 +323,7 @@ test('확인한 동작과 활동량을 반영해 일반 초안을 만들고 저�
   await page.getByLabel('확인한 운동당 세트 상한 (선택)', { exact: true }).fill('1');
   await expect(page.getByLabel('확인 상태 · 기본 정보·환경', { exact: true })).toHaveValue('unknown');
   await confirmMember(page);
-  await page.getByRole('button', { name: '초안 구성하기', exact: true }).click();
+  await page.getByRole('button', { name: '운동계획 초안 만들기', exact: true }).click();
   await expect(page.getByRole('region', { name: '선택 세션 편집', exact: true })).toContainText('의자 앉았다 일어나기');
   const bike = page.locator('.exercise-card').filter({ hasText: '고정식 자전거' });
   await expect(bike.locator('summary')).toContainText('6.5분');
@@ -386,11 +386,11 @@ test('허용표의 스텝박스 높이와 회원 환경 차이를 바로잡아 �
   for (const [label, value] of Object.entries({ '확인 세트': '1', '확인 반복': '4', '확인 휴식 (초)': '0', '허용 강도·척도': '담당자 확인 노력 0~10 중 3', '허용 범위·수행 지시': '앞으로 왼발부터 총 4회', '확인 부하·결정 방법': '허용표의 체중부하만', '확인 조절·중단 조건': '불편하면 중단 후 담당자 확인' }))
     await field(label + ' 1').fill(value);
   await field('프로토콜 확인 상태').selectOption('confirmed');
-  await click('초안 구성하기');
+  await click('운동계획 초안 만들기');
   await expect(page.getByRole('alert')).toContainText(/높이 10 cm.*높이 15 cm/);
   await field('사용 가능 · 스텝박스 높이 (cm)').fill('10');
   await confirmMember(page);
-  await click('초안 구성하기');
+  await click('운동계획 초안 만들기');
   await finish(page);
   await expect(page.locator('.member-output')).toContainText('높이 10 cm · 지지 방법 오른쪽 난간');
   await expect(page.locator('.member-output')).not.toContainText('높이 15 cm');
@@ -507,7 +507,7 @@ test('생활 운동 · 케틀벨을 생성한 회차에 직접 추가하면 정�
   await click('장소별 장비 관리 시작');
   await field('등록할 장비').selectOption('케틀벨');await click('+ 장비 등록');
   await field('개당 무게 (kg)').fill('6');await field('보유 수량 (개)').fill('1');
-  await confirmMember(page);await click('초안 구성하기');
+  await confirmMember(page);await click('운동계획 초안 만들기');
   const cards=page.locator('.exercise-card');
   await expect(cards.filter({hasText:'케틀벨 양손 데드리프트'})).toHaveCount(0);
   await field('추가할 운동').selectOption('kb-deadlift');
@@ -613,7 +613,8 @@ test('R1 선택 지시 · 발가락 수건 모으기와 퍼티 쥐기를 직접 
     await row.getByRole('checkbox').check();
   }
   await f('프로토콜 확인 상태').selectOption('confirmed');
-  await click('초안 구성하기');await expect(page.getByRole('alert')).toContainText('선택 운동만');
+  await click('운동계획 초안 만들기');await expect(page.getByRole('alert')).toContainText('선택 운동만');
+  await openDraftOptions(page);
   await click('직접 계획 작성');await click('+ 세션 추가');
   await f('허용 지시 추가').selectOption({index:1});await f('허용 지시 추가').selectOption({index:2});
   await expect(page.locator('.plan-metrics')).toContainText('1분 2초');

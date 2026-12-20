@@ -9,9 +9,11 @@ Use **편집할 회차** below the schedule to jump to a session by date across 
 ## Create a first draft
 
 1. In **새 운동계획** (New exercise plan), check the main goal and age. Select or type the available sessions per week (1–7) and minutes per session. If the member can train twice a week but wants one session, expand **최근 7일 운동·희망 일정** (Recent activity and preferences) and enter `1` for the preferred weekly frequency.
-2. Expand **운동 경험과 장비** (Experience and equipment). Record **운동 경험** (Exercise experience) and **현재 활동** (Current activity). Search **사용 가능한 장비** ([Available equipment](equipment.md)) by name or category. Open [body composition data](body-input.md) only if needed.
+2. Choose or enter the usual activity, exercise experience and location. To change an answer, select **다시 선택** (Choose again) or edit the text. Select the available [equipment](equipment.md). Add details under **운동 경험과 장비** (Experience and equipment) or [body composition data](body-input.md) if needed.
 3. Expand **건강 상태와 운동 제한** (Health and restrictions). Under **확인 기록** (Verification records), check the basic information and environment, symptoms and health, and exercise restrictions. Distinguish confirmed, unknown, not applicable and conflicting information. Record the source and date. **오늘 회원 면담** (Today’s interview) fills in the source and date only for unconfirmed items where both are blank. Set each status separately.
-4. Under **계획 기간** (Plan dates), set the start date and duration (1–8 weeks). On narrow screens, open **계획 준비** (Plan setup). Select **초안 구성하기** (Generate draft). If prompted, enter the adult’s age, weekly availability or minutes per session and try again. To add sessions manually, choose **직접 계획 작성** (Write a plan).
+4. If age, weekly availability or minutes per session are missing, use the highlighted button to jump to the field. On narrow screens, select **다음 · 계획 기간 설정** (Next, set plan dates). Check the start date and duration (1–8 weeks) under **계획 기간** (Plan dates). Select **운동계획 초안 만들기** (Create a draft plan) to edit the exercise order and volume. To add sessions to a blank plan, choose **다른 작성 방법 → 직접 계획 작성** (Other ways to start → Write a plan).
+
+For ages under 18, **직접 작성 방법 보기** (Show manual entry) takes you to the manual option. To keep an existing draft, back it up separately before generating a new one or starting a manual plan. Both actions replace the current draft.
 
 When you reopen **건강 상태와 운동 제한** (Health and restrictions), completed records appear as summaries. Select a record heading to edit it. Incomplete or conflicting records open for review.
 
@@ -23,7 +25,7 @@ If only one value matches, check the value shown and choose **출처만** (Sourc
 
 ## Compare a draft with references before applying it
 
-Open **초안과 근거 미리보기** (Preview draft and sources) to inspect exercises and equipment by date and totals by week. Select **초안 검사와 문헌 대조** (Check draft and references) to check time, units, equipment and restrictions. Resolve any required issues before applying the preview. Closing it preserves the current draft. To replace the entire draft, save any work you need first, check the replacement box below the results and select **현재 초안 교체** (Replace current draft). **초안 구성하기** still opens a draft directly for editing.
+Open **다른 작성 방법 → 초안과 근거 미리보기** (Preview draft and sources) to inspect exercises and equipment by date and totals by week. Select **초안 검사와 문헌 대조** (Check draft and references) to check time, units, equipment and restrictions. Resolve any required issues before applying the preview. Closing it preserves the current draft. To replace the entire draft, save any work you need first, check the replacement box below the results and select **현재 초안 교체** (Replace current draft). **운동계획 초안 만들기** still opens a draft directly for editing.
 
 For automatically generated general adult drafts, open **날짜별 운동과 장비 · 분량과 선택 이유** and choose a date to check sets, reps, rest and aerobic time. Preview again after changing the inputs to see added and removed exercises, unchanged and revised amounts, and the rules used for the new draft. Check each factor separately if several inputs changed. Sessions are matched by date only for the same period and an untouched draft generated in the current workspace session. Editing or reloading the draft disables this comparison. The explanation appears only in the professional view.
 

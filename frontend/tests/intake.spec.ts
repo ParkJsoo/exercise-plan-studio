@@ -57,7 +57,7 @@ for(const width of [390,768,1440]) test(width+'px 회원 면담 · 가능 시간
   await field('계획 기간 (주)').fill('1');
   await page.screenshot({path:info.outputPath('intake.png')});
   expect(await page.evaluate(()=>document.body.scrollWidth)).toBeLessThanOrEqual(width);
-  await click('초안 구성하기');
+  await click('운동계획 초안 만들기');
   if(width<=1100)await click('검토·확정');
   await click('현재 계획 재검토');
   await field('계획 확인자').fill('합성 담당자');

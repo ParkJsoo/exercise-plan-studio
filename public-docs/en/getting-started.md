@@ -103,7 +103,7 @@ Expand **건강 상태와 운동 제한** (Health and restrictions). For each of
 - **현재 증상·건강 확인** (Symptoms and health) — select **확인됨** and enter `현재 증상 없음`.
 - **운동 제한** (Restrictions) — select **운동 제한 없음 확인** (No restrictions confirmed). For real cases, check the source and the scope of any restrictions.
 
-Under **계획 기간** (Plan dates), set the start date to `2026-12-14` and the length to `2` weeks. Select **초안 구성하기** (Generate draft). On narrow screens, open **계획 준비** (Plan setup) to set the dates.
+Under **계획 기간** (Plan dates), set the start date to `2026-12-14` and the length to `2` weeks. Select **운동계획 초안 만들기** (Generate draft). On narrow screens, open **계획 준비** (Plan setup) to set the dates.
 
 ### 2. Exceed the limit and compare alternatives
 

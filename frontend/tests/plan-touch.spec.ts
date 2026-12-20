@@ -27,7 +27,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     }
     if(!await field('계획 시작일').isVisible())await hit('계획 준비');
     await fill('계획 시작일','2026-12-14');await fill('계획 기간 (주)','2');
-    await hit('초안 구성하기');
+    await hit('운동계획 초안 만들기');
     await expect(stage).toContainText('편집·검토');
     await expect(page.locator('.storage-bar .save-state')).toContainText('저장하지 않은 변경');
     const walk=field('5번 걷기 시간 (분)');

@@ -119,7 +119,7 @@ for (const width of [390,820,1320]) test(width+'px 주간 간격 조정 · 두 �
   }
   if(!await field('계획 시작일').isVisible())await click('계획 준비');
   await field('계획 시작일').fill('2026-12-28');await field('계획 기간 (주)').fill('2');
-  await click('초안 구성하기');await click('주간 대안');await click('가능한 날짜 변경');
+  await click('운동계획 초안 만들기');await click('주간 대안');await click('가능한 날짜 변경');
   const results=page.locator('.alternative-results');
   await expect(results).toContainText('회차 간격 조정');
   await expect(field('자동 대안 기준')).toHaveValue('reschedule_week');

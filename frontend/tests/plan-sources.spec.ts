@@ -1,5 +1,5 @@
 import {expect,test,type Page} from '@playwright/test';
-import {openMemberSections} from './memberSections';
+import {openDraftOptions,openMemberSections} from './memberSections';
 
 const info='기본 정보·환경',health='현재 증상·건강 확인',limit='운동 제한';
 const date='2026-12-10';
@@ -193,6 +193,7 @@ test('날짜만 가져온 뒤 직접 출처를 쓰면 이전 평가는 갱신해
   await a.date.fill(date);
   await b.status.selectOption('confirmed');
   await b.value.fill('건강 직접 확인');
+  await openDraftOptions(page);
   await click('직접 계획 작성');
   await click('현재 계획 재검토');
   await page.getByText('회원 정보 확인·수정',{exact:true}).click();
