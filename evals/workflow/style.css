@@ -22,3 +22,5 @@ textarea:read-only, .assignment { background: #ebf5f2 }
 .assignment { padding: .8rem; border-radius: .55rem; color: #075f57; font-weight: bold }
 #consent { display: flex; gap: .65rem; align-items: center }
 #consent input { width: 1.35rem; height: 1.35rem; flex: none }
+#sheet #stop { position: sticky; top: .25rem; z-index: 1; border: 1px solid #8fa4ae }
+#sheet :is(#questions, #follow, textarea, input, select, button) { scroll-margin-top: 4rem }

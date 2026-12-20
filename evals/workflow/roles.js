@@ -26,11 +26,21 @@ function choice(parent, name, label, options) {
   select.required = true;
   select.add(new Option("선택하세요", ""));
   for (const [key, text] of Object.entries(options)) select.add(new Option(text, key));
+  if (parent !== get("identity") && !["outcome", "assistance"].includes(name))
+    select.add(new Option("응답 생략", "skipped"));
   return select;
 }
 
 function note(parent, name, label) {
-  const input = line(line(parent, "label", label), "textarea", "");
+  const status = choice(parent, name + "Status", label, {answered:"직접 답하기", unknown:"모름"});
+  status.value = "answered";
+  const input = line(line(parent, "label", "답변"), "textarea", "");
+  input.setAttribute("aria-label", label);
+  status.onchange = () => {
+    const writing = status.value === "answered";
+    input.required = writing;
+    input.disabled = input.parentElement.hidden = !writing;
+  };
   input.name = name;
   input.required = true;
   input.maxLength = 600;
@@ -81,7 +91,7 @@ function observer() {
   line(questions, "p", "사례 공개부터 누적한 초를 적으세요. 대기와 재시도도 포함합니다. 보지 못한 횟수와 시점은 비워 두고, 관찰한 0은 숫자로 적으세요.");
   const outcome = choice(questions, "outcome", "결과", {
     complete:"전달본 확인 완료", missing:"전달본에 필수 내용 누락", held:"확인 필요로 보류",
-    stopped:"중단", timeout:"시간 초과", failed:"도구 오류로 종료",
+    timeout:"시간 초과", failed:"도구 오류로 종료",
   });
   count("draft", "첫 초안까지 (초)", 1200);
   count("review", "검토·확정까지 (초)", 1200);
@@ -92,7 +102,7 @@ function observer() {
   count("firstHelp", "첫 도움 요청까지 (초)", 1200);
   choice(questions, "assistance", "진행자가 도움을 제공했나요?", {yes:"예", no:"아니요", unknown:"미관찰"});
   count("omissions", "누락 항목 수");
-  const reason = choice(questions, "reason", "보류·중단 사유", {
+  const reason = choice(questions, "reason", "보류·종료 사유", {
     information:"정보 부족·상충", time:"시간 부족", tool:"도구 문제", other:"기타", unknown:"미응답",
   });
   function update() {
@@ -111,24 +121,28 @@ function observer() {
 
 function reader() {
   line(questions, "h2", "1 · 기억나는 내용");
-  const recall = note(questions, "recall", "안내받은 내용을 본인 말로 적어 주세요. 기억나지 않으면 그렇게 적어 주세요.");
+  const recall = note(questions, "recall", "안내받은 내용을 본인 말로 적어 주세요. 기억나지 않으면 ‘모름’을 선택하세요.");
   const lock = line(questions, "button", "첫 답변을 고정하고 다음 질문 보기");
   lock.type = "button";
   get("download").hidden = true;
   lock.onclick = () => {
     if (!valid()) return;
+    if (recall.disabled) recall.value = "";
     recall.readOnly = true;
+    field("recallStatus").disabled = true;
     lock.hidden = true;
     line(questions, "p", "첫 답변을 고정했습니다.");
     line(follow, "h2", "2 · 안내문을 다시 보고 확인");
-    const answer = note(follow, "action", "무엇을 언제, 얼마나 하거나 누구에게 확인하면 될까요?");
+    line(follow, "p", "첫 회차가 있다면 그 회차를 설명해 주세요. 시간에 관한 표기가 각각 무엇을 뜻하나요?");
+    note(follow, "action", "무엇을 언제, 얼마나 하거나 누구에게 확인하면 될까요?");
     note(follow, "limits", "주의하거나 보류할 일은 무엇인가요? 알 수 없는 내용도 적어 주세요.");
     choice(follow, "correction", "처음 답변과 달라진 점이 있나요?", {
       yes:"있음", no:"없음", unsure:"잘 모르겠음",
     });
-    choice(follow, "assisted", "누군가 질문을 읽어 주었나요?", {yes:"예", no:"아니요"});
+    choice(follow, "assisted", "질문을 읽어 주는 등 도움을 받았나요?", {yes:"예", no:"아니요"});
     get("download").hidden = follow.hidden = false;
-    answer.focus();
+    follow.scrollIntoView();
+    field("actionStatus").focus({preventScroll:true});
   };
 }
 
@@ -170,7 +184,7 @@ function valid() {
 }
 
 function values() {
-  const data = {version:"roles-v1", role};
+  const data = {version:"roles-v2", role};
   for (const el of sheet.elements) {
     if (!el.name || el.closest("label").hidden) continue;
     data[el.name] = el.type === "number" ? (el.value === "" ? null : el.valueAsNumber) : el.value.trim();
@@ -194,18 +208,20 @@ if (Object.hasOwn(roles, role)) {
   get("begin").onclick = () => {
     if (!sheet.reportValidity()) return;
     dirty = true;
-    const {version, mode, packet, number} = values();
+    get("stop").hidden = false;
     for (const el of get("identity").querySelectorAll("input,select")) el.disabled = true;
     get("begin").hidden = true;
     get("download").hidden = questions.hidden = false;
     ({observer, reader, expert})[role]();
     questions.scrollIntoView();
-    if (role !== "observer") {
-      const stop = line(sheet, "button", "답변을 빼고 중단 기록만 받기");
-      stop.type = "button";
-      stop.className = "quiet";
-      stop.onclick = () => save({version, mode, role, packet, number, outcome:"stopped"});
-    }
+  };
+  get("stop").onclick = () => {
+    dirty = false;
+    sheet.reset();
+    sheet.hidden = true;
+    sheet.replaceChildren();
+    get("stopped").hidden = false;
+    get("stopped").scrollIntoView();
   };
 } else {
   get("links").hidden = false;
@@ -223,7 +239,7 @@ sheet.oninput = () => {
 };
 sheet.onsubmit = event => {
   event.preventDefault();
-  if (get("download").hidden || get("download").disabled || !valid()) return;
+  if (sheet.hidden || get("download").hidden || get("download").disabled || !valid()) return;
   save(role === "observer" ? values() : {...values(), outcome:"complete"});
 };
 
@@ -233,9 +249,9 @@ function save(data) {
   // One response per page. The browser releases the URL on unload.
   link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], {type:"application/json"}));
   link.click();
-  get("notice").textContent = data.outcome === "stopped" && role !== "observer"
-    ? "중단 기록만 내보냈습니다. 작성 중인 답변은 파일에 포함하지 않았습니다."
-    : "내려받은 파일을 확인하세요.";
+  for (const draft of sheet.querySelectorAll("textarea:disabled")) draft.value = "";
+  get("stop").hidden = true;
+  get("notice").textContent = "내려받은 파일을 확인하세요.";
   for (const el of sheet.elements) {
     if (el !== get("saved")) el.disabled = true;
   }

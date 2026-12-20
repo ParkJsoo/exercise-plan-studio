@@ -34,6 +34,8 @@ test("네 순번에서 도구와 사례를 독립적으로 교차하고 관찰�
   }
   await page.click("#begin");
   for (const name of ["mode","number","packet","task","step"]) await expect(control(page,name)).toBeDisabled();
+  await expect(control(page,"assistance").locator("option")).toHaveText(["선택하세요","예","아니요","미관찰"]);
+  await expect(control(page,"reuse").locator('option[value="skipped"]')).toHaveCount(1);
   await choose("assistance","no");
   await choose("outcome", "complete");
   await choose("reuse","unknown");
@@ -50,17 +52,17 @@ test("네 순번에서 도구와 사례를 독립적으로 교차하고 관찰�
   await set("wait","3");
   await choose("reuse","unknown");
   const result = await download(page);
-  expect(result).toEqual({version:"roles-v1",mode:"practice",role:"observer",packet:"R7B9JA",number:4,
+  expect(result).toEqual({version:"roles-v2",mode:"practice",role:"observer",packet:"R7B9JA",number:4,
     task:"visit",step:"2",method:"manual",variant:"A",outcome:"complete",draft:34,review:37,total:50,
     omissions:0,edits:null,help:0,wait:3,firstHelp:null,assistance:"no",reuse:"unknown"});
 });
 
-test("중단과 시간 초과에서 완료나 초안 시점을 만들지 않는다", async ({page}) => {
+test("보류와 시간 초과에서 완료나 초안 시점을 만들지 않는다", async ({page}) => {
   await start(page,"observer");
   await control(page,"task").selectOption("plan");
   await control(page,"step").selectOption("1");
   await page.click("#begin");
-  for (const [name,value] of Object.entries({assistance:"unknown",outcome:"stopped",reason:"unknown",reuse:"unknown"}))
+  for (const [name,value] of Object.entries({assistance:"unknown",outcome:"held",reason:"unknown",reuse:"unknown"}))
     await control(page,name).selectOption(value);
   await control(page,"total").fill("1200");
   await page.click("#download");
@@ -95,15 +97,76 @@ test("자유 회상을 먼저 고정하고 응답 구분과 내용은 다시 받
   await expect(control(page,"action")).toHaveCount(0);
 });
 
-for (const role of ["expert","reader"]) {
-  test(role + " 중단 기록에 자유 입력과 작성 방식이 포함되지 않는다",async ({page})=>{
-    await start(page,role);
-    await page.click("#begin");
-    await control(page,role==="reader"?"recall":"reason").fill("기록할 필요 없는 초안");
-    const file = await download(page,"답변을 빼고 중단 기록만 받기");
-    expect(file).toEqual({version:"roles-v1",role,mode:"practice",number:1,packet:"R7B9JA",outcome:"stopped"});
-  });
+for (const role of ["observer","expert","reader"]) {
+  for (const mode of ["practice","observed"]) {
+    test(role + " " + mode + " 중단 즉시 입력을 지우고 파일을 만들지 않는다", async ({page}) => {
+      const files:string[] = [];
+      page.on("download", file => files.push(file.suggestedFilename()));
+      await start(page,role);
+      if (mode === "observed") {
+        await control(page,"mode").selectOption(mode);
+        await page.locator("#consent input").check();
+      }
+      if (role === "observer") {
+        await control(page,"task").selectOption("plan");
+        await control(page,"step").selectOption("1");
+      }
+      await page.click("#begin");
+      if (role === "observer") {
+        await expect(control(page,"outcome").locator('option[value="stopped"]')).toHaveCount(0);
+        await control(page,"total").fill("75");
+      } else {
+        await control(page,role === "reader" ? "recall" : "reason").fill("남기지 않을 답변");
+        if (role === "reader" && mode === "observed") await page.locator("#questions button").click();
+      }
+      await page.getByRole("button",{name:"파일 없이 중단하기"}).click();
+      await expect(page.locator("#stopped")).toBeVisible();
+      await expect(page.locator("#sheet :is(input,select,textarea,button)")).toHaveCount(0);
+      await page.keyboard.press("Enter");
+      await page.reload();
+      await expect(control(page,"packet")).toHaveValue("");
+      expect(files).toEqual([]);
+    });
+  }
 }
+
+test("첫 응답 생략을 고정하고 재열람에서 모름과 생략을 구별하며 초안은 내보내지 않는다",async ({page})=>{
+  await start(page,"reader");
+  await page.click("#begin");
+  await expect(page.getByText(/시간에 관한 표기/)).toHaveCount(0);
+  await control(page,"recall").fill("초기 답변");
+  await control(page,"recallStatus").selectOption("skipped");
+  await page.locator("#questions button").click();
+  await expect(control(page,"recallStatus")).toBeDisabled();
+  await expect(page.getByText(/시간에 관한 표기/)).toBeVisible();
+  await control(page,"action").fill("지울 내용");
+  await control(page,"actionStatus").selectOption("skipped");
+  await control(page,"actionStatus").selectOption("answered");
+  await expect(control(page,"action")).toHaveValue("지울 내용");
+  await control(page,"actionStatus").selectOption("unknown");
+  await control(page,"limitsStatus").selectOption("skipped");
+  await control(page,"correction").selectOption("skipped");
+  await control(page,"assisted").selectOption("no");
+  const data=await download(page);
+  expect(data).toEqual({version:"roles-v2",role:"reader",mode:"practice",packet:"R7B9JA",number:1,
+    outcome:"complete",recallStatus:"skipped",actionStatus:"unknown",limitsStatus:"skipped",
+    correction:"skipped",assisted:"no"});
+  await expect(page.locator("#stop")).toBeHidden();
+  await expect(control(page,"recall")).toHaveValue("");
+  await expect(control(page,"action")).toHaveValue("");
+  expect(await download(page,"같은 파일 다시 받기")).toEqual(data);
+});
+
+test("판정 생략을 판단 보류와 구분하고 생략한 근거는 기록하지 않는다",async ({page})=>{
+  await start(page,"expert");
+  await page.click("#begin");
+  for (const name of ["fidelity","clarity","prescription","reasonStatus"])
+    await control(page,name).selectOption("skipped");
+  await control(page,"limits").selectOption("hold");
+  const data=await download(page);
+  expect(data).toMatchObject({limits:"hold",fidelity:"skipped",reasonStatus:"skipped"});
+  expect(data.reason).toBeUndefined();
+});
 
 test("독립 판정은 근거와 동의 조건을 확인하고 방법과 작성 시간을 제외한다",async ({page})=>{
   await start(page,"expert",2);
@@ -121,8 +184,8 @@ test("독립 판정은 근거와 동의 조건을 확인하고 방법과 작성 
     await control(page,name).selectOption(value);
   await control(page,"reason").fill("상한 표시 확인");
   const result = await download(page);
-  expect(result).toEqual({version:"roles-v1",role:"expert",packet:"R7B9JA",number:2,mode:"observed",
-    fidelity:"ok",limits:"revise",clarity:"ok",prescription:"hold",reason:"상한 표시 확인",outcome:"complete"});
+  expect(result).toEqual({version:"roles-v2",role:"expert",packet:"R7B9JA",number:2,mode:"observed",
+    fidelity:"ok",limits:"revise",clarity:"ok",prescription:"hold",reasonStatus:"answered",reason:"상한 표시 확인",outcome:"complete"});
 });
 
 test("초안 시각을 놓쳐도 이후 검토와 도움을 남기고 불가능한 도움 시각은 거절한다",async ({page})=>{
