@@ -6,7 +6,7 @@ import {newVisit} from '../src/studio/visitModel';
 import {visitPrefix} from '../src/studio/visitStorage';
 import {WORKSPACE_STORAGE_KEY as id} from '../src/studio/storage';
 import {resume,unlock,vaultAccess,vaultInfo,vaultKey} from '../src/studio/vault';
-import {storageAction,submitPassword,vaultPassword} from './vaultTask';
+import {openStorage,storageAction,submitPassword,vaultPassword} from './vaultTask';
 
 function legacy() {
   const plan={version:1,setup:{mode:'new',source:'합성 계획',startDate:'2026-12-14',weeks:2},
@@ -127,6 +127,7 @@ test('잠금 정보도 쓸 수 없는 브라우저에서 기존 자료를 보존
   await expect(page.getByText(/비밀번호가 설정되지 않았습니다/)).toBeHidden();
   await page.emulateMedia({media:'screen'});
   await expect(page.getByLabel('실제 나이',{exact:true})).toHaveValue('43');
+  await openStorage(page);
   await page.getByRole('button',{name:'백업·복원'}).click();
   await page.getByLabel(/백업 비밀번호/).fill('합성 별도 파일 비밀번호입니다');
   await page.getByLabel('비밀번호 확인').fill('합성 별도 파일 비밀번호입니다');
@@ -175,6 +176,7 @@ test('비밀번호 변경은 다른 탭의 미저장 입력을 가리고 새 암
   await storageAction(other,'저장한 작업 불러오기');
   const draft=other.getByLabel('실제 나이',{exact:true});
   await draft.fill('48');
+  await openStorage(page);
   await page.getByRole('button',{name:'저장소 관리'}).click();
   await expect(page.getByRole('dialog')).toContainText('평문 0건');
   const next='새 합성 비밀번호 246810';
@@ -247,6 +249,7 @@ test('평문 이전을 재시도한 직후 열린 상담을 저장하고 백업 
   await storageAction(page,'보관한 상담 열기');
   await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();
   await hit('현재 화면 닫고 전환');
+  await openStorage(page);
   await hit('저장소 관리');
   await expect(page.getByRole('dialog')).toContainText('평문 1건');
   await page.getByLabel('현재 비밀번호').fill(vaultPassword);
@@ -255,6 +258,7 @@ test('평문 이전을 재시도한 직후 열린 상담을 저장하고 백업 
   await page.getByLabel('방문 이유',{exact:true}).fill('이전 후 변경');
   await storageAction(page,'이 상담 저장');
   await expect(page.getByRole('status').first()).toContainText('저장했습니다');
+  await openStorage(page);
   await hit('백업·복원');
   await page.evaluate(key=>{localStorage.setItem(key+'.lock','test');window.dispatchEvent(new Event('storage'));},vaultKey);
   await expect(page.getByLabel(/백업 비밀번호/)).toBeHidden();

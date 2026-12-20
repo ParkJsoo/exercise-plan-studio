@@ -1,5 +1,5 @@
 import { openMemberSections } from './memberSections';
-import { storageAction, olderWorkspace } from './vaultTask';
+import { openStorage, storageAction, olderWorkspace } from './vaultTask';
 import { caneDose, poolDose, suspensionDose, impactDose, coneWalk, inputMovement, confirmConditions } from './equipmentTask';
 import { checkPrintSource } from './printComparison';
 import { test, expect, type Locator, type Page } from '@playwright/test';
@@ -3078,6 +3078,7 @@ for (const width of [390,820,1440]) test(width+'px 확정본 수행 대조 · �
   await click('초안 이어서 편집');
   page.off('dialog',dismissUnexpected);
   page.once('dialog',d=>d.accept());
+  await openStorage(page);
   await click('같은 회원의 초안 복사');
   await expect(page.getByText(/새 작업으로 복사했습니다/)).toBeVisible();
   await click('계획 조건');

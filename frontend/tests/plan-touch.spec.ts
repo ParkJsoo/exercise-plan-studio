@@ -1,6 +1,6 @@
 import { openMemberSections } from './memberSections';
 import {test,expect} from '@playwright/test';
-import {storageAction} from './vaultTask';
+import {openStorage,storageAction} from './vaultTask';
 import {actions,output} from './browserTask';
 
 for(const width of [390,820,1320])test.describe(width+'px',()=>{
@@ -106,11 +106,13 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     expect(await sheet.innerText()).toBe(text);
     await hit('초안 이어서 편집');
     page.once('dialog',d=>d.accept());
+    await openStorage(page);
     await hit('같은 회원의 초안 복사');
     await expect(button('회원용 확정본')).toHaveCount(0);
     await expect(page.locator('.header-tools').getByRole('button',{name:/확정본/})).toHaveCount(0);
     await expect(page.getByText(/새 작업으로 복사했습니다/)).toBeVisible();
     await storageAction(page,'작업 저장');
+    await openStorage(page);
     await hit('계획 저장본 관리');
     await fill('저장본 검색','찾을 수 없는 번호');
     await expect(page.getByText('일치하는 저장본이 없습니다.')).toBeVisible();
@@ -120,6 +122,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await page.getByRole('button',{name:/확정 1건.*이 작업 열기/}).click();
     await hit('확정본 1');
     expect(await sheet.innerText()).toBe(text);
+    await openStorage(page);
     await hit('계획 저장본 관리');
     await page.getByRole('button',{name:/ 삭제$/}).click();
     await hit('저장본 영구 삭제');
@@ -131,6 +134,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
       localStorage.removeItem(id);
     });
     page.once('dialog',d=>d.accept());
+    await openStorage(page);
     await hit('같은 회원의 초안 복사');
     await expect(page.getByRole('alert')).toContainText('원본이 바뀌거나 삭제');
     await hit('확정본 1');

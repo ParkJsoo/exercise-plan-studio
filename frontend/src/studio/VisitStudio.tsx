@@ -39,6 +39,19 @@ export function VisitStudio({ initialContext,onExit,startMemo=false }:{initialCo
   const [pending,setPending] = useState<Transition|null>(null);
   const confirmation = useTransitionFocus(!!pending, () => setPending(null));
   const [archive,setArchive] = useState<WorkChoice[]|null>(null);
+  const archiveRequest=useRef(0);
+  function closeArchive() {
+    archiveRequest.current++;
+    setArchive(null);
+  }
+  function toggleArchive() {
+    if(archive)return closeArchive();
+    const request=++archiveRequest.current;
+    void vault.run(async db=>{
+      const choices=await visitChoices(db);
+      if(request===archiveRequest.current)setArchive(choices);
+    },setError);
+  }
   const token=useRef<string|null>(null);
   const [saved,setSaved] = useState(()=>draft.member.assessments?.length ? '' : canonicalVisit(record));
   const text=canonicalVisit(record);
@@ -80,7 +93,7 @@ export function VisitStudio({ initialContext,onExit,startMemo=false }:{initialCo
   }
   function resetState(next:VisitRecord, nextToken:string|null){
     visitor.current=next.draft.id;
-    setRecord(next);token.current=nextToken;setSaved(canonicalVisit(next));setView('edit');setReview(null);setAck(false);setShown('');setBodyDirty(false);setEpoch(v=>v+1);setMethod('');setReceivedBy('');setPending(null);setArchive(null);
+    setRecord(next);token.current=nextToken;setSaved(canonicalVisit(next));setView('edit');setReview(null);setAck(false);setShown('');setBodyDirty(false);setEpoch(v=>v+1);setMethod('');setReceivedBy('');setPending(null);closeArchive();
   }
   function validateTransition(t:Transition){
     if(draft.handoff.active && !handoffAt) throw new Error('현장 대응 중입니다. 기관 절차와 인계 내용을 기록하고 인계를 확인하세요.');
@@ -130,7 +143,12 @@ export function VisitStudio({ initialContext,onExit,startMemo=false }:{initialCo
   });}
   return <main className="studio visit-shell"><div className="studio-content">
     {vault.dialogs}
-    <header className="visit-toolbar no-print"><div><h1 tabIndex={-1} ref={heading}>1회 상담·실천 안내</h1></div><button disabled={!!pending} onClick={event=>transition({kind:'exit'},event.currentTarget)}>시작 화면으로</button></header>
+    <header className="visit-toolbar no-print"><div><h1 tabIndex={-1} ref={heading}>1회 상담·실천 안내</h1></div>
+      <div className="visit-control-row">
+        <button disabled={!!pending} onClick={event=>transition({kind:'next'},event.currentTarget)}>다음 방문자 시작</button>
+        <button disabled={!!pending} onClick={event=>transition({kind:'exit'},event.currentTarget)}>시작 화면으로</button>
+      </div>
+    </header>
     {!draft.handoff.active && <WorkflowSteps labels={['상담 입력','검토·확정','안내문 전달']}
       active={view==='edit'?0:view==='review'?1:2}/>}
     <div ref={statusBox} className="no-print">{error && <p className="studio-notice error" role="alert">{error}</p>}{message && <p role="status" className="studio-notice">{message}</p>}</div>
@@ -185,17 +203,16 @@ export function VisitStudio({ initialContext,onExit,startMemo=false }:{initialCo
       </div>}
       <div className="visit-pair"><label>실제 전달 방식<select aria-label="실제 전달 방식" value={method} onChange={e=>setMethod(e.target.value as Receipt['method'])}><option value="">선택하세요</option>{Object.entries(methods).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><label>전달 확인자<input value={receivedBy} onChange={e=>setReceivedBy(e.target.value)}/></label></div><button className="primary" disabled={!method || !receivedBy.trim()} onClick={delivered}>실제 전달 확인 기록</button></>}</section></>}
     <footer className="visit-save no-print">
-      <StorageBar save={<button onClick={save}>이 상담 저장</button>} automatic={automatic}
+      <StorageBar onCollapse={closeArchive} lock={vault.lock} save={<button className="save-current" onClick={save}>이 상담 저장</button>} automatic={automatic}
+        info={<div className="frame-info"><details><summary>상담 저장 범위</summary><p>저장하지 않은 작업은 재시작 시 복구되지 않습니다. 회원 정보·측정값, 작성 중인 TUG와 정정 이력, 상담 초안·확정본·전달 기록은 암호화한 뒤 사이트 데이터를 삭제할 때까지 이 기기에 남습니다. 체성분 원본과 확인 전 입력은 저장하지 않습니다. 공용 기기에서는 저장하지 마세요.</p></details></div>}
+        records={archive && <section><h3>이 브라우저에 보관한 상담</h3><p>보관 번호로 대상을 확인하세요. 다른 방문자를 열면 현재 자료와 합치지 않습니다. 현재 번호: {draft.id.slice(0,8)}</p>{archive.length>0 && <RecordList choices={archive} current={visitPrefix+draft.id} visit refresh={items=>setArchive(current=>current && items)}
+        open={(item,button)=>transition({kind:'load',id:item.key.slice(visitPrefix.length),token:item.raw},button)}/>}{archive.length===0 && <p>보관한 상담이 없습니다.</p>}</section>}
         status={bodyDirty?'확인 전 체성분 자료는 저장되지 않습니다.':unsaved?'저장하지 않은 상담 변경이 있습니다.':
           token.current?'현재 화면에 새 변경이 없습니다.':undefined}>
-        <button onClick={()=>act(()=>{if(archive)setArchive(null);else void vault.run(async db=>setArchive(await visitChoices(db)),setError);})}>보관한 상담 열기</button>
-        <button onClick={event=>transition({kind:'next'},event.currentTarget)}>다음 방문자 시작</button>
-        {vault.control}
-        <BackupButton source={{kind:"visit",key:visitPrefix+draft.id,data:record}} canExport restored={()=>setArchive(null)}/>
+        <button onClick={()=>act(toggleArchive)}>보관한 상담 열기</button>
+        {vault.manage}
+        <BackupButton source={{kind:"visit",key:visitPrefix+draft.id,data:record}} canExport restored={closeArchive}/>
       </StorageBar>
-      <details><summary>상담 저장 범위</summary><p>저장하지 않은 작업은 재시작 시 복구되지 않습니다. 회원 정보·측정값, 작성 중인 TUG와 정정 이력, 상담 초안·확정본·전달 기록은 암호화한 뒤 사이트 데이터를 삭제할 때까지 이 기기에 남습니다. 체성분 원본과 확인 전 입력은 저장하지 않습니다. 공용 기기에서는 저장하지 마세요.</p></details>
-      {archive && <section><h3>이 브라우저에 보관한 상담</h3><p>보관 번호로 대상을 확인하세요. 다른 방문자를 열면 현재 자료와 합치지 않습니다. 현재 번호: {draft.id.slice(0,8)}</p>{archive.length>0 && <RecordList choices={archive} current={visitPrefix+draft.id} visit refresh={setArchive}
-        open={(item,button)=>transition({kind:'load',id:item.key.slice(visitPrefix.length),token:item.raw},button)}/>}{archive.length===0 && <p>보관한 상담이 없습니다.</p>}</section>}
     </footer></div>
   </div></main>;
 }

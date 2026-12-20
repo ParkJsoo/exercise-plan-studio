@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
-import {storageAction,vaultPassword} from './vaultTask';
+import {openStorage,storageAction,vaultPassword} from './vaultTask';
 import {vaultAccess,unlock} from '../src/studio/vault';
 import {newVisit} from '../src/studio/visitModel';
 import {visitPrefix} from '../src/studio/visitStorage';
@@ -58,6 +58,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await actions(next).fill('방문 이유','합성 상담 복원');
     await expect(next.getByText('자동 저장 완료',{exact:true})).toBeVisible();
     expect(await next.evaluate(()=>JSON.stringify(localStorage))).not.toContain('합성 상담 복원');
+    await openStorage(next);
     await actions(next).hit('백업·복원');
     await actions(next).hit('전체 백업');
     const pass='합성 파일 별도 비밀번호 1234';

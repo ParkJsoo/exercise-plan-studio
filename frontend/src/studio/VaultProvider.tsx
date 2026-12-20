@@ -4,7 +4,7 @@ import { changePassword, resume, unlock, vaultAccess, vaultInfo, type VaultAcces
 
 type Task=(db:VaultAccess)=>Promise<void>|void;
 type Request={task:Task; fail:(message:string)=>void; finish:(ok:boolean)=>void; info:ReturnType<typeof vaultInfo>};
-type Controls={flush:{current:(()=>Promise<boolean>)|null};locked:boolean;run:(task:Task,fail:(message:string)=>void,background?:boolean)=>Promise<boolean>; control:ReactNode;dialogs:ReactNode};
+type Controls={flush:{current:(()=>Promise<boolean>)|null};locked:boolean;run:(task:Task,fail:(message:string)=>void,background?:boolean)=>Promise<boolean>; lock:ReactNode;manage:ReactNode;dialogs:ReactNode};
 const Context=createContext<Controls|null>(null);
 export const useVault=()=>useContext(Context)!;
 const message=(e:unknown)=>e instanceof Error&&e.constructor===Error?e.message:'저장소를 열 수 없습니다. 이 브라우저의 권한을 확인하세요.';
@@ -117,10 +117,9 @@ export function VaultProvider({children}:{children:(initial:boolean)=>ReactNode}
   }
   const create=request?.info.header===null;
   const cancel=()=>{if(request&&!busy)done(request,false);};
-  const control=<>{session && <>
-    <button className="vault-lock" onClick={()=>setClosing(true)}>저장소 잠그기</button>
-    {!session.detached && <button onClick={()=>{status(session);setError('');setManage(true);}}>저장소 관리</button>}
-  </>}</>;
+  const lock=session && <button className="vault-lock" onClick={()=>setClosing(true)}>저장소 잠그기</button>;
+  const manageButton=session && !session.detached &&
+    <button onClick={()=>{status(session);setError('');setManage(true);}}>저장소 관리</button>;
   const dialogs=<>
     {warning && <p className="no-print" role="alert">{warning}</p>}
     {closing && <Modal cancel={()=>setClosing(false)}>
@@ -178,7 +177,7 @@ export function VaultProvider({children}:{children:(initial:boolean)=>ReactNode}
       </form>}
     </Modal>}
   </>;
-  return <Context.Provider value={{run,control,dialogs,flush,locked:!!locked}}>
+  return <Context.Provider value={{run,lock,manage:manageButton,dialogs,flush,locked:!!locked}}>
     <div style={{display:locked?'none':'contents'}} inert={!!locked}>
       <Fragment key={generation}>{children(!generation)}</Fragment>
     </div>

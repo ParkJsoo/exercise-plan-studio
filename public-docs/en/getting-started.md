@@ -147,7 +147,7 @@ Before starting a [new plan](plan-creation.md) or [consultation](consultation.md
 
 ## Save and reopen
 
-At the bottom of the editor you can check the save status, save your current work or enable autosave. **이 기기의 작업** (Work on this device) groups reopening, backup and restore. On the start screen, expand **저장 안내 및 지원 범위** (Storage and scope) to see what the app stores and read the PDF and font notices. Production builds also show the web dependency notices.
+At the bottom of the editor you can check the save status, save your current work or enable autosave. While editing, open **저장본·백업** (Saved work and backups) to load, back up or restore a record. On the start screen, these actions are under **이 기기의 작업** (Work on this device). On the start screen, expand **저장 안내 및 지원 범위** (Storage and scope) to see what the app stores and read the PDF and font notices. Production builds also show the web dependency notices.
 
 > **Work stays in browser memory until you save it.** Save explicitly even after finalizing. Avoid entering or saving real health information on a shared device.
 
@@ -167,7 +167,7 @@ Open a saved plan, save outstanding changes and select **같은 회원의 초안
 
 ### Autosave and recovery
 
-Select **이 작업 자동 저장 켜기** in the footer to encrypt and save immediately and update the same record after about 0.8 seconds of inactivity. Autosave starts off for each new workspace or visit. Pending exercise choices, original reports and unconfirmed measurements are excluded. After an unexpected closure, reopen the last saved draft from the list above. Pending or failed edits may be lost.
+Select **자동 저장** in the footer to encrypt and save immediately and update the same record after about 0.8 seconds of inactivity. Autosave starts off for each new workspace or visit. Pending exercise choices, original reports and unconfirmed measurements are excluded. After an unexpected closure, reopen the last saved draft from the list above. Pending or failed edits may be lost.
 
 **백업·복원 → 전체 백업** exports all saved plans and visits together (EPSB2, 16 MB per file). Unsaved edits are excluded. Export stops if any record fails validation. Use **가져오기** in either workflow and check the counts before restoring. Different content under the same identifier stops the entire restore. Identical copies are skipped so you can retry after interruption. Single-record EPSB1 files remain supported as described below.
 
@@ -185,8 +185,8 @@ Clearing site data removes all saves for that site in this browser. There are no
 
 ### Move editable work between devices
 
-1. Open a record on HTTPS or localhost and apply pending exercise choices. In **백업·복원 → 내보내기** at the bottom, enter a unique password of at least 12 characters twice and select **암호화 파일 받기**. This exports one record with the same scope as a local save, including unsaved edits. Verify the download and store the password separately. Lost passwords cannot be recovered.
-2. On the destination device, open the same workflow and select **백업·복원**. Under **가져오기**, choose a trusted `.epsb` file, enter the password and select **파일 확인**. Check the record number, timestamp and final count before selecting **이 브라우저에 복원**. The destination browser re-encrypts the record with its storage password. File encryption does not verify the author’s identity.
+1. Open a record on HTTPS or localhost and apply pending exercise choices. In **저장본·백업 → 백업·복원 → 내보내기** at the bottom, enter a unique password of at least 12 characters twice and select **암호화 파일 받기**. This exports one record with the same scope as a local save, including unsaved edits. Verify the download and store the password separately. Lost passwords cannot be recovered.
+2. On the destination device, open the same workflow and select **저장본·백업 → 백업·복원**. Under **가져오기**, choose a trusted `.epsb` file, enter the password and select **파일 확인**. Check the record number, timestamp and final count before selecting **이 브라우저에 복원**. The destination browser re-encrypts the record with its storage password. File encryption does not verify the author’s identity.
 3. Use **저장한 작업 불러오기** or **보관한 상담 열기** to open the matching record. Restoring leaves the current screen intact. Save any edits before switching. Review the restored draft again.
 
 Backup v1 supports up to 2 MB per record. Corrupt files, unsupported formats, inconsistent history and storage failures leave existing work intact. Matching record numbers are never merged or overwritten. Use a separate browser profile for another version. The browser must support Web Crypto and Web Locks.

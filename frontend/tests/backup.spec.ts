@@ -1,4 +1,4 @@
-import { storageAction } from './vaultTask';
+import { openStorage, storageAction } from './vaultTask';
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { blankMember, generatePlan, finalizePlan, reviewPlan } from '../src/studio/model';
@@ -75,7 +75,9 @@ for(const width of [390,820,1320]) test(width+'px 암호화 다운로드 후 새
   };
   const a=await make();
   const value=visit?'방문자 확인용 합성 기록':'35';
-  await a.field.fill(value);await a.click('백업·복원');
+  await a.field.fill(value);
+  await openStorage(a.page);
+  await a.click('백업·복원');
   await a.page.getByLabel(/백업 비밀번호/).fill(password);
   await a.page.getByLabel('비밀번호 확인').fill(password);
   const [dl]=await Promise.all([a.page.waitForEvent('download'),a.click('암호화 파일 받기')]);
@@ -83,7 +85,9 @@ for(const width of [390,820,1320]) test(width+'px 암호화 다운로드 후 새
   expect(buffer.toString()).not.toContain(visit?value:'member');
   await a.page.close();
   const {page,field,click}=await make();
-  await field.fill('46');await click('백업·복원');await click('가져오기');
+  await field.fill('46');
+  await openStorage(page);
+  await click('백업·복원');await click('가져오기');
   await page.getByLabel('백업 파일').setInputFiles({name:dl.suggestedFilename(),mimeType:'application/octet-stream',buffer});
   await click('가져오기');
   const pass=page.getByLabel(/백업 비밀번호/);
@@ -103,6 +107,7 @@ for(const width of [390,820,1320]) test(width+'px 암호화 다운로드 후 새
   await storageAction(page,'이 브라우저에 복원');await expect(dialog).toContainText('복원 완료');await click('닫기');
   await expect(field).toHaveValue('46');
   expect(await page.evaluate(()=>Object.values(localStorage).some(x=>x.startsWith('EPSL1.')))).toBe(true);
+  await openStorage(page);
   await click(visit?'보관한 상담 열기':'저장한 작업 불러오기');
   if(visit) {
     await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();

@@ -8,7 +8,12 @@ export async function submitPassword(page:Page,password=vaultPassword) {
   if(await dialog.locator('[name=repeat]').count())await dialog.locator('[name=repeat]').fill(password);
   await dialog.getByRole('button',{name:/설정하고 계속|잠금 해제/}).click();
 }
+export async function openStorage(page:Page) {
+  const toggle=page.getByRole('button',{name:'저장본·백업',exact:true});
+  if(await toggle.isVisible() && await toggle.getAttribute('aria-expanded')==='false')await toggle.click();
+}
 export async function storageAction(page:Page,name:string) {
+  if(name==='저장한 작업 불러오기'||name==='보관한 상담 열기')await openStorage(page);
   const locked=await page.locator('.vault-lock').count()===0;
   await page.getByRole('button',{name,exact:true}).click();
   if(locked)await submitPassword(page);

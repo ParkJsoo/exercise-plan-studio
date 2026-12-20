@@ -32,10 +32,11 @@ export function useAutosave(id:string,text:string,dirty:boolean,blocked:boolean,
     return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',flush);};
   },[id,enabled,text,dirty,blocked,vault.locked]);
   return <>
-    <button disabled={!enabled&&blocked} onClick={async()=>{
+    <button className="auto-toggle" aria-pressed={enabled}
+      aria-label={enabled?'자동 저장 끄기':'이 작업 자동 저장 켜기'} disabled={!enabled&&blocked} onClick={async()=>{
       if(enabled){setTarget('');setFailure('');}
       else if(await write(false))setTarget(id);
-    }}>{enabled?'자동 저장 끄기':'이 작업 자동 저장 켜기'}</button>
+    }}>자동 저장</button>
     {enabled && <span aria-live="polite">{blocked?'운동 조건 적용 후 저장':failure?'자동 저장 확인 필요':dirty?'자동 저장 대기':'자동 저장 완료'}</span>}
     {failure && <span role="alert">자동 저장 실패 · {failure} 현재 입력을 백업하거나 다시 저장하세요.</span>}
   </>;

@@ -623,7 +623,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
         <OutputSaveNotice changed={workspaceText!==savedText} bodyPending={bodyDraftDirty} save={saveLocal}/>
         <HistoricalEvidence key={output.snapshot.id} snapshot={output.snapshot}/>
         <PlanOutput key={output.snapshot.id} document={projectPlan(output.snapshot,output.body,finals.indexOf(output)+1)}/></>}
-      <StudioFooter
+      <StudioFooter start={step==='start' && !plan && !dirty && !baseline.current} lock={vault.lock}
         status={step==='work' || (step==='setup' && (dirty || baseline.current || bodyDraftDirty))
           ? bodyDraftDirty ? '체성분 자료에 확인 전 입력이 있습니다. 체성분 원본·확인 전 입력은 작업 저장에 포함되지 않습니다.'
             : dirty ? '저장하지 않은 변경이 있습니다' : '현재 초안·확인값은 저장 이후 변경 없음'
@@ -634,7 +634,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
         automatic={(step!=="start"||plan||dirty||baseline.current)&&automatic}
         backup={<><button onClick={()=>restoreLocal(true)}>계획 저장본 관리</button>
           {plan && baseline.current && !dirty && step==='work' && <button onClick={duplicateDraft}>같은 회원의 초안 복사</button>}
-          {vault.control}<BackupButton initialOpen={entry==='backup'} source={{kind:"plan",key:workKey,data:workspace}} canExport={!choicePending && (step!=="start" || !!plan || dirty || !!baseline.current)}/></>}/>
+          {vault.manage}<BackupButton initialOpen={entry==='backup'} source={{kind:"plan",key:workKey,data:workspace}} canExport={!choicePending && (step!=="start" || !!plan || dirty || !!baseline.current)}/></>}/>
     </div>
   </main>;
 }

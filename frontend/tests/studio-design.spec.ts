@@ -41,3 +41,35 @@ for(const width of [360,390,768,1101,1440]) test(width+'px 시작과 상담 · �
   await expect(reason).toHaveValue('현재 운동 조절');
   expect(await reason.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
 });
+
+for(const width of [390,820,1440]) test(width+'px 저장 메뉴와 백업 창을 닫아도 입력과 저장 상태를 유지한다',async({page})=>{
+  await page.setViewportSize({width,height:900});
+  const button=(name:string)=>page.getByRole('button',{name,exact:true});
+  await page.goto('/');
+  await button('백업·복원').click();
+  await button('닫기').click();
+  await button('케이스로 계획 만들기').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const age=page.getByLabel('실제 나이',{exact:true});
+  await age.fill('40');
+  const toggle=button('저장본·백업');
+  await expect(button('작업 저장')).toBeVisible();
+  await expect(button('저장한 작업 불러오기')).toBeHidden();
+  await toggle.click();
+  await button('백업·복원').click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(toggle).toHaveAttribute('aria-expanded','true');
+  await button('저장한 작업 불러오기').focus();
+  await page.keyboard.press('Escape');
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded','false');
+  await expect(age).toHaveValue('40');
+  await storageAction(page,'이 작업 자동 저장 켜기');
+  await expect(button('자동 저장 끄기')).toHaveAttribute('aria-pressed','true');
+  await expect(button('저장소 잠그기')).toBeVisible();
+  await expect(button('저장소 관리')).toBeHidden();
+  await toggle.click();
+  await expect(button('저장소 관리')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});

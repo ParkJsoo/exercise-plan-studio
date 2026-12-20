@@ -1,5 +1,5 @@
 import { openMemberSections } from './memberSections';
-import { storageAction } from './vaultTask';
+import { openStorage, storageAction } from './vaultTask';
 import { readFile } from 'node:fs/promises';
 import { PDFDocument } from 'pdf-lib';
 import { caneDose, poolDose, suspensionDose, impactDose, coneWalk, inputMovement, confirmConditions } from './equipmentTask';
@@ -91,6 +91,7 @@ test('0개 설명 안내, 이전 판 유지·명시 보관·다음 방문자 격
   await expect(by(page,'안내문 2판 · 미전달')).toHaveAttribute('aria-pressed','false');
   expect(await page.locator('.visit-guide').innerText()).toBe(text);await storageAction(page,'이 상담 저장');
   await by(page,'다음 방문자 시작').click();await expect(page.getByLabel('방문자 전환 확인')).toContainText('미전달 확정본 2개');await by(page,'현재 화면 닫고 전환').click();await expect(field(page,'방문 이유')).toHaveValue('');await expect(page.locator('.visit-guide')).toHaveCount(0);
+  await openStorage(page);
   await by(page,'보관한 상담 열기').click();await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();await by(page,'현재 화면 닫고 전환').click();await expect(field(page,'방문 이유')).toHaveValue('합성 상담: 여건 확인');await expect(by(page,'안내문 2판 · 미전달')).toHaveAttribute('aria-pressed','false');
   await by(page,'안내문 1판 · 미전달').click();
   await expect(by(page,'안내문 1판 · 미전달')).toHaveAttribute('aria-pressed','true');
@@ -602,6 +603,7 @@ for (const width of [390,768,1440]) test(width+'px TUG · 중단 기록을 저�
   await (await file).saveAs(info.outputPath('tug-guide.pdf'));await checkPrintSource(page,info.outputPath('tug-guide.pdf'));
   await storageAction(page,'이 상담 저장');await click('다음 방문자 시작');await click('현재 화면 닫고 전환');
   await pane(page,'정보·측정');await open();await expect(page.locator('.tug-record')).toHaveCount(0);
+  await openStorage(page);
   await click('보관한 상담 열기');await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();await click('현재 화면 닫고 전환');
   await expect(page.getByText('선택한 상담만 열었습니다.',{exact:false})).toBeVisible();
   await pane(page,'정보·측정');await open();await expect(page.locator('.tug-record')).toContainText('검사 중단 · 현장 판단');

@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {storageAction} from './vaultTask';
+import {openStorage,storageAction} from './vaultTask';
 import {actions,output} from './browserTask';
 
 for(const width of [390,820,1320])test.describe(width+'px',()=>{
@@ -91,10 +91,23 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await hit('다음 방문자 시작');await hit('현재 화면 닫고 전환');
     await expect(field('방문 이유')).toHaveValue('');
     await expect(guide).toHaveCount(0);
+    await openStorage(page);
     await hit('보관한 상담 열기');
     await fill('저장본 검색','미전달');
     await expect(page.getByText('일치하는 저장본이 없습니다.')).toBeVisible();
     await fill('저장본 검색','실천할 여건');
+    await field('저장본 검색').dispatchEvent('keydown',{key:'Escape',isComposing:true});
+    await expect(field('저장본 검색')).toHaveValue('실천할 여건');
+    await page.getByRole('button',{name:/ 삭제$/}).click();
+    await expect(button('저장본 영구 삭제')).toBeVisible();
+    if(width===1320)await button('저장본 영구 삭제').press('Escape');
+    else await hit('저장본·백업');
+    await expect(page.locator('.record-list')).toHaveCount(0);
+    await hit('저장본·백업');
+    await expect(page.locator('.record-list')).toHaveCount(0);
+    await hit('보관한 상담 열기');
+    await expect(field('저장본 검색')).toHaveValue('');
+    await expect(button('저장본 영구 삭제')).toHaveCount(0);
     await page.locator('.record-list').screenshot({path:info.outputPath('visits.png')});
     await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();
     await hit('현재 화면 닫고 전환');
@@ -105,6 +118,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await page.getByRole('checkbox',{name:/담당자가 현장 대응 필요/}).check();
     await expect(stage).toHaveCount(0);
     await storageAction(page,'이 상담 저장');
+    await openStorage(page);
     await hit('보관한 상담 열기');
     await fill('저장본 검색','인계 대기');
     await expect(page.locator('.record-line')).toContainText('현장 대응 중');
