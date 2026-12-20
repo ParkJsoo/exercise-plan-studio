@@ -8,6 +8,7 @@ import { useVault } from './VaultProvider';
 import { vaultInfo } from './vault';
 import { BackupButton } from './BackupDialog';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowDown } from 'lucide-react';
 import { blankMember, seoulDate, validDate } from './model';
 import { newVisit, editVisit, reviewVisit, type VisitDraft, visitReviewCurrent, finalizeVisit, type VisitReview } from './visitModel';
 import { VisitEditor, type VisitDestination, type VisitNavigation } from './VisitEditor';
@@ -129,10 +130,13 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
   const current = visitReviewCurrent(review,draft);
   const blockers=review?.findings.filter(f=>f.blocking) ?? [];
   const findings=[...blockers,...(review?.findings.filter(f=>!f.blocking) ?? [])];
+  const selected=draft.actions.filter(a=>a.status==='selected').length;
+  const held=draft.actions.filter(a=>a.status==='held').length;
   const statusBox = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(()=>{ const leave = (e:BeforeUnloadEvent)=>{if(unsaved) e.preventDefault();}; window.addEventListener('beforeunload',leave); return ()=>window.removeEventListener('beforeunload',leave); },[unsaved]);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
+  const acknowledgement = useRef<HTMLInputElement>(null);
   const delivery = useRef<HTMLHeadingElement>(null);
   const methodField=useRef<HTMLSelectElement>(null);
   const edition = useRef<HTMLButtonElement>(null);
@@ -336,7 +340,7 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
         <div role="status">
         <p className="visit-overview" data-blocked={blockers.length>0}>
           <strong>{!current ? '정보가 변경되어 재검토 필요' : blockers.length ? '확정 전 해결 '+blockers.length+'건' : '현재 상담 검토 완료'}</strong>
-          <span>선택 {draft.actions.filter(a=>a.status==='selected').length}개 · 보류 {draft.actions.filter(a=>a.status==='held').length}개</span>
+          <span>{selected ? '선택 '+selected+'개' : '실천 합의 없음'}{held>0 && ' · 보류 '+held+'개'}</span>
         </p>
         <ul className="visit-review-issues">{findings.map((f,i)=>{
           const target=current && destination(f,draft);
@@ -348,11 +352,16 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
         })}</ul>
         </div>
         {current && !draft.handoff.active && <VisitReviewContext member={draft.member} actions={draft.actions}/>}
+        {current && !confirmed && !handoffAt && !draft.handoff.active && !blockers.length &&
+          <button type="button" className="visit-ack-jump" onClick={()=>{
+            acknowledgement.current?.focus({preventScroll:true});
+            acknowledgement.current?.scrollIntoView({block:'center'});
+          }}>안내문 대조 후 확인란으로 이동 <ArrowDown size={16} aria-hidden="true"/></button>}
       </div>
       {confirmed ? <p>이미 확정한 내용입니다. 아래에서 안내문을 선택하거나 상담 내용을 수정한 뒤 다시 검토하세요.</p> : <>
       {!draft.handoff.active && <VisitGuide preview final={previewGuide(draft)} version={entries.length+1}/>}
       <div className="visit-approve">
-        <label><input type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/>상담자로서 요점·선택·보류 내용과 방문자의 질문 기회를 확인했습니다</label>
+        <label><input ref={acknowledgement} type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/>상담자로서 요점·선택·보류 내용과 방문자의 질문 기회를 확인했습니다</label>
         {blockers.length>0 && <button type="button" onClick={()=>reviewHeading.current?.focus()}>해결할 항목 보기</button>}
         <button className="primary" disabled={!ack||!current||!!handoffAt||blockers.length>0} onClick={finish}>방문자 안내문 확정</button>
       </div></>}
