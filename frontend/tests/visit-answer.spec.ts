@@ -167,3 +167,69 @@ test('저장 후에 배경을 보완해도 확정 시 지침의 기한과 대상
   expect(manual.guideline).toBeUndefined();
   expect(finalizeVisit(manual,reviewVisit(manual,later),later).kind).toBe('explanation');
 });
+
+test('질문 뒤의 배경과 문헌 답변을 미리 본 그대로 한 번만 옮긴다',async({page})=>{
+  const d=page.getByRole('dialog');
+  const field=(name:string)=>d.getByLabel(name,{exact:true});
+  const context='아침에 집에서 아령으로 운동해요. 주말에는 수영해요.';
+  const ask='WHO는 성인에게 근력 운동을 일주일에 며칠 권하나요?';
+  await field('회원이 한 말').fill(ask+' '+context);
+  await d.getByText('현재 운동 조절',{exact:true}).click();
+  await d.getByText('이 질문의 근거 찾기').click();
+  const preview=d.getByLabel('답변 미리보기');
+  await expect(preview).toContainText('“'+context+'”');
+  await preview.getByText(button).click();
+  await expect(field('회원의 질문')).toHaveValue(ask);
+  const summary=await field('상담 요점').inputValue();
+  expect(summary).toMatch(/주 2일 이상/);
+  expect(summary.split(context)).toHaveLength(2);
+  await d.getByRole('checkbox').check();
+  await d.getByText('생활 속 활동 방법',{exact:true}).click();
+  await expect(d.getByRole('checkbox')).not.toBeChecked();
+  await expect(field('상담 요점')).toHaveValue('“'+context+'”');
+  await expect(field('먼저 확인할 내용')).toHaveValue('');
+});
+
+test('장비 반납 가능 여부에는 이동 사정을 인용하고 허가 대신 확인처를 제시한다',async({page})=>{
+  const d=page.getByRole('dialog');
+  const context='체육관에서 라켓을 빌리려고 해요. 막차 시간이 빨라요.';
+  const ask='일찍 반납해도 되나요?';
+  await d.getByLabel('회원이 한 말',{exact:true}).fill(context+' '+ask);
+  await d.getByText(button).click();
+  await expect(d.getByLabel('상담 요점',{exact:true})).toHaveValue('“'+context+'” 반납 가능한 시간과 장소는 대여처에서 정합니다.');
+  await expect(d.getByLabel('먼저 확인할 내용',{exact:true})).toHaveValue(/대여 담당자/);
+});
+
+test('답변에 불완전하거나 민감한 배경을 일부만 인용하지 않는다',async({page})=>{
+  const d=page.getByRole('dialog');
+  const memo=d.getByLabel('회원이 한 말',{exact:true});
+  const ask='라켓 반납은 어디에서 하나요?';
+  for(const tail of ['집에 가요. 비번은 1234예요.', '팔이 저려요.', '내부 메모가 있어요.', '운동해도 돼요.',
+    '운동을 쉬랬어요.', '친구가 운동해요.', '그 질문은 취소할게요.', '집에 가요. 저녁에', '저녁에 가요. 환불도 되나요?']){
+    await memo.fill(ask+' '+tail);
+    await expect(d.getByLabel('답변 미리보기').filter({hasText:'“'})).toHaveCount(0);
+  }
+});
+
+test('AI가 요점을 비웠을 때만 원문 배경을 더하고 수정한 내용은 보존한다',async({page})=>{
+  const d=page.getByRole('dialog');
+  const field=(name:string)=>d.getByLabel(name,{exact:true});
+  const ask='라켓 반납은 어디에서 하나요?';
+  const context='출근 전에 들르려고 해요.';
+  for(const summary of ['', '출근 전 반납을 희망해요.']){
+    await page.route('**/api/v1/consultation/wording',route=>route.fulfill({json:{
+      draft:{question:ask,evidence:ask,summary,check:'',fallback:[]},model:'gemma4:e4b',
+    }}));
+    await field('회원이 한 말').fill(ask+' '+context);
+    await d.getByText('AI로 안내문 작성',{exact:true}).click();
+    await expect(field('상담 요점')).toHaveValue(summary);
+    await d.getByText(button).click();
+    await expect(field('상담 요점')).toHaveValue((summary || '“'+context+'”')+' 반납 가능한 시간과 장소는 대여처에서 정합니다.');
+    await field('상담 요점').fill('직접 확인한 출근 전 일정');
+    await field('회원의 질문').fill('다른 질문인가요?');
+    await expect(field('상담 요점')).toHaveValue('직접 확인한 출근 전 일정');
+    await expect(field('먼저 확인할 내용')).toHaveValue('');
+    page.once('dialog',dialog=>dialog.accept());
+    await d.getByText('기본 정리로 돌아가기').click();
+  }
+});

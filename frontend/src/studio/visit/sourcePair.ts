@@ -37,8 +37,30 @@ export function sourcePair(text:string) {
   if(parts.length<2 || parts.length>4) return;
   const question=parts.pop()!;
   const context=note.slice(0,-question.length).trimEnd();
+  const summary=quoteBackground(context,question,parts);
+  if(summary) return {question,summary};
+}
+
+function quoteBackground(context:string,question:string,parts:string[]) {
   if(question.length<6 || question.length>140 || context.length<5 || context.length>138 ||
-     parts.some(s=>!/(?:[가-힣]어|[가-힣]아|이에|예|네|거든|해|돼|려|여|져|워|와|가|봐|쳐|써|떠|할게|인데)요\.$/.test(s)) ||
+     parts.some(s=>!/(?:[가-힣]어|[가-힣]아|이에|예|네|거든|해|돼|려|여|져|워|와|가|봐|쳐|써|떠|할게|인데|빨라)요\.$/.test(s)) ||
      /(?:어야|아야|받았|들었|필요|허가|매일.+해요)/.test(context.replace(/\s/g,''))) return;
-  return {question,summary:'“'+context+'”'};
+  return '“'+context+'”';
+}
+
+// Only for an eligible reply to a verbatim question. Quote one continuous
+// block, never stitch separate statements together or silently drop a clause.
+export function answerContext(text:string,question:string) {
+  const note=text.trim();
+  if(note.length>250 || !/^[가-힣0-9 .,·%~\-\nA-Za-z]+(?:요|죠|까)\?$/.test(question)) return;
+  const background=note.startsWith(question) ? note.slice(question.length).trimStart()
+    : note.endsWith(question) ? note.slice(0,-question.length).trimEnd() : '';
+  if(!/^[가-힣0-9 .,·%~\-\nA-Za-z]+요\.$/.test(background) || !canQuote(background) ||
+     hasRequestCue(background) || /기록|식별|비고|제외|적지|옮기지|넣지/.test(background.replace(/\s/g,''))) return;
+  // WHO and a question about returning equipment are allowed in the
+  // question only. Do not loosen the screening of the quoted text.
+  const screened=question.replace(/^WHO(?=[는의가 ]|$)/i,'').replace(/반납해도\s*되나요\?$/,'반납하나요?');
+  if(!canQuote(screened)) return;
+  const parts=background.split(/(?<=[가-힣]\.)\s*/);
+  if(parts.length<=3) return quoteBackground(background,question,parts);
 }

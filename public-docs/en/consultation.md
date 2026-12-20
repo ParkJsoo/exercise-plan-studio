@@ -40,6 +40,8 @@ If the returned question, summary and follow-up are all blank, the app keeps the
 
 For a short note with one question, **답변과 확인 방법 가져오기** may appear. Preview a sample reply about topics such as planning a restart or returning equipment. After a literature search, selected adult guidelines are also available when they match the edition bundled with the app. Choosing a reply adds the previewed summary and follow-up to the draft, replacing any suggested follow-up. Manually edited fields cannot be replaced this way.
 
+If a short explanation appears only before or only after the question, the reply preview may quote it. For example, in “라켓 반납은 어디에서 하나요? 출근 전에 들르려고 해요.” the visitor wants to return a racket before work. Review that detail alongside what to ask the rental desk. If the context is split across both sides of the question or is hard to identify, compare the draft with the note and add missing details yourself.
+
 Add any missing context, compare numbers and restrictions with the note, tick the review box and choose **실천 미정 · 설명 안내 검토**. The selected wording can be saved and shared. Search identifiers and links stay in the review panel. Write the questions and answers yourself for mixed requests or uncertain applicability. Choose **기본 정리로 돌아가기** to discuss a practice agreement.
 
 **AI 작성** marks model wording, **원문** a verbatim phrase and **기본 문구** prepared text. **초안에 그대로 남지 않은 표현** flags some amounts and corrections missing from the draft. [Check omissions, corrections and restrictions](validation.md#checking-consultation-drafts) even if nothing is flagged.

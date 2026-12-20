@@ -9,7 +9,7 @@ import { applyInterview, confirmFieldInterview, fieldEligible, visitorQuestion, 
 import { interviewCaution, parseTranscript } from './visit/transcript';
 import { askLocal, askWording, RequestHeld, reviewPhrases, type ProposedWording, type Wording } from './visit/localInterview';
 import { editVisit } from './visit/edit';
-import { sourcePair, twoQuestions } from './visit/sourcePair';
+import { answerContext, sourcePair, twoQuestions } from './visit/sourcePair';
 import { holdMessage, requestHold, separateQuestion } from './visit/requestHold';
 import './visitTranscript.css';
 
@@ -133,9 +133,9 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
   const evidenceQuestion=written?.question ?? located?.question ?? question;
   const evidenceContext=[text,...Object.values(corrections ?? {}).map(String),written?.summary ?? '',written?.check ?? '',
     values.age ? values.age+'세' : '',draft.member.age===null?'':draft.member.age+'세'];
-  const contextLine=written?.summary || (pair && pair.question===evidenceQuestion ? pair.summary : '');
   const offer=canWrite && !pending && !corrections && !edited && !answer && !located && !ai &&
     !walk && !values.check && answerEligible(draft,text,evidenceQuestion);
+  const contextLine=written?.summary || (offer && answerContext(text,evidenceQuestion)) || '';
   function choose({summary,check,reference}:Answer){
     if(!offer || request.current || (reference && editionState()!=='active')) return;
     setQuoteChecked(false);
@@ -148,7 +148,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:()=>void}) {
     if(!answer || !prose) return;
     setAnswer(undefined);
     setQuoteChecked(false);
-    setProse({...prose,summary:answer.previous && !answer.previous.sourceQuote?'':answer.contextLine,
+    setProse({...prose,summary:answer.previous?.summary && !answer.previous.sourceQuote?'':answer.contextLine,
       check:'',sourceQuote:true});
   }
   const canCarry=!!written && !caution && !written.fallback.includes('summary') &&
