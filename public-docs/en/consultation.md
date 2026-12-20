@@ -92,6 +92,8 @@ Browser rules recognize a limited set of Korean expressions. Check amounts, rest
 
 ## Before selecting an exercise
 
+If the interview mentions a specific exercise such as a preference for walking, compare the request with its source under **정보·측정 → 운동 선호와 제외** (Information and measurements → Exercise preferences and exclusions). Apply a verified request to this visit or to the dates you confirmed. Apply or cancel pending dates before saving. Changing the conditions preserves the dose and requires a new observation and agreement.
+
 If you checked both health and exercise restrictions in the same interview on the visit date, enter each status and any required details first. When both sources and both dates are blank, you can fill them together with the member interview and visit date. Enter them separately if they differ.
 
 Under **정보·측정**, open **활동·경험·실천 여건** (activity, experience and circumstances) and **불편·건강 상태와 운동 제한** (health and restrictions). Exercise actions are supported for adults only. Confirm activity, experience, location, available time, [equipment](equipment.md), health and restrictions. Record the agreed start time, method, amount, intensity, breaks, fallback and observations from the visit.

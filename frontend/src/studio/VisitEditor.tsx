@@ -1,4 +1,6 @@
-import { onRecordHeading } from './disclosure';
+import { onRecordHeading, revealField } from './disclosure';
+import { ExerciseChoices } from './ExerciseChoices';
+import { choiceProblem } from './exerciseChoicesModel';
 import { VisitTranscript, visitReasons } from './VisitTranscript';
 import { interviewAnswers } from './visit/memo';
 import { Answer } from './Interview';
@@ -234,8 +236,9 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
   </article>;
 }
 
-export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onBodyDraftChange, onReview }: {
+export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onBodyDraftChange, onChoicePending, onReview }: {
   ref:Ref<VisitNavigation>;
+  onChoicePending:(pending:boolean)=>void;
   draft: VisitDraft; startMemo:boolean; onMemoReview:(next:VisitDraft)=>void; onChange: (next: VisitDraft) => void; onBodyDraftChange: (dirty: boolean) => void; onReview: () => void;
 }) {
   const [pane, setPane] = useState<Pane>('question');
@@ -253,6 +256,7 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
   const {health,restrictions}=draft.member;
   const [interview,setInterview]=useState(false);
   const {activity,experience,information}=draft.member;
+  const request=choiceProblem(draft.member);
   const interviewDate=validDate(draft.date) && draft.date<=seoulDate();
   const emptyFact=(fact:Member['information'])=>fact.status==='unknown' && !fact.value && !fact.source && !fact.confirmedAt;
   const canInterview=interviewDate && [information,health,restrictions].every(emptyFact) && !draft.member.rehab;
@@ -292,8 +296,7 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
       // inside a form, return to the start of the next task.
       const field=focus && el.querySelector<HTMLElement>(focus);
       if(field) {
-        const details=field.closest('details');
-        if(details) details.open=true;
+        revealField(field);
         field.focus({preventScroll:true});
         const box=field.getBoundingClientRect();
         if(box.top<72 || box.bottom>window.innerHeight-16) field.scrollIntoView({block:'center'});
@@ -422,10 +425,10 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
             <Answer label="운동 경험" value={experience} options={['평지 보행 가능','맨몸 운동 경험','운동 처음']}
               linked={draft.member.experienceFromMovements} write={experience=>member({experience,experienceFromMovements:false},true)}/>
             <Answer label="가능한 장소" value={draft.place} options={['집','회사 복도','공원']} write={v=>field('place',v)}/>
-            <Answer label="선호·여건" value={draft.preference} options={['걷기 선호','실내 운동 선호','비 오는 날 외출 어려움']} write={v=>field('preference',v)}/>
+            <Answer label="선호·여건" value={draft.preference} options={['걷기 선호','실내 선호','비 오는 날 외출 어려움']} write={v=>field('preference',v)}/>
           </div> : <>
-          <div className="visit-pair"><Field label="현재 활동" value={draft.member.activity} onChange={activity => member({ activity }, true)} />
-          <Field label="운동 경험·확인한 기능" value={draft.member.experience} onChange={experience => member({ experience,experienceFromMovements:false }, true)} /></div>
+          <div className="visit-pair"><Field inputId="visit-activity" label="현재 활동" value={draft.member.activity} onChange={activity => member({ activity }, true)} />
+          <Field inputId="visit-experience" label="운동 경험·확인한 기능" value={draft.member.experience} onChange={experience => member({ experience,experienceFromMovements:false }, true)} /></div>
           <div className="visit-pair"><Field label="가능한 장소" value={draft.place} onChange={v => field('place', v)} /><Field label="선호·실천이 어려운 점" value={draft.preference} onChange={v => field('preference', v)} /></div>
           </>}
           {talk ? <div className="visit-answer-row">
@@ -438,6 +441,13 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
           {draft.member.information.status==='confirmed' && draft.member.information.value.trim() && !draft.member.information.source && !draft.member.information.confirmedAt && validDate(draft.date) && draft.date<=seoulDate() &&
             <button type="button" onClick={()=>member({information:{...draft.member.information,source:'회원 면담',confirmedAt:draft.date}})}>출처에 회원 면담 · {draft.date} 입력</button>}
         </details>
+        {(request || !!draft.member.exerciseChoices?.length) && <ExerciseChoices member={draft.member}
+          onPendingChange={onChoicePending} onChange={exerciseChoices=>member({exerciseChoices})}
+          onVisitSource={({field},medical)=>{
+            setInterview(false);
+            move('facts',medical?'[aria-label="확인 상태 · 불편·건강 상태"]':
+              field==='information'?'[aria-label="내용 · 활동·실천 여건"]':'#visit-'+field);
+          }}/>}
         <details className="visit-answer"><summary onClick={onRecordHeading}><span>불편·건강 상태와 운동 제한</span>
           <small>{draft.member.rehab && '재활 기록 · '}{[health,restrictions].some(f=>f.status==='conflict') ? '자료 상충' :
             restrictions.value.trim() ? '제한 기록 대조' : [health,restrictions].some(f=>f.status==='unknown') ? '미확인 항목 있음' : '기록 대조'}</small></summary>
@@ -512,6 +522,7 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
       </div>
       <section className="visit-pane visit-actions" aria-label="상담 행동 선택" {...attributes('actions')}>
         <h2>함께 정할 행동</h2><p className="visit-hint">운동은 시작 시점과 실행량을 합의하고 현장 반응을 확인한 뒤 선택하세요.</p>
+        {request && <button type="button" onClick={()=>move('facts','.exercise-choices')}>운동 선호와 제외 확인</button>}
         <div className="visit-buttons"><button type="button" className="visit-propose" onClick={propose}>현재 정보로 후보 제안</button><button type="button" onClick={() => addAction('check')}>비운동 확인 행동 추가</button><button type="button" onClick={() => addAction('exercise')}>운동 행동 직접 추가</button></div>
         {candidateMessage && <p className="visit-hint" role="status">{candidateMessage}</p>}
         {draft.actions.length>1 && <nav className="visit-index" aria-label="행동별 편집">

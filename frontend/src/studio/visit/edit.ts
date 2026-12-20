@@ -12,7 +12,7 @@ import { visitAerobicLimit } from './duration';
 // Administrative edits and equipment for other actions are independent.
 function exerciseContext({member:m,handoff}:VisitDraft) {
   return JSON.stringify([m.health,m.restrictions,m.rehab,m.goal,m.age,m.activity,m.experience,
-    m.information.value,m.minutes,handoff.active]);
+    m.information.value,m.minutes,m.exerciseChoices ?? [],handoff.active]);
 }
 export function editVisit(draft: VisitDraft, update: (next: VisitDraft) => void): VisitDraft {
   const next = copy(draft); update(next); next.id = draft.id; next.revision = draft.revision + 1;

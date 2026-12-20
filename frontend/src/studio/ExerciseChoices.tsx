@@ -12,6 +12,7 @@ type Range = Pick<ExerciseChoice, 'from' | 'to'>;
 type Props = {
   member:Member; startDate?:string; onChange:(choices:ExerciseChoice[])=>void;
   onPendingChange?:(pending:boolean)=>void;
+  onVisitSource?:(memo:Memo,medical:boolean)=>void;
 };
 const movements = CARDS.filter(c=>c.kind==='resistance' || c.kind==='aerobic');
 const nameOf = (id:string)=>movements.find(c=>c.id===id)?.name;
@@ -39,15 +40,16 @@ function Period({startDate,range,change,disabled}:{
   </div>;
 }
 
-function MemoRequest({prompt,startDate,apply,jump,locked,range,setRange}:{
+function MemoRequest({prompt,startDate,apply,jump,locked,range,setRange,visit}:{
   prompt:ReturnType<typeof choicePrompts>[number]; startDate?:string;
+  visit:boolean;
   locked:boolean; range:Range; setRange:(range:Range)=>void;
   apply:(choice:ExerciseChoice)=>void; jump:(memo:Memo,medical?:boolean)=>void;
 }) {
   const {memo,cardId,kind,timed,medical}=prompt;
   const name=nameOf(cardId);
   return <div role="group" aria-label="메모의 운동 조건 대조" className="choice-request">
-    <span>{memoFields[memo.field]} · 적용 전</span>
+    <span>{visit && memo.field==='information'?'활동·실천 여건':memoFields[memo.field]} · 적용 전</span>
     <q>{memo.quote}</q>
     {medical ? <>
       <p>증상이나 건강 관련 지시는 운동 선호로 처리할 수 없습니다. 건강과 운동 제한에 기록한 뒤 원문을 대조하세요.</p>
@@ -62,7 +64,7 @@ function MemoRequest({prompt,startDate,apply,jump,locked,range,setRange}:{
         </>}
         <button type="button" className="primary" disabled={locked || (timed && !complete(range))}
           onClick={()=>apply({cardId,kind,memo,...range})}>
-          {name} {labels[kind]} · {timed?'지정 기간':'기간 전체'} 적용
+          {name} {labels[kind]} · {timed?'지정 기간 적용':visit?'이번 상담에 적용':'기간 전체 적용'}
         </button>
       </>}
     <button type="button" onClick={()=>jump(memo)}>원문 수정</button>
@@ -115,7 +117,7 @@ function ChoiceEntry({initial,startDate,save,cancel,setPending}:{
   </div>;
 }
 
-export function ExerciseChoices({member,startDate,onChange,onPendingChange}:Props) {
+export function ExerciseChoices({member,startDate,onChange,onPendingChange,onVisitSource}:Props) {
   const section=useRef<HTMLElement>(null);
   const [adding,setAdding]=useState(false);
   const [editing,setEditing]=useState<ExerciseChoice>();
@@ -142,6 +144,7 @@ export function ExerciseChoices({member,startDate,onChange,onPendingChange}:Prop
     section.current?.focus({preventScroll:true});
   }
   function jump(memo:Memo,medical=false) {
+    if(onVisitSource)return onVisitSource(memo,medical);
     const editor=section.current?.closest('.member-editor');
     const field=editor?.querySelector<HTMLSelectElement|HTMLTextAreaElement>(medical?
       'select[aria-label="확인 상태 · 현재 증상·건강 확인"]':'#member-'+memo.field);
@@ -155,10 +158,11 @@ export function ExerciseChoices({member,startDate,onChange,onPendingChange}:Prop
     field.scrollIntoView({block:'center'});
   }
   return <section className="exercise-choices" tabIndex={-1} ref={section} aria-label="운동 선호와 제외">
-    <strong>운동 선호와 제외 <small>선택</small></strong>
-    {pending && <p role="status" className="choice-warning">입력한 조건을 적용하거나 취소한 뒤 진행하세요.</p>}
+    <strong>운동 선호와 제외 <small>{onVisitSource?(problem?'운동 선택 전 확인':'상담에 반영됨'):'선택'}</small></strong>
+    {onVisitSource && (prompts.size>0 || changed) && <p role="status">운동 조건을 바꾸면 현장 수행과 합의를 다시 확인해야 합니다.</p>}
+    {pending && <p role="status" tabIndex={-1} className="choice-warning">입력한 조건을 적용하거나 취소한 뒤 진행하세요.</p>}
     {problem && !prompts.size && <p role="status" className="choice-warning">{problem}</p>}
-    {!pending && (changed || choices.length>0) && member.information.status!=='confirmed' &&
+    {!onVisitSource && !pending && (changed || choices.length>0) && member.information.status!=='confirmed' &&
       <p role="status" className="choice-warning">운동 조건을 변경했습니다. 기본 정보·환경의 출처와 확인일을 대조하고 확인 상태를 다시 선택하세요.</p>}
     {choices.map((choice,i)=>{
       const {memo,from,to,cardId,kind}=choice;
@@ -173,15 +177,15 @@ export function ExerciseChoices({member,startDate,onChange,onPendingChange}:Prop
           save={next=>change(choices.map((c,n)=>n===i?next:c))} cancel={()=>setEditing(undefined)}/> :
           <div className="choice-line">
             {memo && <button type="button" onClick={()=>jump(memo)}>원문 수정</button>}
-            {(!memo || (!stale && (from || to))) && <button type="button" disabled={pending}
+            {!onVisitSource && (!memo || (!stale && (from || to))) && <button type="button" disabled={pending}
               onClick={()=>{setAdding(false);setEditing(choice);}}>{memo?'날짜 수정':'조건 수정'}</button>}
-            <button type="button" disabled={pending} onClick={()=>change(choices.filter((_,n)=>n!==i))}>
+            {(!onVisitSource || memo) && <button type="button" disabled={pending} onClick={()=>change(choices.filter((_,n)=>n!==i))}>
               {memo?'연결 해제':'조건 해제'}
-            </button>
+            </button>}
           </div>}
       </div>;
     })}
-    {Array.from(prompts,([key,prompt])=><MemoRequest key={key} prompt={prompt} startDate={startDate}
+    {Array.from(prompts,([key,prompt])=><MemoRequest key={key} prompt={prompt} startDate={startDate} visit={!!onVisitSource}
       locked={pending && dateDraft?.key!==key} jump={jump} apply={choice=>change([...choices,choice])}
       range={dateDraft?.key===key?dateDraft.range:{from:'',to:''}}
       setRange={range=>{
@@ -189,9 +193,9 @@ export function ExerciseChoices({member,startDate,onChange,onPendingChange}:Prop
         setEditing(undefined);
         setDateDraft(range.from || range.to?{key,range}:undefined);
       }}/>)}
-    <details open={adding} onToggle={e=>{setAdding(e.currentTarget.open);if(e.currentTarget.open)setEditing(undefined);}}>
+    {!onVisitSource && <details open={adding} onToggle={e=>{setAdding(e.currentTarget.open);if(e.currentTarget.open)setEditing(undefined);}}>
       <summary onClick={e=>{if(pending)e.preventDefault();}}>운동 조건 추가</summary>
       {adding && <ChoiceEntry startDate={startDate} setPending={setPending} save={choice=>change([...choices,choice])} cancel={()=>setAdding(false)}/>}
-    </details>
+    </details>}
   </section>;
 }

@@ -969,6 +969,80 @@ for(const [button,label,other,unchanged] of [
   await expect(by(page,'회원 면담으로 바로 기록')).toHaveCount(0);
 });
 
+for(const width of [390,820,1366])test(`${width}px 상담에서 걷기 선호를 직접 대조하고 수행과 합의를 다시 확인한 뒤 확정한다`,async({page})=>{
+  await page.setViewportSize({width,height:850});
+  const f=(label:string)=>field(page,label),click=(name:string)=>by(page,name).click();
+  await begin(page);await intro(page);await pane(page,'정보·측정');
+  await click('회원 면담으로 바로 기록');
+  await f('나이 (선택)').fill('38');await f('가능 시간 (분)').fill('15');
+  for(const answer of ['규칙적인 운동 없음','평지 보행 가능','공원','걷기 선호'])await click(answer);
+  await page.getByRole('button',{name:/이 답변으로 활동 여건 확인/}).click();
+  const apply=by(page,'걷기 선호 · 이번 상담에 적용');
+  await expect(apply).toBeVisible();
+  await click('현재 불편 없음 확인');await click('운동 제한 없음 확인');
+  await pane(page,'행동 선택');await click('운동 행동 직접 추가');
+  await f('비교할 운동 카드').selectOption('walk');
+  await click('가능한 장소에서 가져오기 · 공원');
+  await f('언제 시작할지').fill('오늘 점심 직후');
+  await f('행동에 드는 시간 (분)').fill('10');
+  await f('현장 수행 확인').fill('평지 보행 확인');
+  await f('선택 상태').selectOption('selected');
+  await notes(page);await click('현재 상담 내용 검토');
+  await expect(by(page,'방문자 안내문 확정')).toBeDisabled();
+  await click('운동 선호와 제외 확인');
+  await expect(page.getByRole('region',{name:'운동 선호와 제외'})).toBeFocused();
+  await apply.click();
+  await expect(apply).toHaveCount(0);
+  await pane(page,'행동 선택');
+  await expect(f('현장 수행 확인')).toHaveValue('');
+  await expect(f('선택 상태')).toHaveValue('candidate');
+  await expect(f('행동에 드는 시간 (분)')).toHaveValue('10');
+  await page.getByText('걷기 안내 문구 선택',{exact:true}).click();
+  await click('이 문구로 작성하기');
+  await f('현장 수행 확인').fill('평지 보행 재확인');
+  await f('선택 상태').selectOption('selected');
+  await notes(page);await finish(page);
+  await expect(f('방문자용 확정 안내문')).toContainText('10분');
+});
+
+test('상담에서 입력 중인 제외 기간은 적용 또는 취소하기 전에 저장이나 방문자 전환으로 잃지 않는다',async({page})=>{
+  await begin(page);await pane(page,'정보·측정');
+  await by(page,'회원 면담으로 바로 기록').click();
+  await field(page,'현재 활동 직접 기록').fill('이번 주 걷기 제외');
+  const section=page.getByRole('region',{name:'운동 선호와 제외'});
+  const start=section.getByLabel('적용 시작일');
+  await start.fill('2027-01-04');
+  await section.getByLabel('적용 종료일').fill('2027-01-10');
+  await expect(by(page,'이 작업 자동 저장 켜기')).toBeDisabled();
+  for(const name of ['이 기기에 저장','시작 화면으로','다음 방문자 시작','현재 상담 내용 검토']){
+    if(name==='현재 상담 내용 검토')await pane(page,'검토 준비');
+    await by(page,name).click();
+    await expect(section.getByText('입력한 조건을 적용하거나 취소한 뒤 진행하세요.')).toBeFocused();
+    await expect(start).toHaveValue('2027-01-04');
+  }
+  await by(page,'걷기 제외 · 지정 기간 적용').click();
+  await expect(section).toContainText('2027-01-04 ~ 2027-01-10');
+  await expect(by(page,'이 작업 자동 저장 켜기')).toBeEnabled();
+  await by(page,'연결 해제').click();
+  await start.fill('2027-01-06');
+  await by(page,'날짜 선택 취소').click();
+  await expect(start).toHaveValue('');
+  await by(page,'시작 화면으로').click();
+  await expect(by(page,'현재 상담 유지')).toBeVisible();
+});
+
+test('면담에서 건강 관련 메모를 선호로 승인하지 않고 원래 기록으로 돌아간다',async({page})=>{
+  await begin(page);await pane(page,'정보·측정');
+  await by(page,'회원 면담으로 바로 기록').click();
+  await field(page,'현재 활동 직접 기록').fill('무릎 통증으로 걷기 제외');
+  const group=page.getByRole('region',{name:'운동 선호와 제외'});
+  await expect(group.getByText(/이번 상담에 적용/)).toHaveCount(0);
+  await group.getByText('원문 수정',{exact:true}).click();
+  await expect(field(page,'현재 활동')).toBeFocused();
+  await group.getByText('건강·운동 제한 확인',{exact:true}).click();
+  await expect(field(page,'확인 상태 · 불편·건강 상태')).toBeFocused();
+});
+
 test('면담의 걷기 상한과 전체 가능 시간을 구분한 채 8분 걷기를 확정한다',async({page})=>{
   const f=(label:string)=>field(page,label),click=(name:string)=>by(page,name).click();
   await begin(page);await intro(page);await pane(page,'정보·측정');
