@@ -507,6 +507,12 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
   );
   const inWorkspace = step==='work' || step==='output';
   const canSign = current && blockers.length===0;
+  function reviewFromEditor() {
+    if(pendingChoice())return;
+    // Navigating back to a current review must preserve the professional's checks.
+    if(!current)runReview();
+    movePanel('work','review');
+  }
   const openStage = (stage:typeof step) => {
     if (pendingChoice()) return;
     setStep(stage);
@@ -584,6 +590,11 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
           <ComparisonPanel member={member} plan={plan} comparison={comparison}
             close={closeComparison} focus={target=>movePanel('work','plan',target)}
             attempt={attempt} chooseAlternative={chooseAlternative}/>
+          <div className="compact-only review-next">
+            <button type="button" className="primary" onClick={()=>attempt(reviewFromEditor)}>
+              전체 계획 검토<span aria-hidden="true"> →</span>
+            </button>
+          </div>
         </div><aside id="work-review" aria-label="검토·확정" tabIndex={-1} data-active={workPanel === 'review'} className="review-sidebar work-task">
           <div className="review-heading"><h2>검토 의견</h2>
             <span aria-live="polite" className={`review-status ${current && !blockers.length ? 'current' : ''}`}>
@@ -592,11 +603,13 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
             </span>
           </div>
           {workPanel==='review' && undo}
-          <button className={current ? 'review-refresh' : 'review-refresh primary'} onClick={() => attempt(() => runReview())}>현재 계획 재검토</button>
-          {!current && <p className="muted review-scope">{!review ? '회원 조건과 회차별 운동량을 대조합니다. ' : ''}운동의 적합성과 안전성은 전문가가 확인하세요.</p>}
-          {current && review && <ReviewEvidence member={member} plan={plan} review={review}/>}
+          {!current && <div className="review-intro">
+            <strong>{plan.weeks}주 · 총 {plan.sessions.length}회</strong>
+            <p>전체 회차의 일정과 운동량을 회원 조건과 대조합니다. 적합성과 안전성은 전문가가 확인하세요.</p>
+          </div>}
+          <button className={current ? 'review-refresh' : 'review-refresh primary'} onClick={() => attempt(() => runReview())}>전체 계획 검토</button>
           <RehabChanges finals={finals} plan={plan} member={member}/>
-          {review && <><details className="review-meta"><summary>검토 시점과 기준</summary><p className="muted">{review.policyVersion.split('/')[0]} · {new Date(review.reviewedAt).toLocaleString('ko-KR')}</p></details>
+          {review && <>
             <ReviewFindings key={plan.id+'-'+workspaceEpoch} findings={review.findings} plan={plan} onNavigate={navigateFinding}
               onShorten={session=>attempt(()=>{
                 startAlternative('session',session,undefined,false,false,true);
@@ -615,8 +628,11 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
                   runReview();
                   movePanel('work','review');
                 }
-              })}/></>}
-          <div className="confirmation-form" data-ready={canSign}>
+              })}/>
+            {current && <ReviewEvidence member={member} plan={plan} review={review}/>}
+            <details className="review-meta"><summary>검토 시점과 기준</summary><p className="muted">{review.policyVersion.split('/')[0]} · {new Date(review.reviewedAt).toLocaleString('ko-KR')}</p></details>
+          </>}
+          <div className="confirmation-form" data-ready={canSign} hidden={!canSign && !invalidMeasurement && !repeated.length}>
             {canSign && <h3>전문가 확정</h3>}
             {step==='work' && current && !blockers.length && <PlanReviewContext member={member} plan={plan}
               onMember={field=>movePanel('work','member',field==='rehab'
@@ -648,7 +664,7 @@ function PlanStudio({ entry,onVisit,onNew }: { entry?:Entry; onNew:()=>void; onV
             </section>}
             {invalidMeasurement && <p role="alert">{measurementWarning}</p>}
             {canSign && <label className="check-line"><input type="checkbox" checked={professionalChecked} onChange={e => setProfessionalChecked(e.target.checked)} />실행량·제한·부하 결정 방법과 다음 확인 시점을 검토했습니다</label>}
-            <button className="primary" disabled={needsRepeat || !!invalidMeasurement || !current || blockers.length > 0 || !professionalChecked || !confirmedBy.trim()} onClick={finish}>회원용 계획 확정</button>
+            {canSign && <button className="primary" disabled={needsRepeat || !!invalidMeasurement || !professionalChecked || !confirmedBy.trim()} onClick={finish}>회원용 계획 확정</button>}
             {canSign && <p className="muted">확정하면 이 버전이 별도로 남습니다.</p>}
           </div>
         </aside></div>}

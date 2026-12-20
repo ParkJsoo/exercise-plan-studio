@@ -1,3 +1,4 @@
+import { openSchedule, openAlternatives } from './editorTools';
 import { openMemberSections } from './memberSections';
 import { expect, test } from '@playwright/test';
 
@@ -14,6 +15,7 @@ for (const width of [390,768,1440]) test(width+'px 대안의 전후 비교 · �
   await field('계획 시작일').fill('2026-12-14');
   await field('계획 기간 (주)').fill('2');
   await click('운동계획 초안 만들기');
+  await openAlternatives(page);
   await click('주간 대안');
   await click('가능한 날짜 변경');
   await expect(field('바꾸려는 이유')).toHaveValue('가능한 날짜 변경');
@@ -38,6 +40,7 @@ for (const width of [390,768,1440]) test(width+'px 대안의 전후 비교 · �
   await expect(page.locator('#work-review .alternative-undo')).toBeVisible();
   await undo.click();
   await expect(undo).toHaveCount(0);
+  await openSchedule(page);
   await click('기간');
   await expect(page.locator('.schedule-list li button').first()).toContainText('2026-12-14');
 });
@@ -57,9 +60,12 @@ test('단축 대안에서 운동별 세트·휴식과 주간 합계를 펼쳐 �
     await page.getByRole('checkbox',{name,exact:true}).check();
   await click('계획 준비');
   await f('계획 시작일').fill('2026-12-14');
-  await click('운동계획 초안 만들기');await click('기간');
+  await click('운동계획 초안 만들기');
+  await openSchedule(page);
+  await click('기간');
   const row=page.locator('.schedule-list li button').first();
   const original=await row.innerText();
+  await openAlternatives(page);
   await click('세션 대안');
   await f('바꾸려는 이유').fill('저녁 수업 단축');
   await f('단축 후 목표 시간 (분 이하)').fill('30');
@@ -145,6 +151,7 @@ test('가져온 계획의 보류 부하는 미확인으로 남고 대조를 마�
   await row.getByLabel('부하 또는 현장 부하 결정 방법').fill('보류');
   await expect(source).not.toBeChecked();
   await source.check();
+  await openAlternatives(page);
   await click('세션 대안');
   await click('운동 시간 부족');
   await f('단축 후 목표 시간 (분 이하)').fill('29');

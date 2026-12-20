@@ -1,3 +1,4 @@
+import { openSchedule } from './editorTools';
 import { openMemberSections } from './memberSections';
 import { expect, test, type Page } from '@playwright/test';
 import { PDFDocument } from 'pdf-lib';
@@ -166,7 +167,7 @@ test('1회 상담의 시간 대안을 확정하고 이전 실천 안내문을 �
 });
 
 async function finalizePlan(page: Page) {
-  await button(page, '현재 계획 재검토').click();
+  await button(page, '전체 계획 검토').click();
   await field(page, '계획 확인자').fill('교육용 운동전문가');
   await page.getByRole('checkbox', { name: /실행량·제한·부하 결정 방법과 다음 확인 시점/ }).check();
   await button(page, '회원용 계획 확정').click();
@@ -192,6 +193,7 @@ test('2주 근력 계획을 수정·확정하고 첫 판의 다회차 실행계�
   await field(page, '계획 기간 (주)').fill('2');
   await button(page, '운동계획 초안 만들기').click();
   await field(page, '세션 이름').fill('첫 수업 · 기초 근력과 동작 익히기');
+  await openSchedule(page);
   await button(page, '기간').click();
   await expect(page.locator('.schedule-list li')).toHaveCount(4);
   await finalizePlan(page);

@@ -1,3 +1,4 @@
+import { openSchedule } from './editorTools';
 import { openMemberSections } from './memberSections';
 import { expect, test } from '@playwright/test';
 
@@ -25,6 +26,7 @@ for (const width of [390,768,1440]) test(width+'px 주 경계의 전날 목적 �
   await field('계획 시작일').fill('2026-12-14');
   await field('계획 기간 (주)').fill('2');
   await click('운동계획 초안 만들기');
+  await openSchedule(page);
   await click('기간');
   const chair=page.locator('.exercise-card').filter({has:page.getByText('의자 앉았다 일어나기',{exact:true})});
   const basis=chair.locator('.dose-compare');

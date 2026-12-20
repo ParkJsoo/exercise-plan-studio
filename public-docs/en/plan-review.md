@@ -2,7 +2,7 @@
 
 [Project overview](../../README.en.md) · [한국어](../ko/plan-review.md) · [Create a plan](plan-creation.md)
 
-If you already have a draft, start with **현재 계획 재검토** (Review current plan). When importing an existing plan, compare the parsed values with the original first. Separate unread input from actual conflicts.
+Edit the draft and select **전체 계획 검토** (Review the whole plan). If the results include required changes, resolve them and run the review again to see the finalization button. When importing an existing plan, compare the parsed values with the original first. Separate unread input from actual conflicts.
 
 ## Import a plan
 
@@ -28,12 +28,12 @@ If the exercise name and **운동 종류** (exercise type) disagree, the app may
 
 When a generated general plan exceeds the session time limit, use the shortcut in the current review finding to compare options within the member’s limit. Check the retained sets and changes in duration before applying an option and reviewing the plan again.
 
-Select a session in **운동 일정** (Exercise schedule). Day, week, month and full-period views share one plan. Calendar weeks run Monday through Sunday. Frequency limits and weekly alternatives use seven-day blocks from the plan start date.
+Expand **운동 일정** (Exercise schedule) to select a session by date. Day, week, month and full-period views share one plan. Calendar weeks run Monday through Sunday. Frequency limits and weekly alternatives use seven-day blocks from the plan start date.
 
 | Task | How to proceed |
 |---|---|
 | Edit an exercise | Edit sets, reps or duration and rest in the list. Select the name to check intensity and scale, method, load selection, adjustment and stop criteria, and equipment. Use the full editor for [rehabilitation](rehabilitation.md), separate sides and [equipment settings](equipment.md). |
-| Fill gaps | Run **현재 계획 재검토**. Under **확정 전 해결** (Resolve before finalization), check the date, session and exercise. Use **남은 입력으로 이동** (Go to remaining fields) to fill ordinary exercise details inline. Press Enter for the next gap or **이동** (Go) to open the exercise. |
+| Fill gaps | Run **전체 계획 검토**. Under **확정 전 해결** (Resolve before finalization), check the date, session and exercise. Use **남은 입력으로 이동** (Go to remaining fields) to fill ordinary exercise details inline. Press Enter for the next gap or **이동** (Go) to open the exercise. |
 | Resolve a time overrun | Choose **해당 세션 보기** (View session) to compare time, rest and [shorter alternatives](alternatives.md). Standard estimates include three seconds per rep, rest between sets and 30 seconds between exercises. Actual time may vary. Unknown volume does not count as zero. |
 | Compare a different starting amount | After checking the source, open the exercise flagged **선택한 시작량과 다름** (Differs from selected start). In **선택한 시작량과 비교** (Compare with selected start), check session and weekly changes. Apply to this occurrence only or retain an intentional difference. Verify missing amounts and separate instructions yourself. |
 

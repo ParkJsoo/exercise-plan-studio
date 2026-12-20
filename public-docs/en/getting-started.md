@@ -109,11 +109,11 @@ Under **계획 기간** (Plan dates), set the start date to `2026-12-14` and the
 
 Below the session editor, expand **기간 목표와 재검토** (Period goals and review) to edit the next check date and progression criteria. If the review flags **재확인 시점·진행 조건 필요** (Missing check date or progression criteria), select **계획 항목 확인하기** (Check plan item) to open those fields.
 
-On wide screens, choose a session in **운동 일정** (Exercise schedule) and review it on the right. On narrow screens, switch between **계획·대안** (Plan and alternatives) and **검토·확정** (Review and finalize). Edit volume and rest directly in each exercise row. Expand **상세** (Details) to change equipment and instructions.
+Choose a session above the exercise list. **전체 계획 검토** (Review the whole plan) appears on the right on wide screens and below the editor on narrow screens. Edit volume and rest directly in each exercise row. Expand **상세** (Details) to change equipment and instructions.
 
 1. In **계획·대안** (Plan and alternatives), find the first session on December 14. Change exercise 5, 걷기 (walking), from `17` to `25` minutes.
-2. Select **검토·확정 → 현재 계획 재검토** (Review and finalize → Review current plan). Look for the [time limit warning](../assets/screenshots/conflict.png).
-3. Return to **계획·대안** and open **세션 대안** (Session alternatives) for that session. Choose **저항운동 세트 유지** (Keep resistance sets). Change **단축 후 목표 시간** (Target duration) to `30` minutes. Select **운동 시간 부족 → 대안 찾기** (Too little time → Find alternatives).
+2. Select **전체 계획 검토** (Review the whole plan). Look for the [time limit warning](../assets/screenshots/conflict.png).
+3. Return to **계획·대안** and open **대안 비교 → 세션 대안** (Compare alternatives → Session alternatives) for that session. Choose **저항운동 세트 유지** (Keep resistance sets). Change **단축 후 목표 시간** (Target duration) to `30` minutes. Select **운동 시간 부족 → 대안 찾기** (Too little time → Find alternatives).
 4. In the [comparison](../assets/screenshots/mobile.png), check that the estimate falls **from 37 min 54 sec to 30 min** and the walk **from 25 min to 17 min 6 sec**. All six resistance sets and rest intervals stay the same.
 5. Choose **적용하고 검토로 이동** (Apply and review). The app checks the entire plan again. Compare the [review result](../assets/screenshots/reviewed.png) with the first session. The field value `17.1` minutes means 17 min 6 sec. **상체 당기기는 현재 초안에 없음** flags missing upper-body pulling for optional review. Check whether the omission is intentional.
 
@@ -137,7 +137,7 @@ Try importing a fictional plan. You can leave member information and body measur
    ```
 
 3. Set the start date to `2026-12-14` and the duration to one week. If the start date differs, choose **원문에서 가장 이른 날짜로 시작** (Use the earliest date in the text). Select **원문 읽고 확인하기** (Read and check). The squat shows two sets of eight reps. The walking duration stays blank because the source gives a range.
-4. On narrow screens, open **검토·확정** (Review and finalize). Select **현재 계획 재검토** (Review current plan) and locate the missing walking duration. For this example, assume the agreed duration was 15 minutes. Enter `15` in the walking time field and run the review again. Other gaps, including member details and intensity, remain open.
+4. On narrow screens, open **검토·확정** (Review and finalize). Select **전체 계획 검토** (Review the whole plan) and locate the missing walking duration. For this example, assume the agreed duration was 15 minutes. Enter `15` in the walking time field and run the review again. Other gaps, including member details and intensity, remain open.
 
 If the app cannot read the source or the start date or duration is invalid, focus moves to the affected field. Your entries stay in place. Correct the error and select **원문 읽고 확인하기** (Read and check) again.
 

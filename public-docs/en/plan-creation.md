@@ -4,7 +4,7 @@
 
 Choose **케이스로 계획 만들기** (Create from a case). The case guides the questions. Verify the member’s actual circumstances yourself. The numbers and time windows below describe how the app compares records and drafts general adult plans. For [rehabilitation](rehabilitation.md), follow the professional’s confirmed list of permitted activities.
 
-Use **편집할 회차** below the schedule to jump to a session by date across the entire plan. **이전** (previous) and **다음** (next) cross week and month boundaries. Moving to another session updates the view date and preserves your edits.
+For plans with multiple sessions, use **편집할 회차** (Session to edit) above the exercises to select a session by date. Expand **운동 일정** (Exercise schedule) to add sessions or switch between day, week, month and full-plan views. **이전** (previous) and **다음** (next) cross week and month boundaries. Moving to another session updates the view date and preserves your edits.
 
 ## Create a first draft
 
@@ -29,7 +29,7 @@ Open **다른 작성 방법 → 초안과 근거 미리보기** (Preview draft a
 
 For automatically generated general adult drafts, open **날짜별 운동과 장비 · 분량과 선택 이유** and choose a date to check sets, reps, rest and aerobic time. Preview again after changing the inputs to see added and removed exercises, unchanged and revised amounts, and the rules used for the new draft. Check each factor separately if several inputs changed. Sessions are matched by date only for the same period and an untouched draft generated in the current workspace session. Editing or reloading the draft disables this comparison. The explanation appears only in the professional view.
 
-Expand **적용 전 주차별 분량과 문헌 비교** on an alternative to compare the same weeks before and after a proposed change. Each week spans seven days from the plan start. Aerobic time includes all intensities. Multiple resistance sessions on one date count as one day. After editing, select **현재 계획 재검토** (Review current plan) and check **주차별 분량과 문헌** (Weekly totals and sources) again.
+Expand **적용 전 주차별 분량과 문헌 비교** on an alternative to compare the same weeks before and after a proposed change. Each week spans seven days from the plan start. Aerobic time includes all intensities. Multiple resistance sessions on one date count as one day. After editing, select **전체 계획 검토** (Review the whole plan) and check **주차별 분량과 문헌** (Weekly totals and sources) again.
 
 The app displays bundled general guidance by activity for ages 18–64 (WHO) and 19–64 (Korean guidance). It withholds references for unresolved required checks, restrictions other than confirmed “not applicable”, rehabilitation plans and expired material. Professionals determine individual goals and exercise clearance. Source links open external sites. The professional record **전문가용 · 확정 당시 문헌 기록** is excluded from member session views and PDFs. When an older edition cannot be verified, the app displays a notice.
 

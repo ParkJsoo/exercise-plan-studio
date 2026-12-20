@@ -37,9 +37,9 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await page.setViewportSize({width,height:900});
     await walk.fill('25');
     if(await button('검토·확정').isVisible())await hit('검토·확정');
-    await hit('현재 계획 재검토');
+    await hit('전체 계획 검토');
     await expect(page.getByText('회당 시간 제한 초과',{exact:true})).toBeVisible();
-    await expect(button('회원용 계획 확정')).toBeDisabled();
+    await expect(button('회원용 계획 확정')).toBeHidden();
     await hit('1회차 · 30분 이내 대안 보기');
     await expect(field('단축 후 목표 시간 (분 이하)')).toHaveValue('30');
     await expect(page.locator('.alternative-card')).toContainText('6세트 유지');

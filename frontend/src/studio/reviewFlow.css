@@ -159,3 +159,20 @@
     margin-bottom:8px; color:var(--accent); border-color:var(--accent); font-size:16px;
   }
 }
+@media screen {
+  #work-review .review-intro {margin:8px 0 18px}
+  #work-review .review-intro strong {font-size:17px}
+  #work-review .review-intro p {margin:6px 0 0;font-size:15px;line-height:1.6;color:var(--muted)}
+  #work-review .review-refresh.primary {min-height:50px;font-size:17px}
+  #work-review .review-refresh:not(.primary) {width:auto;border:0;padding:0;font-size:15px}
+  #work-review .review-heading:has(~ .review-refresh:not(.primary)) {margin-bottom:0}
+  #work-review .confirmation-form[data-ready=true] > h3 {
+    background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:12px 14px;
+  }
+  #work-review .confirmation-form > .check-line {margin-bottom:16px}
+  #work-review .confirmation-form > .primary {margin-top:12px}
+  .studio[data-step=work] .storage-tools .save-state button.save-current {
+    color:var(--accent);background:white;border-color:var(--control);
+  }
+  .studio[data-step=work] .review-next > button.primary {width:100%;font-size:17px;min-height:52px;margin-top:20px}
+}

@@ -64,8 +64,8 @@ for(const width of [390,820,1320])test.describe('문헌 대조 '+width+'px',()=>
     await move('검토·확정');
     await expect(page.locator('.review-status')).toContainText('평가 갱신 필요');
     await expect(page.locator('#work-review .period-evidence')).toHaveCount(0);
-    await hit('현재 계획 재검토');
-    await expect(button('회원용 계획 확정')).toBeDisabled();
+    await hit('전체 계획 검토');
+    await expect(button('회원용 계획 확정')).toBeHidden();
     await hit('1회차 · 30분 이내 대안 보기');
     const candidate=page.locator('.alternative-card .period-evidence');
     await candidate.locator('summary').click();
@@ -130,7 +130,7 @@ for(const width of [390,820,1320])test.describe('문헌 대조 '+width+'px',()=>
     await move('계획·대안');
     await expect(walk).toHaveValue('14');
     await move('검토·확정');
-    await hit('현재 계획 재검토');
+    await hit('전체 계획 검토');
     await confirm();
     await expect(sheet).not.toContainText('17분 6초');
     await download('second');
@@ -157,8 +157,8 @@ test('자료 확인 기한이 지나면 검토 표시·인용을 함께 비우�
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await expect(panel).toHaveCount(0);
   await expect(page.locator('.review-status')).toContainText('평가 갱신 필요');
-  await expect(button('회원용 계획 확정')).toBeDisabled();
-  await hit('현재 계획 재검토');
+  await expect(button('회원용 계획 확정')).toBeHidden();
+  await hit('전체 계획 검토');
   await panel.locator('summary').click();
   await expect(panel).toContainText('기한이 지났습니다');
   await expect(panel.locator('a')).toHaveCount(0);
@@ -188,7 +188,7 @@ test('대안 비교 중 자료 기한이 지나면 같은 요청으로 다시 �
   await hit('운동계획 초안 만들기');
   const walk=field('5번 걷기 시간 (분)');
   await walk.fill('25');
-  await hit('현재 계획 재검토');
+  await hit('전체 계획 검토');
   await hit('1회차 · 30분 이내 대안 보기');
   const candidate=page.locator('.alternative-card .period-evidence');
   await candidate.locator('summary').click();
@@ -196,7 +196,7 @@ test('대안 비교 중 자료 기한이 지나면 같은 요청으로 다시 �
   await page.clock.setFixedTime(new Date('2027-03-18T15:00:00Z'));
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await expect(walk).toHaveValue('25');
-  await hit('현재 계획 재검토');
+  await hit('전체 계획 검토');
   await candidate.locator('summary').click();
   await expect(candidate).toContainText('기한이 지났습니다');
   await expect(candidate.locator('a')).toHaveCount(0);

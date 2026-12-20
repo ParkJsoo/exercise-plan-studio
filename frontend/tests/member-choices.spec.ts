@@ -77,7 +77,7 @@ test(width+'px 원문에서 제외 기간 확인 후 교체·수정·확정',asy
   if(await replacement.getAttribute('open')===null)await replacement.locator('summary').click();
   for(const [k,v] of Object.entries({'세트':'1','세트당 반복':'5','세트 사이 휴식 (초)':'83'}))await replacement.getByLabel(k,{exact:true}).fill(v);
   await move('work','검토·확정');
-  await b('현재 계획 재검토').click();
+  await b('전체 계획 검토').click();
   await f('계획 확인자').fill('합성 검토자');
   await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
   if(timed){
@@ -127,7 +127,7 @@ for(const width of [390,768,1440])test(width+'px 단발 수행 범위를 읽고 
   await expect(basis).toContainText('세트 간 휴식 없음');
   await basis.screenshot({path:info.outputPath('dose.png')});
   await move('work','검토·확정');
-  await b('현재 계획 재검토').click();
+  await b('전체 계획 검토').click();
   await f('계획 확인자').fill('합성 전문가');
   await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
   const confirm=b('회원용 계획 확정'), consent=page.getByRole('checkbox',{name:/여러 주의 분량/});
@@ -144,11 +144,11 @@ for(const width of [390,768,1440])test(width+'px 단발 수행 범위를 읽고 
   await expect(confirm).toBeDisabled();
   await approval.check();await expect(confirm).toBeDisabled();
   await consent.check();await expect(confirm).toBeEnabled();
-  await b('현재 계획 재검토').click();await expect(consent).not.toBeChecked();
+  await b('전체 계획 검토').click();await expect(consent).not.toBeChecked();
   await b('기록 사용과 시작량 수정').click();
   await b('기록만 보관').click();
   await f('확인 상태 · 기본 정보·환경').selectOption('confirmed');
-  await move('work','검토·확정');await b('현재 계획 재검토').click();
+  await move('work','검토·확정');await b('전체 계획 검토').click();
   await expect(repeated).toContainText('처음 참고한 기록');
   await expect(confirm).toBeDisabled();
   await b('계획 조건').click();
@@ -158,7 +158,7 @@ for(const width of [390,768,1440])test(width+'px 단발 수행 범위를 읽고 
   await expect(page.locator('.exercise-card').filter({has:page.getByText('벽 밀기',{exact:true})})).toHaveCount(1);
   await storageAction(page,'작업 저장');await page.reload();await storageAction(page,'저장한 작업 불러오기');
   await expect(page.locator('.studio-workspace')).toBeVisible();
-  await move('work','검토·확정');await b('현재 계획 재검토').click();
+  await move('work','검토·확정');await b('전체 계획 검토').click();
   await expect(repeated).toHaveCount(0);
   await f('계획 확인자').fill('합성 전문가');
   await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();

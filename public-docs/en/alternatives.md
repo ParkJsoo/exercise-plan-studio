@@ -2,11 +2,11 @@
 
 [Project overview](../../README.en.md) · [한국어](../ko/alternatives.md) · [Create a draft](plan-creation.md) · [Review and finalize](plan-review.md)
 
-In **운동 일정** (Exercise schedule), choose the session to change. Comparing options leaves the current plan intact. Decide what can change and what must stay the same before applying an option.
+Choose a session above the exercise list. For session or weekly changes, expand **대안 비교** (Compare alternatives). Comparing options leaves the current plan intact. Decide what can change and what must stay the same before applying an option.
 
 | Change | Where to start | What to verify |
 |---|---|---|
-| One exercise | **대안** (Alternatives) for that exercise | Same movement purpose, equipment and execution requirements for the replacement |
+| One exercise | **상세 → 운동 대안 비교** (Details → Compare exercise alternatives) for that exercise | Same movement purpose, equipment and execution requirements for the replacement |
 | Total session duration | **세션 대안** (Session alternatives) | Target time, resistance sets or aerobic time to retain |
 | Existing aerobic duration | **유산소 늘리기** (Extend aerobic work) | Session limit, aerobic cap and maximum extra time |
 | Dates for an entire week | **주간 대안** (Weekly alternatives) | New first workout date, available weekdays and neighboring sessions |

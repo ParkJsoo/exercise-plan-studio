@@ -66,10 +66,10 @@ for (const width of [390,820,1320]) test.describe(width+'px', () => {
     if (width>1100) await skip('검토 의견으로 건너뛰기');
     else await enter('검토·확정');
     await check('#work-review');
-    await enter('현재 계획 재검토');
+    await enter('전체 계획 검토');
     await expect(page.getByRole('button',{name:/회원 조건 확인하기.*나이/})).toBeVisible();
     await expect(page.getByRole('button',{name:/이동.*걷기 수행 설명 수정/})).toBeVisible();
-    await expect(button('회원용 계획 확정')).toBeDisabled();
+    await expect(button('회원용 계획 확정')).toBeHidden();
     await enter('시작으로');
     await check('#task-heading');
     await enter('1회 상담·실천 안내');

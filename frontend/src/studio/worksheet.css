@@ -24,7 +24,7 @@
   font-size:16px;
 }
 @media screen {
-  .studio .studio-workspace .plan-editor > :is(.agenda,.session-editor,.period-settings,.period-comparison) {
+  .studio .studio-workspace .plan-editor > :is(.session-nav,.session-editor,.period-settings,.period-comparison) {
     padding:var(--panel-padding);
     margin:0;
     background:white;
@@ -49,7 +49,6 @@
   align-items:center;
   margin-bottom:8px;
 }
-.studio .agenda-toolbar h2 { font-size:20px; margin:0; }
 .studio .agenda-toolbar > button {
   border:0;
   color:var(--accent);
@@ -128,7 +127,7 @@
 }
 .studio .session-editor > .section-top button:hover { background:var(--accent-soft); }
 .studio .exercise-sheet {
-  --numbers:clamp(66px,10cqi,84px) clamp(72px,10cqi,84px) clamp(78px,11cqi,92px) 48px;
+  --numbers:clamp(66px,10cqi,84px) clamp(72px,10cqi,84px) clamp(78px,11cqi,92px);
   --pitch:clamp(8px,1.5cqi,16px);
   margin:8px 0 20px;
   border-top:1px solid var(--ink);
@@ -215,8 +214,6 @@
 .studio .dose-row input::-webkit-inner-spin-button { appearance:none; }
 .studio .dose-row input::placeholder { font-size:14px; color:var(--warning); }
 .studio .dose-row input:placeholder-shown { background:#fff8ec; border-color:#deba7e; }
-.studio .dose-row button { color:var(--accent); padding:6px 0; border:0; background:transparent; }
-.studio .dose-row button:hover { background:var(--accent-soft); }
 .studio .session-settings { display:flex; gap:16px; }
 .studio .session-settings > label { flex:1; }
 .studio .session-settings > .field-pair { flex:2; gap:16px; }
@@ -266,7 +263,7 @@
   .studio .sheet-line .exercise-card > summary { padding:12px 0; gap:6px; }
   .studio .sheet-line .exercise-card > summary strong { font-size:16px; }
   .studio .sheet-line .exercise-fields > .field-triple { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; align-items:end; }
-  .dose-row { grid-template-columns:repeat(3,minmax(0,1fr)) 48px; align-items:end; }
+  .dose-row { grid-template-columns:repeat(3,minmax(0,1fr)); align-items:end; }
   .dose-row label:not(.dose-minutes) span,.dose-row .dose-minutes span {
     display:block;
     font-size:14px;
@@ -276,37 +273,45 @@
   }
   .dose-row .dose-minutes { display:block; }
   .studio .dose-row .dose-minutes input { max-width:none; }
-  .studio .dose-row button { background:var(--accent-soft); }
 }
 
 @media screen {
-  .studio .plan-editor .round-jump {
-    display:grid;
-    grid-template-columns:auto minmax(0,1fr) auto;
-    gap:8px;
-    align-items:center;
-    padding:8px;
-    margin-bottom:16px;
-    border-radius:10px;
-    background:var(--subtle);
+  .studio .studio-workspace .plan-editor > .session-nav {padding:12px var(--panel-padding)}
+  .studio .round-jump {
+    display:grid;align-items:center;gap:8px;grid-template-columns:minmax(0,1fr) auto auto auto;
   }
   .studio .round-jump :is(button,select) {
-    min-width:0;
-    min-height:44px;
-    padding:6px 12px;
-    font-size:16px;
-    color:var(--accent);
-    background:white;
-    border:1px solid var(--line);
+    min-width:0;min-height:44px;padding:6px 12px;font-size:16px;
+    color:var(--accent);background:white;border:1px solid var(--line);
   }
-  .studio .round-jump select {
-    width:100%;
-    text-overflow:ellipsis;
-    font-weight:600;
-    color:var(--ink);
+  .studio .round-jump select {width:100%;text-overflow:ellipsis;font-weight:600;color:var(--ink)}
+  .studio .session-nav .agenda {margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+  .studio .round-options[open] {flex:1 0 100%;min-width:0}
+  .studio .round-jump .schedule-toggle, .studio .round-options > summary {
+    display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;width:fit-content;
+    padding:0 4px;border:0;cursor:pointer;list-style:none;font-weight:600;font-size:15px;color:var(--accent);
   }
-  @container worksheet (max-width:480px) {
-    .studio .plan-editor .round-jump {gap:4px; padding:4px}
-    .studio .round-jump :is(button,select) {padding-inline:5px}
+  .studio .round-options > summary {margin-left:auto}
+  .studio .round-options > summary::-webkit-details-marker {display:none}
+  .studio .schedule-toggle::after, .studio .round-options > summary::after {
+    content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;
+    transform:rotate(45deg);margin-bottom:4px;
+  }
+  .studio .schedule-toggle[aria-expanded=true]::after, .studio .round-options[open] > summary::after {
+    transform:rotate(225deg);margin-block:4px 0;
+  }
+  .studio .round-options .button-row {background:var(--subtle);border-radius:8px}
+  .studio .session-editor .round-options button {font-size:15px}
+  .studio .session-editor .round-heading {min-width:0;overflow-wrap:anywhere}
+  .studio .session-editor .round-heading h3 {font-size:21px}
+  .studio .studio-workspace .plan-editor > .session-editor {padding-top:16px}
+  .studio .session-editor .exercise-sheet {border-top:0}
+  .studio .session-editor .sheet-columns > span:first-child {padding-left:10px}
+  @container worksheet (width < 610px) {
+    .studio .studio-workspace .plan-editor > .session-nav {padding-block:10px}
+    .studio .session-nav .round-jump select {grid-column:1/-1;font-size:16px;padding-inline:6px}
+    .studio .session-nav .round-jump {grid-template-columns:1fr 1fr auto;gap:6px}
+    .studio .session-nav .round-jump button {padding-inline:6px;font-size:15px}
+    .studio .session-editor .round-heading h3 {font-size:18px}
   }
 }

@@ -1,3 +1,4 @@
+import { openAlternatives } from './editorTools';
 import { openMemberSections } from './memberSections';
 import { expect, test } from '@playwright/test';
 import { alternativeObstacle, blankMember, emptyPlan, generatePlan, makeExercise, proposeAlternatives, type Member } from '../src/studio/model';
@@ -120,6 +121,7 @@ for(const width of [390,820,1320]) test(width+'px 후보가 없는 운동과 회
   const results=page.locator('.alternative-results');
   await expect(results).toContainText('수행 확인 목록에서 이번 회차의 ‘하체 밀기’');
   await results.screenshot({path:info.outputPath('exercise.png')});
+  await openAlternatives(page);
   await click('세션 대안');await click('운동 시간 부족');
   await expect(results).toContainText('모두 1세트이고 유산소 운동이 없어');
   await expect(results).not.toContainText('하체 밀기');

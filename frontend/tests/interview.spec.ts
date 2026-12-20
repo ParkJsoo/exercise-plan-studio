@@ -33,7 +33,7 @@ for(const width of [390,820,1280]) test(width+'px 면담 답변으로 운동 여
   await click('운동계획 초안 만들기');
   await shot('plan');
   if(width<=1100)await click('검토·확정');
-  await click('현재 계획 재검토');
+  await click('전체 계획 검토');
   await shot('review');
   await field('계획 확인자').fill('합성 상담 담당자');
   await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();

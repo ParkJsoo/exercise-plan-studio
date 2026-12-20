@@ -35,7 +35,7 @@ async function prepareImport(page:Page,width:number,source:string,weeks=2, gear:
   await sourceCheck.check();
   const review=async()=>{
     if(compact)await page.getByRole('navigation',{name:'작업 패널 이동'}).getByRole('button',{name:'검토·확정'}).click();
-    await button('현재 계획 재검토').click();
+    await button('전체 계획 검토').click();
   };
   await review();
   return {field,button,sourceCheck,review,quick:(context:string,key:string)=>field('검토 입력 · '+context+' · '+key)};
@@ -55,7 +55,7 @@ for(const width of [390,768,1440])test(width+'px 검토에서 바로 입력 · 2
   await quick(target,'세트').fill('2');
   await expect(field('세션 날짜')).toHaveValue('2027-01-06');
   await expect(page.locator('.review-status')).toHaveText('평가 갱신 필요 · 이전 결과');
-  await expect(button('회원용 계획 확정')).toBeDisabled();
+  await expect(button('회원용 계획 확정')).toBeHidden();
   await expect(page.locator('.source-review input[type=checkbox]')).not.toBeChecked();
   await quick(target,'세트당 반복').fill('9');
   await quick(target,'세트 사이 휴식 (초)').fill('0');
@@ -113,7 +113,7 @@ test('가져온 운동에서 미정 표기를 원문과 다시 대조해도 확�
   await button('원문 대조 후 재검토').click();
   await sourceCheck.check();
   await expect(page.locator('.review-quick-lead')).toContainText('바로 입력할 값 5개');
-  await expect(button('회원용 계획 확정')).toBeDisabled();
+  await expect(button('회원용 계획 확정')).toBeHidden();
 });
 
 const dates=['2026-12-30','2027-01-06','2027-01-13','2027-01-20'];
@@ -180,7 +180,7 @@ for(const width of [390,768,1440])test(width+'px 4주 40칸 · 운동별 반복 
     await movement.apply(3).click();
     await movement.verify([0,...remaining],true);
   }
-  await expect(button('회원용 계획 확정')).toBeDisabled();
+  await expect(button('회원용 계획 확정')).toBeHidden();
   await button('원문 대조 후 재검토').click();
   await expect(sourceCheck).not.toBeChecked();
   await sourceCheck.check();
@@ -206,7 +206,7 @@ test('4주 반복 입력 · 반복 횟수가 다른 3회차는 적용 대상에�
   await movement.verify([2],false);
   const exception=page.locator('.review-sidebar li').filter({has:quick(dates[2]+' 3회차 1번 운동 '+chair,'운동 목적')});
   await expect(exception.locator('.quick-review-quote')).toContainText('2세트 9회');
-  await expect(button('회원용 계획 확정')).toBeDisabled();
+  await expect(button('회원용 계획 확정')).toBeHidden();
 });
 
 test('복원한 계획의 회차 또는 운동 식별자가 중복이면 여러 회차에 적용하지 않는다',async()=>{
@@ -420,7 +420,7 @@ for (const width of [390,768,1440]) test(width+'px 머신 8회차 · 직접 작�
     await expect(blanks).toHaveCount(i===0?40:0);
     for(const [key,value] of Object.entries(values)) await expect(quick(context(7),key)).toHaveValue(value);
   }
-  await expect(button('회원용 계획 확정')).toBeDisabled();
+  await expect(button('회원용 계획 확정')).toBeHidden();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   await button('원문 대조 후 재검토').click();
   await expect(sourceCheck).not.toBeChecked();
@@ -454,13 +454,13 @@ test('휴대폰에서 원문만 검토하면 회원 정보 누락을 모아 보�
   await page.getByLabel('계획 시작일',{exact:true}).fill('2026-12-16');
   await click('원문 읽고 확인하기');
   await click('검토·확정');
-  await click('현재 계획 재검토');
+  await click('전체 계획 검토');
   const list=page.getByRole('list',{name:'현재 검토 결과'});
   await expect(list.locator('.member-omission')).toHaveCount(7);
   await expect(list).not.toContainText('확인 확인 필요');
   await expect(list.getByText('현재 증상·건강 확인 필요',{exact:true})).toBeVisible();
   await expect(list.getByText('읽힌 계획 확인 대기',{exact:true})).toBeVisible();
-  await expect(page.getByRole('button',{name:'회원용 계획 확정'})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'회원용 계획 확정'})).toBeHidden();
   await click('운동 제한 확인하기');
   await expect(page.getByLabel('확인 상태 · 운동 제한',{exact:true})).toBeFocused();
 });
@@ -486,7 +486,7 @@ test('회원 대화 중 운동 카드에서 직접 선택한 항목만 적용하
   for (const check of await choices.getByRole('checkbox').all()) await check.check();
   await button('선택한 5개 입력').click();
   await expect(page.locator('.review-quick-lead')).toContainText('입력 완료');
-  await expect(button('회원용 계획 확정')).toBeDisabled();
+  await expect(button('회원용 계획 확정')).toBeHidden();
   await button('원문 대조 후 재검토').click();
   await expect(sourceCheck).not.toBeChecked();
   await sourceCheck.check();

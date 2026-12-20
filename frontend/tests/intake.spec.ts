@@ -59,7 +59,7 @@ for(const width of [390,768,1440]) test(width+'px 회원 면담 · 가능 시간
   expect(await page.evaluate(()=>document.body.scrollWidth)).toBeLessThanOrEqual(width);
   await click('운동계획 초안 만들기');
   if(width<=1100)await click('검토·확정');
-  await click('현재 계획 재검토');
+  await click('전체 계획 검토');
   await field('계획 확인자').fill('합성 담당자');
   await page.getByRole('checkbox',{name:/실행량·제한·부하/}).check();
   await click('회원용 계획 확정');

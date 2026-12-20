@@ -1,3 +1,4 @@
+import { openAlternatives } from './editorTools';
 import {test,expect} from '@playwright/test';
 import {blankMember, generatePlan, proposeAlternatives, reviewPlan, restorePlan, type Member} from '../src/studio/model';
 
@@ -24,6 +25,7 @@ for(const width of [390,768,1440]) test(width+'px 주 경계 · 일정 이동 �
   const compact=await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible();
   if(compact)await click('계획 준비');
   await fill('계획 시작일','2026-12-14');await fill('계획 기간 (주)','2');await click('운동계획 초안 만들기');
+  await openAlternatives(page);
   await click('주간 대안');await fill('바꾸려는 이유','첫 주 이틀 연기');await fill('옮길 첫 운동일','2026-12-16');await click('대안 찾기');
   const card=page.locator('.alternative-card').first();
   await expect(card).toContainText('날짜 간격 3일 → 1일');
