@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { ArrowDown } from 'lucide-react';
+import { ArrowDown, ArrowLeft } from 'lucide-react';
 import { editVisit, visitAerobicLimit, type VisitDraft } from './visitModel';
 import { guideSummary } from './visit/guideDraft';
 import { actionRestriction, exerciseGate } from './visit/restrictions';
@@ -10,10 +10,9 @@ const observations=[
   '멈춰 쉬는 방법을 시연함',
 ];
 
-export function VisitFieldNotes({initial,original,apply,cancel}:{
-  initial:VisitDraft; original:string; apply:(draft:VisitDraft,review:boolean)=>void; cancel:()=>void;
+export function VisitFieldNotes({draft,setDraft,original,apply,back}:{
+  draft:VisitDraft; setDraft:(draft:VisitDraft)=>void; original:string; apply:(draft:VisitDraft,review:boolean)=>void; back:()=>void;
 }) {
-  const [draft,setDraft]=useState(initial);
   const [changed,setChanged]=useState(false);
   const reply=useRef<HTMLTextAreaElement>(null);
   const observation=useRef<HTMLDivElement>(null);
@@ -42,7 +41,7 @@ export function VisitFieldNotes({initial,original,apply,cancel}:{
   return <div className="field-notes">
     <header>
       <h2 tabIndex={-1} ref={heading} id="transcript-heading">걷기 초안과 현장 확인</h2>
-      <button type="button" onClick={cancel}>취소</button>
+      <button type="button" onClick={back}><ArrowLeft aria-hidden="true" size={16}/>메모 수정</button>
     </header>
     <div className="transcript-columns">
       <div>

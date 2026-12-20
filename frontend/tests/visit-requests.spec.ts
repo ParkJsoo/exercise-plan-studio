@@ -44,6 +44,7 @@ for(const width of [1366,820,390]) test('자동 작성은 보류하고 확인한
   await page.setViewportSize({width,height:900});
   await page.goto('/');
   await page.getByRole('button',{name:'메모로 상담 시작'}).click();
+  await page.getByRole('button',{name:'AI · 원문 인용 · 문헌 근거'}).click();
   const dialog=page.getByRole('dialog');
   const memo=dialog.getByLabel('회원이 한 말',{exact:true});
   const question=dialog.getByLabel('회원용 질문',{exact:true});
@@ -79,6 +80,7 @@ for(const width of [1366,820,390]) test('자동 작성은 보류하고 확인한
 test('서버 보류도 연결 실패와 구분하고 직접 편집을 유지한다',async({page})=>{
   await page.goto('/');
   await page.getByRole('button',{name:'메모로 상담 시작'}).click();
+  await page.getByRole('button',{name:'AI · 원문 인용 · 문헌 근거'}).click();
   await page.route('**/consultation/wording',r=>r.fulfill({json:{hold:'unclear',draft:null}}));
   const dialog=page.getByRole('dialog');
   await dialog.getByLabel('회원이 한 말',{exact:true}).fill('오늘 수업은 어디서 하나요?');
@@ -118,6 +120,7 @@ for(const width of [1366,820,390]) test('현재 질문만 따로 옮기고 원�
   await page.setViewportSize({width,height:900});
   await page.goto('/');
   await page.getByRole('button',{name:'메모로 상담 시작'}).click();
+  await page.getByRole('button',{name:'AI · 원문 인용 · 문헌 근거'}).click();
   const dialog=page.getByRole('dialog');
   const field=(name:string)=>dialog.getByLabel(name,{exact:true});
   const button=(name:string)=>dialog.getByRole('button',{name,exact:true});

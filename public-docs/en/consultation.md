@@ -15,7 +15,7 @@ For example, if the visitor is waiting for a work schedule, leave the exercise l
 
 For a question such as “주말에 체육관을 이용할 수 있을까요?” (Can I use the gym on weekends?), follow these steps. The note remains available if the local AI connection fails.
 
-1. Choose the visit reason and compare **회원용 질문** (visitor-facing question) with the note. If **설명 안내만 작성** (write an explanation only) appears in the basic draft, select it. Any activity and experience entries remain unconfirmed. If you started with **항목별로 입력**, enter the question and visit reason and select **설명 안내 바로 작성**.
+1. Choose **시설·이용 문의** (facility use) as the visit reason and compare **회원용 질문** (visitor-facing question) with the note. If **설명 안내만 작성** (write an explanation only) appears in the basic draft, select it. Any activity and experience entries remain unconfirmed. If you started with **항목별로 입력**, enter the question and visit reason and select **설명 안내 바로 작성**.
 2. Fill in **오늘 상담의 요점** (summary) and **먼저 확인하거나 다시 상담할 내용** (what to check next). If the hours are unknown, give a concrete next step such as “Ask the gym reception desk about weekend hours.”
 3. Record the reviewer’s name and the visitor’s actual response or opportunity for questions. Select **현재 상담 내용 검토**, check the preview and complete the professional confirmation before finalizing.
 
@@ -27,7 +27,7 @@ After [local AI setup](getting-started.md#local-ai-setup), try this synthetic ex
 
 > 팔굽혀펴기 여덟 개라 그랬는데 영상 보니 끝까지 내려간 건 다섯 개네요. 나머지도 횟수에 넣어도 되는 거예요?
 
-1. Choose **메모로 상담 시작** and enter the Korean note once in **회원이 한 말** (What the client said). Omit names, contact details and private records. **AI로 안내문 작성** sends the entire note to the local API and Ollama on this computer.
+1. Choose **메모로 상담 시작** and enter the Korean note once in **회원이 한 말** (What the client said). Omit names, contact details and private records. Expand **AI · 원문 인용 · 문헌 근거** (AI, quotations and references). Selecting **AI로 안내문 작성** sends the entire note to the local API and Ollama on this computer.
 2. Under **방문 이유** (Reason for the visit), choose **현재 운동 조절** (Adjust current exercise). Check **회원의 질문** (question), **상담 요점** (summary) and **먼저 확인할 내용** (follow-up) against the note. Fill any empty fields.
 3. This draft quotes the statement before the question under **원문 인용**. Clarify what “the others” refers to and distinguish eight attempts from five full repetitions in the summary. Results can vary by model and environment.
 
@@ -69,10 +69,11 @@ Choose **메모로 상담 시작** (Start with a note) on the start screen, or *
 
 > 42세 운동 시작 고민. 평소 출근길 걸음. 작년 수영. 회사 복도, 점심 직후 15분 여유. 걷기 8분 희망. 개방 시간 확인.
 
-1. Compare the fields with the note and edit the visitor-facing question and reminders. The example has 15 minutes available and a requested 8-minute walk including rest. Clear the walk duration to omit the candidate. For excerpts, choose **로컬 AI로 정리** before editing any fields.
+1. Compare the fields with the note and edit the visitor-facing question and reminders. The example has 15 minutes available and a requested 8-minute walk including rest. Clear the walk duration to omit the candidate. Expand **AI · 원문 인용 · 문헌 근거** to use excerpts or search references. **로컬 AI로 정리** is available before you edit the fields.
 2. **Ask separately** about current discomfort and restrictions set by the responsible professional. Only after checking the circumstances and receiving two negative answers, choose **활동 여건 확인 · 현재 불편과 운동 제한 모두 없음**. This option appears for some adult walking notes and disappears if you edit **회원용 질문**. If the button is missing or either answer is positive or unknown, choose the button ending in **걷기 후보 추가** or **계속** and check the status and source separately in **정보·측정**.
-3. Check the proposed method, intensity, rest, fallback and stop conditions. Select a phrase only if it matches your observation, or enter your own. Record the visitor’s actual reply. Changing the duration requires a new observation and reply. The previous reply stays out of the handout. Use **상세 수정·보류** to edit details or defer an action.
-4. Choose **회원과 …분 걷기 합의 후 검토** only after agreeing on the duration with the visitor. Enter the reviewing professional’s name and check the current preview. Changes require a fresh confirmation.
+3. If you selected the wrong health answers, use **메모 수정** (edit note). This keeps the note and field edits and clears both health answers. If you changed the duration or recorded an observation or reply, you will be asked before discarding those changes.
+4. Check the proposed method, intensity, rest, fallback and stop conditions. Select a phrase only if it matches your observation, or enter your own. Record the visitor’s actual reply. Changing the duration requires a new observation and reply. The previous reply stays out of the handout. Use **상세 수정·보류** to edit details or defer an action.
+5. Choose **회원과 …분 걷기 합의 후 검토** only after agreeing on the duration with the visitor. Enter the reviewing professional’s name and check the current preview. Changes require a fresh confirmation.
 
 If no action was agreed, follow the path for your current step.
 

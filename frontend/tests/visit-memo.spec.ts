@@ -65,6 +65,7 @@ test('원문 수정과 AI 중단, 수동 질문 수정 후의 입력을 보존�
     await wait;
     await route.fulfill({json:{quotes:{question:'과거 메모'}}});
   });
+  await page.getByRole('button',{name:'AI · 원문 인용 · 문헌 근거'}).click();
   await page.getByRole('button',{name:'로컬 AI로 정리'}).click();
   await page.getByRole('button',{name:'정리 중단'}).click();
   resume();

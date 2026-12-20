@@ -17,6 +17,7 @@ for(const [width,height] of [[393,852],[810,1080],[1366,768]])test.describe(widt
     await expect(dialog.locator('footer')).toContainText('방문 이유를 선택하세요.');
     await expect(button(explain)).toBeDisabled();
     await expect(field('정리한 질문')).toHaveCount(0);
+    await hit('AI · 원문 인용 · 문헌 근거');
     await hit('AI로 안내문 작성');
     await expect(dialog.getByText(/로컬 AI에 연결하지 못했습니다/)).toBeVisible();
     await expect(field('회원이 한 말')).toHaveValue(note);
@@ -136,6 +137,7 @@ test('응답 대기 중에는 설명으로 건너뛰지 않고 중단 후 수정
   await hit('메모로 상담 시작');
   await fill('회원이 한 말',note);
   await page.getByRole('dialog').getByRole('button',{name:topic}).click();
+  await hit('AI · 원문 인용 · 문헌 근거');
   try {
     await Promise.all([page.waitForRequest(endpoint),hit('AI로 안내문 작성')]);
     await expect(button(explain)).toBeDisabled();

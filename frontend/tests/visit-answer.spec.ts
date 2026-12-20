@@ -11,6 +11,7 @@ test.beforeEach(async({page})=>{
   await page.clock.setFixedTime(new Date('2026-12-19T00:00:00Z'));
   await page.goto('/');
   await page.getByRole('button',{name:'메모로 상담 시작'}).click();
+  await page.getByRole('button',{name:'AI · 원문 인용 · 문헌 근거'}).click();
 });
 
 test('지침은 선택하고 대조해야 설명 안내에 들어가며 검색용 표기는 제외한다',async({page})=>{

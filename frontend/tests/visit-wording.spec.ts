@@ -8,6 +8,7 @@ const draft={evidence:'퇴근하면 공원은 어두워요',question:'회사 근
 test.beforeEach(async({page})=>{
   await page.goto('/');
   await page.getByRole('button',{name:'메모로 상담 시작'}).click();
+  await page.getByRole('button',{name:'AI · 원문 인용 · 문헌 근거'}).click();
 });
 
 test('요점과 회원 안내를 따로 수정하고 설명 초안으로만 옮긴다',async({page})=>{

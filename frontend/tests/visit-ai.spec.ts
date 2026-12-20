@@ -35,6 +35,7 @@ test('명시적으로 요청한 뒤 대조하고 직접 수정할 수 있다',as
   });
   await page.getByLabel('회원이 한 말',{exact:true}).fill(note);
   expect(calls).toBe(0);
+  await page.getByRole('button',{name:'AI · 원문 인용 · 문헌 근거'}).click();
   await page.getByRole('button',{name:'로컬 AI로 정리'}).click();
   await expect(page.getByText('상담 요점 초안')).toBeVisible();
   await expect(page.getByLabel('정리한 가능 시간 (분)')).toHaveValue('15');

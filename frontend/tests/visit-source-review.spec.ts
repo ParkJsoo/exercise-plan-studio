@@ -10,6 +10,7 @@ const summary='“평소에 걷고 있어요. 주말에는 쉬어요.”';
 test.beforeEach(async({page})=>{
   await page.goto('/');
   await page.getByRole('button',{name:'메모로 상담 시작'}).click();
+  await page.getByRole('button',{name:'AI · 원문 인용 · 문헌 근거'}).click();
   await page.getByLabel('회원이 한 말',{exact:true}).fill(text);
 });
 

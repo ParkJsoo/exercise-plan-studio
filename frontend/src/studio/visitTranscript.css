@@ -46,7 +46,22 @@
   .studio .transcript-columns p {margin:0; color:var(--muted); line-height:1.5; font-size:14px}
   .transcript-reasons,.transcript-pair {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
   .studio .transcript-reasons button {min-height:44px}
+  .transcript-reasons button:last-child:nth-child(odd) {grid-column:1 / -1}
   .studio .transcript-reasons button[aria-pressed=true] {background:var(--accent);color:white}
+  .studio .visit-transcript .memo-tools-toggle {
+    display:flex;align-items:center;justify-content:space-between;
+    min-height:44px;padding:10px 0;color:var(--accent);background:transparent;
+    border:0;border-top:1px solid var(--line);border-radius:0;white-space:normal;
+  }
+  .memo-tools-toggle[aria-expanded=true] svg {transform:rotate(180deg)}
+  .visit-transcript #memo-tools:not([hidden]) {display:grid;gap:12px}
+  .visit-transcript #memo-tools .local-assist {border:0;margin:0;padding:0}
+  .studio .visit-transcript .memo-missing {
+    display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 0;
+    background:transparent;border:0;text-align:left;white-space:normal;color:var(--accent);
+  }
+  .studio .visit-transcript .memo-missing svg {flex:none}
+  .studio .visit-transcript .field-notes header button {display:flex;align-items:center;gap:5px}
   .transcript-reference {background:#f3f8f5; padding:14px; margin-bottom:16px; overflow-wrap:anywhere}
   .transcript-reference p {white-space:pre-wrap; max-height:24vh; overflow:auto}
   .transcript-reference button {margin:0 8px}
