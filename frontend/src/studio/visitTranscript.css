@@ -105,7 +105,8 @@
 }
 @media screen {
   .studio .visit-transcript .ai-outline textarea {min-height:72px;background:white}
-  .studio .visit-transcript .ai-outline label {margin-top:8px}
+  .studio .visit-transcript .ai-outline strong + label {margin-top:8px}
+  .studio .visit-transcript .source-question p {margin-top:4px}
   .studio .visit-transcript .memo-warning {color:var(--alert);font-weight:650}
   .studio .visit-transcript footer {gap:12px;align-items:center;flex-wrap:wrap}
   .visit-transcript footer > span {flex:1 1 200px}

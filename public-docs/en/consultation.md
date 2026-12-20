@@ -11,6 +11,16 @@ Choose **메모로 상담 시작** (Start with a note) on the start screen, or *
 
 For example, if the visitor is waiting for a work schedule, leave the exercise list empty. Under **먼저 확인하거나 다시 상담할 내용** (what to check next), you might write “Check next week’s work schedule for available breaks.”
 
+## Answer a question without agreeing on exercise
+
+For a question such as “주말에 체육관을 이용할 수 있을까요?” (Can I use the gym on weekends?), follow these steps. The note remains available if the local AI connection fails.
+
+1. Choose the visit reason and compare **회원용 질문** (visitor-facing question) with the note. If **설명 안내만 작성** (write an explanation only) appears in the basic draft, select it. Any activity and experience entries remain unconfirmed. If you started with **항목별로 입력**, enter the question and visit reason and select **설명 안내 바로 작성**.
+2. Fill in **오늘 상담의 요점** (summary) and **먼저 확인하거나 다시 상담할 내용** (what to check next). If the hours are unknown, give a concrete next step such as “Ask the gym reception desk about weekend hours.”
+3. Record the reviewer’s name and the visitor’s actual response or opportunity for questions. Select **현재 상담 내용 검토**, check the preview and complete the professional confirmation before finalizing.
+
+For a walking candidate or wording that requires individual checks, such as a health concern or restriction, follow the [interview steps](#enter-the-interview-in-one-pass).
+
 ## Draft a guide from conversational notes
 
 After [local AI setup](getting-started.md#local-ai-setup), try this synthetic example. You can also use the [default fields](#enter-the-interview-in-one-pass) without AI.

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ClipboardList, NotebookPen } from 'lucide-react';
 import { VisitFieldNotes } from './VisitFieldNotes';
+import { guideSummary } from './visit/guideDraft';
 import { answerEligible, type Answer } from './visit/answer';
 import { editionState } from './plan/evidence';
 import { VisitEvidence } from './VisitEvidence';
@@ -146,6 +147,10 @@ function TranscriptDialog({draft,apply,close}:Props & {close:(cancelled?:boolean
   const walk=!!values.walkMinutes;
   const suggested=walk && /(?:걷기|운동)\s*시작/.test(values.question ?? '') ? '운동 시작' : '';
   const question=wording ?? visitorQuestion(values);
+  // Show a separate source field only when the visitor wording differs or
+  // a model located the phrase. Keep it mounted while the source is edited.
+  const compareQuestion=!!suggestedValues.question &&
+    (suggestedValues.question!==visitorQuestion(suggestedValues) || ai?.added.includes('question'));
   const caution=interviewCaution(text);
   const reason=manualReason || suggested;
   const evidenceQuestion=written?.question ?? located?.question ?? question;
@@ -177,6 +182,14 @@ function TranscriptDialog({draft,apply,close}:Props & {close:(cancelled?:boolean
   const confirm=!!values.activity?.trim() && !!values.experience?.trim();
   const hold=!walk && !draft.summary && !draft.nextCheck && !values.check && holdWording(text);
   const quick=reason && !pending && question.trim() && wording===undefined && !caution && fieldEligible(draft,values,text);
+  const hasText=!!text.trim();
+  const canExplain=hasText && canWrite && !walk && !hold && !draft.actions.length && !caution &&
+    !interviewCaution([question,...Object.values(values)].join(' ')) && (wording!==undefined || !requestHold(text));
+  // Field order follows the source, never the deferral option that changes
+  // as soon as the first character is typed into the follow-up field.
+  const checkFirst=!hasBackground && !hasWalk;
+  const missing=!hasText ? '회원이 한 말을 적으세요.' : !reason ? '방문 이유를 선택하세요.' :
+    !question.trim() ? '방문자에게 확인한 질문을 회원용 질문에 적으세요.' : '';
   const complete=written && (!(written.sourceQuote || answer) || quoteChecked) &&
     [written.question,written.summary,written.check].every(v=>v.trim());
   function submit(path:string|null) {
@@ -204,7 +217,16 @@ function TranscriptDialog({draft,apply,close}:Props & {close:(cancelled?:boolean
       close();
       return;
     }
-    if(pending || !text.trim() || !reason || !question.trim()) return;
+    if(pending || missing) return;
+    if(path==='explain'){
+      if(!canExplain) return;
+      // Retain the entries for later discussion without attesting to activity.
+      const next=applyInterview(draft,{...values,question},reason,false);
+      next.summary=guideSummary(next);
+      apply(next,text,false,true);
+      close();
+      return;
+    }
     const next=applyInterview(draft,{...values,question},reason,path!=='hold');
     if(path==='hold' && hold){
       next.summary=hold.summary;
@@ -234,7 +256,6 @@ function TranscriptDialog({draft,apply,close}:Props & {close:(cancelled?:boolean
   function cancel(){
     if(!(text || corrections || reason || fieldDraft) || window.confirm('입력한 원문과 수정 내용을 버릴까요?')) close(true);
   }
-  const hasText=!!text.trim();
   function field(key:keyof Answers,label:string,numeric=false){
     const props={
       value:values[key] ?? '', placeholder:'직접 보완', 'aria-label':'정리한 '+label,
@@ -278,7 +299,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:(cancelled?:boolean
             heading.current?.scrollIntoView({block:'start'});
           }}>{written?'안내문 초안 보기':'정리한 항목 보기'}<ArrowDown aria-hidden="true" size={16}/></button>}
           {!prose && hasText && <aside className="ai-outline">
-            <strong>상담 요점 초안</strong>
+            {(walk || hold || values.check || ai) && <strong>상담 요점 초안</strong>}
             <label>회원용 질문 · 수정 가능
               <textarea rows={2} aria-label="회원용 질문" value={question} placeholder="오늘 해결할 질문을 적으세요."
                 onChange={e=>{stop();setCorrections(values);setWording(e.target.value);}}/></label>
@@ -397,7 +418,11 @@ function TranscriptDialog({draft,apply,close}:Props & {close:(cancelled?:boolean
             <p role="alert" className="memo-warning">근거와 표현을 확인하지 못한 문장은 비워 두었습니다.</p>}
         </> : <>
           <p>빠지거나 잘못 읽은 항목만 고치세요. 불편·제한과 합의는 직접 확인합니다.</p>
-          {wording===undefined ? field('question','질문') : <p>회원용 질문을 직접 수정했습니다.</p>}
+          {wording===undefined && compareQuestion && <div className="source-question">
+            {field('question','질문')}
+            <p>원문에서 읽은 표현입니다. 수정하면 회원용 질문도 바뀝니다.</p>
+          </div>}
+          {checkFirst && field('check','안내문에 넣을 확인 사항')}
           <OptionalFields filled={hasBackground} label="활동과 여건 추가">
             <div className="transcript-pair">{field('age','나이',true)}{field('minutes','가능 시간 (분)',true)}</div>
             <div className="transcript-pair">{field('activity','현재 활동')}{field('experience','운동 경험')}</div>
@@ -408,7 +433,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:(cancelled?:boolean
             <div className="transcript-pair">{field('when','시작 시점')}{field('walkMinutes','휴식 포함 총시간 (분)',true)}</div>
             <p>총시간을 지우면 걷기 후보와 시작 시점을 제외합니다.</p>
           </OptionalFields>}
-          {field('check','안내문에 넣을 확인 사항')}
+          {!checkFirst && field('check','안내문에 넣을 확인 사항')}
         </>}
         </div>}
       </div>
@@ -419,14 +444,15 @@ function TranscriptDialog({draft,apply,close}:Props & {close:(cancelled?:boolean
           <button type="submit" name="explain" className="primary" disabled={!reason || !complete}>실천 미정 · 설명 안내 검토</button>
         </div>
       </footer> : <footer>
-        <span>{date} 회원 면담<br/>{!text.trim() || !reason || !question.trim() ? '메모와 질문을 입력하고 방문 이유를 선택하세요.' :
+        <span>{date} 회원 면담<br/>{missing || (canExplain ? '운동을 정하지 않으면 설명 안내만 작성하세요. 활동 여건과 제한을 확인하려면 계속하세요.' :
           quick ? '현재 불편과 담당자의 운동 제한을 각각 물어보세요. 하나라도 있거나 미확인이면 개별 확인으로 진행하세요.' :
-          '불편·제한은 다음 단계에서 기록하세요. 미확인 시 실천을 보류할 수 있습니다.'}</span>
+          '불편·제한은 다음 단계에서 기록하세요. 미확인 시 실천을 보류할 수 있습니다.')}</span>
         <div className="transcript-submit">
-          <button className={hold?'':'primary'} disabled={!!pending || !text.trim() || !reason || !question.trim()} type="submit">
+          <button className={hold || canExplain?'':'primary'} disabled={!!pending || !!missing} type="submit">
             {confirm?'활동 여건 확인하고':'입력한 내용으로'} {walk?'걷기 후보 추가':'계속'}
           </button>
-          {hold && <button type="submit" className="primary" name="hold" disabled={!!pending || !reason || !question.trim()}>운동 보류 · 설명 초안 검토</button>}
+          {canExplain && <button type="submit" className="primary" name="explain" disabled={!!pending || !!missing}>설명 안내만 작성</button>}
+          {hold && <button type="submit" className="primary" name="hold" disabled={!!pending || !!missing}>운동 보류 · 설명 초안 검토</button>}
           {quick && <button type="submit" name="field">활동 여건 확인 · 현재 불편과 운동 제한 모두 없음</button>}
         </div>
       </footer>}

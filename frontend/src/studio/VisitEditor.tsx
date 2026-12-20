@@ -374,7 +374,7 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
           sectionRefs.current.facts?.querySelectorAll<HTMLDetailsElement>('.visit-answer').forEach((d,i)=>{
             d.open=i===1 || !next.member.activity || !next.member.experience;
           });
-          if(explanation) move('review');
+          if(explanation) move('review', !next.summary ? '[aria-label="오늘 상담의 요점"]' : undefined);
           else move(next.actions[0]?.method ? 'actions':'facts');
         }}/>}
         <div className="visit-topic">
@@ -545,8 +545,8 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
         </details>}
         {!!draft.summary && draft.summary===guideSummary(draft) && <p className="visit-hint">상담 내용으로 작성한 초안입니다. 회원에게 전할 요점과 확인 사항을 대조하고 수정하세요.</p>}
         <Note label="오늘 상담의 요점" value={draft.summary} onChange={v => field('summary', v)} placeholder="확인한 내용으로 설명할 수 있는 점" />
+        <Note label="먼저 확인하거나 다시 상담할 내용" value={draft.nextCheck} onChange={v => field('nextCheck', v)} placeholder="무엇을 어디에서 확인하면 될까요?" />
         <Note label="안내문에 담을 확인 사실·출처 (선택)" value={draft.publicFacts ?? ''} onChange={v => field('publicFacts', v)} placeholder="이번 질문에 필요한 확인 사실과 출처만 적으세요. 전체 병력이나 식별 정보는 옮기지 않습니다." />
-        <Note label="먼저 확인하거나 다시 상담할 내용" value={draft.nextCheck} onChange={v => field('nextCheck', v)} />
         <Field inputId="visit-professional" label="확인 상담자" value={draft.professional} onChange={v => field('professional', v)} />
         <h3>상담 기록 <small>안내문에 미포함</small></h3>
         {draft.previousTeachBack && <details><summary>조건 변경 전 회원 답변 · 전달 제외</summary><p>{draft.previousTeachBack}</p></details>}
