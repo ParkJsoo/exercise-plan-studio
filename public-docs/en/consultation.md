@@ -132,9 +132,17 @@ Select an edition to find its PDF and print controls above the guide. **전달 �
 
 1. Choose **상담 시작** and enter a preferred name, age or age band if known. You can also check height, weight and an InBody report. All details are optional. Select **면담 시작** (Start interview) to continue. The app does not save the temporary name or age band.
 2. Ask the client the question on screen and record the answer. Tapping a quick reply records it immediately. To undo a tap, choose **방금 답변 취소** before typing the next reply. For place or available time, enter both together, such as “집 20분” (20 minutes at home). For example, enter “꾸준히 운동하고 싶은데 매번 그만둬요.” When asked why the client stopped, enter “야근이 잦았어요.” The next question asks when the client can find time. Choose **다른 질문** to switch questions or **나중에 확인** to defer an answer.
-3. Select **여기까지 정리** and apply only the details you checked against the replies. For simple inquiries about fees or opening hours, you can choose and edit a suggested question for the handout. Autosave and backups exclude the temporary conversation. Applying or discarding it clears the conversation. You cannot resume it from a saved visit. Check health information, restrictions and agreement on actions separately.
+3. Select **여기까지 정리** and apply only the details you checked against the replies. For simple inquiries about fees or opening hours, you can choose and edit a suggested question for the handout. Autosave and backups exclude the temporary conversation. Applying or discarding it clears the conversation. Check health information, restrictions and agreement on actions separately.
 
 After [local AI setup](getting-started.md#local-ai-setup), open the [combined workspace](http://127.0.0.1:8002). Follow-up questions appear automatically. Quick replies for details such as place, time and activity advance immediately without waiting for a model response. Only the latest eligible reply, topic status and context cues go to the API and Ollama on this computer. The drafting model and port settings below apply. Omit real names, contact details, health information and private notes from answers. If the app cannot connect or gets no response within two seconds, it continues with a built-in question. **AI 중지** stops requests for the current interview until you enable them again.
+
+### Continue a saved consultation
+
+Open **저장한 상담**, check the record number and choose **면담 이어가기**. The interview starts with missing details based on the information you applied earlier. If the time available has changed, select **다시 묻기** next to that field in **이전 상담 기록** and record the new reply. Choose **여기까지 정리**, compare the old and new values and select the changes to apply.
+
+- Starting another interview marks prior health checks and exercise agreements for review. This change applies immediately to the saved draft. If another tab has changed the record or the write fails, check the latest saved copy.
+- Compare the earlier details, sources and dates. Keep each check only after verifying it still applies. Record new discomfort or restrictions directly or mark the permitted range as unknown.
+- The app preserves prior exercise handouts and delivery records as history. You cannot deliver those exercise handouts again. Recheck observed performance and agreement before confirming a new edition. Reloading clears temporary conversations and unsubmitted replies.
 
 ## Optional local AI assistance
 

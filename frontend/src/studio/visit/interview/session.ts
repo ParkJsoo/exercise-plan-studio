@@ -1,3 +1,4 @@
+import type { PreviousFacts } from './resume';
 import type { VisitDraft } from '../types';
 import { createEntryId } from '../../entryId';
 import { allowedQuote, excerpt, extract, facilityQuestion, signals } from './extract';
@@ -5,10 +6,11 @@ import { currentTurns, decideNext, has } from './policy';
 import { modelReasons, quoteFields, type Candidate, type Disposition, type InterviewSession, type Proposal,
   type Token, type Topic, type Turn } from './types';
 
-export function startInterview(d:VisitDraft,epoch=0,sessionId=createEntryId()):InterviewSession {
+export function startInterview(d:VisitDraft,epoch=0,sessionId=createEntryId(),previous?:PreviousFacts):InterviewSession {
   const initial=[d.question,d.reason,d.preference,d.place,d.member.activity,d.member.experience].join(' ');
   const {hold,safety,privateNote}=signals(initial);
   const s:InterviewSession={
+    previous,
     token:{visitId:d.id,epoch,draftRevision:d.revision,sessionId,revision:0,requestSeq:0},
     turns:[],candidates:[],shown:[],skipped:{},askedCount:0,stopped:false,handoff:false,
     known:{purpose:d.question||d.reason,place:d.place,minutes:d.member.minutes?.toString(),
@@ -30,7 +32,7 @@ function merge(s:InterviewSession,c:Candidate) {
   const existing=s.candidates.filter(a=>a.field===c.field && a.state!=='superseded');
   if(existing.some(a=>a.quote===c.quote))return;
   const prior=s.known[c.field as Topic];
-  if(existing.length || (prior && prior!==c.quote && prior+'분'!==c.quote)){
+  if(existing.length || (!s.previous && prior && prior!==c.quote && prior+'분'!==c.quote)){
     for(const a of existing)a.state='conflict';
     c.state='conflict';
   }
@@ -43,7 +45,7 @@ function submit(s:InterviewSession,t:Turn) {
   s.privateNote ||= flags.privateNote || !!t.containsAlias;
   s.hold ||= flags.hold;
   const intent=purpose(t.text);
-  if(intent!=='practice' || s.purpose==='unknown' || t.asked==='priority' || t.correction?.field==='request' || t.correction?.field==='whole')s.purpose=intent;
+  if(intent!=='practice' || t.asked==='purpose' || s.purpose==='unknown' || t.asked==='priority' || t.correction?.field==='request' || t.correction?.field==='whole')s.purpose=intent;
   // A change of visit purpose is not an answer to the previous setting question.
   const redirected=!t.correction && (intent==='facility' || intent==='explanation');
   let items=t.containsAlias?[]:extract(redirected?{...t,asked:'purpose'}:t);
@@ -88,6 +90,7 @@ export type InterviewEvent =
   | {type:'submit'; turn:Turn}
   | {type:'skip';topic:Topic; disposition:Disposition}
   | {type:'reopen';topic:Topic}
+  | {type:'revisit';topic:'place'|'minutes'|'activity'|'preference'|'experience'|'purpose'}
   | {type:'rebase';draft:VisitDraft;containsAlias?:boolean}
   | {type:'other'|'stop'|'continue'|'handoff'|'request'|'cancel'}
   | {type:'proposal';token:Token;proposal:Proposal};
@@ -125,6 +128,11 @@ export function reduceInterview(state:InterviewSession,e:InterviewEvent):Intervi
       s.skipped[e.topic]=e.disposition;
       if(e.topic==='currentDiscomfort'||e.topic==='restriction')s.safety=true;
       break;
+    case 'revisit':
+      if(!s.previous || s.stopped || s.safety || s.hold || s.privateNote || s.clarify ||
+          !s.known[e.topic] || s.candidates.some(c=>c.state==='conflict'))return state;
+      s.next={kind:'ask',topic:e.topic,why:'기존 기록에서 바뀐 내용만 답변으로 남겨 주세요.'};
+      return s;
     case 'reopen':
       delete s.skipped[e.topic];
       s.shown=s.shown.filter(t=>t!==e.topic);

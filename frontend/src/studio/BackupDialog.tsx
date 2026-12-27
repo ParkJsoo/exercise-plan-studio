@@ -42,7 +42,7 @@ function BackupDialog({source,canExport,restored,close}:Props & {close:()=>void}
         if(all) {
           if(!await vault.run(async db=>{blob=await exportAll(db,password);},setMessage))return;
         } else blob=await createBackup(source,password);
-        if(!blob)return;
+        if(!blob || !ref.current?.isConnected)return;
         const link=document.createElement('a');
         link.href=URL.createObjectURL(blob);
         link.download='studio-'+new Date().toISOString().replace(/[:.]/g,'-')+'.epsb';

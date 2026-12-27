@@ -49,7 +49,7 @@ test.describe('면담 세션',()=>{
     expect(await writes(page)).toEqual([]);
   });
 
-  test('회원 정보를 먼저 입력해도 시작 가능하고 계획에서 가져온 회원과 저장본에는 노출하지 않는다',async({page})=>{
+  test('기본 정보에서 새 면담을 시작하고 기존 회원과 저장본에는 이어가기를 제공한다',async({page})=>{
     await page.goto('/');
     await button(page,'케이스로 계획 만들기').click();
     await field(page,'실제 나이').fill('42');
@@ -59,6 +59,7 @@ test.describe('면담 세션',()=>{
     await button(page,'저장하지 않고 상담 시작').click();
     await expect(field(page,'오늘 해결할 질문')).toBeVisible();
     await expect(button(page,'면담으로 이어가기')).toHaveCount(0);
+    await expect(button(page,'면담 이어가기')).toBeVisible();
     await button(page,'다음 방문자 시작').click();
     await button(page,'저장하지 않고 닫기').click();
     await button(page,'정보·측정').click();
@@ -79,6 +80,7 @@ test.describe('면담 세션',()=>{
     await button(page,'선택한 상담 열기').click();
     await expect(field(page,'오늘 해결할 질문')).toBeVisible();
     await expect(button(page,'면담으로 이어가기')).toHaveCount(0);
+    await expect(button(page,'면담 이어가기')).toBeVisible();
   });
 
   test('확인 전 측정값을 보호하고 인계를 취소하면 대조와 미제출 메모로 돌아간다',async({page})=>{
@@ -161,6 +163,7 @@ test.describe('면담 세션',()=>{
     await expect(page.getByRole('heading',{name:'중단·인계 기록'})).toBeVisible();
     await expect(buffer(page)).toHaveCount(0);
     await expect(button(page,'면담으로 이어가기')).toHaveCount(0);
+    await expect(button(page,'면담 이어가기')).toHaveCount(0);
     await storageAction(page,'이 상담 저장');
     expect(await writes(page)).toHaveLength(1);
   });
@@ -169,9 +172,13 @@ test.describe('면담 세션',()=>{
     await page.goto('/');
     await button(page,'항목별로 입력').click();
     await storageAction(page,'이 작업 자동 저장 켜기');
+    const before=await writes(page);
+    expect(before).toHaveLength(1);
+    await button(page,'면담으로 이어가기').click();
+    await expect(buffer(page)).toBeVisible();
     const initial=await writes(page);
     expect(initial).toHaveLength(1);
-    await button(page,'면담으로 이어가기').click();
+    expect(initial).not.toEqual(before);
     await buffer(page).fill('잠금 후 이어갈 메모');
     await button(page,'중단·인계').click();
     await field(page,'기관 절차·출처').fill('임시 기록');

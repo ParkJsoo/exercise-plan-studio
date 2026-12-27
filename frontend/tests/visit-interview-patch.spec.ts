@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { projectVisit } from '../src/studio/handoutDocument';
 import { editVisit, finalizeVisit, newVisit, reviewVisit, suggestVisitActions, visitReviewCurrent, type VisitDraft } from '../src/studio/visitModel';
 import { decodeVisit, serializeVisit } from '../src/studio/visitStorage';
+import { prepareResume } from '../src/studio/visit/interview/resume';
 import { exerciseGate } from '../src/studio/visit/restrictions';
 import { reduceInterview, startInterview } from '../src/studio/visit/interview/session';
 import { applyPatch, previewPatch, type PatchSelection } from '../src/studio/visit/interview/patch';
@@ -185,4 +186,20 @@ test('같은 문의로 정정하면 제안 문구를 최신 답변에만 연결�
   const third=reduceInterview(second,{type:'submit',turn:{id:3,kind:'correction',asked:null,
     text:'평일 요금만 궁금해요',correction:{field:'request',targetTurnId:2}}});
   expect(()=>previewPatch(draft,third,selection)).toThrow('정정');
+});
+
+test('재개 후 새로 입력한 제한 출처를 보존하고 이전 제한 없음의 출처만 명시적으로 교체한다',()=>{
+  const prior=ready(newVisit(date));
+  const {draft}=prepareResume({version:1,draft:prior,entries:[],handoffAt:null});
+  const {health,restrictions}=prior.member;
+  const session=startInterview(draft,0,'recheck',{health,restrictions});
+  const selection={values:{},safety:'pending' as const,restrictionNote:'이번 상담의 제한 확인 필요'};
+  expect(previewPatch(draft,session,selection).changes[0].before).toContain(restrictions.source);
+  const direct=editVisit(draft,v=>{v.member.restrictions.source='새 확인처';});
+  const rebased=reduceInterview(session,{type:'rebase',draft:direct});
+  expect(()=>previewPatch(direct,rebased,selection)).toThrow('기존 운동 제한 기록');
+  expect(direct.member.restrictions.source).toBe('새 확인처');
+  const reopened=startInterview(draft,0,'again',{health,restrictions:draft.member.restrictions});
+  expect(()=>previewPatch(draft,reopened,selection)).toThrow('기존 운동 제한 기록');
+  expect(()=>previewPatch(draft,session,{values:{question:'허리가 아파요.'},reconfirm:{health:true,restrictions:true}})).toThrow('대조');
 });

@@ -1,3 +1,4 @@
+import type { PreviousFacts } from './resume';
 export const topics = [
   'purpose','priority','currentDiscomfort','restriction','barrier','support',
   'availability','place','minutes','preference','equipment','activity','experience',
@@ -30,6 +31,7 @@ export type Proposal = {
   questionId: ModelTopic|null; reasonCode:typeof modelReasons[ModelTopic]|'abstain';
 };
 export type InterviewSession = {
+  previous?:PreviousFacts;
   token:Token; turns:Turn[]; candidates:Candidate[];
   known:Partial<Record<Topic,string>>; skipped:Partial<Record<Topic,Disposition>>;
   shown:Topic[]; askedCount:number; stopped:boolean; handoff:boolean;

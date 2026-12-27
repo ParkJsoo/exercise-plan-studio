@@ -1,8 +1,9 @@
+import { canReconfirm, clinicalFields, describeFact, factNames } from './visit/interview/resume';
 import { facilityQuestion } from './visit/interview/extract';
 import { mentionsAlias } from './visit/interview/client';
 import { useState } from 'react';
 import { visitReasons } from './VisitTranscript';
-import { applyPatch, previewPatch, type InterviewPatch, type PatchSelection, type PatchTarget } from './visit/interview/patch';
+import { applyPatch, previewPatch, reviewSignals, type InterviewPatch, type PatchSelection, type PatchTarget } from './visit/interview/patch';
 import type { InterviewSession, Field } from './visit/interview/types';
 import type { VisitDraft } from './visit/types';
 
@@ -10,13 +11,14 @@ export const fieldNames:Record<Field,string>={
   request:'회원용 질문',goal:'목표',barrier:'중단 계기',availability:'시간대',minutes:'가능 시간',
   place:'장소',preference:'선호·여건',activity:'현재 활동',experience:'운동 경험',equipment:'장비',
 };
-const labels:Record<PatchTarget|'restrictionNote',string>={
+const labels:Record<PatchTarget|'restrictionNote'|keyof typeof factNames,string>={
+  ...factNames,
   ...fieldNames,question:fieldNames.request,reason:'방문 이유',restrictionNote:'운동 제한 미확인',
 };
 const fields=['question','place','minutes','preference','activity','experience'] as const;
 export type Choices={
   edits:PatchSelection['values']; checks:Partial<Record<PatchTarget,boolean>>;
-  asQuestion?:boolean; safety?:PatchSelection['safety']; restrictionNote?:string; hold?:boolean;
+  reconfirm?:PatchSelection['reconfirm']; asQuestion?:boolean; safety?:PatchSelection['safety']; restrictionNote?:string; hold?:boolean;
 };
 
 function suggestions(session:InterviewSession,draft:VisitDraft) {
@@ -49,9 +51,16 @@ export function InterviewComparison({draft,session,choices,update,apply,edit,bac
   const phrasing=session.purpose==='facility' && !session.hold && !session.safety &&
     suggested.question && edits.question===undefined && facilityQuestion(suggested.question);
   if(choices.asQuestion && phrasing)values.question=phrasing;
-  const selected:PatchSelection={values:{},safety,restrictionNote,hold};
+  const selected:PatchSelection={values:{},safety,restrictionNote,hold,reconfirm:choices.reconfirm};
+  const previous=session.previous;
   for(const key of fields)if(checks[key])selected.values[key]=values[key]??'';
   if(values.reason)selected.values.reason=values.reason;
+  const risk=reviewSignals(session,selected.values);
+  const comparable=previous && !risk.hold && !risk.safety && !session.privateNote && !session.clarify &&
+    !session.candidates.some(c=>c.state==='conflict');
+  if(!comparable)selected.reconfirm=undefined;
+  if(!risk.safety)selected.safety=undefined;
+  if(!risk.hold)selected.hold=undefined;
   let patch:InterviewPatch|undefined;
   let error='';
   try {
@@ -61,7 +70,19 @@ export function InterviewComparison({draft,session,choices,update,apply,edit,bac
   }
   catch(e){error=(e as Error).message;}
   const [failed,setFailed]=useState('');
-  const change=(v:Partial<Choices>)=>{setFailed('');update({...choices,...v});};
+  const change=(v:Partial<Choices>)=>{
+    setFailed('');
+    const next={...choices,...v};
+    if(v.edits || v.checks){
+      const edits={...suggested,...next.edits};
+      const picked=Object.fromEntries(fields.filter(k=>next.checks[k]).map(k=>[k,edits[k]]));
+      const updated=reviewSignals(session,{...picked,reason:edits.reason});
+      if(updated.hold || updated.safety)next.reconfirm=undefined;
+      if(updated.hold || risk.hold)next.hold=undefined;
+      if(updated.safety || risk.safety)next.safety=undefined;
+    }
+    update(next);
+  };
   function commit(){
     if(!patch)return;
     try{ apply(applyPatch(draft,session,patch)); }
@@ -80,7 +101,7 @@ export function InterviewComparison({draft,session,choices,update,apply,edit,bac
     {fields.map(key=>{
       const value=values[key]??'';
       const label=labels[key];
-      if(!more && !value && key!=='question' && !(key in edits))return null;
+      if(!more && !value && (key!=='question' || previous && draft.question) && !(key in edits))return null;
       return <div className="guided-pick" key={key}>
         <label><input type="checkbox" aria-label={'반영 · '+label} checked={!!checks[key]}
           onChange={e=>change({checks:{...checks,[key]:e.target.checked}})}/>{label}</label>
@@ -99,9 +120,15 @@ export function InterviewComparison({draft,session,choices,update,apply,edit,bac
       </div>;
     })}
     {!more && <button type="button" onClick={()=>setMore(true)}>다른 항목 직접 입력</button>}
-    {session.hold && <label className="guided-warning"><input type="checkbox" checked={!!hold}
+    {comparable && clinicalFields.map(key=>canReconfirm(previous[key],draft.member[key]) && <label key={key} className="guided-prior">
+      <input type="checkbox" aria-label={factNames[key]+' 기존 확인 유지'} checked={!!choices.reconfirm?.[key]}
+        onChange={e=>change({reconfirm:{...choices.reconfirm,[key]:e.target.checked}})}/>
+      {factNames[key]} · 이번에도 같은 내용임을 직접 확인함
+      <small>{describeFact(previous[key])}</small>
+    </label>)}
+    {risk.hold && <label className="guided-warning"><input type="checkbox" checked={!!hold}
       onChange={e=>change({hold:e.target.checked})}/>운동 보류 의사를 대조하고 여건에 남깁니다</label>}
-    {session.safety && <div className="guided-warning">
+    {risk.safety && <div className="guided-warning">
       <strong>불편·제한 단서 대조</strong>
       <p>면담 원문과 기존 확인 기록을 함께 살펴보세요. 미확인 상태에서는 운동을 보류합니다.</p>
       <button type="button" onClick={edit}>불편·제한 직접 기록</button>
@@ -117,7 +144,7 @@ export function InterviewComparison({draft,session,choices,update,apply,edit,bac
     </div>}
     {patch && <section className="guided-preview" aria-label="반영할 변경">
       <strong>{patch.changes.length?'변경 전후':'선택한 변경 없음'}</strong>
-      {patch.changes.map(c=><div key={c.target}>{labels[c.target]} · {c.before||'미입력'} → <b>{c.after}{c.target==='minutes'?'분':''}</b></div>)}
+      {patch.changes.map(c=><div key={c.target}>{labels[c.target]} · {c.before||'미입력'}{c.target==='minutes' && c.before!=null?'분':''} → <b>{c.after}{c.target==='minutes'?'분':''}</b></div>)}
       {patch.invalidateInformation && <p>달라진 활동과 여건은 다시 확인해야 합니다.</p>}
     </section>}
     {(error || failed) && <p role="alert" className="guided-warning">{error||failed}</p>}

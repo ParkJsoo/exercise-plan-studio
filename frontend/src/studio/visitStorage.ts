@@ -4,7 +4,7 @@ import type { VisitDraft, VisitFinal } from './visitModel';
 
 export type Receipt = { method: 'paper' | 'pdf' | 'screen'; by: string; at: string };
 export type VisitEntry = { final: VisitFinal; receipt: Receipt | null };
-export type VisitRecord = { version: 1; draft: VisitDraft; entries: VisitEntry[]; handoffAt: string | null };
+export type VisitRecord = { version: 1; priorPracticeThrough?: number; draft: VisitDraft; entries: VisitEntry[]; handoffAt: string | null };
 export const visitPrefix = 'exercise-plan-studio.visit.v1.';
 const invalid = () => new Error('상담 저장 자료의 형식 또는 방문자·확정본 연결이 맞지 않습니다. 현재 화면은 유지합니다.');
 export const uuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
@@ -15,12 +15,12 @@ const draft = s.object({ id:s.short,revision:s.counter,date:s.short,reason:s.tex
   member:s.member,body:s.nullable(s.body),bodyRevision:s.counter,selectedMetrics:s.array(s.short,metrics.length),place:s.text,preference:s.text,actions:s.array(action,100),handoff:s.object({active:s.boolean,procedure:s.text,record:s.text}) });
 const finding = s.object({ status:s.enumeration('unknown','conflict','unsupported','held','clear'), blocking:s.boolean,title:s.text,detail:s.text,actionId:s.optional(s.short) });
 const final = s.object({ id:s.short,visitId:s.short,revision:s.counter,kind:s.enumeration('practice','explanation'),confirmedAt:s.short,policyVersion:s.short,draft,review:s.object({key:s.string(MAX_WORKSPACE_BYTES),policyVersion:s.short,reviewedAt:s.short,findings:s.array(finding,1000)}),selected:s.array(action,100),held:s.array(action,100),body:s.nullable(s.body) });
-const record = s.object({ version:s.enumeration(1),draft,entries:s.array(s.object({final,receipt:s.nullable(s.object({method:s.enumeration('paper','pdf','screen'),by:s.short,at:s.short}))}),30),handoffAt:s.nullable(s.short) });
+const record = s.object({ version:s.enumeration(1),priorPracticeThrough:s.optional(s.counter),draft,entries:s.array(s.object({final,receipt:s.nullable(s.object({method:s.enumeration('paper','pdf','screen'),by:s.short,at:s.short}))}),30),handoffAt:s.nullable(s.short) });
 export const canonicalVisit = (value: unknown): string => JSON.stringify(value, (_k,v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a],[b]) => a.localeCompare(b))) : v);
 const equal = (a: unknown,b: unknown) => canonicalVisit(a) === canonicalVisit(b);
 export function decodeVisit(input: unknown, id: string): VisitRecord {
   const value = record(input, {bytes:MAX_WORKSPACE_BYTES}) as VisitRecord;
-  if (!uuid(id) || id !== value.draft.id) throw invalid();
+  if ((value.priorPracticeThrough??0)>value.entries.length || !uuid(id) || id !== value.draft.id) throw invalid();
   s.confirmedMeasurement(value.draft.body);
   if (value.handoffAt !== null && (!iso(value.handoffAt) || !value.draft.handoff.active || !value.draft.handoff.procedure.trim() || !value.draft.handoff.record.trim())) throw invalid();
   const seen = new Set<string>();

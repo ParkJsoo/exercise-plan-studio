@@ -1,4 +1,5 @@
 import { editVisit } from '../edit';
+import { canReconfirm, clinicalFields, describeFact, type ClinicalField } from './resume';
 
 import type { VisitDraft } from '../types';
 import { facilityQuestion, minutesValue, signals } from './extract';
@@ -13,10 +14,11 @@ export type PatchSelection = {
   hold?: boolean;
   safety?: 'recorded'|'pending'|'excluded';
   restrictionNote?: string;
+  reconfirm?:Partial<Record<ClinicalField,boolean>>;
 };
 type Change = { turnIds:number[] } & (
   { target:'minutes'; before:number|null; after:number } |
-  { target:Exclude<PatchTarget,'minutes'>|'restrictionNote'; before:string; after:string }
+  { target:Exclude<PatchTarget,'minutes'>|'restrictionNote'|ClinicalField; before:string; after:string }
 );
 export type InterviewPatch = {
   base: Token;
@@ -64,11 +66,17 @@ function checkSafety(draft:VisitDraft, session:InterviewSession, selection:Patch
   if (session.hold && selection.hold!==true)
     throw new Error('운동을 보류한다는 뜻을 대조한 뒤 여건에 남기세요.');
   if (selection.safety==='pending') {
-    if (r.status!=='unknown' || r.source || r.confirmedAt || r.value)
+    const old=session.previous?.restrictions;
+    const retired=old?.status==='not_applicable' && !old.value && r.source===old.source && r.confirmedAt===old.confirmedAt;
+    if (r.status!=='unknown' || r.value || (!retired && (r.source || r.confirmedAt)))
       throw new Error('기존 운동 제한 기록을 보존하려면 정보·측정에서 직접 대조하세요.');
     return text(selection.restrictionNote ?? '');
   }
   if (selection.safety==='recorded') {
+    if(session.safety && session.previous && clinicalFields.every(key=>{
+      const current=draft.member[key];
+      return !current.value.trim() || current.value.trim()===session.previous![key].value.trim();
+    }))throw new Error('이번에 확인한 불편이나 제한을 직접 기록하세요. 기존 기록만으로 확인할 수 없습니다.');
     if (!r.value.trim() && !health.value.trim())
       throw new Error('불편이나 운동 제한을 직접 기록한 뒤 다시 대조하세요.');
     if (session.safety && r.status==='not_applicable')
@@ -77,12 +85,19 @@ function checkSafety(draft:VisitDraft, session:InterviewSession, selection:Patch
     throw new Error('불편이나 제한에 관한 답변을 대조하고 처리 방법을 선택하세요.');
 }
 
+// Free edits in the comparison are newer evidence, just like replies.
+export function reviewSignals(session:InterviewSession,values:PatchSelection['values']){
+  const flags=Object.values(values).map(v=>signals(typeof v==='string'?v:''));
+  return {safety:session.safety || flags.some(f=>f.safety),hold:session.hold || flags.some(f=>f.hold)};
+}
+
 export function previewPatch(draft:VisitDraft, session:InterviewSession, selection:PatchSelection):InterviewPatch {
   const {token} = session;
   if(draft.id!==token.visitId || draft.revision!==token.draftRevision ||
-      draft.handoff.active || session.handoff || draft.actions.length || draft.fromMemo) throw stale();
+      draft.handoff.active || session.handoff || (!session.previous && (draft.actions.length || draft.fromMemo))) throw stale();
   if(Object.keys(selection.values).some(key=>!targets.some(t=>t===key))) throw stale();
-  const note = checkSafety(draft,session,selection);
+  const flags=reviewSignals(session,selection.values);
+  const note = checkSafety(draft,{...session,...flags},selection);
   const changes:Change[] = [];
   for(const target of targets) {
     const picked = Object.hasOwn(selection.values,target);
@@ -110,9 +125,21 @@ export function previewPatch(draft:VisitDraft, session:InterviewSession, selecti
       throw new Error('비공개 원문을 제외하고 회원용 질문을 직접 작성하세요.');
     changes.push({target,before,after,turnIds:sourceTurns(session,target,after)});
   }
-  if (note) changes.push({target:'restrictionNote',before:'',after:note,turnIds:[]});
+  if (note){
+    const r=draft.member.restrictions;
+    const before=r.source || r.confirmedAt ? describeFact(r) : '';
+    changes.push({target:'restrictionNote',before,after:note,turnIds:[]});
+  }
+  for(const target of clinicalFields){
+    if(!selection.reconfirm?.[target])continue;
+    const previous=session.previous?.[target],now=draft.member[target];
+    if(!previous || flags.safety || flags.hold || session.privateNote || session.clarify ||
+       selection.safety || session.candidates.some(c=>c.state==='conflict') || !canReconfirm(previous,now))
+      throw new Error('기존 건강 확인과 이번 답변을 직접 대조하세요.');
+    changes.push({target,before:describeFact(now),after:describeFact(previous),turnIds:[]});
+  }
   const invalidateInformation = !['conflict','unknown'].includes(draft.member.information.status) &&
-    changes.some(({target})=>target!=='reason' && target!=='question' && target!=='restrictionNote');
+    changes.some(({target})=>target!=='reason' && target!=='question' && target!=='restrictionNote' && target!=='health' && target!=='restrictions');
   return {base:{...token},selection:structuredClone(selection),changes,invalidateInformation};
 }
 
@@ -127,7 +154,10 @@ export function applyPatch(draft:VisitDraft, session:InterviewSession, patch:Int
       switch(target) {
         case 'minutes': v.member.minutes=after; break;
         case 'activity': case 'experience': v.member[target]=after; break;
-        case 'restrictionNote': v.member.restrictions.value=after; break;
+        case 'restrictionNote':
+          v.member.restrictions={value:after,status:'unknown',source:'',confirmedAt:''};break;
+        case 'health':case 'restrictions':
+          v.member[target]={...session.previous![target]};break;
         case 'question': case 'reason': case 'preference': case 'place': v[target]=after; break;
       }
     }

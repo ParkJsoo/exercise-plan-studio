@@ -237,9 +237,11 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
   </article>;
 }
 
-export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onBodyDraftChange, onChoicePending, onReview, onGuided, direct }: {
+export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onBodyDraftChange, onChoicePending, onReview, onGuided, onResume, original,setOriginal,direct }: {
   ref:Ref<VisitNavigation>;
   onGuided?:()=>void;
+  onResume?:()=>void;
+  original:string;setOriginal:(text:string)=>void;
   direct?:{
     mode:'facts'|'handoff';measurement:boolean;initial?:boolean;excerpt?:string;back:()=>void;handoff:()=>void;
     profile:{alias:string;ageBand:string};setProfile:(profile:{alias:string;ageBand:string})=>void;
@@ -268,7 +270,10 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
   const canInterview=interviewDate && [information,health,restrictions].every(emptyFact) && !draft.member.rehab;
   // Each answer must remain a separate clause for the movement restriction parser.
   const responses=interviewAnswers(draft);
-  const [original,setOriginal]=useState('');
+  const resume=onResume && <div className="visit-resume">
+    <button type="button" className="visit-interview" onClick={onResume}>면담 이어가기</button>
+    <p className="visit-hint">다시 시작하면 건강 상태와 운동 합의를 재확인합니다. 이전 운동 안내문은 이력으로만 남습니다. 저장본에도 바로 적용됩니다.</p>
+  </div>;
   const [memoId,setMemoId]=useState<string>();
   const preview=memoWalk(draft,memoId);
   const source={source:'회원 면담',confirmedAt:draft.date};
@@ -422,6 +427,7 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
       <div className="visit-intake-column">
       <section className="visit-pane visit-question" aria-label="오늘의 상담" {...attributes('question')}>
         {onGuided && <button type="button" className="visit-interview" onClick={onGuided}>면담으로 이어가기</button>}
+        {resume}
         {startMemo && !emptyInterview && <p className="visit-hint">이 회원의 기존 정보를 유지했습니다. 질문과 방문 이유를 입력하고 정보·측정에서 기록을 확인하세요.</p>}
         <label className="visit-opening">
           <span>오늘 어떤 점이 궁금하세요?</span>
@@ -461,6 +467,7 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
       <section className="visit-pane visit-facts" aria-label="상담 정보와 선택 자료" {...attributes('facts')}>
         <h2>상담 여건과 제한</h2><p className="visit-hint">운동을 함께 정할 때는 활동 여건과 건강 상태, 운동 제한을 확인하세요.</p>
         {onGuided && <button type="button" className="visit-interview" onClick={onGuided}>면담으로 이어가기</button>}
+        {resume}
         {original && <details className="transcript-reference" open>
           <summary>면담 원문 대조 · 옮긴 문장만 저장됩니다</summary>
           <p>{original}</p>

@@ -70,3 +70,17 @@
   .visit-basics-fields {grid-template-columns:minmax(96px,.7fr) minmax(0,1.2fr);gap:14px 10px;}
   .visit-basics-fields > :first-child {grid-column:1/-1;}
 }
+
+.guided-interview .guided-prior {display:grid;gap:6px;padding:12px;background:#f5f8f7;border-radius:9px;}
+.guided-interview label.guided-prior {display:block;cursor:pointer;}
+.guided-prior small {display:block;font-weight:400;margin-top:5px;}
+.guided-prior .guided-fact {padding:0;grid-template-columns:auto minmax(0,1fr) auto;}
+.guided-prior .guided-fact button {white-space:nowrap;}
+.guided-prior p {font-size:14px;}
+
+.guided-interview .guided-prior {scroll-margin-top:76px;}
+.guided-prior p {text-wrap:pretty;}
+.guided-interview button.guided-history-link {display:none;}
+@media(max-width:900px){
+  .guided-interview button.guided-history-link {display:flex;margin:auto;}
+}
