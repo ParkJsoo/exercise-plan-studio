@@ -13,6 +13,57 @@ function say(s:InterviewSession,text:string,asked:Topic|null=null,correction?:Tu
 const start=()=>say(initial(),'헬스장에 세 번 등록했는데 매번 한 달을 못 넘겼어요. 꾸준히 하고 싶어요.');
 const several='야근 때문이에요. 토요일 오전에 집에서 20분 가능해요.';
 
+test('장소와 사용 가능한 장비를 함께 말하면 해당 장비를 또 묻지 않는다',()=>{
+  const s=say(initial(),'근력 운동을 시작하고 싶어요.','purpose');
+  const both=say(s,'집에서 가능해요. 튼튼한 의자 하나 있어요.','place');
+  expect(both.candidates.find(c=>c.field==='equipment')).toMatchObject({quote:'튼튼한 의자 하나 있어요',state:'proposed'});
+  expect(both.next).toMatchObject({topic:'minutes'});
+  expect(nextRequest(both)?.allowed).toEqual(['minutes','preference']);
+  for(const text of ['집에서 가능해요. 의자 하나 있으면 좋겠어요.','집에서 가능해요. 밴드가 있어요?',
+    '집에서 가능해요. 덤벨은 없어요.','집에서 가능해요. 의자가 있어요. 가족 얘기예요.'])
+    expect(say(s,text,'place').candidates.some(c=>c.field==='equipment'),text).toBe(false);
+  const schedule=say(initial(),'아이 낮잠 잘 때 운동하고 싶어요.','purpose');
+  expect(schedule.next.kind).toBe('ask');
+  expect(nextRequest(schedule)).toBeNull();
+});
+
+test('명확한 시간과 대략적인 여유 시간을 구분하며 처음이라는 답을 보존한다',()=>{
+  const exact=say(initial(),'몸을 좀 움직이고 싶어요. 수요일 저녁에 학교에서 25분 가능해요. 운동은 처음이에요.','purpose');
+  expect(exact.next).toMatchObject({topic:'preference'});
+  expect(Object.fromEntries(exact.candidates.map(c=>[c.field,c.quote]))).toMatchObject({
+    availability:'수요일 저녁',place:'학교',minutes:'25분',experience:'운동은 처음이에요'});
+  const approx=say(initial(),'아침 시간을 활용하고 싶어요. 거실에서 18분 정도 여유가 있어요. 운동은 처음이에요.','purpose');
+  expect(approx.next).toMatchObject({topic:'minutes'});
+  expect(suggestedMinutes(approx.turns[0])).toBe('18분');
+  expect(approx.candidates.some(c=>c.field==='minutes')).toBe(false);
+  expect(approx.candidates.find(c=>c.field==='experience')?.quote).toBe('운동은 처음이에요');
+  expect(say(approx,'15분','minutes').candidates.find(c=>c.field==='minutes')?.quote).toBe('15분');
+});
+
+test('아파트 운동실과 실제 통증을 구분하고 구체적인 조작 질문 뒤에는 경험을 먼저 묻는다',()=>{
+  const s=say(initial(),'아파트 운동실에 들어가면 기구가 낯설어요. 어디부터 배울까요?','purpose');
+  expect(s.next).toMatchObject({topic:'support'});
+  const novice=say(s,'사용법이 궁금해요. 운동은 처음이에요.','support');
+  expect(novice.candidates.find(c=>c.field==='experience')?.quote).toBe('운동은 처음이에요');
+  expect(novice.next).toMatchObject({topic:'place'});
+  const help=say(s,'실내 자전거 안장 높이를 맞추는 게 어려워요.','support');
+  expect(help.next).toMatchObject({topic:'experience'});
+  expect(nextRequest(help)?.allowed).toEqual(['experience']);
+  expect(say(help,'잘 모르겠어요.','experience').next).toMatchObject({topic:'place'});
+  expect(say(initial(),'예전에 아파트 운동실에 가봤고 걷다가 어지러워요.','purpose').next.kind).toBe('hold');
+  for(const text of ['아파트 101동 502호', '아파트 １０１-５０２', '５０２호에서 운동', '집은 14번지']){
+    const address=say(initial(),text+' 기구 사용법이 궁금해요.','purpose');
+    expect(address.privateNote,text).toBe(true);
+    expect(address.candidates).toEqual([]);
+    expect(nextRequest(address)).toBeNull();
+  }
+  for(const text of ['아파트에서 운동하면 등이 아파요.','발이 아파 트레이닝을 쉬어요.','아파트 운동실에서 어지러워요.']){
+    const warning=say(initial(),text,'purpose');
+    expect(warning.safety,text).toBe(true);
+    expect(nextRequest(warning)).toBeNull();
+  }
+});
+
 test('반복 중단 뒤 답변에 따라 질문, 확인, 설명으로 분기한다',()=>{
   const s=start();
   expect(s.next).toMatchObject({topic:'barrier'});

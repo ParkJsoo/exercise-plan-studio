@@ -28,6 +28,7 @@ export function nextRequest(s:InterviewSession) {
   const compact=text.normalize('NFKC').toLowerCase().replace(/\s/g,'');
   const flags=signals(text);
   if(!compact || [...text].length>1000 || /[\p{Cc}\p{Cf}\p{Cs}]/u.test(text) ||
+      /아이(?!디|스|들과|랑)/.test(compact) ||
       flags.caution || flags.privateNote || flags.hold || flags.safety || introduction.test(text) ||
       [identity,clinical,metrics,instruction].some(pattern=>pattern.test(compact)))return null;
   const safe=topics.filter(k=>k!=='currentDiscomfort' && k!=='restriction');

@@ -49,9 +49,14 @@ export function ranked(s:InterviewSession):ModelTopic[][] {
   if(first)groups[0].push('availability');
   if(/막막|몰랐|모르겠|낯설|사용법/.test(text))groups[0].push('support');
   if(!first && /야근|교대|바빠|바쁜|시간.*부족|근무/.test(text))groups[0].push('availability');
+  // After a concrete technique question, check familiarity before scheduling.
+  const technique=currentTurns(s).some(t=>t.asked==='support' &&
+    /사용법|자세|높이|조절법|조작법|사용 방법/.test(t.text));
+  if(technique)groups[0].push('experience');
   groups[1].push('place','minutes','preference');
   if(/장비|기구|도구|근력/.test(text))groups[1].push('equipment');
-  groups[2].push('activity','experience');
+  groups[2].push('activity');
+  if(!technique)groups[2].push('experience');
   const allowed=availableTopics(s);
   return groups.map(g=>g.filter(t=>allowed.includes(t)));
 }

@@ -18,16 +18,19 @@ export function signals(text:string) {
   const forCaution=(facilityQuestion(text)?text.replace('회비','이용료'):text).normalize('NFKC')
     .replace(/(?:궁금|(?:^|\s)(?:지금|조금|요금|방금))(?=\s*[함하한합])/g,'').replace(/\s/g,'');
   const restricted=restriction.test(clean) || /금(?:함|하|한|합)/.test(forCaution);
+  const address=/\d(?:동|호|번지)|아파트\d{1,4}[-–]\d/.test(clean);
   const privateNote=/(?:^|\s)(?:제|우리)\s*(?:형|조카|동생|언니|오빠|누나|아들|딸)(?:은|는|가|이|의|도|\s|[.,]|$)/.test(text) || privateInterview(text) || privateAttribution.test(clean) || privatePhrase.test(clean) ||
     /님|씨(?:는|가|의|에게|께|도|[.,]|$)|라고(?:해요|합니다)|회원|고객|성함|번호|관리용|아이디|코드|차트|연락|전화|카톡|계좌|비번|\d{5}|[a-z]{1,8}[-_]?\d{3,}/i.test(clean);
 
   const caution=!!interviewCaution(forCaution);
   const voluntary=/^(?:오늘은?)?(?:운동|실천)(?:은|을)?(?:보류|원치않|하지않|정하지않|안할)(?:할게요|할래요|을래요|습니다|겠어요|요)?[.!]?$/.test(clean);
-  const safety=!voluntary && (restricted || discomfort.test(clean) ||
+  // Match the location before removing spaces. "아파 트레이닝을" still reports pain.
+  const symptoms=text.normalize('NFKC').replace(/(?:^|[\s,])아파트(?=에서|에|의|내|단지|[.,\s]|$)/g,' ').replace(/\s/g,'');
+  const safety=!voluntary && (restricted || discomfort.test(symptoms) ||
     (caution && !/정정|아니라|수정|설명만|결과만/.test(clean)) ||
     !!interviewCaution(forCaution.replace(/정정|아니라|수정|설명만|결과만/g,'')));
-  return {privateNote,hold,safety, caution, pastOnly:safety && !restricted && past.test(clean) &&
-    discomfort.test(clean) && !/지금|요즘|현재|아직|오늘|계속/.test(clean)};
+  return {privateNote:privateNote || address,hold,safety, caution, pastOnly:safety && !restricted && past.test(clean) &&
+    discomfort.test(symptoms) && !/지금|요즘|현재|아직|오늘|계속/.test(clean)};
 }
 
 // Offer an editable wording only for a single, explicit facility inquiry.
@@ -60,19 +63,20 @@ const beginner=/(?:^|가능하고\s+)(운동[은이]?\s*처음(?:이에요|입�
 const windowPattern=new RegExp([
   String.raw`^(?:(?:평일|주말|[월화수목금토일]요일)(?:에는|에|은|는)?\s*)?`,
   String.raw`(?:(?:퇴근\s*후|출근\s*전|오전|오후|아침|저녁|점심)(?:에는|에|은|는)?\s*)?`,
-  String.raw`(?:(?:집|공원|회사\s*복도|거실|헬스장|체육관|사무실|산책로)에서(?:는)?\s*)?`,
-  String.raw`(약\s*)?(\d+\s*분)\s*(정도|가량)?\s*가능(?:해요|합니다|해)?$`,
+  String.raw`(?:(?:집|공원|회사\s*복도|거실|헬스장|체육관|사무실|학교|산책로)에서(?:는)?\s*)?`,
+  String.raw`(약\s*)?(\d+\s*분)\s*(정도|가량)?\s*(?:가능(?:해요|합니다|해)?|여유가\s*있(?:어요|습니다))$`,
 ].join(''));
 const preference=/^(?:걷기|산책|근력 운동|실외 운동|실내 운동|요가|수영|자전거)(?:을|를)?\s*(?:선호해요|선호합니다|좋아해요)$/;
-const goal=/^(?:운동|걷기|산책)(?:을|를)?\s*(?:시작하고|하고|배우고)\s*싶어요$/;
+const goal=/^(?:(?:운동|걷기|산책)(?:을|를)?\s*(?:시작하고|하고|배우고)|몸을\s*(?:좀\s*)?움직이고|(?:아침|점심|저녁|오전|오후)\s*시간을\s*활용하고)\s*싶어요$/;
 
 // Splitting off a qualifier can change the person, time period or meaning.
 // Extract a second fact only if every sentence has a recognized role.
-function explicitContext(text:string){
+function explicitContext(text:string,asked?:Turn['asked']){
   if(/[?？]|\d[.,]\d/.test(text))return;
   const facts:{experience?:string;preference?:string;minutes?:string;approximate?:boolean}={};
   for(const line of text.split(/[.。!]/).map(p=>p.trim()).filter(Boolean)){
     if(goal.test(line))continue;
+    if(asked==='support' && /^(?:기구\s*)?(?:사용법|자세|조작법|사용 방법)(?:이|가)?\s*궁금(?:해요|합니다)$/.test(line))continue;
     if(preference.test(line)){
       if(facts.preference)return;
       facts.preference=line;
@@ -100,7 +104,7 @@ export function suggestedMinutes(turn?:Turn) {
     const short=/^(?:약\s*)?(\d+\s*분)\s*(?:정도|가량)(?:요|예요|입니다)?[.!]?$/.exec(turn.text);
     if(short && minutesValue(short[1]))return short[1];
   }
-  const facts=explicitContext(turn.text);
+  const facts=explicitContext(turn.text,turn.asked);
   if(facts?.approximate)return facts.minutes;
 }
 
@@ -119,13 +123,18 @@ export function extract(turn:Turn):Candidate[] {
     return list;
   }
   if((asked==='purpose' || asked==='priority' || turn.kind==='opening') && !/[?？].+[?？]/s.test(text))add('request',text);
-  const facts=correction?undefined:explicitContext(text);
+  const facts=correction?undefined:explicitContext(text,asked);
   const specific=facts?.experience || facts?.preference || facts?.minutes;
   if(!specific && (asked==='experience' || asked==='activity' || asked==='preference' || asked==='equipment')){
     if(!flag.caution) add(asked,text);
   }
   if((!specific && asked==='barrier') || /야근|교대근무|막막/.test(text))add('barrier',text.match(/야근|교대근무|막막/)?.[0] ?? text);
   if(uncertain.test(text) || flag.caution)return list;
+  // Keep the entire statement as an interview excerpt, never as verified equipment.
+  if(asked==='place' && !correction){
+    const tool=/^(?:집|거실|사무실|체육관|헬스장)에서\s*가능(?:해요|합니다)[.!。]\s*((?:튼튼한\s*)?(?:의자|밴드|매트|아령|덤벨)(?:가|이)?\s*(?:하나|한\s*개)?\s*있(?:어요|습니다))[.!。]?$/.exec(text);
+    add('equipment',tool?.[1]);
+  }
   // A compact reply to a setting question can contain both fields.
   // Match the entire answer. A duration in an intention or a past action
   // is not an available time.
