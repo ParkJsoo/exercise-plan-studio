@@ -103,6 +103,27 @@ for(const [width,height] of [[393,852],[834,1112],[1366,768]])test.describe(widt
   });
 });
 
+test('대안 결과가 뜨자마자 선택한 입력 버튼의 초점을 유지한다',async({page})=>{
+  await page.setViewportSize({width:834,height:1112});
+  const {button,click,field}=await imported(page,true);
+  await click('운동 대안 비교');
+  await button('동작 선호 변경').press('Enter');
+  await expect(field('바꾸려는 이유')).toBeFocused();
+  // Move focus after React inserts the results, before the scheduled scroll.
+  await button('대안 찾기').evaluate(trigger=>new Promise<void>(resolve=>{
+    requestAnimationFrame(()=>{
+      const buttons=document.querySelectorAll<HTMLButtonElement>('.alternative-results button');
+      Array.from(buttons).find(item=>item.textContent==='운동 목적 입력')?.focus();
+      requestAnimationFrame(()=>resolve());
+    });
+    trigger.focus();
+    (trigger as HTMLButtonElement).click();
+  }));
+  await expect(button('운동 목적 입력')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(field('운동 목적')).toBeFocused();
+});
+
 test('직접 편집으로 전환 후 돌아와도 이전 초안의 허가나 응답을 사용하지 않는다',()=>{
   const request:AlternativeRequest={scope:'session',objective:'extend_aerobic',goal:'상한 유지',reason:'일정 수정',
     targetMinutes:20,maxAddedAerobicMinutes:2,aerobicConfirmationKey:'이전 확인'};

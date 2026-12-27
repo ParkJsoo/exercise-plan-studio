@@ -200,6 +200,8 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
       // A user may have focused a sibling of the intended field before this frame.
       const active = document.activeElement;
       if (active !== trigger && active?.matches('input,textarea,select') && panel?.contains(active)) return;
+      // A fast keyboard user may already be on an action inside the results.
+      if (target === '.alternative-results' && active !== trigger && element?.contains(active)) return;
       revealField(element);
       if(kind==='work' && next==='member' && panel) {
         if(target && element) scrollMemberField(element,!element.matches('select,input,textarea'));
