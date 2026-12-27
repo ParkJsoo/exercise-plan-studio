@@ -61,6 +61,27 @@ export function ranked(s:InterviewSession):ModelTopic[][] {
   return groups.map(g=>g.filter(t=>allowed.includes(t)));
 }
 
+// Close the question loop only. An excerpt never confirms health, consent or a dose.
+function enough(s:InterviewSession) {
+  if(s.previous || s.extended || s.purpose!=='practice')return false;
+  const facts=s.candidates.filter(c=>c.state==='proposed' && c.source!=='model');
+  const value=(field:typeof facts[number]['field'])=>facts.find(c=>c.field===field)?.quote;
+  if(!value('request') || !value('place'))return false;
+  if(value('minutes') && value('activity') && value('experience') &&
+      !/장비|기구|도구|근력/.test(questionContext(s)))return true;
+  // A scheduling conversation can end without an exercise prescription.
+  // Do not treat "sometime" or an unanswered question as an available time.
+  const barrier=facts.find(c=>c.field==='barrier');
+  const cause=s.turns.find(t=>t.id===barrier?.turnId)?.text.trim()??'';
+  return !has(s,'minutes') && !s.skipped.minutes &&
+    /^(?:집|헬스장|공원|체육관|거실|사무실|학교|산책로|복도|실내|야외|회사\s*복도)$/.test(value('place')??'') &&
+    /^(?:[월화수목금토일]요일|평일|주말|퇴근|출근|아침|저녁|점심|오전|오후)(?:\s*(?:오전|오후|아침|저녁|식후|직후|이후|전|후))?$/.test(value('availability')??'') &&
+    /^(?:잦은\s*야근|야근|교대\s*근무|시간이?\s*부족)(?:이?\s*잦(?:아요|았어요)|\s*때문(?:에|이에요)?|해요|했어요)?[.!。]?$/.test(cause) &&
+    /꾸준|그만|매번|지속|포기|일정부터|시간대부터/.test(value('request')??'') &&
+    !/방법|몇\s*분|강도|근력|기구|계획|배우|어떻게|추천/.test(questionContext(s)) &&
+    !currentTurns(s).some(t=>/(?:\d|한|두|세|반)\s*(?:분|시간)|모르|몰라|미정|아직|없|아닌|아니|않|불확실/.test(t.text));
+}
+
 export function decideNext(s:InterviewSession,proposal?:Proposal):Next {
   const ask=(topic:Topic):Next=>({kind:'ask',topic,why:questions[topic][1]});
   if(s.handoff)return {kind:'handoff',why:'현장 대응과 인계를 먼저 기록하세요.'};
@@ -70,7 +91,7 @@ export function decideNext(s:InterviewSession,proposal?:Proposal):Next {
     return s.skipped.priority || s.shown.includes('priority') ?
       {kind:'clarify',why:'여러 요청을 원문에서 직접 대조하세요.'}:ask('priority');
   if(s.purpose==='facility' || s.purpose==='explanation' || s.hold)
-    return {kind:'review',why:'운동 질문은 여기까지예요. 필요한 설명과 확인 방법을 정리하세요.'};
+    return {kind:'review',ready:true,why:'운동 질문은 여기까지예요. 필요한 설명과 확인 방법을 정리하세요.'};
   if(s.safety){
     const concerns=s.turns.filter(t=>signals(t.text).safety);
     if(concerns.length && concerns.every(t=>signals(t.text).pastOnly) &&
@@ -85,8 +106,10 @@ export function decideNext(s:InterviewSession,proposal?:Proposal):Next {
   if(!s.turns.length && !s.known.purpose && !s.skipped.purpose && !s.shown.includes('purpose'))return ask('purpose');
   if(!has(s,'minutes') && !s.skipped.minutes && !s.shown.includes('minutes') && suggestedMinutes(s.turns.at(-1)))
     return ask('minutes');
-  const group=ranked(s).find(g=>g.length);
-  if(!group)return {kind:'review',why:'필요한 질문을 마쳤어요. 빠진 내용이 있는지 대조하세요.'};
+  const groups=ranked(s);
+  const group=groups.find(g=>g.length);
+  if(!group || (!groups[0].length && enough(s)))
+    return {kind:'review',ready:true,why:'필요한 답변이 모였어요. 상담에 반영할 내용을 확인하세요.'};
   const id=proposal?.questionId;
   if(id && group.includes(id) && modelReasons[id]===proposal.reasonCode &&
      (id!=='preference' || has(s,'place') || has(s,'availability')))

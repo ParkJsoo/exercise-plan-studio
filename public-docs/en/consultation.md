@@ -23,6 +23,8 @@ For a walking candidate or wording that requires individual checks, such as a he
 
 ## Draft a guide from conversational notes
 
+When enough information is available or a simple facility inquiry is identified, the review opens automatically. For scheduling, the app can stop once it knows what interrupted the routine, when the client is available and where. Choose **면담으로** to continue or correct an answer. Choose **여기까지 정리** to finish early.
+
 After [local AI setup](getting-started.md#local-ai-setup), try this synthetic example. You can also use the [default fields](#enter-the-interview-in-one-pass) without AI.
 
 > 팔굽혀펴기 여덟 개라 그랬는데 영상 보니 끝까지 내려간 건 다섯 개네요. 나머지도 횟수에 넣어도 되는 거예요?

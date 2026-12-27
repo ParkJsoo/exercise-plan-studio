@@ -152,7 +152,12 @@ test('빠른 답변은 한 번에 기록하고 취소하면 지연된 추천과 
   await hit('실내 선호');
   await hit('산책');
   await hit('운동 처음');
-  await hit('여기까지 정리');
+  await field('회원용 질문').fill('첫 운동 문의');
+  await field('반영 · 회원용 질문').check();
+  await hit('방금 답변 취소');
+  await hit('운동 처음');
+  await expect(field('회원용 질문')).toHaveValue('첫 운동 문의');
+  await expect(field('반영 · 회원용 질문')).not.toBeChecked();
   for(const [label,value] of Object.entries({'현재 활동':'산책','장소':'공원','가능 시간':'15분','선호·여건':'실내 선호','운동 경험':'운동 처음'})){
     await expect(field(label)).toHaveValue(value);
     await expect(field('반영 · '+label)).not.toBeChecked();
@@ -177,7 +182,7 @@ test('빠른 답변을 취소하면 직접 바꾼 질문도 복원한다',async(
 test('문의 답변을 정정하면 이전에 선택한 질문 문구를 폐기한다',async({page})=>{
   const {hit,field,submit}=await start(page);
   await submit('주말 요금이 궁금해요');
-  await hit('여기까지 정리');
+  await expect(field('회원용 질문')).toBeVisible();
   await hit('주말 요금은 어디서 확인하나요?');
   await hit('면담으로');
   await hit('면담 기록 보기 및 수정');

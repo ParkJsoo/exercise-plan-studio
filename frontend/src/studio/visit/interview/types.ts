@@ -24,7 +24,7 @@ export type Candidate = {
 };
 export type Next =
   | {kind:'ask';topic:Topic; why:string; model?:boolean}
-  | {kind:'review'|'clarify'|'hold'|'handoff'; why:string};
+  | {kind:'review'|'clarify'|'hold'|'handoff'; why:string; ready?:boolean};
 export type Disposition = 'deferred'|'unknown'|'refused';
 export type Proposal = {
   quotes:{field:QuoteField;quote:string}[];
@@ -35,6 +35,7 @@ export type InterviewSession = {
   token:Token; turns:Turn[]; candidates:Candidate[];
   known:Partial<Record<Topic,string>>; skipped:Partial<Record<Topic,Disposition>>;
   shown:Topic[]; askedCount:number; stopped:boolean; handoff:boolean;
+  extended?:boolean;
   safety:boolean; hold:boolean; privateNote:boolean; clarify:boolean;
   purpose:'unknown'|'practice'|'explanation'|'facility';
   next:Next;

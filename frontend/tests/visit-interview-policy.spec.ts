@@ -300,3 +300,39 @@ test('기존 가능 시간과 다른 추정치를 말하면 기존 수치도 일
   expect(nextRequest(changed)).toBeNull();
   expect(say(base,'집에서 20분 정도 가능해요.','preference').clarify).toBe(false);
 });
+
+test('일정 상담은 중단 사유와 가능한 때·장소가 모이면 정리하고 원할 때만 이어간다',()=>{
+  const barrier=say(start(),'야근이 잦았어요.','barrier');
+  const when=say(barrier,'주말 오전','availability');
+  expect(when.next).toMatchObject({topic:'place'});
+  const enough=say(when,'집','place');
+  expect(enough.next).toMatchObject({kind:'review',ready:true});
+  expect(nextRequest(enough)).toBeNull();
+  expect(reduceInterview(enough,{type:'continue'}).next).toMatchObject({topic:'minutes'});
+  expect(say(when,'아직 정하지 못했어요','place').next.kind).toBe('ask');
+  expect(say(when,'집에서 20분 정도 가능해요.','place').next).toMatchObject({topic:'minutes'});
+  for(const text of ['집에서 10~20분 가능해요.','집에서 20분까지 가능해요.','집에서 30분 내외 가능해요.']){
+    expect(say(when,text,'place').next).toMatchObject({topic:'minutes'});
+  }
+  const denied=say(start(),'야근은 없어요.','barrier');
+  expect(denied.candidates.find(c=>c.field==='barrier')?.quote).toBe('야근은 없어요.');
+  expect(say(say(denied,'주말 오전','availability'),'집','place').next.kind).toBe('ask');
+  expect(say(when,'집에서 하면 무릎이 아파요.','place').next.kind).toBe('hold');
+  expect(say(enough,'제 연락처는 비공개예요.').next.kind).toBe('clarify');
+});
+
+test('다른 질문으로 넘긴 항목은 면담을 이어갈 때만 다시 묻고 명시적으로 미룬 항목은 유지한다',()=>{
+  let s=reduceInterview(say(initial(),'운동 시작','purpose'),{type:'skip',topic:'place',disposition:'deferred'});
+  for(let i=0;i<10;i++)s=reduceInterview(s,{type:'other'});
+  expect(s.next.kind).toBe('review');
+  const resumed=reduceInterview(s,{type:'continue'});
+  expect(resumed.next).toMatchObject({topic:'minutes'});
+  expect(resumed.skipped.place).toBe('deferred');
+});
+
+test('활동과 경험까지 알려진 경우 선택 질문을 줄이고 필요하면 다시 열 수 있다',()=>{
+  let s=say(initial(),'운동을 시작하고 싶어요. 집에서 20분 가능하고 운동은 처음이에요.','purpose');
+  s=say(s,'출퇴근 걷기','activity');
+  expect(s.next).toMatchObject({kind:'review',ready:true});
+  expect(reduceInterview(s,{type:'continue'}).next).toMatchObject({topic:'preference'});
+});

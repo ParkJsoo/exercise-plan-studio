@@ -20,8 +20,7 @@ async function interviewForWalk(page:Page){
     await expect(question).toHaveAttribute('data-topic',topic);
   }
   for(const answer of ['걷기 선호','출퇴근 걷기','평지 보행 가능'])await hit(answer);
-  await expect(question).toHaveAttribute('data-topic','review');
-  await hit('여기까지 정리');
+  await expect(page.locator('.guided-compare')).toBeVisible();
   await field('방문 이유 선택').selectOption('운동 시작');
   for(const label of ['회원용 질문','장소','가능 시간','현재 활동','운동 경험','선호·여건'])
     await field('반영 · '+label).check();

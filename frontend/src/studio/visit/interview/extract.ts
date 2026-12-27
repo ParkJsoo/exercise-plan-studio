@@ -128,7 +128,11 @@ export function extract(turn:Turn):Candidate[] {
   if(!specific && (asked==='experience' || asked==='activity' || asked==='preference' || asked==='equipment')){
     if(!flag.caution) add(asked,text);
   }
-  if((!specific && asked==='barrier') || /야근|교대근무|막막/.test(text))add('barrier',text.match(/야근|교대근무|막막/)?.[0] ?? text);
+  if((!specific && asked==='barrier') || /야근|교대근무|막막/.test(text)){
+    const ambiguous=uncertain.test(text) || /불확실|미확인|모름|아닙|아녜|안\s*해|안\s*하|안\s*했/.test(text);
+    if(!ambiguous)add('barrier',text.match(/야근|교대근무|막막/)?.[0] ?? text);
+    else if(asked==='barrier')add('barrier',text);
+  }
   if(uncertain.test(text) || flag.caution)return list;
   // Keep the entire statement as an interview excerpt, never as verified equipment.
   if(asked==='place' && !correction){

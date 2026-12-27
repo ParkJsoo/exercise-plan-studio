@@ -11,7 +11,7 @@ test.describe('새 면담에서 확인한 판의 안내문과 전달 기록',()=
       const answer=async(text:string)=>{
         await fill('면담 답변',text);
         await hit('답변 기록');
-        await expect(page.locator('.guided-question')).not.toHaveAttribute('data-source','waiting');
+        await expect(page.locator('.guided-question, .guided-compare')).not.toHaveAttribute('data-source','waiting');
       };
       let calls=0;
       await page.route('**/api/v1/consultation/next',async route=>{
@@ -31,7 +31,7 @@ test.describe('새 면담에서 확인한 판의 안내문과 전달 기록',()=
         await hit('걷기 선호');
         await hit('출퇴근 걷기');
         await hit('평지 보행 가능');
-        await expect(q).toHaveAttribute('data-topic','review');
+        await expect(page.locator('.guided-compare')).toBeVisible();
       }else{
         await answer('꾸준히 운동하고 싶은데 매번 그만둬요.');
         await expect(q).toHaveAttribute('data-topic','barrier');
@@ -41,9 +41,9 @@ test.describe('새 면담에서 확인한 판의 안내문과 전달 기록',()=
         await answer('야근이 잦았어요.');
         await expect(q).toHaveAttribute('data-topic','availability');
         await answer('오늘은 주말 요금만 궁금해요.');
-        await expect(q).toHaveAttribute('data-topic','review');
+        await expect(page.locator('.guided-compare')).toBeVisible();
       }
-      await hit('여기까지 정리');
+      await expect(q).toHaveCount(0);
       await field('방문 이유 선택').selectOption(practice?'운동 시작':'시설·이용 문의');
       if(!practice){
         await expect(field('회원용 질문')).toHaveValue('오늘은 주말 요금만 궁금해요.');

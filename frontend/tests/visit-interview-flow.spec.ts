@@ -119,8 +119,10 @@ test('말한 시간은 한 번에 확인하거나 고치고 이미 답한 운동
   await hit('20분');
   await hit('걷기 선호');
   await hit('출퇴근 걷기');
-  await expect(page.locator('.guided-question')).toHaveAttribute('data-topic','review');
-  await hit('여기까지 정리');
+  await expect(page.locator('.guided-compare')).toBeVisible();
+  await hit('방금 답변 취소');
+  await expect(page.locator('.guided-question')).toHaveAttribute('data-topic','activity');
+  await hit('출퇴근 걷기');
   await expect(field('가능 시간')).toHaveValue('20분');
   await expect(field('운동 경험')).toHaveValue('운동은 처음이에요');
 });

@@ -52,7 +52,10 @@ export function GuidedInterview({draft,previous,original,epoch,active,alias,ageB
   const promptText=estimate ? '한 번에 '+estimate+' 정도라고 하셨는데, 몇 분으로 기록할까요?' : asking?questions[asking][0]:'';
   const defaults=asking?questions[asking][2]:[];
   const options=estimate && wording===null?[estimate,...defaults.filter(x=>x!==estimate)]:defaults;
-  const comparing=s.stopped;
+  const automatic=s.next.kind==='review' && !!s.next.ready && !s.extended && !previous &&
+    !s.privateNote && !s.safety && !s.clarify && !s.hold && !s.candidates.some(c=>c.state==='conflict') &&
+    !buffer && !note && !target && wording===null && !!s.turns.length;
+  const comparing=s.stopped || automatic;
   const empty=!buffer && !s.turns.length && !alias && !ageBand && !comparing && wording===null &&
     !Object.keys(choices.edits).length && !choices.restrictionNote && !s.token.revision;
   const raw=s.turns.map(t=>t.text).join('\n');
@@ -107,6 +110,10 @@ export function GuidedInterview({draft,previous,original,epoch,active,alias,ageB
     setExpanded(false);ai.cancel();setTarget(c);setNote(false);setWording(null);
     input.current?.focus();
   }
+  const undo=prior && <button type="button" className="guided-link" aria-label="방금 답변 취소" onClick={()=>{
+    ai.undo(prior.session);setWording(prior.wording);setSameTopic(prior.sameTopic);setPrior(null);
+    setChoices(v=>({edits:v.edits,checks:{},restrictionNote:v.restrictionNote}));explain('');
+  }}><Undo2 size={15}/> 취소</button>;
   function finish(){
     if(wording!==null && !buffer.trim()){
       explain('다듬은 질문에 대한 답변을 기록하거나 원래 질문으로 돌아가세요.');return;
@@ -183,7 +190,10 @@ export function GuidedInterview({draft,previous,original,epoch,active,alias,ageB
           {ai.retry && !pending && !note && <button type="button" onClick={ai.retry}>이 답변 다시 시도</button>}
         </div>}
         {message && <p role="status" className="guided-warning">{message}</p>}
-        {comparing && hasRecord && <div className="guided-original">{recordToggle}{record}</div>}
+        {comparing && hasRecord && <div className="guided-original">
+          <div className="guided-row">{recordToggle}
+            {automatic && prior && <span className="guided-last">{s.turns.at(-1)?.text}{undo}</span>}
+          </div>{record}</div>}
         {comparing?<InterviewComparison alias={alias} draft={draft} session={s} choices={choices} update={setChoices}
           apply={onApply} edit={()=>onEditFacts('health',raw)} back={()=>send({type:'continue'})}/>:
           <>
@@ -231,9 +241,7 @@ export function GuidedInterview({draft,previous,original,epoch,active,alias,ageB
               </div>
               {prior && !pending && !note && <div className="guided-last">
                 <span role="status">{s.turns.at(-1)?.text} 기록됨</span>
-                <button type="button" className="guided-link" aria-label="방금 답변 취소" onClick={()=>{
-                  ai.undo(prior.session);setWording(prior.wording);setSameTopic(prior.sameTopic);setPrior(null);explain('');
-                }}><Undo2 size={15}/> 취소</button>
+                {undo}
               </div>}
             </div>
             <div className="guided-bottom">

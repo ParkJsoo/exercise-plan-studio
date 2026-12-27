@@ -134,7 +134,11 @@ export function reduceInterview(state:InterviewSession,e:InterviewEvent):Intervi
       submit(s,structuredClone(e.turn));
       break;
     case 'stop':s.stopped=true;break;
-    case 'continue':s.stopped=false;break;
+    case 'continue':
+      s.stopped=false;
+      s.shown=[];
+      if(state.next.kind==='review' && state.next.ready)s.extended=true;
+      break;
     case 'handoff':s.handoff=true;break;
     case 'skip':
       s.skipped[e.topic]=e.disposition;
