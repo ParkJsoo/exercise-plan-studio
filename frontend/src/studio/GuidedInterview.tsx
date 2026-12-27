@@ -20,10 +20,36 @@ type Props={
 };
 const dispositions={deferred:'나중에 확인',unknown:'모름',refused:'답변 원치 않음'} as const;
 const emptyChoices=():Choices=>({edits:{},checks:{}});
+const inquiryPrompt='새로 문의하신 내용은 무엇인가요?';
+const inquiries=['요금 문의','주말 요금 문의','운영 시간 문의','주말 운영 시간 문의','시설 이용 문의','결과 설명만'];
+
+function QuickReplies({options,disabled,more,expanded,toggle,submit}:{
+  options:string[];disabled:boolean;more:boolean;expanded:boolean;toggle:()=>void;
+  submit:(text:string,inquiry?:boolean)=>void;
+}){
+  return <div className="guided-quick" role="group" aria-label="빠른 답변">
+    <div className="guided-row">
+      {options.map(option=>
+        <button type="button" className="guided-chip" key={option} disabled={disabled}
+          onClick={()=>submit(option)}>{option}</button>)}
+      {more && <button type="button" className="guided-chip guided-inquiries" disabled={disabled}
+        aria-expanded={expanded} onClick={toggle}>
+        다른 문의 <ChevronDown size={15}/>
+      </button>}
+    </div>
+    {expanded && <div role="group" aria-label="다른 문의">
+      <p>{inquiryPrompt}</p>
+      <div className="guided-row">{inquiries.map(option=>
+        <button type="button" className="guided-chip" key={option} disabled={disabled}
+          onClick={()=>submit(option,true)}>{option}</button>)}</div>
+    </div>}
+  </div>;
+}
 export function GuidedInterview({draft,previous,original,epoch,active,alias,ageBand,onApply,onDiscard,onEditFacts,onHandoff}:Props){
   const [s,setSession]=useState(()=>startInterview(draft,epoch,undefined,previous && {
     health:previous.member.health,restrictions:previous.member.restrictions,
   }));
+  const [inquiriesOpen,setInquiriesOpen]=useState(false);
   const [changing,setChanging]=useState(false);
   const [prior,setPrior]=useState<{session:typeof s;wording:string|null;sameTopic:boolean}|null>(null);
   const [buffer,setBuffer]=useState('');
@@ -50,7 +76,10 @@ export function GuidedInterview({draft,previous,original,epoch,active,alias,ageB
   const asking=!note && !target && current;
   const estimate=asking==='minutes' && !s.privateNote && !s.safety && !s.hold ? suggestedMinutes(s.turns.at(-1)) : undefined;
   const promptText=estimate ? '한 번에 '+estimate+' 정도라고 하셨는데, 몇 분으로 기록할까요?' : asking?questions[asking][0]:'';
-  const defaults=asking?questions[asking][2]:[];
+  const more=wording===null && !previous && !s.privateNote && !s.hold && !s.safety && !s.clarify;
+  const newInquiry=!!asking && more && inquiriesOpen;
+  const defaults=asking==='purpose' && !more ? ['운동 시작','운동 조절','결과 설명만','시설 이용 문의'] :
+    asking?questions[asking][2]:[];
   const options=estimate && wording===null?[estimate,...defaults.filter(x=>x!==estimate)]:defaults;
   const automatic=s.next.kind==='review' && !!s.next.ready && !s.extended && !previous &&
     !s.privateNote && !s.safety && !s.clarify && !s.hold && !s.candidates.some(c=>c.state==='conflict') &&
@@ -69,7 +98,7 @@ export function GuidedInterview({draft,previous,original,epoch,active,alias,ageB
   },[changing]);
   function send(event:InterviewEvent){
     if(!active)return;
-    setTools(false);setExpanded(event.type==='stop' && !!(s.hold || s.clarify || s.safety));
+    setInquiriesOpen(false);setTools(false);setExpanded(event.type==='stop' && !!(s.hold || s.clarify || s.safety));
     setPrior(event.type==='submit' && event.turn.quick?{session:s,wording,sameTopic}:null);
     ai.dispatch(event);
     setWording(null);setSameTopic(false);explain('');
@@ -79,9 +108,10 @@ export function GuidedInterview({draft,previous,original,epoch,active,alias,ageB
     const containsAlias=!s.privateNote && s.turns.some(t=>mentionsAlias(t.text,alias));
     if(!containsAlias && draft.revision===s.token.draftRevision)return;
     setPrior(null);
+    setInquiriesOpen(false);
     const next=ai.dispatch({type:'rebase',draft,containsAlias}).next;
     setChoices(v=>({edits:v.edits,checks:{},restrictionNote:v.restrictionNote}));
-    if(asking && (buffer || wording!==null) && (next.kind!=='ask' || next.topic!==asking)){
+    if(asking && (buffer || wording!==null) && (newInquiry || next.kind!=='ask' || next.topic!==asking)){
       setNote(true);setSameTopic(false);
       explain('질문 조건이 달라졌습니다. 작성 중이던 답변을 별도 메모로 대조하세요.');
     }else explain('기본 정보가 바뀌었어요. 현재 기록과 비교해 반영할 항목을 다시 선택하세요.');
@@ -89,14 +119,14 @@ export function GuidedInterview({draft,previous,original,epoch,active,alias,ageB
   useLayoutEffect(()=>{
     if(comparing)panel.current?.scrollIntoView({block:'start'});
   },[comparing]);
-  function submit(option?:string){
+  function submit(option?:string,inquiry=!option && newInquiry){
     const text=(option??buffer).trim();
     if(composing.current || !text || !active || (option && (buffer || !asking)))return;
     const asNote=note || !asking || (wording!==null && !sameTopic);
-    const turn:Turn={id:s.turns.length+1,asked:asNote?null:asking||null,text,quick:!!option,
+    const turn:Turn={id:s.turns.length+1,asked:asNote?null:inquiry?'purpose':asking||null,text,quick:!!option,
       containsAlias:mentionsAlias(text,alias),
       kind:target?'correction':asNote?'note':!s.turns.length && asking==='purpose'?'opening':'answer',
-      actualQuestion:asking?wording??promptText:wording??undefined,
+      actualQuestion:inquiry?inquiryPrompt:asking?wording??promptText:wording??undefined,
       correction:target?{targetTurnId:target.turnId,field:target.field}:undefined};
     if(option)setChanging(true);
     send({type:'submit',turn});
@@ -107,11 +137,11 @@ export function GuidedInterview({draft,previous,original,epoch,active,alias,ageB
   }
   function correct(c:Candidate){
     if(buffer.trim())return;
-    setExpanded(false);ai.cancel();setTarget(c);setNote(false);setWording(null);
+    setInquiriesOpen(false);setExpanded(false);ai.cancel();setTarget(c);setNote(false);setWording(null);
     input.current?.focus();
   }
   const undo=prior && <button type="button" className="guided-link" aria-label="방금 답변 취소" onClick={()=>{
-    ai.undo(prior.session);setWording(prior.wording);setSameTopic(prior.sameTopic);setPrior(null);
+    setInquiriesOpen(false);ai.undo(prior.session);setWording(prior.wording);setSameTopic(prior.sameTopic);setPrior(null);
     setChoices(v=>({edits:v.edits,checks:{},restrictionNote:v.restrictionNote}));explain('');
   }}><Undo2 size={15}/> 취소</button>;
   function finish(){
@@ -124,7 +154,7 @@ export function GuidedInterview({draft,previous,original,epoch,active,alias,ageB
     }
     send({type:'stop'});
   }
-  const changeMode=(asNote:boolean)=>{setTools(false);ai.cancel();setNote(asNote);setWording(null);setTarget(null);};
+  const changeMode=(asNote:boolean)=>{setInquiriesOpen(false);setTools(false);ai.cancel();setNote(asNote);setWording(null);setTarget(null);};
   const pending=!!buffer.trim() || !!target || wording!==null;
   const turns=currentTurns(s);
   const request=s.candidates.find(c=>c.field==='request' && c.state==='proposed');
@@ -168,7 +198,7 @@ export function GuidedInterview({draft,previous,original,epoch,active,alias,ageB
       {asking && !comparing && <>
         <button type="button" disabled={pending} onClick={()=>send({type:'other'})}>다른 질문</button>
         {wording===null && <button type="button" disabled={!!buffer.trim()}
-          onClick={()=>{setTools(false);ai.cancel();setSameTopic(false);setWording(promptText);}}>질문 다듬기</button>}
+          onClick={()=>{setTools(false);ai.cancel();setSameTopic(false);setInquiriesOpen(false);setWording(promptText);}}>질문 다듬기</button>}
         {(['unknown','refused'] as const).map(d=><button type="button" key={d} disabled={pending}
           onClick={()=>send({type:'skip',topic:asking,disposition:d})}>{dispositions[d]}</button>)}
       </>}
@@ -220,16 +250,13 @@ export function GuidedInterview({draft,previous,original,epoch,active,alias,ageB
             </div>
             <div className="guided-input">
               {asking && (wording===null || sameTopic) && !!options.length &&
-                <div className="guided-quick" role="group" aria-label="빠른 답변" key={asking}>
-                  <div className="guided-row">{options.map(option=>
-                    <button type="button" className="guided-chip" key={option} disabled={!!buffer || changing}
-                      onClick={()=>submit(option)}>{option}</button>)}</div>
-                </div>}
+                <QuickReplies key={s.token.revision} options={options} disabled={!!buffer || changing} submit={submit}
+                  more={more} expanded={newInquiry} toggle={()=>setInquiriesOpen(!newInquiry)}/>}
               {target && <button className="guided-link" type="button" disabled={!!buffer.trim()} onClick={()=>{setTarget(null);setBuffer('');}}>정정 취소</button>}
               {note && current && <button type="button" className="guided-link" disabled={pending} onClick={()=>changeMode(false)}>질문으로</button>}
               <div className="guided-compose">
               <textarea id="guided-answer" aria-label="면담 답변" ref={input} rows={1}
-                value={buffer} placeholder={target?'정정할 값 입력':asking?'답변 직접 입력':'추가로 들은 내용이 있다면 입력하세요'}
+                value={buffer} placeholder={target?'정정할 값 입력':newInquiry?'다른 문의 직접 입력':asking?'답변 직접 입력':'추가로 들은 내용이 있다면 입력하세요'}
                 onCompositionStart={()=>{composing.current=true;}} onCompositionEnd={()=>{composing.current=false;}}
                 onKeyDown={e=>{
                   if(e.key==='Enter' && !e.nativeEvent.isComposing && !e.shiftKey && !composing.current){

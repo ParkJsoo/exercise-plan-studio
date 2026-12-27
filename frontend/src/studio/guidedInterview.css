@@ -26,6 +26,14 @@
 .guided-input {margin:24px 0 8px;}
 .guided-quick .guided-row {margin-bottom:16px;}
 .guided-input button.guided-chip {flex:1 1 auto;font-size:16px;min-height:54px;border:1px solid #badbd3;background:#eff8f5;}
+.guided-input button.guided-inquiries {background:white;color:#49635f;font-size:14px;}
+.guided-input .guided-chip svg {flex:none;}
+.guided-inquiries[aria-expanded=true] svg {transform:rotate(180deg);}
+.guided-quick .guided-inquiries:nth-child(7) {grid-column:1/-1;}
+.guided-quick p {margin-bottom:8px;font-weight:650;}
+@media(min-width:621px){
+  .guided-quick .guided-row:has(:nth-child(6)) {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
+}
 .guided-input button.guided-chip:hover:not(:disabled) {border-color:#096c60;background:#d9f1ea;}
 .guided-compose {display:flex;border:1px solid #bbcaca;padding:4px;align-items:end;border-radius:12px;}
 .guided-compose:focus-within {outline:2px solid #096c60;}
