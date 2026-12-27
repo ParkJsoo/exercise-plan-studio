@@ -1,5 +1,6 @@
 import { canReconfirm, clinicalFields, describeFact, factNames } from './visit/interview/resume';
 import { facilityQuestion } from './visit/interview/extract';
+import { summarizeInterview } from './visit/interview/summary';
 import { mentionsAlias } from './visit/interview/client';
 import { useState } from 'react';
 import { visitReasons } from './VisitTranscript';
@@ -39,13 +40,16 @@ function suggestions(session:InterviewSession,draft:VisitDraft) {
   return defaults;
 }
 
-export function InterviewComparison({draft,session,choices,update,apply,edit,back,alias}:{
+export function InterviewComparison({draft,session,choices,update,apply,edit,back,alias,automatic,changing}:{
+  automatic:boolean;changing:boolean;
   alias:string;
   draft:VisitDraft;session:InterviewSession;choices:Choices;update:(value:Choices)=>void;
   apply:(next:VisitDraft)=>void;edit:()=>void;back:()=>void;
 }){
   const {edits,checks,safety,restrictionNote,hold}=choices;
   const [more,setMore]=useState(false);
+  const [individual,setIndividual]=useState(false);
+  const [reason,setReason]=useState('');
   const suggested=suggestions(session,draft);
   const values={...suggested,...edits};
   const phrasing=session.purpose==='facility' && !session.hold && !session.safety &&
@@ -87,6 +91,48 @@ export function InterviewComparison({draft,session,choices,update,apply,edit,bac
     if(!patch)return;
     try{ apply(applyPatch(draft,session,patch)); }
     catch(e){ setFailed((e as Error).message); }
+  }
+  const summary=automatic && !individual && !Object.keys(edits).length && !Object.keys(checks).length &&
+    !restrictionNote && !choices.asQuestion && summarizeInterview(draft,session,alias,suggested,reason);
+  if(summary){
+    const {values:v,facility,request,preference}=summary;
+    const confirm=()=>{
+      if(!v.reason || changing)return;
+      const fresh=summarizeInterview(draft,session,alias,suggestions(session,draft),reason);
+      if(!fresh || JSON.stringify(fresh)!==JSON.stringify(summary)){
+        setIndividual(true);setFailed('내용이 바뀌었습니다. 항목별로 다시 확인하세요.');return;
+      }
+      apply(fresh.next);
+    };
+    return <div className="guided-compare guided-summary">
+      <h3>면담 내용 확인</h3>
+      <div className="guided-public">
+        <small>안내문에 실릴 질문{summary.knownReason && ' · '+v.reason}</small>
+        <strong>{v.question}</strong>
+        {request!==v.question && <p>원문 · {request}</p>}
+      </div>
+      {!summary.knownReason && <label className="guided-reason">방문 이유
+        <select aria-label="방문 이유 선택" value={reason} onChange={e=>setReason(e.target.value)}>
+          <option value="">선택하세요</option>
+          {visitReasons.map(r=><option key={r}>{r}</option>)}
+        </select>
+      </label>}
+      {facility ? <p>이 질문만 반영하고 설명 안내를 작성합니다. 앞선 운동 답변은 저장하지 않습니다.</p> :
+        <>
+          <dl>{fields.slice(1).map(k=>v[k] && <div key={k}><dt>{labels[k]}</dt><dd>{v[k]}</dd></div>)}</dl>
+          <p>회원 면담 · {draft.date}{preference && <><br/>이번 상담에 적용 · {preference}</>}</p>
+        </>}
+      <button type="button" className="primary" disabled={changing || !v.reason} onClick={confirm}>
+        {facility?'질문 확인하고 안내 작성':'질문과 운동 여건 확인·반영'}
+      </button>
+      <div className="guided-row">
+        <button type="button" className="guided-link" onClick={back}>면담으로</button>
+        <button type="button" className="guided-link" onClick={()=>{
+          if(reason)change({edits:{...edits,reason}});
+          setIndividual(true);
+        }}>항목별 수정·선택</button>
+      </div>
+    </div>;
   }
   // Only group new, unambiguous context. Text displayed to the member and
   // all safety decisions always require their own selection.

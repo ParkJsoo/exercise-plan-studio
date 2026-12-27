@@ -170,7 +170,7 @@ export function ExerciseChoices({member,startDate,onChange,onPendingChange,onVis
       const name=nameOf(cardId)??'운동 재확인';
       return <div className="choice-saved" role="group" aria-label={name+' '+labels[kind]} key={i}>
         <strong>{name} · {labels[kind]} <small>{stale?'재확인':'등록됨'}</small></strong>
-        <span>{from || to?(from||'시작일 미입력')+' ~ '+(to||'종료일 미입력'):'기간 전체'}</span>
+        <span>{from || to?(from||'시작일 미입력')+' ~ '+(to||'종료일 미입력'):onVisitSource?'이번 상담':'기간 전체'}</span>
         {memo && <q>{memo.quote}</q>}
         {stale && <p className="choice-warning">원문이 바뀌었습니다. 이전 연결을 해제하고 다시 확인하세요.</p>}
         {editing===choice ? <ChoiceEntry initial={choice} startDate={startDate} setPending={setPending}

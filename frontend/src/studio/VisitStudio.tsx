@@ -299,7 +299,7 @@ export function VisitStudio({ initialContext,onExit,onPlan,suspended=false,start
   function applyInterviewResult(next:VisitDraft){
     if(!panelActive || currentRecord.current!==record || next.id!==draft.id || document.hidden)return;
     clearAlias(next.member);setPrevious(undefined);
-    setApplied(!previous);
+    setApplied(!previous && next!==draft && !!next.reason.trim() && !!next.question.trim());
     setPanel(null);setNewVisitor(false);changeDraft(next);setError('');setMessage('');
     window.scrollTo(0,0);
   }
@@ -418,8 +418,12 @@ export function VisitStudio({ initialContext,onExit,onPlan,suspended=false,start
     if(view==='guide' && entry?.final.id===id) return;
     setShown(id);setMethod('');setReceivedBy('');setView('guide');setError('');setMessage('');
   }
-  function finish(){act(()=>{
-    if(stale || guiding || opening || !ack || !current || handoffAt || draft.handoff.active) throw new Error('현재 상담의 검토와 상담자 확인이 필요합니다.');
+  const firstInterviewGuide=applied && !entries.length && !!draft.reason.trim() && !!draft.question.trim();
+  function finish(confirmation:'signed'|'checked'){act(()=>{
+    const confirmedHere=firstInterviewGuide ? confirmation==='signed' : confirmation==='checked' && ack;
+    if(stale || guiding || opening || !confirmedHere || !current || handoffAt || draft.handoff.active ||
+       view!=='review' || blockers.length || document.hidden || pending || vault.covered)
+      throw new Error('현재 상담의 검토와 상담자 확인이 필요합니다.');
     if(entries.some(e=>e.final.revision===draft.revision))throw new Error('이 버전은 이미 확정했습니다. 기존 안내문을 열거나 수정 후 재검토하세요.');
     const final=finalizeVisit(draft,review);setRecord(p=>({...p,entries:[...p.entries,{final,receipt:null}]}));openGuide(final.id);
   });}
@@ -552,7 +556,7 @@ export function VisitStudio({ initialContext,onExit,onPlan,suspended=false,start
         })}</ul>
         </div>
         {current && !draft.handoff.active && <VisitReviewContext member={draft.member} actions={draft.actions}/>}
-        {current && !confirmed && !handoffAt && !draft.handoff.active && !blockers.length &&
+        {!firstInterviewGuide && current && !confirmed && !handoffAt && !draft.handoff.active && !blockers.length &&
           <button type="button" className="visit-ack-jump" onClick={()=>{
             acknowledgement.current?.focus({preventScroll:true});
             acknowledgement.current?.scrollIntoView({block:'center'});
@@ -561,9 +565,15 @@ export function VisitStudio({ initialContext,onExit,onPlan,suspended=false,start
       {confirmed ? <p>이미 확정한 내용입니다. 아래에서 안내문을 선택하거나 상담 내용을 수정한 뒤 다시 검토하세요.</p> : <>
       {!draft.handoff.active && <VisitGuide preview final={previewGuide(draft)} version={entries.length+1}/>}
       <div className="visit-approve">
-        <label><input ref={acknowledgement} type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/>상담자로서 요점·선택·보류 내용과 방문자의 질문 기회를 확인했습니다</label>
+        {firstInterviewGuide ?
+          <p id="interview-attestation">상담자로서 안내문의 요점, 선택·보류한 내용과 방문자의 질문 기회를 확인하고 확정합니다.</p> :
+          <label><input ref={acknowledgement} type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/>상담자로서 요점·선택·보류 내용과 방문자의 질문 기회를 확인했습니다</label>}
         {blockers.length>0 && <button type="button" onClick={()=>reviewHeading.current?.focus()}>해결할 항목 보기</button>}
-        <button className="primary" disabled={!ack||!current||!!handoffAt||blockers.length>0} onClick={finish}>방문자 안내문 확정</button>
+        <button type="button" className="primary" disabled={(!firstInterviewGuide && !ack)||!current||!!handoffAt||blockers.length>0}
+          aria-describedby={firstInterviewGuide?'interview-attestation':undefined}
+          onClick={()=>finish(firstInterviewGuide?'signed':'checked')}>
+          {firstInterviewGuide?'확인하고 안내문 확정':'방문자 안내문 확정'}
+        </button>
       </div></>}
     </section>}
     <div className={view==='guide'?'visit-delivery-layout':undefined}>

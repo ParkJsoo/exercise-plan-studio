@@ -147,7 +147,7 @@ function ActionForm({ action, index, onChange: commit, draft, onApply, guided }:
   const duration=!movement?.sideType && <Field inputId={simple?'visit-total':undefined} label="행동에 드는 시간 (분)" type="number" min={0.1} step="any" value={action.minutes} onChange={v => onChange({ minutes: v === '' ? null : Number(v), ...(timedCard ? { amount: v === '' ? '' : `휴식 포함 총 ${v}분` } : {}) })} />;
   const restriction=blocked && <p className="studio-notice error" role="alert">{blocked.detail}</p>;
   const limit=aerobic && <p className="visit-hint" role="status">{aerobic.problem?.detail ?? aerobic.hint}</p>;
-  const example=wording && <details className="visit-wording">
+  const example=wording && <details className="visit-wording" open={simple}>
       <summary>{action.title} 안내 문구 선택</summary>
       <dl>{[['방법',wording.method],['강도',wording.intensity],['휴식',wording.rest],['대안',wording.alternative],['중단',wording.adjustment]]
         .map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
@@ -307,7 +307,11 @@ export function VisitEditor({ ref, draft, ageBand,lookupActive, fromGuided, star
   const interviewDate=validDate(draft.date) && draft.date<=seoulDate();
   const emptyFact=(fact:Member['information'])=>fact.status==='unknown' && !fact.value && !fact.source && !fact.confirmedAt;
   const canInterview=interviewDate && [information,health,restrictions].every(emptyFact) && !draft.member.rehab;
-  const [interview,setInterview]=useState(afterInterview && !explanation && canInterview);
+  const reviewedAnswers=information.status==='confirmed' && information.source==='회원 면담' &&
+    information.confirmedAt===draft.date && information.value===interviewAnswers(draft).join('. ') &&
+    interviewDate && !draft.member.rehab && emptyFact(health) && emptyFact(restrictions);
+  const [needsAge]=useState(draft.member.age==null);
+  const [interview,setInterview]=useState(afterInterview && !explanation && (canInterview || reviewedAnswers));
   // Each answer must remain a separate clause for the movement restriction parser.
   const responses=interviewAnswers(draft);
   const resume=onResume && <div className="visit-resume">
@@ -428,7 +432,7 @@ export function VisitEditor({ ref, draft, ageBand,lookupActive, fromGuided, star
     }
     setCandidateMessage(newActions.length ? `${newActions.length}개 후보를 추가했습니다. 방문자와 논의한 행동만 선택하세요.` : '새로 추가할 후보가 없습니다. 질문·확인 정보와 이미 있는 행동을 살피거나 직접 작성하세요.');
   };
-  const age=<Field label="나이 (선택)" type="number" value={draft.member.age} min={0} max={120} onChange={v => member({ age: v === '' ? null : Number(v) }, true)} />;
+  const age=<Field label="나이 (선택)" type="number" value={draft.member.age} min={0} max={120} onChange={v => member({ age: v === '' ? null : Number(v) }, !(afterInterview && reviewedAnswers))} />;
   const healthFields=<>
     <FactEditor label="불편·건강 상태" fact={draft.member.health} onChange={health => member({ health })} />
     <FactEditor label="담당자 운동 제한" fact={draft.member.restrictions} onChange={restrictions => member({ restrictions })} />
@@ -534,7 +538,9 @@ export function VisitEditor({ ref, draft, ageBand,lookupActive, fromGuided, star
         </div>
       </section>
       <section className="visit-pane visit-facts" aria-label="상담 정보와 선택 자료" {...attributes('facts')}>
-        <h2>{afterInterview?'면담 내용 확인':'상담 여건과 제한'}</h2>
+        <h2>{afterInterview && talk && information.status==='confirmed'
+          ? placeCards.length?'함께 할 운동 선택':'건강 상태와 운동 제한 확인'
+          : '상담 여건과 제한'}</h2>
         {!afterInterview && <p className="visit-hint">운동을 함께 정할 때는 활동 여건과 건강 상태, 운동 제한을 확인하세요.</p>}
         {onGuided && <button type="button" className="visit-interview" onClick={onGuided}>면담으로 이어가기</button>}
         {!afterInterview && resume}
@@ -551,7 +557,7 @@ export function VisitEditor({ ref, draft, ageBand,lookupActive, fromGuided, star
           sectionRefs.current.facts?.querySelectorAll<HTMLDetailsElement>('.visit-answer').forEach(d=>d.open=true);
         }}>{interview ? '항목별 출처와 상세 기록 열기' : '회원 면담으로 바로 기록'}</button>}
         </div>
-        <details className="visit-answer" open={afterInterview && (!talk || information.status!=='confirmed')}><summary onClick={onRecordHeading}><span>활동·경험·실천 여건</span>
+        <details className="visit-answer" open={afterInterview && (!talk || information.status!=='confirmed' || needsAge)}><summary onClick={onRecordHeading}><span>활동·경험·실천 여건</span>
           <small>{[draft.member.minutes!=null && draft.member.minutes+'분',draft.place, draft.member.activity && '활동 기록 있음'].filter(Boolean).join(' · ')}</small></summary>
           {compact && <div className="visit-confirm-activity">{confirmActivity}</div>}
           <div className="visit-pair">{age}

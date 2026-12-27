@@ -40,7 +40,16 @@
 .guided-record,.guided-compare {display:grid;gap:12px;}
 .guided-record {margin:6px auto;}
 .guided-original {margin:-12px 0 6px;}
-.guided-original > button.guided-link {font-weight:600;}
+.guided-original > .guided-row {justify-content:space-between}
+.guided-original .guided-last {margin:0}
+.guided-summary .guided-public {background:#edf7f4;border-radius:10px;padding:14px;display:grid;gap:4px}
+.guided-summary .guided-public strong {font-size:18px;white-space:pre-wrap}
+.guided-summary dl,.guided-summary dd {margin:0}
+.guided-summary dl > div {display:grid;grid-template-columns:6em minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--edge)}
+.guided-summary dt {color:#49635f}
+.guided-summary dd {font-weight:600;white-space:pre-wrap}
+.guided-summary .guided-row {justify-content:space-between}
+.guided-summary button.primary {min-height:50px;font-size:17px}
 .guided-link[aria-expanded=true] > svg {transform:rotate(180deg);}
 .guided-transcript article,.guided-record details,.guided-skip {border-top:1px solid var(--edge);padding-top:12px;}
 .guided-transcript article p {color:#173934;margin:4px 0 8px;}

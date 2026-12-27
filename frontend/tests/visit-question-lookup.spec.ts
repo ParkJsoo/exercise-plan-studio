@@ -21,7 +21,7 @@ async function interview(page:Page,band=''){
 for(const [width,height] of [[1366,880],[834,1112],[390,844]])test.describe('질문 대조 '+width,()=>{
   test.use({viewport:{width,height},hasTouch:width<1000});
   test('면담에서 원문 한 질문으로만 검색하고 상담자의 설명만 전달한다',async({page},info)=>{
-    const {field,button,hit,fill,fits}=actions(page);
+    const {field,hit,fill,fits}=actions(page);
     const requests:string[]=[];
     page.on('request',r=>{if(r.url().includes('/api/'))requests.push(r.method()+' '+new URL(r.url()).pathname+new URL(r.url()).search);});
     await interview(page,'40대');
@@ -48,9 +48,8 @@ for(const [width,height] of [[1366,880],[834,1112],[390,844]])test.describe('질
     await fill('확인 상담자','검수');
     await fill('방문자가 말한 내용·질문 기회 기록','합성 내부 기록');
     await hit('현재 상담 내용 검토');
-    if(await button('안내문 대조 후 확인란으로 이동').isVisible())await hit('안내문 대조 후 확인란으로 이동');
-    await page.getByRole('checkbox',{name:/상담자로서 요점/}).check();
-    await hit('방문자 안내문 확정');
+    await expect(page.getByText(/상담자로서 안내문의 요점/)).toBeVisible();
+    await hit('확인하고 안내문 확정');
     const guide=field('방문자용 확정 안내문');
     await expect(guide).toContainText('주간 활동량에 대한 일반 기준을 함께 확인했습니다.');
     await expect(guide).not.toContainText(/150|PDF 42|합성 내부|일치하지|문헌 근거/);

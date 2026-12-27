@@ -11,6 +11,7 @@ async function interviewForWalk(page:Page){
   const question=page.locator('.guided-question');
   await page.goto('/');
   await hit('상담 시작');
+  await fill('나이 (선택)','43');
   await hit('면담 시작');
   await hit('면담 더보기');
   await hit('AI 중지');
@@ -21,14 +22,14 @@ async function interviewForWalk(page:Page){
   }
   for(const answer of ['걷기 선호','출퇴근 걷기','평지 보행 가능'])await hit(answer);
   await expect(page.locator('.guided-compare')).toBeVisible();
-  await field('방문 이유 선택').selectOption('운동 시작');
-  for(const label of ['회원용 질문','장소','가능 시간','현재 활동','운동 경험','선호·여건'])
-    await field('반영 · '+label).check();
-  await hit('선택한 내용 반영');
-  await fill('나이 (선택)','43');
+  await expect(page.locator('.guided-summary')).toContainText('걷기 선호');
+  await hit('질문과 운동 여건 확인·반영');
+  await expect(field('나이 (선택)')).toHaveValue('43');
   await expect(field('가능 시간 (분)')).toHaveValue('20');
-  await page.getByRole('button',{name:/이 답변으로 활동 여건 확인/}).click();
-  await hit('걷기 선호 · 이번 상담에 적용');
+  await expect(page.getByText(/활동 여건 확인함/)).toBeDisabled();
+  await expect(page.getByRole('group',{name:'걷기 선호'})).toBeVisible();
+  for(const name of ['현재 불편 없음 확인','운동 제한 없음 확인'])
+    await expect(page.getByRole('button',{name})).toHaveAttribute('aria-pressed','false');
   await hit('현재 불편 없음 확인');
   await hit('운동 제한 없음 확인');
 }
@@ -41,7 +42,7 @@ async function selectWalk(page:Page){
   await expect(field('어디서 할지')).toHaveValue('집');
   await expect(field('행동 이름')).toBeHidden();
   await fill('언제 시작할지','저녁 식사 후');
-  await page.getByText('걷기 안내 문구 선택',{exact:true}).click();
+  await expect(page.getByText('걷기 안내 문구 선택',{exact:true})).toBeVisible();
   await hit('이 문구로 작성하기');
   await expect(field('행동에 드는 시간 (분)')).toBeFocused();
   await fill('행동에 드는 시간 (분)','7');
@@ -98,15 +99,14 @@ test('직접 추가한 운동에서 카드를 바꿔도 편집 중인 항목을 
 });
 
 async function confirmWalk(page:Page){
-  const {hit,field,fill,button}=actions(page);
+  const {hit,field,fill}=actions(page);
   await selectWalk(page);
   await fill('오늘 상담의 요점','저녁 식사 후 집에서 걷기로 했어요.');
   await fill('확인 상담자','합성');
   await fill('방문자가 말한 내용·질문 기회 기록','합성 내부 기록');
   await hit('현재 상담 내용 검토');
-  if(await button('안내문 대조 후 확인란으로 이동').isVisible())await hit('안내문 대조 후 확인란으로 이동');
-  await page.getByRole('checkbox',{name:/상담자로서 요점/}).check();
-  await hit('방문자 안내문 확정');
+  await expect(page.getByText(/상담자로서 안내문의 요점/)).toBeVisible();
+  await hit('확인하고 안내문 확정');
   await expectRevisedWalk(field('방문자용 확정 안내문'),20,7);
 }
 

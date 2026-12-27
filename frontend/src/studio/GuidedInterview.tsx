@@ -194,7 +194,7 @@ export function GuidedInterview({draft,previous,original,epoch,active,alias,ageB
           <div className="guided-row">{recordToggle}
             {automatic && prior && <span className="guided-last">{s.turns.at(-1)?.text}{undo}</span>}
           </div>{record}</div>}
-        {comparing?<InterviewComparison alias={alias} draft={draft} session={s} choices={choices} update={setChoices}
+        {comparing?<InterviewComparison automatic={automatic} changing={changing} alias={alias} draft={draft} session={s} choices={choices} update={setChoices}
           apply={onApply} edit={()=>onEditFacts('health',raw)} back={()=>send({type:'continue'})}/>:
           <>
             <div className="guided-question" tabIndex={-1} aria-live="polite" data-topic={current??s.next.kind} data-source={waiting?'waiting':model?'model':'rule'}>

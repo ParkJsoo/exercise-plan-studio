@@ -5,6 +5,7 @@ import { decodeVisit, serializeVisit } from '../src/studio/visitStorage';
 import { prepareResume } from '../src/studio/visit/interview/resume';
 import { exerciseGate } from '../src/studio/visit/restrictions';
 import { reduceInterview, startInterview } from '../src/studio/visit/interview/session';
+import { summarizeInterview } from '../src/studio/visit/interview/summary';
 import { applyPatch, previewPatch, type PatchSelection } from '../src/studio/visit/interview/patch';
 
 const date='2026-12-12';
@@ -202,4 +203,20 @@ test('재개 후 새로 입력한 제한 출처를 보존하고 이전 제한 �
   const reopened=startInterview(draft,0,'again',{health,restrictions:draft.member.restrictions});
   expect(()=>previewPatch(draft,reopened,selection)).toThrow('기존 운동 제한 기록');
   expect(()=>previewPatch(draft,session,{values:{question:'허리가 아파요.'},reconfirm:{health:true,restrictions:true}})).toThrow('대조');
+});
+
+test('방문 목적과 걷기 선호가 충돌하거나 기간 조건이 섞이면 한 번에 적용할 수 없다',()=>{
+  const d=newVisit(date);
+  for(const question of ['걷기 비선호','걷기는 별로예요.','걷기는 주말에만 원해요.','운동 시작']){
+    let s=reduceInterview(startInterview(d),{type:'submit',turn:{id:1,kind:'opening',asked:'purpose',text:question}});
+    for(const [asked,text] of [['place','집에서 20분 가능해요.'],['preference','걷기 선호'],
+      ['activity','출퇴근 걷기'],['experience','평지 보행 가능']] as const){
+      s=reduceInterview(s,{type:'submit',turn:{id:s.turns.length+1,asked,text,kind:'answer',quick:asked!=='place'}});
+    }
+    const summary=summarizeInterview(d,s,'',{question,place:'집',minutes:'20분',preference:'걷기 선호',
+      activity:'출퇴근 걷기',experience:'평지 보행 가능'},'생활 속 활동 방법');
+    if(question==='운동 시작')expect(summary?.next.member.exerciseChoices?.[0].kind).toBe('prefer');
+    else expect(summary).toBeUndefined();
+    expect(d.member.information.status).toBe('unknown');
+  }
 });
