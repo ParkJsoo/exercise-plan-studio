@@ -1,0 +1,244 @@
+import { expect, test, type Page } from '@playwright/test';
+import { olderWorkspace, storageAction, submitPassword } from './vaultTask';
+import { visitPrefix } from '../src/studio/visitStorage';
+import { openAlternatives } from './editorTools';
+import { actions, expectRevisedWalk, output } from './browserTask';
+
+// Same synthetic case as the single-visit delivery task. Build and confirm
+// the actual first edition, including the visit-only preference decision.
+async function confirmWalk(page:Page){
+  const {hit,field,fill,button}=actions(page);
+  const question=page.locator('.guided-question');
+  await page.goto('/');
+  await hit('상담 시작');
+  await hit('면담 시작');
+  await hit('면담 더보기');
+  await hit('AI 중지');
+  for(const [text,topic] of [['걷기는 어떻게 시작할까요?','place'],['집에서 20분 가능해요.','preference']]){
+    await fill('면담 답변',text);
+    await hit('답변 기록');
+    await expect(question).toHaveAttribute('data-topic',topic);
+  }
+  for(const answer of ['걷기 선호','출퇴근 걷기','평지 보행 가능'])await hit(answer);
+  await expect(question).toHaveAttribute('data-topic','review');
+  await hit('여기까지 정리');
+  await field('방문 이유 선택').selectOption('운동 시작');
+  for(const label of ['회원용 질문','장소','가능 시간','현재 활동','운동 경험','선호·여건'])
+    await field('반영 · '+label).check();
+  await hit('선택한 내용 반영');
+  await fill('나이 (선택)','43');
+  await expect(field('가능 시간 (분)')).toHaveValue('20');
+  await page.getByRole('button',{name:/이 답변으로 활동 여건 확인/}).click();
+  await hit('걷기 선호 · 이번 상담에 적용');
+  await hit('현재 불편 없음 확인');
+  await hit('운동 제한 없음 확인');
+  await field('이 장소에서 할 운동 추가').selectOption('walk');
+  await fill('언제 시작할지','저녁 식사 후');
+  await page.getByText('걷기 안내 문구 선택',{exact:true}).click();
+  await hit('이 문구로 작성하기');
+  await fill('행동에 드는 시간 (분)','7');
+  await fill('현장 수행 확인','합성 관찰 기록');
+  await hit('합의한 행동으로 선택하고 검토 준비');
+  await fill('오늘 상담의 요점','저녁 식사 후 집에서 걷기로 했어요.');
+  await fill('확인 상담자','합성');
+  await fill('방문자가 말한 내용·질문 기회 기록','합성 내부 기록');
+  await hit('현재 상담 내용 검토');
+  if(await button('안내문 대조 후 확인란으로 이동').isVisible())await hit('안내문 대조 후 확인란으로 이동');
+  await page.getByRole('checkbox',{name:/상담자로서 요점/}).check();
+  await hit('방문자 안내문 확정');
+  await expectRevisedWalk(field('방문자용 확정 안내문'),20,7);
+}
+
+for(const [width,height] of [[1366,880],[834,1112],[390,844]])test.describe('상담에서 기간 계획으로 '+width+'px',()=>{
+  test.use({viewport:{width,height},hasTouch:width<1000,
+    isMobile:async({browserName},use)=>use(width<1000 && browserName!=='firefox')});
+
+  test('기간 조건 대조를 취소했다가 새 계획을 수정·확정·전달하고 원래 상담으로 돌아온다',async({page},info)=>{
+    const {button,field,fill,hit,fits}=actions(page);
+    const shot=async(name:string)=>{
+      await fits();
+      await page.screenshot({path:info.outputPath(name+'.png')});
+    };
+    await confirmWalk(page);
+    const guide=field('방문자용 확정 안내문');
+    const edition=button('안내문 1판 · 미전달');
+    await expect(edition).toHaveAttribute('aria-pressed','true');
+    await expect(guide).not.toContainText(/합성 내부 기록|합성 관찰 기록/);
+    const original=await guide.innerText();
+
+    const goal=field('기간 계획 목표');
+    const consent=page.getByRole('checkbox',{name:/같은 내담자이며 위 내용이 지금도 유효함/});
+    await hit('기간 계획 만들기');
+    await expect(goal).toBeVisible();
+    await expect(consent).not.toBeChecked();
+    await hit('상담으로 돌아가기');
+    await expect(edition).toHaveAttribute('aria-pressed','true');
+    expect(await guide.innerText()).toBe(original);
+    await hit('기간 계획 만들기');
+    await expect(goal).toBeVisible();
+    await expect(page.getByText(/43\s*세/).filter({visible:true}).first()).toBeVisible();
+    await expect(page.getByText(/20\s*분/).filter({visible:true}).first()).toBeVisible();
+    await shot('plan-conditions');
+    await goal.selectOption('fitness');
+    await field('주당 가능 횟수').selectOption('2');
+    await field('사용 장비').selectOption('none');
+    await field('계획 기간').selectOption('1');
+    const create=button('계획 초안 만들기');
+    await expect(consent).not.toBeChecked();
+    await expect(create).toBeDisabled();
+    await consent.check();
+    await expect(create).toBeEnabled();
+    await hit('계획 초안 만들기');
+
+    const walk=page.getByLabel(/^\d+번 걷기 시간 \(분\)$/);
+    await expect(walk).toBeVisible();
+    if(width===834){
+      await page.setViewportSize({width:height,height:width});
+      await expect(walk).toBeVisible();
+      await shot('plan-landscape');
+      await page.setViewportSize({width,height});
+    }
+    await shot('plan-editor');
+    if(width!==390){
+      const originalMinutes=await walk.inputValue();
+      await openAlternatives(page);
+      await hit('세션 대안');
+      await fill('바꾸려는 이유','오늘은 시간을 줄여야 해요');
+      await fill('단축 후 목표 시간 (분 이하)','15');
+      await hit('대안 찾기');
+      await expect(page.locator('.alternative-card').first()).toBeVisible();
+      await expect(walk).toHaveValue(originalMinutes);
+      await shot('plan-comparison');
+      await page.locator('.session-editor .round-options > summary').click();
+    }
+    const review=async()=>{
+      if(await button('검토·확정').isVisible())await hit('검토·확정');
+      await hit('전체 계획 검토');
+      await expect(page.locator('#work-review .review-status')).toHaveText('현재 버전 검토 완료');
+    };
+    const approval=page.getByRole('checkbox',{name:/실행량·제한·부하/});
+    await review();
+    await expect(approval).not.toBeChecked();
+    await expect(button('회원용 계획 확정')).toBeDisabled();
+    await approval.check();
+    if(await button('계획·대안').isVisible())await hit('계획·대안');
+    const minutes=Math.floor(Number(await walk.inputValue()))-1;
+    expect(minutes).toBeGreaterThan(0);
+    await walk.fill(String(minutes));
+    await expect(walk).toHaveValue(String(minutes));
+    await expect(button('회원용 계획 확정')).toBeHidden();
+    await review();
+    await expect(approval).not.toBeChecked();
+    await fill('계획 확인자','합성 계획 확인자');
+    await expect(button('회원용 계획 확정')).toBeDisabled();
+    await approval.check();
+    await shot('plan-reviewed');
+    await hit('회원용 계획 확정');
+
+    const sheet=page.locator('.member-output');
+    const privateText=/합성 내부 기록|합성 관찰 기록|저녁 식사 후 집에서 걷기로 했어요|걷기는 어떻게 시작할까요/;
+    await expect(sheet).toContainText('회당 상한 20분 이내');
+    await expect(sheet).not.toContainText(privateText);
+    await expect(field('확정본 회차 선택').locator('option')).toHaveCount(2);
+    await output(page,info,'visit-plan',3);
+    await field('확정본 회차 선택').selectOption('0');
+    await hit('회원에게 보여주기');
+    const viewer=page.getByRole('dialog',{name:'회원용 회차 안내'});
+    await expect(viewer).toContainText('회당 상한 20분 이내');
+    await expect(viewer.getByRole('button',{name:/^\d+\. 걷기/}).locator('.movement-dose strong')).toHaveText(minutes+'분');
+    await expect(viewer).not.toContainText(privateText);
+    await expect(viewer).not.toContainText('합성 계획 확인자');
+    await shot('plan-member');
+    await hit('닫기');
+
+    const confirm=page.waitForEvent('dialog').then(async dialog=>{
+      await dialog.accept();
+      return dialog;
+    });
+    const [closed]=await Promise.all([confirm,hit('상담으로 돌아가기')]);
+    expect(closed.type()).toBe('confirm');
+    expect(closed.message()).toMatch(/저장/);
+    await expect(edition).toHaveAttribute('aria-pressed','true');
+    expect(await guide.innerText()).toBe(original);
+    await expectRevisedWalk(guide,20,7);
+    await shot('visit-original');
+  });
+});
+
+async function conditions(page:Page) {
+  const {field,hit}=actions(page);
+  await hit('기간 계획 만들기');
+  await field('기간 계획 목표').selectOption('fitness');
+  await field('주당 가능 횟수').selectOption('days');
+  await hit('월');await hit('목');
+  await field('사용 장비').selectOption('none');
+  await field('계획 기간').selectOption('1');
+  await field('같은 내담자이며 위 내용이 지금도 유효함').check();
+}
+
+test('장비 검색과 조건 변경, 인쇄와 이전 상담 보존, 별도 암호화 저장·복구를 확인한다', async({page})=>{
+  const {field,hit,button}=actions(page);
+  await confirmWalk(page);
+  await storageAction(page,'이 기기에 저장');
+  await expect(button('이 기기에 저장')).toHaveAttribute('data-dirty','false');
+  const encrypted=()=>page.evaluate(prefix=>Object.entries(localStorage).filter(([k])=>k.startsWith(prefix)),visitPrefix);
+  const before=await encrypted();
+  expect(before).toHaveLength(1);
+  await conditions(page);
+  await page.emulateMedia({media:'print'});
+  await expect(page.locator('.visit-plan-setup')).toBeHidden();
+  await page.emulateMedia({media:'screen'});
+  const check=field('같은 내담자이며 위 내용이 지금도 유효함');
+  await field('사용 장비').selectOption('custom');
+  const search=field('전체 장비 검색');
+  await search.fill('밴드');
+  await search.press('Escape');
+  await expect(search).toHaveValue('');
+  await expect(field('기간 계획 목표')).toHaveValue('fitness');
+  await check.check();
+  await hit('장소별 장비 관리 시작');
+  await expect(check).not.toBeChecked();
+  await field('사용 장비').selectOption('none');
+  await check.check();
+  await hit('계획 초안 만들기');
+  await expect(button('이 기기에 저장')).toHaveAttribute('data-dirty','true');
+  await hit('이 기기에 저장');
+  await expect(button('이 기기에 저장')).toHaveAttribute('data-dirty','false');
+  const {saved}=await olderWorkspace(page);
+  expect(saved.setup.visitOrigin).toMatchObject({edition:1,visitId:before[0][0].slice(visitPrefix.length)});
+  expect(saved.member).toMatchObject({age:43,daysPerWeek:2,minutes:20,availableWeekdays:[1,4]});
+  expect(saved.finals).toEqual([]);
+  expect(JSON.stringify(saved)).not.toMatch(/합성 내부 기록|합성 관찰 기록|합성 계획 확인자|저녁 식사 후 집에서 걷기로 했어요|걷기는 어떻게 시작할까요/);
+  expect(await encrypted()).toEqual(before);
+  await hit('상담으로 돌아가기');
+  await expect(button('안내문 1판 · 미전달')).toHaveAttribute('aria-pressed','true');
+  await page.reload();
+  await hit('저장한 운동계획');
+  await submitPassword(page);
+  await expect(page.locator('.visit-plan-origin')).toContainText('안내문 1판 기준');
+  await expect(button('상담으로 돌아가기')).toHaveCount(0);
+  await expect(button('이 기기에 저장')).toHaveAttribute('data-dirty','false');
+});
+
+test('다른 탭에서 상담을 변경하면 대조 중인 입력을 유지하고 새 계획만 막는다',async({page,context})=>{
+  await confirmWalk(page);
+  const {field,button,hit}=actions(page);
+  await storageAction(page,'이 기기에 저장');
+  await expect(button('이 기기에 저장')).toHaveAttribute('data-dirty','false');
+  await conditions(page);
+  const other=await context.newPage();
+  await other.goto('/');
+  const second=actions(other);
+  await second.hit('저장한 상담');
+  await submitPassword(other);
+  await other.getByRole('button',{name:/보관 번호 .* 열기/}).click();
+  await second.hit('선택한 상담 열기');
+  await second.fill('오늘 해결할 질문','확인 내용을 수정합니다');
+  await second.hit('이 기기에 저장');
+  await expect(page.getByRole('alert')).toContainText('다른 화면에서 상담이 변경');
+  await expect(field('기간 계획 목표')).toHaveValue('fitness');
+  await expect(button('계획 초안 만들기')).toBeDisabled();
+  await hit('상담으로 돌아가기');
+  await expect(button('기간 계획 만들기')).toHaveCount(0);
+  await other.close();
+});

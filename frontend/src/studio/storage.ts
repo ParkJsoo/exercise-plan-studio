@@ -9,9 +9,10 @@ import { EXERCISE_FIELD_LABELS, refreshDraftLoadGuidance, validDate, type Finali
 /** Explicitly invoked browser storage only. No originals, previews, or current review are stored. */
 export const WORKSPACE_STORAGE_KEY = "exercise-plan-studio.workspace.v1";
 export const MAX_WORKSPACE_BYTES = 2 * 1024 * 1024;
+export type VisitOrigin = {visitId:string; finalId:string; edition:number; date:string; confirmedAt:string};
 export type SavedWorkspace = {
   version: 1;
-  setup: { mode: "new" | "import"; source: string; startDate: string; weeks: number };
+  setup: { visitOrigin?:VisitOrigin; mode: "new" | "import"; source: string; startDate: string; weeks: number };
   member: Member;
   plan: Plan | null;
   body: BodyMeasurement | null;
@@ -217,7 +218,7 @@ const body = object({
   source: enumeration("manual", "image", "pdf"), values: array(metric, metrics.length),
 });
 const workspace = object({
-  version: enumeration(1), setup: object({ mode: enumeration("new", "import"), source: text, startDate: short, weeks: number }), member, plan: nullable(plan), body: nullable(body), bodyRevision: counter,
+  version: enumeration(1), setup: object({ visitOrigin:optional(object({visitId:short,finalId:short,edition:counter,date:short,confirmedAt:short})), mode: enumeration("new", "import"), source: text, startDate: short, weeks: number }), member, plan: nullable(plan), body: nullable(body), bodyRevision: counter,
   finals: array(object({ snapshot: final, body: nullable(body) }), 50),
 });
 function confirmedMeasurement(value: BodyMeasurement | null): void {

@@ -1,5 +1,6 @@
 import { OutputSaveNotice, StorageBar, StudioHeader, WorkflowSteps } from './StudioFrame';
 import { historicalPractice, prepareResume } from './visit/interview/resume';
+import { VisitPlanSetup, type VisitPlan } from './VisitPlanSetup';
 import { GuidedInterview } from './GuidedInterview';
 import { VisitReviewContext } from './ReviewContext';
 import { choiceProblem } from './exerciseChoicesModel';
@@ -10,7 +11,7 @@ import { useVault } from './VaultProvider';
 import { vaultInfo } from './vault';
 import { BackupButton } from './BackupDialog';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowDown } from 'lucide-react';
+import { ArrowDown, ArrowRight } from 'lucide-react';
 import { blankMember, seoulDate, validDate } from './model';
 import { newVisit, editVisit, reviewVisit, type VisitDraft, visitReviewCurrent, finalizeVisit, type VisitReview } from './visitModel';
 import { VisitEditor, type VisitDestination, type VisitNavigation } from './VisitEditor';
@@ -71,7 +72,8 @@ function destination(finding:VisitReview['findings'][number],draft:VisitDraft):V
   }
 }
 
-export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive=false,startGuided=false }:{
+export function VisitStudio({ initialContext,onExit,onPlan,suspended=false,startMemo=false,startArchive=false,startGuided=false }:{
+  suspended?:boolean;onPlan?:(plan:VisitPlan,unsaved:boolean)=>void;
   initialContext:Context;startMemo?:boolean;startArchive?:boolean;startGuided?:boolean;onExit:()=>void;
 }) {
   const vault=useVault();
@@ -82,6 +84,7 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
   const [signatureMode,setSignatureMode]=useState<'memo'|'correction'|null>(null);
   const signature=useRef<HTMLInputElement>(null);
   const [ack,setAck] = useState(false);
+  const [planning,setPlanning]=useState(false);
   const [shown,setShown] = useState('');
   const [method,setMethod] = useState<Receipt['method']|''>('');
   const [receivedBy,setReceivedBy] = useState('');
@@ -167,7 +170,7 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
   const held=draft.actions.filter(a=>a.status==='held').length;
   const statusBox = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(()=>{ const leave = (e:BeforeUnloadEvent)=>{if(unsaved) e.preventDefault();}; window.addEventListener('beforeunload',leave); return ()=>window.removeEventListener('beforeunload',leave); },[unsaved]);
+  useEffect(()=>{ const leave = (e:BeforeUnloadEvent)=>{if(unsaved || planning) e.preventDefault();}; window.addEventListener('beforeunload',leave); return ()=>window.removeEventListener('beforeunload',leave); },[unsaved,planning]);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const acknowledgement = useRef<HTMLInputElement>(null);
   const delivery = useRef<HTMLHeadingElement>(null);
@@ -195,7 +198,7 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
     else target?.focus({preventScroll:true});
     window.scrollTo(0,0);
     if (view === 'guide') target?.scrollIntoView({block:'nearest'});
-  },[view,epoch,shown,browsing,signatureMode]);
+  },[view,epoch,shown,browsing,signatureMode,planning,suspended]);
   useEffect(()=>{if(error || message) statusBox.current?.scrollIntoView({block:'nearest'});},[error,message]);
   function act(fn:()=>void){setError('');setMessage('');try{fn();}catch(e){setError(errorText(e));}}
   async function persist(db:import('./vault').VaultAccess){
@@ -208,20 +211,20 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
   const visitor=useRef(draft.id);
   const currentRecord=useRef(record);
   useLayoutEffect(()=>{currentRecord.current=record;},[record]);
-  const automatic=useAutosave(draft.id,text,saved!==text || choicePending,choicePending,persist,guiding || opening || stale);
+  const automatic=useAutosave(draft.id,text,saved!==text || choicePending,choicePending,persist,guiding || opening || stale || planning || suspended);
   const canStart=!stale && !opening && !guiding && newVisitor && !entries.length && !review && !handoffAt && supportsInterview(draft);
   const canResume=!canStart && !stale && !opening && !guiding && !handoffAt &&
     !draft.handoff.active && validDate(draft.date) && draft.date<=seoulDate() && view==='edit';
   const panelActive=!stale && panel?.mode==='interview' && !hidden && !vault.covered && !pending && !reading;
   useLayoutEffect(()=>{
-    if(!guiding)return;
+    if(!guiding && !planning)return;
     const slot=vault.beforeClose;
-    slot.current=()=>window.confirm('면담 입력과 저장하지 않은 상담을 버리고 잠글까요? 취소하면 면담으로 돌아갑니다.');
+    slot.current=()=>window.confirm(planning?'작성 중인 계획 조건과 저장하지 않은 상담을 닫고 잠글까요?':'면담 입력과 저장하지 않은 상담을 버리고 잠글까요? 취소하면 면담으로 돌아갑니다.');
     const visibility=()=>setHidden(document.hidden);
     visibility();
     document.addEventListener('visibilitychange',visibility);
     return ()=>{slot.current=null;document.removeEventListener('visibilitychange',visibility);};
-  },[guiding,vault.beforeClose]);
+  },[guiding,planning,vault.beforeClose]);
   useLayoutEffect(()=>{
     if(!panel || panel.mode==='interview')return;
     const field=panel.mode==='facts' && panel.initial?'#visit-basics-heading':panel.mode==='handoff'?'#visit-professional':panel.field?
@@ -237,7 +240,8 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
     const check=()=>{
       if(token.current===null)return;
       try{if(localStorage.getItem(visitPrefix+draft.id)===token.current)return;}catch{/* Block stale use. */}
-      setStale(true);setReview(null);setAck(false);setShown('');setView('edit');
+      setStale(true);setReview(null);setAck(false);
+      if(!planning){setShown('');setView('edit');}
     };
     const changed=(e:StorageEvent)=>{if(!e.key || e.key===visitPrefix+draft.id)check();};
     window.addEventListener('storage',changed);
@@ -248,7 +252,7 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
       window.removeEventListener('pageshow',check);
       document.removeEventListener('visibilitychange',check);
     };
-  },[draft.id]);
+  },[draft.id,planning]);
   function resumeInterview(){act(()=>{
     if((!canResume && !(canStart && token.current)) || pending || vault.covered || reading || vault.busy)return;
     if(choicePending || bodyDirty)throw new Error('측정 자료와 운동 조건을 먼저 적용하거나 취소하세요.');
@@ -429,6 +433,20 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
     setPanel(null);
     setRecord(p=>({...p,handoffAt:new Date().toISOString()}));setReview(null);setAck(false);setView('edit');setMessage('중단·인계를 기록했습니다. 일반 안내문 확정·전달로 처리하지 않았습니다.');
   });}
+  const canPlan=view==='guide' && !!entry && !historicalPractice(record,index) && !guiding &&
+    !stale && !opening && !handoffAt && !draft.handoff.active && !pending && !browsing;
+  if(suspended)return null;
+  if(planning && entry && onPlan)return <VisitPlanSetup stale={stale} key={entry.final.id} final={entry.final}
+    edition={index+1} draft={draft} back={()=>{
+      setPlanning(false);
+      if(stale){setShown('');setView('edit');}
+    }} open={plan=>{
+      if(!canPlan || vault.covered || vault.busy || document.hidden || currentRecord.current!==record || plan.origin.finalId!==shown)
+        throw Error('현재 상담의 확정판을 다시 확인하세요.');
+      if(token.current!==null && localStorage.getItem(visitPrefix+draft.id)!==token.current)
+        throw Error('저장한 상담이 변경되었습니다. 최신 저장본을 다시 여세요.');
+      setPlanning(false);onPlan(plan,unsaved);window.scrollTo(0,0);
+    }}/>;
   const records=archive && <section>
     <h3 tabIndex={-1} ref={archiveHeading}>이 브라우저에 보관한 상담</h3>
     {archive.length ? <>
@@ -469,7 +487,7 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
         {guiding && <p>입력 중인 답변과 면담 기록은 저장되지 않았습니다. 남기려면 현재 상담을 유지하고 면담을 정리하세요.</p>}
         {bodyDirty && <p>체성분 원본과 확인 전 입력은 저장해도 사라집니다. 상담에서 먼저 확인하세요.</p>}
         <p>{pending.kind==='load'?'선택한 상담만 열고 현재 자료와 합치지 않습니다.':
-          pending.kind==='next'?'다음 상담에는 이전 방문자의 정보를 가져오지 않습니다.':'저장한 내용은 시작 화면의 ‘저장한 상담’에서 다시 열 수 있습니다. 상담 제한은 계획으로 옮겨지지 않습니다.'}</p>
+          pending.kind==='next'?'다음 상담에는 이전 방문자의 정보를 가져오지 않습니다.':'저장한 내용은 시작 화면의 ‘저장한 상담’에서 다시 열 수 있습니다. 기간 계획은 확정한 안내문에서 시작할 수 있습니다.'}</p>
       </div>}
       <div className="visit-control-row">
         {!browsing && !guiding && saved!==text && <button className="primary" onClick={save}>닫기 전 상담 저장</button>}
@@ -563,6 +581,11 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
               delivery.current?.scrollIntoView({block:'start'});
             }}>전달 기록으로 이동</button>
           </div>}
+          {canPlan && onPlan && <button type="button" className="primary visit-to-plan" disabled={vault.busy || reading}
+            onClick={()=>act(()=>{
+              if(bodyDirty || choicePending)throw Error('상담에서 측정 자료와 운동 조건을 먼저 확인하거나 취소하세요.');
+              closeArchive();setPlanning(true);
+            })}>기간 계획 만들기 <ArrowRight size={17}/></button>}
         </section>}
         {view==='guide' && !guiding && !stale && !historicalPractice(record,index) && entry && !draft.handoff.active &&
           <OutputSaveNotice changed={text!==saved} bodyPending={bodyDirty} save={save}/>}

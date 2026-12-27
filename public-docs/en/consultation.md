@@ -159,3 +159,12 @@ The AI options are also available in a blank visit under **항목별로 입력 �
 **AI 인용** marks source excerpts suggested for empty fields. Even exact quotes may be misclassified. Check past activities, revised durations, locations and restrictions. Before editing, choose **기본 정리로 돌아가기** to compare. Editing the note during processing discards the previous response. The default workflow remains available on connection failure.
 
 The draft helps with wording. Remove unsupported prescriptions, exercise instructions or claims of agreement before finalizing. The model selects a topic based on the note and the app suggests a prepared follow-up. Check the note for mismatched topics, missing quantities and omitted conditions. Check health status, clearance, observed performance and client agreement directly.
+
+## Start a multi-week plan from a consultation
+
+1. Choose a finalized guide edition and select **기간 계획 만들기**. Compare any differences with the current consultation draft. If health information, restrictions or key conditions changed, update and finalize the consultation first.
+2. Check the age, activity, experience and time available per session. If the client agreed to walk for 7 minutes and has 20 minutes available, the plan uses 20 minutes as the session limit. The one-time agreement does not set a weekly dose.
+3. Choose a goal and weekly frequency or weekdays. Check the dates and equipment, then fill any gaps. You can include measurements selected for that edition. Confirm that this is the same client and the information remains valid. Select **계획 초안 만들기**.
+4. Edit sessions, compare alternatives, review the entire plan and finalize it separately. **상담으로 돌아가기** reopens the original consultation in this tab. Save any plan changes you want to keep before returning.
+
+Save the consultation and plan separately. Saving the plan does not save the consultation. The source edition, sources and confirmation dates remain on file. Later edits do not sync automatically. Temporary interview text and previous reviews, approvals and delivery records stay out of the plan. Resolve handoffs, holds, conflicts and unsupported exercise restrictions first. Basic equipment can carry over. Recheck location-specific stock and loan conditions in the new plan.

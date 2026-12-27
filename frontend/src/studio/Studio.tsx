@@ -29,6 +29,7 @@ import { PlanInputError } from './plan/edit';
 import { readPlanText } from './importer';
 import { canonical, restoreDraft } from './restoreDraft';
 import { serializeWorkspace, loadWorkspace } from './storage';
+import type { VisitPlan } from './VisitPlanSetup';
 import { VisitStudio } from './VisitStudio';
 import { scrollMemberField, WorkMember, WorkSummary } from './WorkMember';
 import { PlanOutput } from './PlanOutput';
@@ -54,33 +55,49 @@ function StudioSession({entry}:{entry?:Entry}) {
   const [generation,reset]=useState(0);
   const seed = useRef<VisitContext | null>(null);
   const [visiting, setVisiting] = useState(entry==='visit' || entry==='memo' || entry==='guided' || entry==='archive' ? entry : null);
-  useEffect(() => { if (visiting) seed.current = null; }, [visiting]);
-  return visiting
-    ? <VisitStudio initialContext={seed.current ?? {}} startMemo={visiting==='memo'} startGuided={visiting==='guided'} startArchive={visiting==='archive'}
-        onExit={()=>{reset(v=>v+1);setVisiting(null);}} />
-    : <PlanStudio entry={generation===0?entry:undefined} key={generation} onNew={()=>reset(v=>v+1)} onArchive={()=>setVisiting('archive')}
-        onVisit={(context,mode)=>{seed.current=context;setVisiting(mode);}} />;
+  useEffect(() => { if (visiting) seed.current = null; }, [visiting,generation]);
+  // Keep the consultation in memory while the new plan is being drafted.
+  // Only the plan's allowlisted data reaches its autosave and backup.
+  const [linked,setLinked]=useState<{initial:VisitPlan;unsaved:boolean}|null>(null);
+  function releaseVisit(){
+    if(linked?.unsaved && !window.confirm('저장하지 않은 상담 변경도 닫을까요? 취소한 뒤 상담으로 돌아가면 저장할 수 있습니다.'))return false;
+    setLinked(null);setVisiting(null);return true;
+  }
+  return <>
+    {visiting && <VisitStudio key={generation} initialContext={visiting==='archive'?{}:seed.current ?? {}} startMemo={visiting==='memo'} startGuided={visiting==='guided'} startArchive={visiting==='archive'}
+        suspended={!!linked} onPlan={(initial,unsaved)=>setLinked({initial,unsaved})}
+        onExit={()=>{reset(v=>v+1);setVisiting(null);}} />}
+    {(!visiting || linked) && <PlanStudio entry={generation===0 && !linked?entry:undefined} key={'plan'+generation}
+      initial={linked?.initial} unsavedVisit={!!linked?.unsaved} back={()=>setLinked(null)}
+      releaseVisit={releaseVisit} onNew={()=>{if(releaseVisit())reset(v=>v+1);}}
+      onArchive={()=>{if(releaseVisit()){reset(v=>v+1);setVisiting('archive');}}}
+      onVisit={(context,mode)=>{if(!releaseVisit())return;seed.current=context;reset(v=>v+1);setVisiting(mode);}} />}
+  </>;
 }
-function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive:()=>void; onNew:()=>void; onVisit: (context: VisitContext|null, mode:VisitMode) => void }) {
+function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,releaseVisit }: {
+  entry?:Entry; onArchive:()=>void; onNew:()=>void; onVisit:(context:VisitContext|null,mode:VisitMode)=>void;
+  initial?:VisitPlan;unsavedVisit:boolean;back:()=>void;releaseVisit:()=>boolean;
+}) {
   const vault=useVault();
+  const [origin,setOrigin]=useState(initial?.origin);
   const [workKey,setWorkKey]=useState(newKey);
   const baseline=useRef<string|null>(null);
   const [picker,setPicker]=useState<WorkChoice[]|null>(null);
   const [switching, setSwitching] = useState<VisitMode|'archive'|null>(null);
   const transition = useTransitionFocus(!!switching, () => setSwitching(null));
-  const [step, setStep] = useState<'start' | 'setup' | 'work' | 'output'>(entry==='new'||entry==='import'?'setup':'start');
+  const [step, setStep] = useState<'start' | 'setup' | 'work' | 'output'>(initial?'work':entry==='new'||entry==='import'?'setup':'start');
   const [resumeStage,setResumeStage]=useState<'setup'|'work'|'output'>('setup');
   const [mode, setMode] = useState<'new' | 'import'>(entry==='import'?'import':'new');
-  const [member, setMember] = useState<Member>(blankMember);
-  const [startDate, setStartDate] = useState(() => seoulDate());
-  const [weeks, setWeeks] = useState(4);
+  const [member, setMember] = useState<Member>(()=>initial?.member??blankMember());
+  const [startDate, setStartDate] = useState(() => initial?.plan.startDate??seoulDate());
+  const [weeks, setWeeks] = useState(initial?.plan.weeks??4);
   const [source, setSource] = useState('');
-  const [plan, setPlan] = useState<Plan | null>(null);
+  const [plan, setPlan] = useState<Plan | null>(initial?.plan??null);
   const [review, setReview] = useState<Review | null>(null);
-  const [body, setBody] = useState<BodyMeasurement | null>(null);
+  const [body, setBody] = useState<BodyMeasurement | null>(initial?.body??null);
   const [bodyDraftDirty, setBodyDraftDirty] = useState(false);
-  const [bodyRevision, setBodyRevision] = useState(0);
-  const [selectedId, setSelectedId] = useState('');
+  const [bodyRevision, setBodyRevision] = useState(initial?.body?1:0);
+  const [selectedId, setSelectedId] = useState(initial?.plan.sessions[0]?.id??'');
   const [focusTarget, setFocusTarget] = useState<PlanFocusTarget | null>(null);
   const [notices, setNotices] = useState<string[]>([]);
   const [error, setError] = useState<string | PlanInputError>('');
@@ -133,9 +150,15 @@ function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive
       target?.scrollIntoView({block:target===trigger?'nearest':'start'});
     });
   }
-  const workspace = { version: 1 as const, setup: { mode, source, startDate, weeks }, member, plan, body, bodyRevision, finals };
-  const workspaceText = useMemo(()=>canonical(workspace),[mode,source,startDate,weeks,member,plan,body,bodyRevision,finals]);
-  const [savedText, setSavedText] = useState(workspaceText);
+  const workspace = { version: 1 as const, setup: { mode, source, startDate, weeks, ...(origin?{visitOrigin:origin}:{}) }, member, plan, body, bodyRevision, finals };
+  const workspaceText = useMemo(()=>canonical(workspace),[origin,mode,source,startDate,weeks,member,plan,body,bodyRevision,finals]);
+  const [savedText, setSavedText] = useState(initial?'':workspaceText);
+  useLayoutEffect(()=>{
+    if(!unsavedVisit)return;
+    const slot=vault.beforeClose;
+    slot.current=()=>window.confirm('저장하지 않은 상담과 계획을 닫고 잠글까요?');
+    return ()=>{slot.current=null;};
+  },[unsavedVisit,vault.beforeClose]);
   const [choicePending,setChoicePending]=useState(false);
   const today = useSeoulDay();
   useEffect(()=>setPreview(null),[member,bodyRevision,plan,startDate,weeks,mode,step,workspaceEpoch,choicePending,today]);
@@ -454,6 +477,8 @@ function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive
       const saved = loadWorkspace({getItem:()=>stored.raw},key);
       if (!saved) throw new Error('이 브라우저에 저장된 작업이 없습니다.');
       const {restoredFinals,reopen,draft}=restoreDraft(saved,key===workKey ? finals : []);
+      if(initial && !releaseVisit())return;
+      setOrigin(saved.setup.visitOrigin);
       setWorkKey(key);baseline.current=raw;
       setSwitching(null);setConfirmedBy('');setPendingSource(null);setFocusTarget(null);
       setBodyDraftDirty(false);
@@ -612,6 +637,13 @@ function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive
         <button onClick={()=>openStage('output')}>이전 선택본 {finals.indexOf(output)+1}</button>}
     </StudioHeader>
     <div className="studio-content">
+    {(initial || (origin && step!=='start' && step!=='output')) && <div className="visit-plan-origin no-print">
+      {origin && <span>{origin.date} 상담 · 안내문 {origin.edition}판 기준{unsavedVisit?' · 상담 미저장':''}</span>}
+      {initial && <button type="button" disabled={vault.busy || !!picker || !!switching} onClick={()=>{
+        if(pendingChoice())return;
+        if(!dirty || window.confirm('저장하지 않은 계획 변경을 닫고 상담으로 돌아갈까요?'))back();
+      }}>상담으로 돌아가기</button>}
+    </div>}
     {step!=='start' && <WorkflowSteps labels={['계획 조건','편집·검토','확정본 전달']}
       active={step==='setup'?0:step==='work'?1:2}
       links={[
