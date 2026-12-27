@@ -1,0 +1,128 @@
+import { test, expect } from '@playwright/test';
+import { newVisit } from '../src/studio/visitModel';
+import { reduceInterview, startInterview } from '../src/studio/visit/interview/session';
+import type { InterviewSession, Topic, Turn } from '../src/studio/visit/interview/types';
+
+const initial=()=>startInterview(newVisit('2026-12-01'));
+function say(s:InterviewSession,text:string,asked:Topic|null=null,correction?:Turn['correction']){
+  return reduceInterview(s,{type:'submit',turn:{id:s.turns.length+1,text,asked,correction,
+    kind:correction?'correction':asked?'answer':s.turns.length?'note':'opening'}});
+}
+const start=()=>say(initial(),'헬스장에 세 번 등록했는데 매번 한 달을 못 넘겼어요. 꾸준히 하고 싶어요.');
+const several='야근 때문이에요. 토요일 오전에 집에서 20분 가능해요.';
+
+test('반복 중단 뒤 답변에 따라 질문, 확인, 설명으로 분기한다',()=>{
+  const s=start();
+  expect(s.next).toMatchObject({topic:'barrier'});
+  for(const [text,topic] of [['야근이 잦았어요.','availability'],[several,'preference'],
+    ['뭘 해야 할지 몰랐어요.','support'],['그때 무릎이 아팠어요.','currentDiscomfort']] as const){
+    expect(say(s,text,'barrier').next,text).toMatchObject({topic});
+  }
+  expect(say(s,'오늘은 요금만 궁금해요.','barrier').next.kind).toBe('review');
+  expect(say(s,'지금도 아파요. 걷기 보류','barrier').next.kind).toBe('hold');
+  expect(say(s,'운동을 정하지 않을래요.').hold).toBe(true);
+  expect(s.turns).toHaveLength(1);
+});
+
+test('모름은 후보에서 제외하고 다른 문장의 시간은 가용 시간대로 옮기지 않는다',()=>{
+  for(const t of ['barrier','preference','activity','equipment','experience'] as const){
+    const s=say(start(),'모르겠어요',t);
+    expect(s.skipped[t]).toBe('unknown');
+    expect(s.candidates.some(c=>c.field===t)).toBe(false);
+  }
+  const s=say(initial(),'점심에 15분 걷고 싶어요. 저녁은 집에서 가능해요.');
+  expect(s.candidates.find(c=>c.field==='availability')?.quote).toBe('저녁');
+  expect(say(say(initial(),'요금 궁금해요? 운동도 할까요?'),'운동 시작','priority').next.kind).toBe('ask');
+});
+
+test('복수 요청은 목적을 다시 묻고 대체된 메모와 비운 기본 정보는 현재 조건에서 뺀다',()=>{
+  const a=say(initial(),'요금이 궁금해요? 운동은 어떻게 시작하나요?');
+  expect(a.next).toMatchObject({topic:'priority'});
+  expect(say(a,'운동 시작','priority').purpose).toBe('practice');
+  const d=newVisit('2026-12-01');
+  d.member.minutes=20;
+  const s=say(startInterview(d),'야근이 잦아요','barrier');
+  const next=say(s,'기구 사용이 막막해요',null,{targetTurnId:1,field:'whole'});
+  expect(next.next).toMatchObject({topic:'support'});
+  expect(say(next,'운동 선택','support').next).toMatchObject({topic:'place'});
+  d.revision++;
+  d.member.minutes=null;
+  expect(reduceInterview(next,{type:'rebase',draft:d}).known.minutes).toBeUndefined();
+  expect(say(initial(),'오늘은 운동을 정하지 않을래요.')).toMatchObject({hold:true,safety:false});
+});
+
+test('다른 문장의 가능 표현·희망 시간이 여유 시간으로 바뀌지 않는다',()=>{
+  for(const text of ['점심에 15분 걷고 싶어요. 저녁은 집에서 가능해요.','30분 걸었어요. 토요일 가능','30분 하고 싶어요','모르겠어요']){
+    const s=say(start(),text,'minutes');
+    expect(s.candidates.some(c=>c.field==='minutes')).toBe(false);
+    expect(s.known.minutes).toBeUndefined();
+    expect(s.skipped.minutes).toBe(text==='모르겠어요'?'unknown':'deferred');
+    expect(reduceInterview(s,{type:'reopen',topic:'minutes'}).skipped.minutes).toBeUndefined();
+  }
+});
+test('인용만 일치하는 무관한 장소·활동과 자발적인 운동 보류를 구분한다',()=>{
+  const s=say(start(),'야근이 잦았어요.','barrier');
+  const a=reduceInterview(s,{type:'proposal',token:s.token,proposal:{quotes:[
+    {field:'place',quote:'야근'},{field:'activity',quote:'야근'}],questionId:'availability',reasonCode:'scheduleBarrier'}});
+  expect(a.candidates).toEqual(s.candidates);
+  expect(a.next).toMatchObject({topic:'availability',model:true});
+  expect(say(start(),'운동 보류')).toMatchObject({safety:false,hold:true});
+});
+test('한 문장에서 조건 네 가지, 시간만 정정해도 다른 출처 보존',()=>{
+  const s=say(start(),several,'barrier');
+  for(const quote of ['집','토요일 오전','20분','야근'])expect(s.candidates.map(c=>c.quote)).toContain(quote);
+  for(const c of s.candidates) expect(s.turns[c.turnId-1].text.slice(c.start,c.end)).toBe(c.quote);
+  const a=say(s,'10분',null,{field:'minutes',targetTurnId:2});
+  expect(a.candidates.filter(c=>c.state==='proposed').map(c=>c.quote)).toEqual(expect.arrayContaining(['10분','집','토요일 오전']));
+  expect(a.candidates.find(c=>c.quote==='20분')?.state).toBe('superseded');
+  expect(say(s,'10분 가능').next.kind).toBe('clarify');
+  expect(say(s,'20분이 아니라 10분').next.kind).toBe('clarify');
+  expect(say(s,'10분',null,{targetTurnId:9,field:'minutes'}).next.kind).toBe('clarify');
+});
+test('이미 입력한 정보, 보류·거절·모름은 반복하지 않는다',()=>{
+  const draft=newVisit('2026-12-01');
+  draft.member.age=35;draft.place='집';draft.member.minutes=20;draft.question='어떤 운동을 시작할까요?';
+  const before=structuredClone(draft);
+  let s=startInterview(draft);
+  for(const disposition of ['refused','unknown','deferred'] as const){
+    expect(s.next.kind).toBe('ask');
+    if(s.next.kind!=='ask')throw Error();
+    expect(['place','minutes','purpose']).not.toContain(s.next.topic);
+    s=reduceInterview(s,{type:'skip',topic:s.next.topic,disposition});
+  }
+  expect(s.next.kind).toBe('review');
+  expect(Object.values(s.skipped)).toEqual(['refused','unknown','deferred']);
+  expect(draft).toEqual(before);
+});
+test('다른 질문은 실제 답변이 아니며 반복 없이 정리하고 인계를 우선한다',()=>{
+  let s=start();
+  for(let i=0;i<12;i++)s=reduceInterview(s,{type:'other'});
+  expect(s.next.kind).toBe('review');
+  expect(s.askedCount).toBe(0);
+  expect(s.turns).toHaveLength(1);
+  expect(reduceInterview(s,{type:'handoff'}).next.kind).toBe('handoff');
+  expect(reduceInterview(s,{type:'stop'}).stopped).toBe(true);
+});
+test('같은 제출, 늦은 응답, 없는 인용과 이미 들은 주제를 무시한다',()=>{
+  const s=say(start(),several,'barrier');
+  const e={type:'proposal' as const,token:s.token,proposal:{quotes:[{field:'activity' as const,quote:'달리기'}],
+    questionId:'minutes' as const,reasonCode:'missingSetting' as const}};
+  expect(reduceInterview(s,{type:'submit',turn:s.turns[1]})).toBe(s);
+  const a=reduceInterview(s,e);
+  expect(a.next).toEqual(s.next);
+  expect(a.candidates).toEqual(s.candidates);
+  for(const stale of [a,reduceInterview(s,{type:'cancel'}),say(s,'지금 아파요'),start()]){
+    expect(reduceInterview(stale,e)).toBe(stale);
+  }
+});
+test('불명확한 시간과 타인·비공유·제한 단서는 후보에서 제외한다',()=>{
+  for(const text of ['30분 하고 싶어요','토요일 10분 일요일 20분 가능','1시간 20분 가능','12.5분 가능',
+      '친구가 20분 가능','20분 가능하지 않아요','보내지 마세요. 20분 가능','10분 이내만 허용','10분은 안 돼요']){
+    expect(say(start(),text,'minutes').candidates.filter(c=>c.field==='minutes'),text).toEqual([]);
+  }
+  const past=say(start(),'그때 무릎이 아팠어요.');
+  expect(say(past,'괜찮아요','currentDiscomfort').next.kind).toBe('hold');
+  const changed=say(say(past,'걷기 제한'), '오늘은 이용료만 궁금해요');
+  expect(changed.safety).toBe(true);
+  expect(changed.next.kind).toBe('review');
+});

@@ -1,0 +1,93 @@
+import { interviewCaution, privateInterview } from '../transcript';
+import { privateAttribution } from '../interviewPrivacy';
+import type { Candidate, Field, Turn } from './types';
+
+const uncertain = /아니|아닌|정정|취소|없|않|못 |말고|싫|안\s*(?:돼|되|할|해)|불가|과거|지난|예전|작년|어제|했었|기억|아마|아직|미정|둘 중|또는|거나|대신|모르|몰라/;
+const past = /과거|작년|예전|그때|지난|전에|당시/;
+const restriction = /허용|허가|금지|중단|보류|불가|말라|말랬|쉬라|하지마|하지말|쉬어|제한|수술|병원|의사|피하|금물|재활|통원|담당자|못하게|안된/;
+const discomfort = /불편|아팠|아파|아프|통증|부상|다쳤/;
+const holdPattern = /운동.{0,10}(?:보류|안할|안하|않|원치|싫|나중|다음에|말고|그만)|실천.{0,8}(?:보류|않|원치|안할)|설명만|결과만/;
+const privatePhrase = /비공유|공유하지|남기지|기록하지|보여주지|적지말|말하지|비밀|보내지|공개하지|전달하지/;
+export function signals(text:string) {
+  const clean=text.normalize('NFKC').replace(/\s/g,'');
+  const hold=holdPattern.test(clean);
+  const restricted=restriction.test(clean);
+  const privateNote=privateInterview(text) || privateAttribution.test(clean) || privatePhrase.test(clean);
+  const caution=!!interviewCaution(text);
+  const voluntary=/^(?:오늘은?)?(?:운동|실천)(?:은|을)?(?:보류|원치않|하지않|정하지않|안할)(?:할게요|할래요|을래요|습니다|겠어요|요)?[.!]?$/.test(clean);
+  const safety=!voluntary && (restricted || discomfort.test(clean) ||
+    (caution && !/정정|아니라|수정|설명만|결과만/.test(clean)) ||
+    !!interviewCaution(clean.replace(/정정|아니라|수정|설명만|결과만/g,'')));
+  return {privateNote,hold,safety, caution, pastOnly:safety && !restricted && past.test(clean) &&
+    discomfort.test(clean) && !/지금|요즘|현재|아직|오늘|계속/.test(clean)};
+}
+
+export function minutesValue(text:string):number|undefined {
+  const match=/^([1-9]\d{0,2})\s*분$/.exec(text);
+  if(match && Number(match[1])<=240) return Number(match[1]);
+}
+
+// Bind every suggestion to an unambiguous slice of the original answer.
+export function excerpt(turn:Turn, field:Field, quote:string, source:Candidate['source']):Candidate|undefined {
+  const start=turn.text.indexOf(quote);
+  if(!quote.trim() || quote.length>140 || start<0 || start!==turn.text.lastIndexOf(quote)) return;
+  return {turnId:turn.id,field,quote,start,end:start+quote.length,source,state:'proposed'};
+}
+
+const timePattern=/(?:[월화수목금토일]요일|평일|주말|점심|퇴근|출근)(?:\s*(?:오전|오후|아침|저녁|식후|직후|이후|전|후))?|오전|오후|아침|저녁/;
+const placePattern=/(?:^|[\s,])((?:회사\s*)?(?:집|헬스장|공원|체육관|복도|거실|실내|야외|사무실|학교|산책로))(?=에서|으로|이요|입니다|[.,\s]|$)/;
+const noTime=/싶|걸었|했어요|걸려|걸리|희망|하고\s*싶|걸을|운동량|걷기로|합의|권장|쉬는|걸려|걸림|상한|이상|이하|이내|까지|최소|최대|정도|약\s*\d|[~∼～–—-]|\d[.,]\d|시간\s*\d|분의|분씩|분간|[?？]/;
+
+export function extract(turn:Turn):Candidate[] {
+  const {text,asked,correction}=turn;
+  const list:Candidate[]=[];
+  const add=(field:Field,value?:string)=>{
+    if(!value || (correction && correction.field!=='whole' && field!==correction.field))return;
+    const item=excerpt(turn,field,value,'rule');
+    if(item) list.push(item);
+  };
+  const flag=signals(text);
+  if(flag.privateNote || flag.safety || flag.hold || /^(?:잘\s*)?(?:모르|몰라|미정|미확인|기억이?\s*안)/.test(text))return [];
+  if((asked==='purpose' || asked==='priority' || turn.kind==='opening') && !/[?？].+[?？]/s.test(text))add('request',text);
+  if(asked==='experience' || asked==='activity' || asked==='preference' || asked==='equipment'){
+    if(!flag.caution) add(asked,text);
+  }
+  if(asked==='barrier' || /야근|교대근무|막막/.test(text))add('barrier',text.match(/야근|교대근무|막막/)?.[0] ?? text);
+  if(uncertain.test(text) || flag.caution)return list;
+  const directed=correction?.field==='minutes' || asked==='minutes';
+  const durations=text.match(/\d+\s*분/g);
+  const available=/(?:가능|여유|시간이?\s*나|비어|남아요)/.test(text);
+  if(durations?.length===1 && !noTime.test(text) && minutesValue(durations[0]) &&
+      (/\d+\s*분\s*(?:가능|여유|남아|비어)|(?:가능한\s*시간|여유\s*시간)\s*[:：]?\s*\d+\s*분/.test(text) ||
+       (directed && /^\d+\s*분(?:이에요|입니다|이요|요)?[.!]?$/.test(text))))
+    add('minutes',durations[0]);
+  const clauses=text.split(/[.。!?]/).filter(part=>/가능|여유|시간이?\s*나|비어|남아요/.test(part));
+  const setting=available ? (clauses.length===1 ? clauses[0] : '') : text;
+  if((available || asked==='place' || asked==='availability' || correction) &&
+      !/싶|했어요|걸었/.test(setting)){
+    add('place',setting.match(placePattern)?.[1]);
+    add('availability',setting.match(timePattern)?.[0]);
+  }
+  if(asked==='place' && !list.some(c=>c.field==='place') && !/\d/.test(text))add('place',text);
+  if(asked==='availability' && !list.some(c=>c.field==='availability'))add('availability',text);
+  return list;
+}
+
+// The model can suggest new excerpts, never trim away context or supply a dose.
+export function allowedQuote(turn:Turn, field:Field, quote:string) {
+  const flag=signals(turn.text);
+  if(flag.caution || flag.hold || flag.safety || flag.privateNote || turn.correction ||
+      uncertain.test(turn.text) || !excerpt(turn,field,quote,'model')) return false;
+  if(field==='minutes' || field==='place' || field==='availability')
+    return extract(turn).some(c=>c.field===field && c.quote===quote);
+  const cues:Partial<Record<Field,RegExp>>={
+    barrier:/야근|교대|시간.*부족|바빠|막막|부담/,
+    activity:/걷|걸어|산책|러닝|운동|헬스|요가|수영|자전거|조깅|달리/,
+    experience:/경험|배웠|해\s*봤|다녔|해본/,
+    preference:/좋아|선호|편해|원해|해보고/,
+    equipment:/의자|밴드|아령|덤벨|매트|기구|맨몸/,
+  };
+  if(!cues[field]?.test(quote))return false;
+  if(/\d/.test(turn.text) && quote!==turn.text)return false;
+  return !/[<>@]|승인|합의|확정|처방/.test(quote);
+}
