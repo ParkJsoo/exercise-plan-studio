@@ -22,6 +22,7 @@ test.describe('새 면담에서 확인한 판의 안내문과 전달 기록',()=
       await hit('상담 시작');
       await hit('면담 시작');
       if(practice){
+        await hit('면담 더보기');
         await hit('AI 중지');
         await answer('걷기는 어떻게 시작할까요?');
         await expect(q).toHaveAttribute('data-topic','place');
@@ -35,6 +36,7 @@ test.describe('새 면담에서 확인한 판의 안내문과 전달 기록',()=
         await answer('꾸준히 운동하고 싶은데 매번 그만둬요.');
         await expect(q).toHaveAttribute('data-topic','barrier');
         await expect(button('이 답변 다시 시도')).toBeVisible();
+        await hit('면담 더보기');
         await hit('AI 중지');
         await answer('야근이 잦았어요.');
         await expect(q).toHaveAttribute('data-topic','availability');
@@ -55,8 +57,7 @@ test.describe('새 면담에서 확인한 판의 안내문과 전달 기록',()=
       await hit('선택한 내용 반영');
       expect(calls).toBe(practice?0:1);
       if(practice){
-        await hit('정보·측정');
-        if(await button('회원 면담으로 바로 기록').isVisible())await hit('회원 면담으로 바로 기록');
+        await expect(button('정보·측정')).toHaveAttribute('aria-pressed','true');
         await fill('나이 (선택)','43');
         await expect(field('가능 시간 (분)')).toHaveValue('20');
         await page.getByRole('button',{name:/이 답변으로 활동 여건 확인/}).click();
@@ -71,7 +72,7 @@ test.describe('새 면담에서 확인한 판의 안내문과 전달 기록',()=
         await fill('현장 수행 확인','합성 관찰 기록');
         await hit('합의한 행동으로 선택하고 검토 준비');
       }else{
-        if(!await field('오늘 상담의 요점').isVisible())await hit('설명 안내 바로 작성');
+        await expect(field('오늘 상담의 요점')).toBeVisible();
         await fill('먼저 확인하거나 다시 상담할 내용','체육관 안내 데스크에서 주말 요금을 확인하세요.');
       }
       await fill('오늘 상담의 요점',practice?'저녁 식사 후 집에서 걷기로 했어요.':'요금 확인 방법을 안내했습니다.');

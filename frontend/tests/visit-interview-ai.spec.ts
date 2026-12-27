@@ -53,6 +53,7 @@ test.describe('기기 내 AI 요청과 기본 질문',()=>{
       await expect(page.getByRole('status').filter({hasText:'다른 추천'})).toBeVisible();
       await expect(question).toHaveAttribute('data-topic','place');
       await expect(page.locator('.guided-record article')).toHaveCount(1);
+      await hit('면담 더보기');
       await hit('다른 질문');
       await expect(question).toHaveAttribute('data-source','model');
       await expect(question).toHaveAttribute('data-topic','minutes');
@@ -71,9 +72,15 @@ test.describe('기기 내 AI 요청과 기본 질문',()=>{
       await submit();
       await expect(question).toHaveAttribute('data-source','waiting');
       if(action==='시간 초과')await expect(question).toHaveAttribute('data-source','rule');
-      else await hit(action);
+      else {
+        if(action==='AI 중지')await hit('면담 더보기');
+        await hit(action);
+      }
       if(action==='중단·인계')await hit('인계 취소');
-      if(action==='AI 중지')await expect(button('AI 다시 사용')).toBeVisible();
+      if(action==='AI 중지'){
+        await hit('면담 더보기');
+        await expect(button('AI 다시 사용')).toBeVisible();
+      }
       const heading=question.locator('h3');
       const first=await heading.innerText();
       await wait(action==='기본 질문 바로 사용'?2100:800);
@@ -128,6 +135,7 @@ test('빠른 답변은 한 번에 기록하고 취소하면 지연된 추천과 
   await expect(question).toHaveAttribute('data-topic','purpose');
   await wait(520);
   await expect(page.locator('.guided-record article')).toHaveCount(0);
+  await hit('면담 더보기');
   await hit('AI 중지');
   await hit('운동 시작');
   await field('면담 답변').fill('직접 쓴 기록');
@@ -154,7 +162,9 @@ test('빠른 답변은 한 번에 기록하고 취소하면 지연된 추천과 
 
 test('빠른 답변을 취소하면 직접 바꾼 질문도 복원한다',async({page})=>{
   const {hit,field}=await start(page);
+  await hit('면담 더보기');
   await hit('AI 중지');
+  await hit('면담 더보기');
   await hit('질문 다듬기');
   await field('실제로 물은 질문').fill('먼저 어떤 걸 함께 볼까요?');
   await field('원래 질문과 같은 항목으로 기록').check();
@@ -170,6 +180,7 @@ test('문의 답변을 정정하면 이전에 선택한 질문 문구를 폐기�
   await hit('여기까지 정리');
   await hit('주말 요금은 어디서 확인하나요?');
   await hit('면담으로');
+  await hit('면담 기록 보기 및 수정');
   await hit('회원용 질문 정정');
   await submit('평일 요금이 궁금해요');
   await hit('여기까지 정리');

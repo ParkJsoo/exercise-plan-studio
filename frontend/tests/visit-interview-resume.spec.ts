@@ -253,6 +253,7 @@ test('재개 중 직접 바꾼 확인도 새 제한을 대조하지 않고 면�
   await field('면담 답변').fill(note);
   await hit('답변 기록');
   page.once('dialog',dialog=>dialog.accept());
+  await hit('면담 더보기');
   await hit('면담 버리기');
   await storageAction(page,'이 상담 저장');
   await expect(page.getByText(/이 방문자의 상담·확정 이력·전달 기록을/)).toBeVisible();

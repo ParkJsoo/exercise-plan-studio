@@ -26,6 +26,7 @@ test.describe('새 면담에서 상담 초안으로',()=>{
       await page.evaluate(()=>window.scrollTo(0,0));
       await page.screenshot({path:info.outputPath('interview.png'),fullPage:true});
       await fits();
+      await hit('면담 기록 보기 및 수정');
       await hit('가능 시간 정정');
       await fill('면담 답변','10분');
       if(width===834){
@@ -41,15 +42,22 @@ test.describe('새 면담에서 상담 초안으로',()=>{
       await expect(field('가능 시간')).toHaveValue('10분');
       await expect(field('장소')).toHaveValue('집');
       await field('방문 이유 선택').selectOption('운동 시작');
-      for(const key of ['회원용 질문','가능 시간','장소'])await field('반영 · '+key).check();
-      await expect(page.getByLabel('반영할 변경')).not.toContainText('20분');
+      await page.getByRole('checkbox',{name:/운동 여건 .*함께 선택/}).check();
+      await expect(field('반영 · 회원용 질문')).not.toBeChecked();
+      await field('반영 · 회원용 질문').check();
+      for(const key of ['가능 시간','장소'])await expect(field('반영 · '+key)).toBeChecked();
+      await expect(field('가능 시간')).toHaveValue('10분');
       await fits();
       await hit('선택한 내용 반영');
       await expect(field('오늘 해결할 질문')).toHaveValue(/꾸준히/);
       await expect(button('면담으로 이어가기')).toHaveCount(0);
-      await hit('정보·측정');
-      await page.getByText('활동·경험·실천 여건',{exact:true}).click();
+      await expect(button('정보·측정')).toHaveAttribute('aria-pressed','true');
       await expect(field('가능 시간 (분)')).toHaveValue('10');
+      await expect(field('가능한 장소 직접 기록')).toHaveValue('집');
+      await hit('항목별 출처와 상세 기록 열기');
+      await expect(field('내용 · 활동·실천 여건')).toBeVisible();
+      await field('확인 상태 · 활동·실천 여건').selectOption('confirmed');
+      await expect(field('내용 · 활동·실천 여건')).toBeVisible();
       await expect(field('가능한 장소')).toHaveValue('집');
       await fits();
     });
@@ -61,6 +69,7 @@ test.describe('새 면담에서 상담 초안으로',()=>{
     await hit('면담 시작');
     await fill('면담 답변','운동 시작');
     await hit('답변 기록');
+    await hit('면담 더보기');
     await hit('질문 다듬기');
     await fill('실제로 물은 질문','어떤 활동을 좋아하세요?');
     await fill('면담 답변','요가');

@@ -237,8 +237,8 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
   </article>;
 }
 
-export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onBodyDraftChange, onChoicePending, onReview, onGuided, onResume, original,setOriginal,direct }: {
-  ref:Ref<VisitNavigation>;
+export function VisitEditor({ ref, draft, fromGuided, startMemo, onMemoReview, onChange, onBodyDraftChange, onChoicePending, onReview, onGuided, onResume, original,setOriginal,direct }: {
+  ref:Ref<VisitNavigation>;fromGuided?:boolean;
   onGuided?:()=>void;
   onResume?:()=>void;
   original:string;setOriginal:(text:string)=>void;
@@ -249,7 +249,9 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
   onChoicePending:(pending:boolean)=>void;
   draft: VisitDraft; startMemo:boolean; onMemoReview:(next:VisitDraft)=>void; onChange: (next: VisitDraft) => void; onBodyDraftChange: (dirty: boolean) => void; onReview: () => void;
 }) {
-  const [pane, setPane] = useState<Pane>('question');
+  const [afterInterview]=useState(!!fromGuided && !!draft.question.trim() && !!draft.reason.trim());
+  const explanation=afterInterview && !draft.actions.length && draft.reason==='시설·이용 문의';
+  const [pane, setPane] = useState<Pane>(afterInterview ? explanation?'review':'facts':'question');
   const [candidateMessage, setCandidateMessage] = useState('');
   const sectionRefs = useRef<Partial<Record<Pane, HTMLElement>>>({});
   const update: Change = mutator => onChange(editVisit(draft, mutator));
@@ -262,17 +264,18 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
     if (invalidateInfo && v.member.information.status !== 'conflict') v.member.information = { ...v.member.information, status: 'unknown' };
   });
   const {health,restrictions}=draft.member;
-  const [interview,setInterview]=useState(false);
   const {activity,experience,information}=draft.member;
   const request=choiceProblem(draft.member);
   const interviewDate=validDate(draft.date) && draft.date<=seoulDate();
   const emptyFact=(fact:Member['information'])=>fact.status==='unknown' && !fact.value && !fact.source && !fact.confirmedAt;
   const canInterview=interviewDate && [information,health,restrictions].every(emptyFact) && !draft.member.rehab;
+  const [interview,setInterview]=useState(afterInterview && !explanation && canInterview);
   // Each answer must remain a separate clause for the movement restriction parser.
   const responses=interviewAnswers(draft);
   const resume=onResume && <div className="visit-resume">
     <button type="button" className="visit-interview" onClick={onResume}>면담 이어가기</button>
-    <p className="visit-hint">다시 시작하면 건강 상태와 운동 합의를 재확인합니다. 이전 운동 안내문은 이력으로만 남습니다. 저장본에도 바로 적용됩니다.</p>
+    {(!afterInterview || draft.actions.length>0 || !emptyFact(health) || !emptyFact(restrictions)) &&
+      <p className="visit-hint">다시 시작하면 건강 상태와 운동 합의를 재확인합니다. 이전 운동 안내문은 이력으로만 남습니다. 저장본에도 바로 적용됩니다.</p>}
   </div>;
   const [memoId,setMemoId]=useState<string>();
   const preview=memoWalk(draft,memoId);
@@ -282,6 +285,16 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
   const talk=interview && interviewDate && !draft.member.rehab &&
     (emptyFact(health) || (fromInterview(health) && health.status==='confirmed' && health.value==='현재 불편 없음')) &&
     (emptyFact(restrictions) || (fromInterview(restrictions) && restrictions.status==='not_applicable' && !restrictions.value));
+  const [editContext,setEditContext]=useState(false);
+  const [complete]=useState(!!activity.trim() && !!experience.trim());
+  const compact=afterInterview && talk && complete;
+  const confirmActivity=<div className="visit-answer-row">
+    <p>{responses.join(' · ') || '평소 활동과 운동 경험을 알려 주세요.'}</p>
+    <button type="button" disabled={!activity.trim() || !experience.trim() || information.status==='confirmed'}
+      onClick={()=>member({information:{...source,status:'confirmed',value:responses.join('. ')}})}>
+      {information.status==='confirmed' ? '활동 여건 확인함' : '이 답변으로 활동 여건 확인'} · {draft.date}
+    </button>
+  </div>;
   function correctAnswer(key:'health'|'restrictions') {
     if (!talk) return;
     member({[key]:{status:'unknown',source:'',confirmedAt:'',value:''}});
@@ -381,7 +394,7 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
         <h2 id="visit-basics-heading" tabIndex={-1}>기본 정보</h2>
         {direct.initial && <button type="button" onClick={direct.handoff}>중단·인계</button>}
       </div>
-      <p>아는 항목만 입력하세요. 모두 비워 두고 면담을 시작해도 됩니다.</p>
+      <p>아는 항목만 입력하세요. 모두 건너뛰어도 됩니다.</p>
       <div className="visit-basics-fields">
         <label>호칭 (저장 안 함)
           <input value={direct.profile.alias} autoComplete="off" placeholder="예) 하늘" maxLength={25}
@@ -412,7 +425,7 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
         {direct.excerpt && <p className="transcript-reference">{direct.excerpt}</p>}
         {healthFields}
       </>}
-      {direct.initial && <p className="visit-basics-note">이 기기의 AI가 답변을 바탕으로 다음 질문을 제안합니다. 답변에는 실명과 연락처를 적지 마세요.</p>}
+      {direct.initial && <p className="visit-basics-note">이 기기의 AI가 다음 질문을 제안합니다. 실명과 연락처는 빼고 답변을 기록하세요.</p>}
       <button type="button" className="primary" onClick={direct.back}>{direct.initial?'면담 시작':'면담으로 돌아가기'}</button>
     </>}
   </section>;
@@ -465,23 +478,30 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
         </div>
       </section>
       <section className="visit-pane visit-facts" aria-label="상담 정보와 선택 자료" {...attributes('facts')}>
-        <h2>상담 여건과 제한</h2><p className="visit-hint">운동을 함께 정할 때는 활동 여건과 건강 상태, 운동 제한을 확인하세요.</p>
+        <h2>{afterInterview?'면담 내용 확인':'상담 여건과 제한'}</h2>
+        {!afterInterview && <p className="visit-hint">운동을 함께 정할 때는 활동 여건과 건강 상태, 운동 제한을 확인하세요.</p>}
         {onGuided && <button type="button" className="visit-interview" onClick={onGuided}>면담으로 이어가기</button>}
-        {resume}
+        {!afterInterview && resume}
         {original && <details className="transcript-reference" open>
           <summary>면담 원문 대조 · 옮긴 문장만 저장됩니다</summary>
           <p>{original}</p>
           <strong>빠진 불편·운동 제한·보류 조건은 반드시 별도로 기록하세요.</strong>
           <button type="button" onClick={()=>setOriginal('')}>대조용 원문만 지우기</button>
         </details>}
+        <div className={afterInterview?'visit-amend':undefined}>
+        {afterInterview && resume}
         {(canInterview || interview) && <button className="visit-interview" type="button" aria-pressed={talk} onClick={()=>{
           setInterview(!interview);
           sectionRefs.current.facts?.querySelectorAll<HTMLDetailsElement>('.visit-answer').forEach(d=>d.open=true);
         }}>{interview ? '항목별 출처와 상세 기록 열기' : '회원 면담으로 바로 기록'}</button>}
-        <details className="visit-answer"><summary onClick={onRecordHeading}><span>활동·경험·실천 여건</span>
+        </div>
+        <details className="visit-answer" open={afterInterview && (!talk || information.status!=='confirmed')}><summary onClick={onRecordHeading}><span>활동·경험·실천 여건</span>
           <small>{[draft.member.minutes!=null && draft.member.minutes+'분',draft.place, draft.member.activity && '활동 기록 있음'].filter(Boolean).join(' · ')}</small></summary>
+          {compact && <div className="visit-confirm-activity">{confirmActivity}</div>}
           <div className="visit-pair">{age}
             <Field label="가능 시간 (분)" type="number" min={1} value={draft.member.minutes} onChange={v => member({ minutes: v === '' ? null : Number(v) }, true)} /></div>
+          {compact && <button type="button" className="visit-interview" onClick={()=>setEditContext(!editContext)}>{editContext?'수정 항목 접기':'활동과 장소 수정'}</button>}
+          <div hidden={compact && !editContext} className="visit-activity-fields">
           <Field label="회당 유산소 시간 상한 (분, 선택)" type="number" min={0.1} max={240} step="any" value={draft.member.trainingProfile?.maxAerobicMinutes ?? null}
             onChange={v => member({ trainingProfile: {
               ...(draft.member.trainingProfile ?? { familiarResistanceIds: [], aerobicCardId: null, maxResistanceSets: null }),
@@ -499,13 +519,8 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
           <Field inputId="visit-experience" label="운동 경험·확인한 기능" value={draft.member.experience} onChange={experience => member({ experience,experienceFromMovements:false }, true)} /></div>
           <div className="visit-pair"><Field label="가능한 장소" value={draft.place} onChange={v => field('place', v)} /><Field label="선호·실천이 어려운 점" value={draft.preference} onChange={v => field('preference', v)} /></div>
           </>}
-          {talk ? <div className="visit-answer-row">
-            <p>{responses.join(' · ') || '평소 활동과 운동 경험을 알려 주세요.'}</p>
-            <button type="button" disabled={!activity.trim() || !experience.trim() || information.status==='confirmed'}
-              onClick={()=>member({information:{...source,status:'confirmed',value:responses.join('. ')}})}>
-              {information.status==='confirmed' ? '활동 여건 확인함' : '이 답변으로 활동 여건 확인'} · {draft.date}
-            </button>
-          </div> : <FactEditor label="활동·실천 여건" fact={draft.member.information} onChange={information => member({ information })} />}
+          </div>
+          {talk ? !compact && confirmActivity : <FactEditor label="활동·실천 여건" fact={draft.member.information} onChange={information => member({ information })} />}
           {draft.member.information.status==='confirmed' && draft.member.information.value.trim() && !draft.member.information.source && !draft.member.information.confirmedAt && validDate(draft.date) && draft.date<=seoulDate() &&
             <button type="button" onClick={()=>member({information:{...draft.member.information,source:'회원 면담',confirmedAt:draft.date}})}>출처에 회원 면담 · {draft.date} 입력</button>}
         </details>
@@ -516,7 +531,7 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
             move('facts',medical?'[aria-label="확인 상태 · 불편·건강 상태"]':
               field==='information'?'[aria-label="내용 · 활동·실천 여건"]':'#visit-'+field);
           }}/>}
-        <details className="visit-answer"><summary onClick={onRecordHeading}><span>불편·건강 상태와 운동 제한</span>
+        <details className="visit-answer" open={afterInterview}><summary onClick={onRecordHeading}><span>불편·건강 상태와 운동 제한</span>
           <small>{draft.member.rehab && '재활 기록 · '}{[health,restrictions].some(f=>f.status==='conflict') ? '자료 상충' :
             restrictions.value.trim() ? '제한 기록 대조' : [health,restrictions].some(f=>f.status==='unknown') ? '미확인 항목 있음' : '기록 대조'}</small></summary>
           {talk ? <div className="visit-answer-row">

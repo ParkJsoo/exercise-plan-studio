@@ -87,6 +87,7 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
   const [receivedBy,setReceivedBy] = useState('');
   const [bodyDirty,setBodyDirty] = useState(false);
   const [choicePending,setChoicePending] = useState(false);
+  const [applied,setApplied]=useState(false);
   const [epoch,setEpoch] = useState(0);
   // Origin, not the revision counter, distinguishes a new visitor with basic
   // details already filled in from a restored or transferred record.
@@ -290,14 +291,15 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
   function applyInterviewResult(next:VisitDraft){
     if(!panelActive || currentRecord.current!==record || next.id!==draft.id || document.hidden)return;
     setProfile({alias:'',ageBand:''});setPrevious(undefined);
-    setPanel(null);setNewVisitor(false);changeDraft(next);setError('');
-    setMessage('선택한 내용만 상담에 반영했습니다. 건강 상태와 운동 제한은 직접 확인하세요.');
+    setApplied(!previous);
+    setPanel(null);setNewVisitor(false);changeDraft(next);setError('');setMessage('');
+    window.scrollTo(0,0);
   }
   function discardInterview(empty=false){
     if(!panelActive)return;
     if(previous){
       if(!empty && !window.confirm('반영하지 않은 면담 답변을 버릴까요? 이전 건강 확인과 운동 합의는 재확인 상태로 남습니다.'))return;
-      setRecord(prepareResume);setPrevious(undefined);setPanel(null);setProfile({alias:'',ageBand:''});setError('');return;
+      setApplied(false);setRecord(prepareResume);setPrevious(undefined);setPanel(null);setProfile({alias:'',ageBand:''});setError('');return;
     }
     if(empty){setPanel(null);setError('');return;}
     if(window.confirm('반영 전 면담과 이 상담의 미저장 변경을 버리고 시작 화면으로 돌아갈까요?'))onExit();
@@ -344,7 +346,7 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
     visitor.current=next.draft.id;setStale(false);setOriginal('');setPrevious(undefined);
     setProfile({alias:'',ageBand:''});
     setPanel(startGuided && nextToken===null?{mode:'facts',initial:true}:null);
-    setNewVisitor(nextToken===null);
+    setApplied(false);setNewVisitor(nextToken===null);
     setRecord(next);token.current=nextToken;setSaved(canonicalVisit(next));setView('edit');setReview(null);setAck(false);setShown('');setBodyDirty(false);setEpoch(v=>v+1);setMethod('');setReceivedBy('');setPending(null);closeArchive();
   }
   function validateTransition(t:Transition){
@@ -496,7 +498,7 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
       </div>}
     </div>}
     {panel?.mode!=='interview' && <div hidden={view!=='edit' || !!handoffAt} ref={directEditor} className="no-print">
-      <VisitEditor ref={editor} original={original} setOriginal={setOriginal} onResume={canResume?resumeInterview:undefined} startMemo={startMemo && !openedGuide.current && !epoch && draft.revision===1} onMemoReview={inspectMemo}
+      <VisitEditor ref={editor} fromGuided={applied && !panel} original={original} setOriginal={setOriginal} onResume={canResume?resumeInterview:undefined} startMemo={startMemo && !openedGuide.current && !epoch && draft.revision===1} onMemoReview={inspectMemo}
         key={`${draft.id}:${epoch}`} draft={draft} onChange={changeDraft} onBodyDraftChange={setBodyDirty}
         onChoicePending={setChoicePending} onReview={inspect} onGuided={canStart ? startInterview : undefined}
         direct={panel ? {mode:panel.mode,profile,setProfile,initial:preparing,handoff:startHandoff,measurement:direct?.mode==='facts' && !direct.field,

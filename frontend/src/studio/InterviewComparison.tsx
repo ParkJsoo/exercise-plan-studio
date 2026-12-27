@@ -88,38 +88,51 @@ export function InterviewComparison({draft,session,choices,update,apply,edit,bac
     try{ apply(applyPatch(draft,session,patch)); }
     catch(e){ setFailed((e as Error).message); }
   }
+  // Only group new, unambiguous context. Text displayed to the member and
+  // all safety decisions always require their own selection.
+  const context=fields.filter(key=>key!=='question' && values[key]?.trim());
+  const groupRisk=reviewSignals(session,values);
+  const together=!groupRisk.hold && !groupRisk.safety && !previous && !risk.hold && !risk.safety && !session.privateNote && !session.clarify &&
+    !session.candidates.some(c=>c.state==='conflict') && context.length>1;
+  const all=context.every(key=>checks[key]);
+  function renderField(key:typeof fields[number]) {
+    const value=values[key]??'';
+    const label=labels[key];
+    if(!more && !value && (key!=='question' || previous && draft.question) && !(key in edits))return null;
+    return <div className="guided-pick" key={key}>
+      <label><input type="checkbox" aria-label={'반영 · '+label} checked={!!checks[key]}
+        onChange={e=>change({checks:{...checks,[key]:e.target.checked}})}/>{label}</label>
+      <textarea aria-label={label} rows={1} value={value}
+        placeholder="직접 적은 뒤 항목을 선택하세요"
+        onChange={e=>change({edits:{...edits,[key]:e.target.value}})}/>
+      {key==='question' && phrasing && !choices.asQuestion && !checks.question && <div className="guided-row">
+        <small>질문으로 바꾸기</small>
+        <button type="button" className="guided-link" onClick={()=>change({asQuestion:true})}>{phrasing}</button>
+      </div>}
+      {key==='question' && suggested.question && value!==suggested.question &&
+        <button type="button" className="guided-link" onClick={()=>{
+          const reset={...edits};delete reset.question;
+          change({edits:reset,asQuestion:false,checks:{...checks,question:false}});
+        }}>답변 원문 사용</button>}
+    </div>;
+  }
   return <div className="guided-compare">
     <h3>상담에 옮길 내용</h3>
     <p>원문과 대조한 항목만 선택하세요. 방문 이유와 회원용 질문은 안내문에도 실립니다.</p>
     {session.privateNote && <p className="guided-warning">비공개 내용이 있어 원문을 옮기지 않았습니다. 공유해도 되는 문장만 직접 작성하고 다시 대조하세요.</p>}
-    <label>방문 이유
+    <label className="guided-reason">방문 이유
       <select aria-label="방문 이유 선택" value={values.reason??''} onChange={e=>change({edits:{...edits,reason:e.target.value}})}>
         <option value="">{draft.reason || '선택하지 않음'}</option>
         {[...new Set([...visitReasons,'시설·이용 문의'])].map(r=><option key={r}>{r}</option>)}
       </select>
     </label>
-    {fields.map(key=>{
-      const value=values[key]??'';
-      const label=labels[key];
-      if(!more && !value && (key!=='question' || previous && draft.question) && !(key in edits))return null;
-      return <div className="guided-pick" key={key}>
-        <label><input type="checkbox" aria-label={'반영 · '+label} checked={!!checks[key]}
-          onChange={e=>change({checks:{...checks,[key]:e.target.checked}})}/>{label}</label>
-        <textarea aria-label={label} rows={key==='minutes'?1:2} value={value}
-          placeholder="직접 적은 뒤 항목을 선택하세요"
-          onChange={e=>change({edits:{...edits,[key]:e.target.value}})}/>
-        {key==='question' && phrasing && !choices.asQuestion && !checks.question && <div className="guided-row">
-          <small>질문으로 바꾸기</small>
-          <button type="button" className="guided-link" onClick={()=>change({asQuestion:true})}>{phrasing}</button>
-        </div>}
-        {key==='question' && suggested.question && value!==suggested.question &&
-          <button type="button" className="guided-link" onClick={()=>{
-            const reset={...edits};delete reset.question;
-            change({edits:reset,asQuestion:false,checks:{...checks,question:false}});
-          }}>답변 원문 사용</button>}
-      </div>;
-    })}
-    {!more && <button type="button" onClick={()=>setMore(true)}>다른 항목 직접 입력</button>}
+    {renderField('question')}
+    {together && <label><input type="checkbox" checked={all} onChange={e=>change({
+      checks:{...checks,...Object.fromEntries(context.map(key=>[key,e.target.checked]))},
+    })}/>운동 여건 {context.length}개 함께 선택</label>}
+    {fields.slice(1).map(renderField)}
+
+    {!more && <button className="guided-link" type="button" onClick={()=>setMore(true)}>다른 항목 직접 입력</button>}
     {comparable && clinicalFields.map(key=>canReconfirm(previous[key],draft.member[key]) && <label key={key} className="guided-prior">
       <input type="checkbox" aria-label={factNames[key]+' 기존 확인 유지'} checked={!!choices.reconfirm?.[key]}
         onChange={e=>change({reconfirm:{...choices.reconfirm,[key]:e.target.checked}})}/>
@@ -143,15 +156,14 @@ export function InterviewComparison({draft,session,choices,update,apply,edit,bac
         value={restrictionNote??''} onChange={e=>change({restrictionNote:e.target.value})}/>}
     </div>}
     {patch && <section className="guided-preview" aria-label="반영할 변경">
-      <strong>{patch.changes.length?'변경 전후':'선택한 변경 없음'}</strong>
-      {patch.changes.map(c=><div key={c.target}>{labels[c.target]} · {c.before||'미입력'}{c.target==='minutes' && c.before!=null?'분':''} → <b>{c.after}{c.target==='minutes'?'분':''}</b></div>)}
+      {patch.changes.filter(c=>c.before || c.target==='preference' && risk.hold || c.target==='restrictionNote').map(c=><div key={c.target}>{labels[c.target]} · {c.before||'미입력'}{c.target==='minutes' && c.before!=null?'분':''} → <b>{c.after}{c.target==='minutes'?'분':''}</b></div>)}
       {patch.invalidateInformation && <p>달라진 활동과 여건은 다시 확인해야 합니다.</p>}
     </section>}
     {(error || failed) && <p role="alert" className="guided-warning">{error||failed}</p>}
-    <p>반영 후에는 임시 원문과 선택하지 않은 내용이 사라집니다. 건강 확인과 행동 합의는 따로 진행하세요.</p>
+    <p>선택하지 않은 내용과 임시 원문은 반영 후 사라집니다.</p>
     <div className="guided-row">
       <button type="button" onClick={back}>면담으로</button>
-      <button type="button" className="primary" disabled={!patch}
+      <button type="button" className={patch?.changes.length===0?undefined:'primary'} disabled={!patch}
         onClick={commit}>{patch?.changes.length===0?'변경 없이 직접 작성':'선택한 내용 반영'}</button>
     </div>
   </div>;
