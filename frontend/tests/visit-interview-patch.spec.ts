@@ -174,3 +174,15 @@ test('미확인 제한은 복원 후에도 실행을 막고, 설명 확정과 �
   expect(guide).toContain('어디에서 확인할 수 있나요?');
   expect(guide).not.toMatch(/허용 범위 확인 전|합성 내부|무릎이 아파요/);
 });
+
+test('같은 문의로 정정하면 제안 문구를 최신 답변에만 연결하고 다른 요일로 바꾸면 폐기한다',()=>{
+  const draft=newVisit(date);
+  const first=open(draft,'주말 요금이 궁금해요');
+  const second=reduceInterview(first,{type:'submit',turn:{id:2,kind:'correction',asked:null,
+    text:'주말 요금만 궁금해요',correction:{field:'request',targetTurnId:1}}});
+  const selection={values:{question:'주말 요금은 어디서 확인하나요?'}};
+  expect(previewPatch(draft,second,selection).changes[0].turnIds).toEqual([2]);
+  const third=reduceInterview(second,{type:'submit',turn:{id:3,kind:'correction',asked:null,
+    text:'평일 요금만 궁금해요',correction:{field:'request',targetTurnId:2}}});
+  expect(()=>previewPatch(draft,third,selection)).toThrow('정정');
+});

@@ -87,11 +87,21 @@ export function useInterviewAI(s:InterviewSession, save:(s:InterviewSession)=>vo
     const next=reduceInterview(s,event);
     if(event.type==='other' && alternate.current)next.next=decideNext(next,alternate.current);
     alternate.current=null;
-    if(event.type==='submit' && enabled && active && !document.hidden && next!==s)start(next,false,at);
+    // For a known setting/history choice the value and next missing field
+    // are already explicit. Keep AI for open answers, goals and barriers.
+    const structured=event.type==='submit' && event.turn.quick && event.turn.asked &&
+      ['place','minutes','preference','activity','experience','equipment','availability'].includes(event.turn.asked);
+    if(event.type==='submit' && !structured && enabled && active && !document.hidden && next!==s)start(next,false,at);
     else save(next);
     return next;
   }
-  return {local,enabled,notice,mode,dispatch,cancel,
+  function undo(previous:InterviewSession){
+    if(!active || previous.token.sessionId!==s.token.sessionId || previous.token.draftRevision!==s.token.draftRevision ||
+       !s.turns.at(-1)?.quick || previous.turns.length!==s.turns.length-1)return;
+    clear();alternate.current=null;setMode('idle');setNotice('');setRetryable(false);
+    save({...previous,token:{...s.token,revision:s.token.revision+1,requestSeq:s.token.requestSeq+1}});
+  }
+  return {local,enabled,notice,mode,dispatch,cancel,undo,
     toggle:(value:boolean)=>{cancel();alternate.current=null;setEnabled(value);setNotice('');},
     retry:enabled && retryable && active && mode==='idle'?()=>start(s,true,performance.now()):null};
 }

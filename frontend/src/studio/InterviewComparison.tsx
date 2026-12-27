@@ -1,3 +1,4 @@
+import { facilityQuestion } from './visit/interview/extract';
 import { mentionsAlias } from './visit/interview/client';
 import { useState } from 'react';
 import { visitReasons } from './VisitTranscript';
@@ -15,7 +16,7 @@ const labels:Record<PatchTarget|'restrictionNote',string>={
 const fields=['question','place','minutes','preference','activity','experience'] as const;
 export type Choices={
   edits:PatchSelection['values']; checks:Partial<Record<PatchTarget,boolean>>;
-  safety?:PatchSelection['safety']; restrictionNote?:string; hold?:boolean;
+  asQuestion?:boolean; safety?:PatchSelection['safety']; restrictionNote?:string; hold?:boolean;
 };
 
 function suggestions(session:InterviewSession,draft:VisitDraft) {
@@ -43,7 +44,11 @@ export function InterviewComparison({draft,session,choices,update,apply,edit,bac
 }){
   const {edits,checks,safety,restrictionNote,hold}=choices;
   const [more,setMore]=useState(false);
-  const values={...suggestions(session,draft),...edits};
+  const suggested=suggestions(session,draft);
+  const values={...suggested,...edits};
+  const phrasing=session.purpose==='facility' && !session.hold && !session.safety &&
+    suggested.question && edits.question===undefined && facilityQuestion(suggested.question);
+  if(choices.asQuestion && phrasing)values.question=phrasing;
   const selected:PatchSelection={values:{},safety,restrictionNote,hold};
   for(const key of fields)if(checks[key])selected.values[key]=values[key]??'';
   if(values.reason)selected.values.reason=values.reason;
@@ -82,6 +87,15 @@ export function InterviewComparison({draft,session,choices,update,apply,edit,bac
         <textarea aria-label={label} rows={key==='minutes'?1:2} value={value}
           placeholder="직접 적은 뒤 항목을 선택하세요"
           onChange={e=>change({edits:{...edits,[key]:e.target.value}})}/>
+        {key==='question' && phrasing && !choices.asQuestion && !checks.question && <div className="guided-row">
+          <small>질문으로 바꾸기</small>
+          <button type="button" className="guided-link" onClick={()=>change({asQuestion:true})}>{phrasing}</button>
+        </div>}
+        {key==='question' && suggested.question && value!==suggested.question &&
+          <button type="button" className="guided-link" onClick={()=>{
+            const reset={...edits};delete reset.question;
+            change({edits:reset,asQuestion:false,checks:{...checks,question:false}});
+          }}>답변 원문 사용</button>}
       </div>;
     })}
     {!more && <button type="button" onClick={()=>setMore(true)}>다른 항목 직접 입력</button>}

@@ -18,6 +18,8 @@ const dispositions={deferred:'나중에 확인',unknown:'모름',refused:'답변
 const emptyChoices=():Choices=>({edits:{},checks:{}});
 export function GuidedInterview({draft,epoch,active,alias,ageBand,onApply,onDiscard,onEditFacts,onHandoff}:Props){
   const [s,setSession]=useState(()=>startInterview(draft,epoch));
+  const [changing,setChanging]=useState(false);
+  const [prior,setPrior]=useState<{session:typeof s;wording:string|null;sameTopic:boolean}|null>(null);
   const [buffer,setBuffer]=useState('');
   const [note,setNote]=useState(false);
   const [wording,setWording]=useState<string|null>(null);
@@ -37,8 +39,16 @@ export function GuidedInterview({draft,epoch,active,alias,ageBand,onApply,onDisc
     !Object.keys(choices.edits).length && !choices.restrictionNote && !s.token.revision;
   const raw=s.turns.map(t=>t.text).join('\n');
   const [message,explain]=useState('');
+  // A second tap can land on a different answer when the question changes
+  // in place. Click counts can also span two distinct touch targets.
+  useLayoutEffect(()=>{
+    if(!changing)return;
+    const timer=window.setTimeout(()=>setChanging(false),240);
+    return ()=>window.clearTimeout(timer);
+  },[changing]);
   function send(event:InterviewEvent){
     if(!active)return;
+    setPrior(event.type==='submit' && event.turn.quick?{session:s,wording,sameTopic}:null);
     ai.dispatch(event);
     setWording(null);setSameTopic(false);explain('');
   }
@@ -46,6 +56,7 @@ export function GuidedInterview({draft,epoch,active,alias,ageBand,onApply,onDisc
     if(!active)return;
     const containsAlias=!s.privateNote && s.turns.some(t=>mentionsAlias(t.text,alias));
     if(!containsAlias && draft.revision===s.token.draftRevision)return;
+    setPrior(null);
     const next=ai.dispatch({type:'rebase',draft,containsAlias}).next;
     setChoices(v=>({edits:v.edits,checks:{},restrictionNote:v.restrictionNote}));
     if(asking && (buffer || wording!==null) && (next.kind!=='ask' || next.topic!==asking)){
@@ -56,18 +67,21 @@ export function GuidedInterview({draft,epoch,active,alias,ageBand,onApply,onDisc
   useLayoutEffect(()=>{
     if(comparing)panel.current?.scrollIntoView({block:'start'});
   },[comparing]);
-  function submit(){
-    if(composing.current || !buffer.trim() || !active)return;
+  function submit(option?:string){
+    const text=(option??buffer).trim();
+    if(composing.current || !text || !active || (option && (buffer || !asking)))return;
     const asNote=note || (wording!==null && !sameTopic);
-    const turn:Turn={id:s.turns.length+1,asked:asNote?null:asking||null,text:buffer.trim(),
-      containsAlias:mentionsAlias(buffer,alias),
+    const turn:Turn={id:s.turns.length+1,asked:asNote?null:asking||null,text,quick:!!option,
+      containsAlias:mentionsAlias(text,alias),
       kind:target?'correction':asNote?'note':s.turns.length?'answer':'opening',
       actualQuestion:asking?wording??questions[asking][0]:wording??undefined,
       correction:target?{targetTurnId:target.turnId,field:target.field}:undefined};
+    if(option)setChanging(true);
     send({type:'submit',turn});
     setChoices(v=>({edits:v.edits,checks:{},restrictionNote:v.restrictionNote}));
     setBuffer('');setNote(false);setTarget(null);
-    input.current?.focus({preventScroll:true});
+    if(option)panel.current?.querySelector<HTMLElement>('.guided-question')?.focus({preventScroll:true});
+    else input.current?.focus({preventScroll:true});
   }
   function correct(c:Candidate){
     if(buffer.trim())return;
@@ -103,7 +117,7 @@ export function GuidedInterview({draft,epoch,active,alias,ageBand,onApply,onDisc
         {comparing?<InterviewComparison alias={alias} draft={draft} session={s} choices={choices} update={setChoices}
           apply={onApply} edit={()=>onEditFacts('health',raw)} back={()=>send({type:'continue'})}/>:
           <>
-            <div className="guided-question" aria-live="polite" data-topic={current??s.next.kind} data-source={waiting?'waiting':model?'model':'rule'}>
+            <div className="guided-question" tabIndex={-1} aria-live="polite" data-topic={current??s.next.kind} data-source={waiting?'waiting':model?'model':'rule'}>
               {waiting?<>
                 <h3>다음 질문 정리 중</h3>
                 <div className="guided-row">
@@ -126,11 +140,24 @@ export function GuidedInterview({draft,epoch,active,alias,ageBand,onApply,onDisc
               </>}
             </div>
             <div className="guided-input">
-              <div className="guided-title"><label htmlFor="guided-answer">{target?'정정할 값':asking?'내담자 답변':'면담 메모'}</label>
+              {prior && !pending && !note && <div className="guided-last">
+                <span role="status">{s.turns.at(-1)?.text} 기록됨</span>
+                <button type="button" className="guided-link" onClick={()=>{
+                  ai.undo(prior.session);setWording(prior.wording);setSameTopic(prior.sameTopic);setPrior(null);explain('');
+                }}>방금 답변 취소</button>
+              </div>}
+              {asking && (wording===null || sameTopic) && !!questions[asking][2].length &&
+                <div className="guided-quick" role="group" aria-label="빠른 답변" key={asking}>
+                  <small>누르면 바로 기록돼요</small>
+                  <div className="guided-row">{questions[asking][2].map(option=>
+                    <button type="button" className="guided-chip" key={option} disabled={!!buffer || changing}
+                      onClick={()=>submit(option)}>{option}</button>)}</div>
+                </div>}
+              <div className="guided-title"><label htmlFor="guided-answer">{target?'정정할 값':asking?'직접 입력':'면담 메모'}</label>
                 {target?<button className="guided-link" type="button" disabled={!!buffer.trim()} onClick={()=>{setTarget(null);setBuffer('');}}>정정 취소</button>:
                   current && <button type="button" className="guided-link" disabled={pending} onClick={()=>changeMode(!note)}>{note?'질문으로':'추가 메모'}</button>}
               </div>
-              <textarea id="guided-answer" aria-label="면담 답변" ref={input} rows={3}
+              <textarea id="guided-answer" aria-label="면담 답변" ref={input} rows={2}
                 value={buffer} placeholder={target?'예) 10분':!s.turns.length?'이름과 연락처는 빼고, 오늘 나눈 이야기를 짧게 적으세요.':'들은 내용을 한 번에 적어도 돼요.'}
                 onCompositionStart={()=>{composing.current=true;}} onCompositionEnd={()=>{composing.current=false;}}
                 onKeyDown={e=>{
@@ -138,13 +165,9 @@ export function GuidedInterview({draft,epoch,active,alias,ageBand,onApply,onDisc
                     e.preventDefault();submit();
                   }
                 }} onChange={e=>{ai.cancel();if(waiting)setNote(true);setBuffer(e.target.value);explain('');}}/>
-              {asking && (wording===null||sameTopic) && <div className="guided-row">{questions[asking][2].map(option=>
-                <button type="button" className="guided-chip" key={option} disabled={!!buffer && !questions[asking][2].includes(buffer)}
-                  aria-pressed={buffer===option} onClick={()=>{ai.cancel();setBuffer(option);input.current?.focus({preventScroll:true});}}>{option}</button>)}</div>}
               <div className="guided-row guided-actions">
-                <button type="button" className="primary" onClick={submit} disabled={!buffer.trim()}>답변 기록 <ArrowRight size={16}/></button>
+                <button type="button" className="primary" onClick={()=>submit()} disabled={!buffer.trim()}>답변 기록 <ArrowRight size={16}/></button>
                 {asking && <button type="button" disabled={pending} onClick={()=>send({type:'other'})}>다른 질문</button>}
-                {!asking && !target && !note && s.askedCount>=s.pauseAt && <button type="button" onClick={()=>send({type:'continue'})}>계속 질문하기</button>}
               </div>
               {asking && <div className="guided-row">{(Object.keys(dispositions) as (keyof typeof dispositions)[]).map(d=>
                 <button type="button" className="guided-link" key={d} disabled={pending}
@@ -169,7 +192,7 @@ export function GuidedInterview({draft,epoch,active,alias,ageBand,onApply,onDisc
           {[s.safety?'불편·제한 직접 확인':'',s.hold?'운동 보류':'',s.privateNote?'비공개 정보 대조':'',s.clarify?'정정 내용 대조':''].filter(Boolean).join(' · ')}</p>}
         {!s.turns.length && <p>답변을 기록하면 확인할 내용과 원문이 여기에 표시됩니다.</p>}
         {s.turns.slice().reverse().map(t=><article key={t.id}>
-          <small>{t.id} · {t.actualQuestion || (t.kind==='correction'?'정정':'추가 메모')}</small>
+          <small>{t.id} · {t.quick?'빠른 답변 · ':''}{t.actualQuestion || (t.kind==='correction'?'정정':'추가 메모')}</small>
           <p>{t.text}</p>
           {s.candidates.filter(c=>c.turnId===t.id).map(c=><div className="guided-fact" key={c.field}>
             <span>{fieldNames[c.field]}</span><b>{c.state==='superseded'?<s>{c.quote}</s>:c.quote}

@@ -13,7 +13,9 @@ export function signals(text:string) {
   const hold=holdPattern.test(clean);
   // Normalize whole words first. A preceding syllable can belong to the
   // restricted movement itself (요가 금함, 런지 금함).
-  const forCaution=text.normalize('NFKC')
+  // Joining the weekday and fee ("평일 회비") looks like "일회".
+  // Normalize that boundary only for a complete, standalone inquiry.
+  const forCaution=(facilityQuestion(text)?text.replace('회비','이용료'):text).normalize('NFKC')
     .replace(/(?:궁금|(?:^|\s)(?:지금|조금|요금|방금))(?=\s*[함하한합])/g,'').replace(/\s/g,'');
   const restricted=restriction.test(clean) || /금(?:함|하|한|합)/.test(forCaution);
   const privateNote=privateInterview(text) || privateAttribution.test(clean) || privatePhrase.test(clean) ||
@@ -26,6 +28,14 @@ export function signals(text:string) {
     !!interviewCaution(forCaution.replace(/정정|아니라|수정|설명만|결과만/g,'')));
   return {privateNote,hold,safety, caution, pastOnly:safety && !restricted && past.test(clean) &&
     discomfort.test(clean) && !/지금|요즘|현재|아직|오늘|계속/.test(clean)};
+}
+
+// Offer an editable wording only for a single, explicit facility inquiry.
+export function facilityQuestion(raw:string) {
+  const match=/^(?:오늘은?\s*)?(?:(평일|주말|공휴일|토요일|일요일)\s*)?(요금|회비|이용료|운영 시간|이용 시간)(?:이|만|은|는|가)?\s*(?:궁금해요|궁금합니다|문의|알고 싶어요)[.?!？]?$/.exec(raw.trim());
+  if(!match)return;
+  const subject=[match[1],match[2]].filter(Boolean).join(' ');
+  return subject+(/시간|금$/.test(subject)?'은':'는')+' 어디서 확인하나요?';
 }
 
 export function minutesValue(text:string):number|undefined {
@@ -64,6 +74,16 @@ export function extract(turn:Turn):Candidate[] {
   }
   if(asked==='barrier' || /야근|교대근무|막막/.test(text))add('barrier',text.match(/야근|교대근무|막막/)?.[0] ?? text);
   if(uncertain.test(text) || flag.caution)return list;
+  // A compact reply to a setting question can contain both fields.
+  // Match the entire answer. A duration in an intention or a past action
+  // is not an available time.
+  if((asked==='place' || asked==='minutes') && !correction){
+    const pair=/^(집|회사 복도|공원|헬스장|체육관|사무실|거실|산책로)(?:에서)?[ ,，/]+(\d+\s*분)[.!]?$/.exec(text);
+    if(pair && minutesValue(pair[2])){
+      add('place',pair[1]);add('minutes',pair[2]);
+      return list;
+    }
+  }
   const directed=correction?.field==='minutes' || asked==='minutes';
   const durations=text.match(/\d+\s*분/g);
   const available=/(?:가능|여유|시간이?\s*나|비어|남아요)/.test(text);

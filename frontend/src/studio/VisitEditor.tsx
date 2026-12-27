@@ -1,3 +1,4 @@
+import { commonAnswers } from './visit/answers';
 import { onRecordHeading, revealField } from './disclosure';
 import { ExerciseChoices } from './ExerciseChoices';
 import { choiceProblem } from './exerciseChoicesModel';
@@ -480,12 +481,12 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
               maxAerobicMinutes: v === '' ? null : Number(v),
             } }, true)} />
           {talk ? <div className="interview">
-            <Answer label="현재 활동" value={activity} options={['출퇴근 걷기','산책','규칙적인 운동 없음']}
+            <Answer label="현재 활동" value={activity} options={commonAnswers.activity}
               write={activity=>member({activity},true)}/>
-            <Answer label="운동 경험" value={experience} options={['평지 보행 가능','맨몸 운동 경험','운동 처음']}
+            <Answer label="운동 경험" value={experience} options={commonAnswers.experience}
               linked={draft.member.experienceFromMovements} write={experience=>member({experience,experienceFromMovements:false},true)}/>
-            <Answer label="가능한 장소" value={draft.place} options={['집','회사 복도','공원']} write={v=>field('place',v)}/>
-            <Answer label="선호·여건" value={draft.preference} options={['걷기 선호','실내 선호','비 오는 날 외출 어려움']} write={v=>field('preference',v)}/>
+            <Answer label="가능한 장소" value={draft.place} options={commonAnswers.place} write={v=>field('place',v)}/>
+            <Answer label="선호·여건" value={draft.preference} options={commonAnswers.preference} write={v=>field('preference',v)}/>
           </div> : <>
           <div className="visit-pair"><Field inputId="visit-activity" label="현재 활동" value={draft.member.activity} onChange={activity => member({ activity }, true)} />
           <Field inputId="visit-experience" label="운동 경험·확인한 기능" value={draft.member.experience} onChange={experience => member({ experience,experienceFromMovements:false }, true)} /></div>

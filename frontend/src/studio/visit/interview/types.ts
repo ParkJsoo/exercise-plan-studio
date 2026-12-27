@@ -15,7 +15,7 @@ export type Field = QuoteField|'request'|'goal';
 export type Token = {visitId:string; epoch:number; draftRevision:number; sessionId:string; revision:number; requestSeq:number};
 export type Turn = {
   id:number; kind:'opening'|'answer'|'note'|'correction'; asked:Topic|null; text:string;
-  containsAlias?:boolean; actualQuestion?:string; correction?:{targetTurnId:number; field:Field|'whole'};
+  quick?:boolean; containsAlias?:boolean; actualQuestion?:string; correction?:{targetTurnId:number; field:Field|'whole'};
 };
 export type Candidate = {
   field:Field; turnId:number; quote:string; start:number; end:number;
@@ -32,7 +32,7 @@ export type Proposal = {
 export type InterviewSession = {
   token:Token; turns:Turn[]; candidates:Candidate[];
   known:Partial<Record<Topic,string>>; skipped:Partial<Record<Topic,Disposition>>;
-  shown:Topic[]; askedCount:number; pauseAt:number; stopped:boolean; handoff:boolean;
+  shown:Topic[]; askedCount:number; stopped:boolean; handoff:boolean;
   safety:boolean; hold:boolean; privateNote:boolean; clarify:boolean;
   purpose:'unknown'|'practice'|'explanation'|'facility';
   next:Next;

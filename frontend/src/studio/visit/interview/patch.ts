@@ -1,7 +1,7 @@
 import { editVisit } from '../edit';
 
 import type { VisitDraft } from '../types';
-import { minutesValue, signals } from './extract';
+import { facilityQuestion, minutesValue, signals } from './extract';
 import type { InterviewSession, Token } from './types';
 
 const targets = ['reason','question','place','preference','activity','experience','minutes'] as const;
@@ -37,14 +37,14 @@ const text = (value:string) => {
 function sourceTurns(session:InterviewSession, target:PatchTarget, value:string|number) {
   const matches = session.candidates.filter(c => {
     if (target==='reason') return false;
-    if (target==='question') return c.field==='request' && c.quote===value;
+    if (target==='question') return c.field==='request' && (c.quote===value || facilityQuestion(c.quote)===value);
     if (target==='preference' && ['preference','availability','barrier'].includes(c.field))
       return value===c.quote || String(value).split('\n').includes(c.quote);
     if (c.field!==target) return false;
     return target==='minutes' ? minutesValue(c.quote)===value : c.quote===value;
   });
   const selected = matches.filter(c=>c.state==='proposed');
-  if(matches.some(c=>!selected.some(a=>a.field===c.field && a.quote===c.quote)))
+  if(matches.some(c=>!selected.some(a=>a.field===c.field && (target==='question' || a.quote===c.quote))))
     throw new Error('상충하거나 정정한 답변을 다시 대조하세요.');
   return [...new Set(selected.map(c=>{
     const turn = session.turns.find(t=>t.id===c.turnId);

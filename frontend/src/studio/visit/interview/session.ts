@@ -1,6 +1,6 @@
 import type { VisitDraft } from '../types';
 import { createEntryId } from '../../entryId';
-import { allowedQuote, excerpt, extract, signals } from './extract';
+import { allowedQuote, excerpt, extract, facilityQuestion, signals } from './extract';
 import { currentTurns, decideNext, has } from './policy';
 import { modelReasons, quoteFields, type Candidate, type Disposition, type InterviewSession, type Proposal,
   type Token, type Topic, type Turn } from './types';
@@ -10,7 +10,7 @@ export function startInterview(d:VisitDraft,epoch=0,sessionId=createEntryId()):I
   const {hold,safety,privateNote}=signals(initial);
   const s:InterviewSession={
     token:{visitId:d.id,epoch,draftRevision:d.revision,sessionId,revision:0,requestSeq:0},
-    turns:[],candidates:[],shown:[],skipped:{},askedCount:0,pauseAt:3,stopped:false,handoff:false,
+    turns:[],candidates:[],shown:[],skipped:{},askedCount:0,stopped:false,handoff:false,
     known:{purpose:d.question||d.reason,place:d.place,minutes:d.member.minutes?.toString(),
       activity:d.member.activity,experience:d.member.experience,preference:d.preference},
     safety,hold,privateNote,clarify:false,purpose:purpose(initial),
@@ -21,7 +21,7 @@ export function startInterview(d:VisitDraft,epoch=0,sessionId=createEntryId()):I
 }
 
 function purpose(text:string):InterviewSession['purpose'] {
-  if(/요금|이용료|운영 시간|시설.*문의|회비/.test(text))return 'facility';
+  if(facilityQuestion(text) || /요금|이용료|운영 시간|시설.*문의|회비/.test(text))return 'facility';
   if(/설명만|결과만|측정 결과|인바디.*궁금/.test(text))return 'explanation';
   return text.trim()?'practice':'unknown';
 }
@@ -43,7 +43,7 @@ function submit(s:InterviewSession,t:Turn) {
   s.privateNote ||= flags.privateNote || !!t.containsAlias;
   s.hold ||= flags.hold;
   const intent=purpose(t.text);
-  if(intent!=='practice' || s.purpose==='unknown' || t.asked==='priority' || t.correction?.field==='whole')s.purpose=intent;
+  if(intent!=='practice' || s.purpose==='unknown' || t.asked==='priority' || t.correction?.field==='request' || t.correction?.field==='whole')s.purpose=intent;
   // A change of visit purpose is not an answer to the previous setting question.
   const redirected=!t.correction && (intent==='facility' || intent==='explanation');
   let items=t.containsAlias?[]:extract(redirected?{...t,asked:'purpose'}:t);
@@ -63,7 +63,7 @@ function submit(s:InterviewSession,t:Turn) {
     s.clarify=true;
     for(const a of s.candidates)if(a.state==='proposed')a.state='conflict';
   }
-  for(const item of items)merge(s,item);
+  for(const item of items)merge(s,t.quick?{...item,source:'choice'}:item);
   s.turns.push(t);
   if(t.asked){
     s.askedCount++;
@@ -119,7 +119,7 @@ export function reduceInterview(state:InterviewSession,e:InterviewEvent):Intervi
       submit(s,structuredClone(e.turn));
       break;
     case 'stop':s.stopped=true;break;
-    case 'continue':s.stopped=false;s.pauseAt=s.askedCount+3;break;
+    case 'continue':s.stopped=false;break;
     case 'handoff':s.handoff=true;break;
     case 'skip':
       s.skipped[e.topic]=e.disposition;

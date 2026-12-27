@@ -115,3 +115,66 @@ test.describe('기기 내 AI 요청과 기본 질문',()=>{
     expect(calls).toBe(0);
   });
 });
+
+test('빠른 답변은 한 번에 기록하고 취소하면 지연된 추천과 해당 답변만 제거한다',async({page})=>{
+  let calls=0;
+  await page.route(api,async r=>{
+    ++calls;await wait(450);await r.fulfill({json:proposal}).catch(()=>{});
+  });
+  const {hit,field,button,question}=await start(page);
+  await hit('운동 시작');
+  await expect.poll(()=>calls).toBe(1);
+  await hit('방금 답변 취소');
+  await expect(question).toHaveAttribute('data-topic','purpose');
+  await wait(520);
+  await expect(page.locator('.guided-record article')).toHaveCount(0);
+  await hit('AI 중지');
+  await hit('운동 시작');
+  await field('면담 답변').fill('직접 쓴 기록');
+  await expect(button('집')).toBeDisabled();
+  await expect(button('방금 답변 취소')).toBeHidden();
+  await field('면담 답변').fill('');
+  await button('공원').dblclick();
+  await expect(question).toHaveAttribute('data-topic','minutes');
+  await hit('20분');
+  await hit('방금 답변 취소');
+  await expect(question).toHaveAttribute('data-topic','minutes');
+  await expect(page.locator('.guided-record article')).toHaveCount(2);
+  await hit('15분');
+  await hit('실내 선호');
+  await hit('산책');
+  await hit('운동 처음');
+  await hit('여기까지 정리');
+  for(const [label,value] of Object.entries({'현재 활동':'산책','장소':'공원','가능 시간':'15분','선호·여건':'실내 선호','운동 경험':'운동 처음'})){
+    await expect(field(label)).toHaveValue(value);
+    await expect(field('반영 · '+label)).not.toBeChecked();
+  }
+  expect(calls).toBe(1);
+});
+
+test('빠른 답변을 취소하면 직접 바꾼 질문도 복원한다',async({page})=>{
+  const {hit,field}=await start(page);
+  await hit('AI 중지');
+  await hit('질문 다듬기');
+  await field('실제로 물은 질문').fill('먼저 어떤 걸 함께 볼까요?');
+  await field('원래 질문과 같은 항목으로 기록').check();
+  await hit('운동 시작');
+  await hit('방금 답변 취소');
+  await expect(field('실제로 물은 질문')).toHaveValue('먼저 어떤 걸 함께 볼까요?');
+  await expect(field('원래 질문과 같은 항목으로 기록')).toBeChecked();
+});
+
+test('문의 답변을 정정하면 이전에 선택한 질문 문구를 폐기한다',async({page})=>{
+  const {hit,field,submit}=await start(page);
+  await submit('주말 요금이 궁금해요');
+  await hit('여기까지 정리');
+  await hit('주말 요금은 어디서 확인하나요?');
+  await hit('면담으로');
+  await hit('회원용 질문 정정');
+  await submit('평일 요금이 궁금해요');
+  await hit('여기까지 정리');
+  await expect(field('회원용 질문')).toHaveValue('평일 요금이 궁금해요');
+  await hit('평일 요금은 어디서 확인하나요?');
+  await hit('답변 원문 사용');
+  await expect(field('회원용 질문')).toHaveValue('평일 요금이 궁금해요');
+});

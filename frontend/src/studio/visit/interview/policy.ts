@@ -1,3 +1,4 @@
+import { commonAnswers } from '../answers';
 import { modelReasons, type InterviewSession, type ModelTopic, type Next, type Proposal, type Topic } from './types';
 import { signals } from './extract';
 
@@ -8,13 +9,13 @@ export const questions:Record<Topic,[string,string,string[]]>={
   restriction:['담당자에게 들은 운동 제한이 있나요?','허용 범위를 전문가와 직접 확인해요.',[]],
   barrier:['지난번에 운동을 이어가기 어려웠던 이유가 있었나요?','반복해서 중단한 이유에 따라 실천 방법이 달라져요.',['잦은 야근','기구 사용이 막막했어요','시간이 부족했어요']],
   support:['어떤 부분에서 가장 막히셨어요?','어디에 도움이 필요한지 구체적으로 알아봐요.',['기구 사용법','운동 선택','자세 익히기']],
-  availability:['바쁜 날에도 시간을 내기 쉬운 때가 있나요?','일정이 달라져도 가능한 때를 찾아요.',['아침','점심 식후','주말 오전']],
-  place:['어디에서 운동하기 편하세요?','장소에 맞는 방법을 찾을 수 있어요.',['집','헬스장','공원']],
-  minutes:['한 번에 얼마나 시간을 낼 수 있나요?','가능한 시간과 실제 운동할 분량을 구분해요.',['10분','20분','30분']],
-  preference:['해 보고 싶거나 피하고 싶은 운동이 있나요?','이미 들은 여건에 맞춰 선호를 확인해요.',['걷기 선호','실내 운동 선호']],
+  availability:['바쁜 날에도 시간을 내기 쉬운 때가 있나요?','일정이 달라져도 가능한 때를 찾아요.',['아침','점심 식후','퇴근 후','저녁','주말 오전']],
+  place:['어디에서 운동하기 편하세요?','장소에 맞는 방법을 찾을 수 있어요.',[...commonAnswers.place,'헬스장']],
+  minutes:['한 번에 얼마나 시간을 낼 수 있나요?','가능한 시간과 실제 운동할 분량을 구분해요.',['10분','15분','20분','30분','45분','60분']],
+  preference:['해 보고 싶거나 피하고 싶은 운동이 있나요?','이미 들은 여건에 맞춰 선호를 확인해요.',[...commonAnswers.preference,'근력 운동 선호']],
   equipment:['사용할 수 있는 운동 도구가 있나요?','사용 가능한 장비를 확인해요.',['의자','밴드','맨몸']],
-  activity:['요즘 평소에 하는 활동이 있나요?','평소 활동과 과거 운동 경험을 구분해요.',['출퇴근 걷기','가끔 산책']],
-  experience:['전에 해 본 운동은 어떤 게 있나요?','익숙한 동작부터 살펴볼 수 있어요.',['걷기','요가','근력 운동']],
+  activity:['요즘 평소에 하는 활동이 있나요?','평소 활동과 과거 운동 경험을 구분해요.',[...commonAnswers.activity,'가끔 산책']],
+  experience:['해 본 운동이나 편하게 할 수 있는 동작이 있나요?','익숙한 동작부터 살펴볼 수 있어요.',[...commonAnswers.experience,'걷기','요가','근력 운동']],
 };
 
 export function has(s:InterviewSession,topic:Topic) {
@@ -62,9 +63,6 @@ export function decideNext(s:InterviewSession,proposal?:Proposal):Next {
   if(s.clarify || s.candidates.some(c=>c.state==='conflict'))
     return {kind:'clarify',why:'정정하거나 서로 다른 답이 있어요. 원문과 대조해 주세요.'};
   if(!s.turns.length && !s.known.purpose && !s.skipped.purpose && !s.shown.includes('purpose'))return ask('purpose');
-
-
-  if(s.askedCount>=s.pauseAt)return {kind:'review',why:'지금까지 들은 내용을 정리하거나 면담을 이어가세요.'};
   const group=ranked(s).find(g=>g.length);
   if(!group)return {kind:'review',why:'필요한 질문을 마쳤어요. 빠진 내용이 있는지 대조하세요.'};
   const id=proposal?.questionId;

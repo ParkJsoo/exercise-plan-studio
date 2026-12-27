@@ -28,10 +28,9 @@ test.describe('새 면담에서 확인한 판의 안내문과 전달 기록',()=
         await answer('집에서 20분 가능해요.');
         await expect(q).toHaveAttribute('data-topic','preference');
         await hit('걷기 선호');
-        await hit('답변 기록');
-        await hit('계속 질문하기');
-        await answer('출퇴근 걷기');
-        await answer('평지 보행 가능');
+        await hit('출퇴근 걷기');
+        await hit('평지 보행 가능');
+        await expect(q).toHaveAttribute('data-topic','review');
       }else{
         await answer('꾸준히 운동하고 싶은데 매번 그만둬요.');
         await expect(q).toHaveAttribute('data-topic','barrier');
@@ -44,7 +43,12 @@ test.describe('새 면담에서 확인한 판의 안내문과 전달 기록',()=
       }
       await hit('여기까지 정리');
       await field('방문 이유 선택').selectOption(practice?'운동 시작':'시설·이용 문의');
-      if(!practice)await fill('회원용 질문','주말 요금은 어디서 확인하나요?');
+      if(!practice){
+        await expect(field('회원용 질문')).toHaveValue('오늘은 주말 요금만 궁금해요.');
+        await hit('주말 요금은 어디서 확인하나요?');
+        await expect(field('회원용 질문')).toHaveValue('주말 요금은 어디서 확인하나요?');
+        await expect(field('반영 · 회원용 질문')).not.toBeChecked();
+      }
       await field('반영 · 회원용 질문').check();
       if(practice)for(const label of ['장소','가능 시간','현재 활동','운동 경험','선호·여건'])
         await field('반영 · '+label).check();

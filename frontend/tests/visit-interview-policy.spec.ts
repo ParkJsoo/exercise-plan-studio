@@ -143,3 +143,29 @@ test('답변의 주제가 바뀌면 기존 자리의 답으로 간주하지 않�
   for(const marker of ['김민수님은','성함 김민수','김민수 씨가'])
     expect(say(initial(),marker+' 운동 시작').privateNote).toBe(true);
 });
+
+test('시설을 이용할 수 있는 시간과 시설에 대한 문의를 구분한다',()=>{
+  const s=say(say(initial(),'운동 시작','purpose'),'헬스장','place');
+  const continuation=say(s,'헬스장 이용 시간은 20분 가능해요','minutes');
+  expect(continuation.next).toMatchObject({topic:'preference'});
+  expect(continuation.candidates.filter(c=>c.state==='proposed').map(c=>c.quote)).toEqual(['운동 시작','헬스장','20분']);
+  expect(say(s,'평일 회비 문의','minutes').safety).toBe(false);
+  expect(say(s,'평일 회비 문의. 걷기는 일회만 허용','minutes').safety).toBe(true);
+  const switched=say(s,'주말 이용 시간만 궁금해요','minutes');
+  expect(switched.purpose).toBe('facility');
+  const restored=say(switched,'운동 시작',null,{targetTurnId:3,field:'request'});
+  expect(restored.purpose).toBe('practice');
+  expect(restored.next.kind).toBe('ask');
+});
+
+test('짧은 장소와 가능 시간은 두 가지로 대조하되 운동량이나 과거 기록은 포함하지 않는다',()=>{
+  for(const topic of ['place','minutes'] as const){
+    for(const text of ['집 20분','회사 복도 / 20분','공원에서, 20분']){
+      const s=say(say(initial(),'운동 시작','purpose'),text,topic);
+      expect(s.candidates.map(c=>c.quote)).toEqual(['운동 시작',text.split(/에서| [2/]/)[0],'20분']);
+      expect(s.next).toMatchObject({topic:'preference'});
+    }
+    for(const text of ['공원에서 20분 걸었어요','집 20분 운동 희망','집 20분 말고 공원 15분','집 250분'])
+      expect(say(initial(),text,topic).candidates.some(c=>c.field==='minutes')).toBe(false);
+  }
+});
