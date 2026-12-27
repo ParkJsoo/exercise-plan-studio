@@ -1,7 +1,7 @@
 import { generalQuestion } from '../questionLookup';
 import { commonAnswers } from '../answers';
 import { modelReasons, type InterviewSession, type ModelTopic, type Next, type Proposal, type Topic } from './types';
-import { signals } from './extract';
+import { signals, suggestedMinutes } from './extract';
 
 export const questions:Record<Topic,[string,string,string[]]>={
   purpose:['오늘 어떤 도움을 받고 싶으세요?','오늘 해결할 일을 먼저 정해요.',['운동 시작','운동 조절','결과 설명만','시설 이용 문의']],
@@ -31,8 +31,14 @@ export function currentTurns(s:InterviewSession) {
   const replaced=new Set(s.turns.filter(t=>t.correction?.field==='whole').map(t=>t.correction!.targetTurnId));
   return s.turns.filter(t=>!replaced.has(t.id));
 }
+// "모르겠어요" about a time or place does not imply trouble using equipment.
+export function questionContext(s:InterviewSession){
+  return currentTurns(s).filter(t=>!t.asked || t.asked==='purpose' || t.asked==='barrier' ||
+    !/^(?:잘\s*)?(?:모르겠어요|모르겠습니다|몰라요)[.!]?$/.test(t.text)).map(t=>t.text).join(' ');
+}
+
 export function ranked(s:InterviewSession):ModelTopic[][] {
-  const text=currentTurns(s).map(t=>t.text).join(' ');
+  const text=questionContext(s);
   const groups:ModelTopic[][]=[[],[],[]];
   if(/꾸준|그만|한 달|번.*등록|지속|매번|포기/.test(text))groups[0].push('barrier');
   if(/막막|몰랐|모르겠|낯설|사용법/.test(text))groups[0].push('support');
@@ -66,6 +72,8 @@ export function decideNext(s:InterviewSession,proposal?:Proposal):Next {
   if(s.turns.length===1 && s.turns[0].asked==='purpose' && generalQuestion(s.turns[0].text))
     return {kind:'review',why:'일반 지침에 관한 질문이에요. 근거를 확인하거나 설명을 정리하세요.'};
   if(!s.turns.length && !s.known.purpose && !s.skipped.purpose && !s.shown.includes('purpose'))return ask('purpose');
+  if(!has(s,'minutes') && !s.skipped.minutes && !s.shown.includes('minutes') && suggestedMinutes(s.turns.at(-1)))
+    return ask('minutes');
   const group=ranked(s).find(g=>g.length);
   if(!group)return {kind:'review',why:'필요한 질문을 마쳤어요. 빠진 내용이 있는지 대조하세요.'};
   const id=proposal?.questionId;

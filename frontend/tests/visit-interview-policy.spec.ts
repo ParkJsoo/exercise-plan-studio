@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { suggestedMinutes } from '../src/studio/visit/interview/extract';
+import { nextRequest } from '../src/studio/visit/interview/client';
 import { newVisit } from '../src/studio/visitModel';
 import { reduceInterview, startInterview } from '../src/studio/visit/interview/session';
 import type { InterviewSession, Topic, Turn } from '../src/studio/visit/interview/types';
@@ -168,4 +170,82 @@ test('짧은 장소와 가능 시간은 두 가지로 대조하되 운동량이�
     for(const text of ['공원에서 20분 걸었어요','집 20분 운동 희망','집 20분 말고 공원 15분','집 250분'])
       expect(say(initial(),text,topic).candidates.some(c=>c.field==='minutes')).toBe(false);
   }
+});
+
+test('목표와 가능한 시간을 따로 말하면 시간대와 초보 경험을 원문 그대로 남긴다',()=>{
+  const s=say(initial(),'운동을 시작하고 싶어요. 평일 퇴근 후 집에서 20분 가능하고 운동은 처음이에요.','purpose');
+  const fields=Object.fromEntries(s.candidates.map(c=>[c.field,c.quote]));
+  expect(fields).toMatchObject({availability:'평일 퇴근 후',place:'집',minutes:'20분',experience:'운동은 처음이에요'});
+  expect(s.next).toMatchObject({topic:'preference'});
+  expect(nextRequest(s)).toBeNull(); // Preserve the existing privacy gate on introductions.
+  const preference=say(initial(),'아침에 공원에서 30분 가능해요. 실외 운동을 선호해요.','purpose');
+  expect(preference.next).toMatchObject({topic:'activity'});
+  expect(preference.candidates.find(c=>c.field==='preference')?.quote).toBe('실외 운동을 선호해요');
+});
+
+test('대략적인 여유 시간은 확인 전 분량이 아니며 희망·추정·과거·타인·중단은 제안하지 않는다',()=>{
+  for(const text of ['집에서 25분 정도 가능해요.','공원에서 약 25분 가능해요.','25분 가량 가능합니다.']){
+    const s=say(initial(),text,'purpose');
+    expect(suggestedMinutes(s.turns[0])).toBe('25분');
+    expect(s.candidates.find(c=>c.field==='minutes')).toBeUndefined();
+  }
+  for(const text of ['집에서 25분 정도 걷고 싶어요.','지난주에는 25분 정도 가능했어요.',
+      '집에서 10분 또는 25분 정도 가능해요.','아마 25분 정도 가능해요.','친구가 집에서 25분 정도 가능해요.',
+      '1시간 25분 정도 가능해요.','25분 정도 가능하지 않아요.','25분 정도 가능해요. 운동 중단 지시를 받았어요.',
+      '25분 정도 가능해요. 10분으로 정정할게요.','12.5분 정도 가능해요.','25분 정도 가능해요?']){
+    expect(suggestedMinutes(say(initial(),text,'purpose').turns[0]),text).toBeUndefined();
+  }
+});
+
+test('시간을 모른다는 답으로 운동 기구 사용에 어려움이 있다고 판단하지 않는다',()=>{
+  const s=say(say(say(initial(),'운동을 시작하고 싶어요.','purpose'),'헬스장','place'),'모르겠어요','minutes');
+  expect(s.next).toMatchObject({topic:'preference'});
+  expect(nextRequest(s)?.allowed).not.toContain('support');
+  expect(nextRequest(s)?.context.cues).not.toContain('unfamiliar');
+  expect(say(initial(),'기구 사용법을 모르겠어요.','purpose').next).toMatchObject({topic:'support'});
+});
+
+test('대략적인 시간은 장소보다 먼저 한 번 확인하고 반복·미룸·모름에 매달리지 않는다',()=>{
+  const before=say(initial(),'운동은 처음이에요. 25분 정도 가능해요.','purpose');
+  expect(before.next).toMatchObject({topic:'minutes'});
+  expect(reduceInterview(before,{type:'skip',topic:'minutes',disposition:'deferred'}).next).toMatchObject({topic:'place'});
+  const atTime=say(say(initial(),'운동 시작','purpose'),'집','place');
+  for(const text of ['25분 정도 가능해요.','25분 정도요']){
+    const estimate=say(atTime,text,'minutes');
+    expect(estimate.next).toMatchObject({topic:'minutes'});
+    expect(nextRequest(estimate)).toBeNull();
+    expect(say(estimate,text,'minutes').next).toMatchObject({topic:'preference'});
+    expect(say(estimate,'잘 모르겠어요','minutes').next).toMatchObject({topic:'preference'});
+    expect(say(estimate,'15분','minutes').candidates.filter(c=>c.field==='minutes')).toMatchObject([{quote:'15분'}]);
+  }
+});
+
+test('주 단위 합계나 뒤따르는 부정·다른 사람의 경험을 한 회차 여건으로 분리하지 않는다',()=>{
+  for(const text of ['운동을 시작하고 싶어요. 집에서 20분 가능해요. 주당 합계입니다.',
+    '집에서 20분 가능해요. 그건 지금 얘기가 아닙니다.', '집에서 20분 가능해요. 대략적인 예상입니다.',
+    '평일 퇴근 후 집에서 25분 정도 가능하고 운동은 처음이에요. 주간 합계예요.',
+    '제 조카 이야기입니다. 운동은 처음이에요.', '제 형 얘기입니다. 걷기를 선호해요.']){
+    const s=say(initial(),text,'purpose');
+    expect(s.candidates.filter(c=>['experience','preference','minutes'].includes(c.field)),text).toEqual([]);
+    expect(suggestedMinutes(s.turns[0])).toBeUndefined();
+    if(text.startsWith('제 '))expect(nextRequest(s)).toBeNull();
+  }
+});
+
+test('다른 질문에 운동 경험이나 선호를 말해도 실제 활동이나 장소로 복제하지 않는다',()=>{
+  for(const topic of ['activity','preference','place','availability','barrier','equipment'] as const){
+    const s=say(initial(),'운동은 처음이에요.',topic);
+    expect(s.candidates).toMatchObject([{field:'experience',quote:'운동은 처음이에요'}]);
+    expect(s.skipped[topic]).toBe('deferred');
+  }
+  expect(say(initial(),'걷기를 선호해요.','experience').candidates).toMatchObject([{field:'preference'}]);
+});
+
+test('기존 가능 시간과 다른 추정치를 말하면 기존 수치도 일괄 선택에서 보류한다',()=>{
+  const base=say(initial(),'운동을 시작하고 싶어요. 집에서 20분 가능해요.','purpose');
+  const changed=say(base,'집에서 10분 정도 가능해요. 걷기를 선호해요.','preference');
+  expect(changed.next.kind).toBe('clarify');
+  expect(changed.candidates.filter(c=>c.field==='minutes')).toMatchObject([{quote:'20분',state:'conflict'}]);
+  expect(nextRequest(changed)).toBeNull();
+  expect(say(base,'집에서 20분 정도 가능해요.','preference').clarify).toBe(false);
 });

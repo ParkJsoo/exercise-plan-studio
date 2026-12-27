@@ -1,3 +1,4 @@
+import { suggestedMinutes } from './visit/interview/extract';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { askNext, localDevice, mentionsAlias, nextRequest } from './visit/interview/client';
 import { matchesToken, reduceInterview, type InterviewEvent } from './visit/interview/session';
@@ -91,7 +92,8 @@ export function useInterviewAI(s:InterviewSession, save:(s:InterviewSession)=>vo
     // are already explicit. Keep AI for open answers, goals and barriers.
     const structured=event.type==='submit' && event.turn.quick && event.turn.asked &&
       ['place','minutes','preference','activity','experience','equipment','availability'].includes(event.turn.asked);
-    if(event.type==='submit' && !structured && enabled && active && !document.hidden && next!==s)start(next,false,at);
+    const confirming=next.next.kind==='ask' && next.next.topic==='minutes' && suggestedMinutes(next.turns.at(-1));
+    if(event.type==='submit' && !structured && !confirming && enabled && active && !document.hidden && next!==s)start(next,false,at);
     else save(next);
     return next;
   }

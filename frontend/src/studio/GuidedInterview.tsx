@@ -6,6 +6,7 @@ import type { VisitDraft } from './visit/types';
 import { startInterview, type InterviewEvent } from './visit/interview/session';
 import { useInterviewAI } from './useInterviewAI';
 import { mentionsAlias } from './visit/interview/client';
+import { suggestedMinutes } from './visit/interview/extract';
 import { currentTurns, questions } from './visit/interview/policy';
 import type { Candidate, Topic, Turn } from './visit/interview/types';
 import { fieldNames, InterviewComparison, type Choices } from './InterviewComparison';
@@ -47,6 +48,10 @@ export function GuidedInterview({draft,previous,original,epoch,active,alias,ageB
   const model=s.next.kind==='ask' && s.next.model;
   const current=!waiting && s.next.kind==='ask'?s.next.topic:null;
   const asking=!note && !target && current;
+  const estimate=asking==='minutes' && !s.privateNote && !s.safety && !s.hold ? suggestedMinutes(s.turns.at(-1)) : undefined;
+  const promptText=estimate ? '한 번에 '+estimate+' 정도라고 하셨는데, 몇 분으로 기록할까요?' : asking?questions[asking][0]:'';
+  const defaults=asking?questions[asking][2]:[];
+  const options=estimate && wording===null?[estimate,...defaults.filter(x=>x!==estimate)]:defaults;
   const comparing=s.stopped;
   const empty=!buffer && !s.turns.length && !alias && !ageBand && !comparing && wording===null &&
     !Object.keys(choices.edits).length && !choices.restrictionNote && !s.token.revision;
@@ -88,7 +93,7 @@ export function GuidedInterview({draft,previous,original,epoch,active,alias,ageB
     const turn:Turn={id:s.turns.length+1,asked:asNote?null:asking||null,text,quick:!!option,
       containsAlias:mentionsAlias(text,alias),
       kind:target?'correction':asNote?'note':!s.turns.length && asking==='purpose'?'opening':'answer',
-      actualQuestion:asking?wording??questions[asking][0]:wording??undefined,
+      actualQuestion:asking?wording??promptText:wording??undefined,
       correction:target?{targetTurnId:target.turnId,field:target.field}:undefined};
     if(option)setChanging(true);
     send({type:'submit',turn});
@@ -156,7 +161,7 @@ export function GuidedInterview({draft,previous,original,epoch,active,alias,ageB
       {asking && !comparing && <>
         <button type="button" disabled={pending} onClick={()=>send({type:'other'})}>다른 질문</button>
         {wording===null && <button type="button" disabled={!!buffer.trim()}
-          onClick={()=>{setTools(false);ai.cancel();setSameTopic(false);setWording(questions[asking][0]);}}>질문 다듬기</button>}
+          onClick={()=>{setTools(false);ai.cancel();setSameTopic(false);setWording(promptText);}}>질문 다듬기</button>}
         {(['unknown','refused'] as const).map(d=><button type="button" key={d} disabled={pending}
           onClick={()=>send({type:'skip',topic:asking,disposition:d})}>{dispositions[d]}</button>)}
       </>}
@@ -192,7 +197,7 @@ export function GuidedInterview({draft,previous,original,epoch,active,alias,ageB
               </>:<>
               {asking && <div className="guided-tag">{model?'AI 추천 · ':''}질문 {s.turns.length+1}</div>}
               <h3>{target?fieldNames[target.field]+' · '+target.quote:note?'더 들은 내용을 적어 주세요.':
-                asking?wording??questions[asking][0]:s.next.kind==='hold'?'전문가 확인이 필요해요':
+                asking?wording??promptText:s.next.kind==='hold'?'전문가 확인이 필요해요':
                 s.next.kind==='clarify'?'원문을 확인해 주세요':previous && !s.turns.length?'이전에 비해 달라진 점이 있나요?':'여기까지 정리할까요?'}</h3>
               {!asking && <p>{target?'선택한 항목만 바꿉니다. 다른 내용은 그대로 남아요.':note?'기존 질문과 연결하지 않고 기록합니다.':s.next.why}</p>}
               {asking && wording!==null && <button type="button" className="guided-link" disabled={!!buffer.trim()} onClick={()=>setWording(null)}>원래 질문으로</button>}
@@ -204,9 +209,9 @@ export function GuidedInterview({draft,previous,original,epoch,active,alias,ageB
               </>}
             </div>
             <div className="guided-input">
-              {asking && (wording===null || sameTopic) && !!questions[asking][2].length &&
+              {asking && (wording===null || sameTopic) && !!options.length &&
                 <div className="guided-quick" role="group" aria-label="빠른 답변" key={asking}>
-                  <div className="guided-row">{questions[asking][2].map(option=>
+                  <div className="guided-row">{options.map(option=>
                     <button type="button" className="guided-chip" key={option} disabled={!!buffer || changing}
                       onClick={()=>submit(option)}>{option}</button>)}</div>
                 </div>}

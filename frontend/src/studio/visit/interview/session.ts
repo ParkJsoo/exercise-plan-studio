@@ -1,7 +1,7 @@
 import type { PreviousFacts } from './resume';
 import type { VisitDraft } from '../types';
 import { createEntryId } from '../../entryId';
-import { allowedQuote, excerpt, extract, facilityQuestion, signals } from './extract';
+import { allowedQuote, excerpt, extract, facilityQuestion, minutesValue, signals, suggestedMinutes } from './extract';
 import { currentTurns, decideNext, has } from './policy';
 import { modelReasons, quoteFields, type Candidate, type Disposition, type InterviewSession, type Proposal,
   type Token, type Topic, type Turn } from './types';
@@ -65,6 +65,16 @@ function submit(s:InterviewSession,t:Turn) {
     s.clarify=true;
     for(const a of s.candidates)if(a.state==='proposed')a.state='conflict';
   }
+  // A new estimate cannot silently leave a different, exact value selected.
+  const estimate=suggestedMinutes(t);
+  if(estimate){
+    const previous=s.candidates.filter(c=>c.field==='minutes' && c.state==='proposed');
+    const value=previous.length?minutesValue(previous[0].quote):Number.parseFloat(s.known.minutes??'');
+    if(Number.isFinite(value) && value!==minutesValue(estimate)){
+      for(const c of previous)c.state='conflict';
+      s.clarify=true;
+    }
+  }
   for(const item of items)merge(s,t.quick?{...item,source:'choice'}:item);
   s.turns.push(t);
   if(t.asked){
@@ -75,7 +85,9 @@ function submit(s:InterviewSession,t:Turn) {
     if(unknown && !items.some(c=>c.field===t.asked))s.skipped[t.asked]='unknown';
     else if(!has(s,t.asked)){
       if(t.asked==='purpose' || t.asked==='priority' || t.asked==='support')s.known[t.asked]=t.text;
-      else s.skipped[t.asked]='deferred';
+      // Offer one clarification for an estimate. Do not loop if the reply is still approximate.
+      else if(t.asked!=='minutes' || !estimate || suggestedMinutes(s.turns.at(-2)))
+        s.skipped[t.asked]='deferred';
     }
   }
   s.shown=[];

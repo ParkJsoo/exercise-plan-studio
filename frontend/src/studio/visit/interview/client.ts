@@ -1,6 +1,6 @@
 import { introduction } from '../requestHold';
-import { excerpt, minutesValue, signals } from './extract';
-import { currentTurns, has, ranked } from './policy';
+import { excerpt, minutesValue, signals, suggestedMinutes } from './extract';
+import { questionContext, has, ranked } from './policy';
 import { modelReasons, quoteFields, topics, type InterviewSession, type ModelTopic, type Proposal, type QuoteField } from './types';
 
 const identity=/개인|별명|별칭|생년|신상|기록지|관찰|공유|공개|기재|전송|전달|저장|알리지|비고|관리자|주민|직원|기록용|메모|지인|타인|다른사람|친구|가족|엄마|아빠|어머니|아버지/;
@@ -14,6 +14,7 @@ export function nextRequest(s:InterviewSession) {
   if(!t || s.stopped || s.handoff || s.privateNote || s.safety || s.hold || s.clarify ||
       s.next.kind!=='ask' || !Object.hasOwn(modelReasons,s.next.topic) || s.purpose!=='practice' ||
       t.correction || t.asked==='currentDiscomfort' || t.asked==='restriction')return null;
+  if(s.next.topic==='minutes' && suggestedMinutes(t))return null;
   const {kind,asked,text}=t;
   const compact=text.normalize('NFKC').toLowerCase().replace(/\s/g,'');
   const flags=signals(text);
@@ -25,7 +26,7 @@ export function nextRequest(s:InterviewSession) {
   const deferred=safe.filter(k=>!known.includes(k) && (s.skipped[k] || s.shown.includes(k)));
   const allowed=ranked(s).flat().filter(k=>k!=='preference'||has(s,'place')||has(s,'availability'));
   if(!allowed.length)return null;
-  const history=currentTurns(s).map(t=>t.text).join(' ');
+  const history=questionContext(s);
   const cues:string[]=[];
   if(/꾸준|그만|한 달|번.*등록|지속|매번|포기/.test(history))cues.push('repeatStop');
   if(/야근|교대|근무|바빠|바쁜|시간.*부족/.test(history))cues.push('scheduleBarrier');

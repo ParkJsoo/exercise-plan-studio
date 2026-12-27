@@ -106,3 +106,21 @@ test.describe('새 면담에서 상담 초안으로',()=>{
     await expect(field('오늘 해결할 질문')).toHaveValue('');
   });
 });
+
+test('말한 시간은 한 번에 확인하거나 고치고 이미 답한 운동 경험은 건너뛴다',async({page})=>{
+  const {hit,button,field,fill}=actions(page);
+  await page.goto('/');
+  await hit('상담 시작');
+  await hit('면담 시작');
+  await fill('면담 답변','운동을 시작하고 싶어요. 평일 퇴근 후 집에서 25분 정도 가능하고 운동은 처음이에요.');
+  await hit('답변 기록');
+  await expect(page.locator('.guided-question h3')).toContainText('25분 정도');
+  await expect(button('25분')).toBeVisible();
+  await hit('20분');
+  await hit('걷기 선호');
+  await hit('출퇴근 걷기');
+  await expect(page.locator('.guided-question')).toHaveAttribute('data-topic','review');
+  await hit('여기까지 정리');
+  await expect(field('가능 시간')).toHaveValue('20분');
+  await expect(field('운동 경험')).toHaveValue('운동은 처음이에요');
+});

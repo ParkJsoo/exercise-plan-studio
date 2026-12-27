@@ -18,7 +18,7 @@ export function signals(text:string) {
   const forCaution=(facilityQuestion(text)?text.replace('회비','이용료'):text).normalize('NFKC')
     .replace(/(?:궁금|(?:^|\s)(?:지금|조금|요금|방금))(?=\s*[함하한합])/g,'').replace(/\s/g,'');
   const restricted=restriction.test(clean) || /금(?:함|하|한|합)/.test(forCaution);
-  const privateNote=privateInterview(text) || privateAttribution.test(clean) || privatePhrase.test(clean) ||
+  const privateNote=/(?:^|\s)(?:제|우리)\s*(?:형|조카|동생|언니|오빠|누나|아들|딸)(?:은|는|가|이|의|도|\s|[.,]|$)/.test(text) || privateInterview(text) || privateAttribution.test(clean) || privatePhrase.test(clean) ||
     /님|씨(?:는|가|의|에게|께|도|[.,]|$)|라고(?:해요|합니다)|회원|고객|성함|번호|관리용|아이디|코드|차트|연락|전화|카톡|계좌|비번|\d{5}|[a-z]{1,8}[-_]?\d{3,}/i.test(clean);
 
   const caution=!!interviewCaution(forCaution);
@@ -50,9 +50,59 @@ export function excerpt(turn:Turn, field:Field, quote:string, source:Candidate['
   return {turnId:turn.id,field,quote,start,end:start+quote.length,source,state:'proposed'};
 }
 
-const timePattern=/(?:[월화수목금토일]요일|평일|주말|점심|퇴근|출근)(?:\s*(?:오전|오후|아침|저녁|식후|직후|이후|전|후))?|오전|오후|아침|저녁/;
+const timePattern=/(?:평일|주말)\s*(?:출근|퇴근)\s*(?:직후|이후|전|후)|(?:[월화수목금토일]요일|평일|주말|점심|퇴근|출근)(?:\s*(?:오전|오후|아침|저녁|식후|직후|이후|전|후))?|오전|오후|아침|저녁/;
 const placePattern=/(?:^|[\s,])((?:회사\s*)?(?:집|헬스장|공원|체육관|복도|거실|실내|야외|사무실|학교|산책로))(?=에서|으로|이요|입니다|[.,\s]|$)/;
-const noTime=/싶|걸었|했어요|걸려|걸리|희망|하고\s*싶|걸을|운동량|걷기로|합의|권장|쉬는|걸려|걸림|상한|이상|이하|이내|까지|최소|최대|정도|약\s*\d|[~∼～–—-]|\d[.,]\d|시간\s*\d|분의|분씩|분간|[?？]/;
+const noTime=/주당|주간|일주일|한\s*주|합계|누적|총합|하루|대략|예상|아닙|아녜|잘못|당시|그때|가량|내외|싶|걸었|했어요|걸려|걸리|희망|하고\s*싶|걸을|운동량|걷기로|합의|권장|쉬는|걸려|걸림|상한|이상|이하|이내|까지|최소|최대|정도|약\s*\d|[~∼～–—-]|\d[.,]\d|시간\s*\d|분의|분씩|분간|[?？]/;
+
+// Only the complete availability clause may override an unrelated goal
+// ("운동하고 싶어요. 집에서 20분 가능해요."). Keep approximations out of the draft.
+const beginner=/(?:^|가능하고\s+)(운동[은이]?\s*처음(?:이에요|입니다|이요)?)$/;
+const windowPattern=new RegExp([
+  String.raw`^(?:(?:평일|주말|[월화수목금토일]요일)(?:에는|에|은|는)?\s*)?`,
+  String.raw`(?:(?:퇴근\s*후|출근\s*전|오전|오후|아침|저녁|점심)(?:에는|에|은|는)?\s*)?`,
+  String.raw`(?:(?:집|공원|회사\s*복도|거실|헬스장|체육관|사무실|산책로)에서(?:는)?\s*)?`,
+  String.raw`(약\s*)?(\d+\s*분)\s*(정도|가량)?\s*가능(?:해요|합니다|해)?$`,
+].join(''));
+const preference=/^(?:걷기|산책|근력 운동|실외 운동|실내 운동|요가|수영|자전거)(?:을|를)?\s*(?:선호해요|선호합니다|좋아해요)$/;
+const goal=/^(?:운동|걷기|산책)(?:을|를)?\s*(?:시작하고|하고|배우고)\s*싶어요$/;
+
+// Splitting off a qualifier can change the person, time period or meaning.
+// Extract a second fact only if every sentence has a recognized role.
+function explicitContext(text:string){
+  if(/[?？]|\d[.,]\d/.test(text))return;
+  const facts:{experience?:string;preference?:string;minutes?:string;approximate?:boolean}={};
+  for(const line of text.split(/[.。!]/).map(p=>p.trim()).filter(Boolean)){
+    if(goal.test(line))continue;
+    if(preference.test(line)){
+      if(facts.preference)return;
+      facts.preference=line;
+      continue;
+    }
+    const novice=line.match(beginner);
+    if(novice){
+      if(facts.experience)return;
+      facts.experience=novice[1];
+      if(line===novice[1])continue;
+    }
+    const match=line.replace(beginner,'가능').match(windowPattern);
+    if(!match || !minutesValue(match[2]) || facts.minutes)return;
+    facts.minutes=match[2];
+    facts.approximate=!!(match[1] || match[3]);
+  }
+  return facts;
+}
+
+export function suggestedMinutes(turn?:Turn) {
+  if(!turn || turn.correction || turn.containsAlias || uncertain.test(turn.text))return;
+  const flag=signals(turn.text);
+  if(flag.privateNote || flag.safety || flag.hold || flag.caution)return;
+  if(turn.asked==='minutes'){
+    const short=/^(?:약\s*)?(\d+\s*분)\s*(?:정도|가량)(?:요|예요|입니다)?[.!]?$/.exec(turn.text);
+    if(short && minutesValue(short[1]))return short[1];
+  }
+  const facts=explicitContext(turn.text);
+  if(facts?.approximate)return facts.minutes;
+}
 
 export function extract(turn:Turn):Candidate[] {
   const {text,asked,correction}=turn;
@@ -69,10 +119,12 @@ export function extract(turn:Turn):Candidate[] {
     return list;
   }
   if((asked==='purpose' || asked==='priority' || turn.kind==='opening') && !/[?？].+[?？]/s.test(text))add('request',text);
-  if(asked==='experience' || asked==='activity' || asked==='preference' || asked==='equipment'){
+  const facts=correction?undefined:explicitContext(text);
+  const specific=facts?.experience || facts?.preference || facts?.minutes;
+  if(!specific && (asked==='experience' || asked==='activity' || asked==='preference' || asked==='equipment')){
     if(!flag.caution) add(asked,text);
   }
-  if(asked==='barrier' || /야근|교대근무|막막/.test(text))add('barrier',text.match(/야근|교대근무|막막/)?.[0] ?? text);
+  if((!specific && asked==='barrier') || /야근|교대근무|막막/.test(text))add('barrier',text.match(/야근|교대근무|막막/)?.[0] ?? text);
   if(uncertain.test(text) || flag.caution)return list;
   // A compact reply to a setting question can contain both fields.
   // Match the entire answer. A duration in an intention or a past action
@@ -84,10 +136,13 @@ export function extract(turn:Turn):Candidate[] {
       return list;
     }
   }
+  add('experience',facts?.experience);
+  add('preference',facts?.preference);
   const directed=correction?.field==='minutes' || asked==='minutes';
   const durations=text.match(/\d+\s*분/g);
   const available=/(?:가능|여유|시간이?\s*나|비어|남아요)/.test(text);
-  if(durations?.length===1 && !noTime.test(text) && minutesValue(durations[0]) &&
+  if(facts?.minutes && !facts.approximate)add('minutes',facts.minutes);
+  else if(durations?.length===1 && !noTime.test(text) && minutesValue(durations[0]) &&
       (/\d+\s*분\s*(?:가능|여유|남아|비어)|(?:가능한\s*시간|여유\s*시간)\s*[:：]?\s*\d+\s*분/.test(text) ||
        (directed && /^\d+\s*분(?:이에요|입니다|이요|요)?[.!]?$/.test(text))))
     add('minutes',durations[0]);
@@ -98,8 +153,8 @@ export function extract(turn:Turn):Candidate[] {
     add('place',setting.match(placePattern)?.[1]);
     add('availability',setting.match(timePattern)?.[0]);
   }
-  if(asked==='place' && !list.some(c=>c.field==='place') && !/\d/.test(text))add('place',text);
-  if(asked==='availability' && !list.some(c=>c.field==='availability'))add('availability',text);
+  if(!specific && asked==='place' && !list.some(c=>c.field==='place') && !/\d/.test(text))add('place',text);
+  if(!specific && asked==='availability' && !list.some(c=>c.field==='availability'))add('availability',text);
   return list;
 }
 
