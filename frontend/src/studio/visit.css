@@ -252,3 +252,34 @@
   .studio.visit-shell .visit-review .visit-prompt { margin:12px 0; }
   .studio.visit-shell .visit-editor .visit-review > .visit-wording { margin-bottom:6px; }
 }
+
+@media screen {
+  .studio.visit-shell .visit-editor[data-guided=true] :is(.visit-more,.visit-customize,.visit-alternatives) > summary:not([hidden]) {
+    cursor:pointer; color:var(--accent); font-size:15px; font-weight:600; line-height:24px; padding-block:10px;
+  }
+  .studio.visit-shell .visit-action-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px}
+  .studio.visit-shell .visit-action-heading h2 {margin:0}
+  .studio.visit-shell .visit-action-heading .visit-more {border:none;margin:0;padding:0}
+  .studio.visit-shell .visit-action-heading .visit-more[open] {flex:1 1 100%}
+  @media(min-width:680px) {
+    .studio.visit-shell .visit-schedule {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px}
+    .studio.visit-shell .visit-action[data-simple=true] .visit-schedule .visit-pair {display:contents}
+    .studio.visit-shell .visit-schedule .visit-use-place {grid-column:1/-1;grid-row:2}
+  }
+  .studio.visit-shell .visit-editor .visit-action[data-simple=true] {margin:12px 0 0; padding:12px 0}
+  .studio.visit-shell .visit-action[data-simple=true] .visit-disposition {margin:8px 0 0; padding:4px 0}
+  .studio.visit-shell .visit-action[data-simple=true] .visit-pair {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .studio.visit-shell .visit-steps {font-size:15px; line-height:1.55; margin:4px 0 8px; overflow-wrap:anywhere}
+  .studio.visit-shell .visit-steps div {display:grid; grid-template-columns:3em minmax(0,1fr); padding-block:3px}
+  .studio.visit-shell .visit-steps dt {color:var(--muted)}
+  .studio.visit-shell .visit-steps dd {margin:0}
+  .studio.visit-shell .visit-customize[open] + .visit-steps {display:none}
+  .studio.visit-shell .visit-editor[data-guided=true] .visit-review > .studio-field {margin:12px 0}
+  .studio.visit-shell .visit-editor[data-guided=true] .visit-review > .visit-hint {margin-bottom:10px}
+  .studio.visit-shell .visit-editor[data-guided=true] .visit-review .visit-handoff {margin:16px 0}
+  @media(max-width:680px) {
+    .studio.visit-shell .visit-editor[data-guided=true] .visit-pane-nav {margin-bottom:14px}
+    .studio.visit-shell .visit-editor[data-guided=true] .visit-review textarea {min-height:72px}
+    .studio.visit-shell .visit-editor[data-guided=true] .visit-answer > .visit-pair {grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+}

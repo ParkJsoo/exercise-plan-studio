@@ -20,7 +20,7 @@ for(const width of [390,768,1440]) test(width+'px 주 경계 · 일정 이동 �
   await page.setViewportSize({width,height:900});page.setDefaultTimeout(5000);
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   const fill=(name:string,value:string)=>page.getByLabel(name,{exact:true}).fill(value);
-  await page.goto('/');await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();
+  await page.goto('/');await page.getByRole('button',{name:/새 운동계획 만들기/}).click();
   await fill('실제 나이','36');await fill('주당 가능 횟수','3');await fill('회당 가능 시간 (분)','45');
   const compact=await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible();
   if(compact)await click('계획 준비');

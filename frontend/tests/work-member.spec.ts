@@ -7,7 +7,7 @@ for(const width of [390,820,1101,1440])test.describe(width+'px 편집·검토',(
   test('회원 조건 확인과 재검토 후 선택한 회차와 편집값을 유지한다',async({page},info)=>{
     const {hit,button,field,fill,fits}=actions(page);
     await page.goto('/');
-    await hit('케이스로 계획 만들기');
+    await hit('새 운동계획 만들기');
     await fill('실제 나이','35');
     await hit('2회');
     await hit('30분');
@@ -83,7 +83,7 @@ test('검토에서 회원 기록을 확인한 뒤 누른 버튼으로 돌아온�
   const {hit,button,fill,field}=actions(page);
   await page.setViewportSize({width:1280,height:800});
   await page.goto('/');
-  await hit('케이스로 계획 만들기');
+  await hit('새 운동계획 만들기');
   await fill('실제 나이','41');
   for(const choice of ['2회','30분','출퇴근 걷기','맨몸 스쿼트 경험','집','맨몸','기본 정보와 운동 여건 확인',
     '현재 불편한 증상 없음 확인','운동 제한 없음 확인'])await hit(choice);

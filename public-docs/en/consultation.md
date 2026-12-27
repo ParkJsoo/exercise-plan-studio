@@ -142,6 +142,8 @@ After [local AI setup](getting-started.md#local-ai-setup), open the [combined wo
 - The lookup downloads a common catalogue from the local API and runs in the browser. The lookup request omits the question and client details. Source links open external sites. Check manually if the source is unavailable or the population or edition does not match. Interview results are for professional review. Write your own explanation for the guide.
 - Under **행동 선택**, expand the time and restrictions summary to see the total for selected exercises at the same time and place. Each candidate is compared separately. Held exercises are excluded. Check totals manually if the start time or location is unclear. Confirm clearance and agreement separately.
 
+When you choose walking or stationary cycling as the only activity for the location after an interview, enter the start time, place and total minutes including rest first. Review an example under **안내 문구 선택** (Choose wording) or write your own. Use **운동과 안내 문구 수정** (Edit exercise and wording) to change the details. Record what you observed in person. If the visitor agreed, choose **합의한 행동으로 선택하고 검토 준비** (Select the agreed action and prepare for review). An empty summary is filled from the agreement. Check the wording before confirming the handout.
+
 ### Continue a saved consultation
 
 Open **저장한 상담**, check the record number and choose **면담 이어가기**. The interview starts with missing details based on the information you applied earlier. If the time available has changed, select **다시 묻기** next to that field in **이전 상담 기록** and record the new reply. Choose **여기까지 정리**, compare the old and new values and select the changes to apply.

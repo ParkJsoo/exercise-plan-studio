@@ -41,6 +41,7 @@ import { PlanSchedule } from './PlanSchedule';
 import './planSetup.css';
 import './workFlow.css';
 import './reviewFlow.css';
+import './planTasks.css';
 import { factComplete, MemberReviewPrompt, StrengthHistory } from './Intake';
 
 const emptyArchive='이 브라우저에 저장한 운동계획이 없습니다.';
@@ -129,8 +130,8 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
       missing:member.age==null || !Number.isInteger(member.age) || member.age<18 || member.age>120},
     {name:'주당 횟수',label:'주당 가능 횟수(1~7회)',selector:'.intake-availability input',
       missing:!Number.isInteger(member.daysPerWeek) || !member.daysPerWeek || member.daysPerWeek<1 || member.daysPerWeek>7},
-    {name:'회당 시간',label:'회당 가능 시간',selector:'.intake-availability .quick-number:last-child input',
-      missing:!member.minutes || member.minutes<=0},
+    {name:'회당 시간',label:member.minutes && member.minutes>240?'회당 가능 시간(240분 이내)':'회당 가능 시간',selector:'.intake-availability .quick-number:last-child input',
+      missing:!member.minutes || member.minutes<=0 || member.minutes>240},
   ].filter(field=>field.missing);
   const underage=member.age!=null && member.age<18;
   const draftError = showRequirements && required.length
@@ -200,8 +201,9 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
       // A user may have focused a sibling of the intended field before this frame.
       const active = document.activeElement;
       if (active !== trigger && active?.matches('input,textarea,select') && panel?.contains(active)) return;
-      // A fast keyboard user may already be on an action inside the results.
-      if (target === '.alternative-results' && active !== trigger && element?.contains(active)) return;
+      // A keyboard user may already be choosing a reason or a result by this frame.
+      if ((target === '.alternative-panel' || target === '.alternative-results') &&
+          active !== trigger && element?.contains(active)) return;
       revealField(element);
       if(kind==='work' && next==='member' && panel) {
         if(target && element) scrollMemberField(element,!element.matches('select,input,textarea'));
@@ -515,7 +517,14 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
     '다음 화면에서 운동과 분량을 수정할 수 있습니다.';
   const memberForm = (
       <section key="member" id="setup-member" aria-labelledby="member-heading" tabIndex={-1} data-active={setupPanel === 'member'} className="setup-task">
-        {mode==='new' ? <h1 id="member-heading" tabIndex={-1}>운동 목표와 일정</h1>
+        {mode==='new' ? <div className="plan-intake-title">
+          <h1 id="member-heading" tabIndex={-1}>운동 목표와 일정</h1>
+          {!draftError && !plan && <span aria-live="polite">
+            {underage?'자동 초안은 만 18세부터':member.minutes!=null && member.minutes>240?'회당 시간은 240분 이내로 입력하세요':
+              required.length?'먼저 '+required.map(field=>field.name).join(' · ')+' 입력':
+              member.information.status==='unknown'?'다음은 운동 여건 확인':''}
+          </span>}
+        </div>
           : <h2 id="member-heading" tabIndex={-1}>회원 조건</h2>}
         <button className="panel-skip no-print" onClick={()=>movePanel('setup','prepare')}>계획 준비로 건너뛰기</button>
         {step === 'setup' && <PreviousPlans.Provider value={mode==='new'?finals:[]}>
@@ -617,6 +626,21 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
     setStep(stage);
     setError('');
   };
+  const planOrigin=(initial || (origin && step!=='start' && step!=='output')) && <div className="visit-plan-origin no-print">
+    {origin && <span>{origin.date} 상담 · 안내문 {origin.edition}판 기준{unsavedVisit?' · 상담 미저장':''}</span>}
+    {initial && <button type="button" disabled={vault.busy || !!picker || !!switching} onClick={()=>{
+      if(pendingChoice())return;
+      if(!dirty || window.confirm('저장하지 않은 계획 변경을 닫고 상담으로 돌아갈까요?'))back();
+    }}>상담으로 돌아가기</button>}
+  </div>;
+  const steps=step!=='start' && <WorkflowSteps labels={['계획 조건','편집·검토','확정본 전달']}
+    active={step==='setup'?0:step==='work'?1:2}
+    links={[
+      step!=='setup'?{name:'계획 조건',open:()=>openStage('setup')}:undefined,
+      plan && step!=='work'?{name:'초안 편집',open:()=>openStage('work')}:undefined,
+      step==='work' && finals.length ? {name:'확정본 '+finals.length,open:openLatest} :
+        output && step==='setup'?{name:'회원용 확정본',open:()=>openStage('output')}:undefined,
+    ]}/>;
   return <main className="studio" data-step={step} data-mode={mode}>
     {step==='setup' && preview && <DraftPreview member={member} before={plan} original={plan ? draftInputs.get(plan) : undefined} plan={preview}
       bodyRevision={bodyRevision} close={()=>setPreview(null)} accept={checked=>attempt(()=>{
@@ -639,21 +663,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
         <button onClick={()=>openStage('output')}>이전 선택본 {finals.indexOf(output)+1}</button>}
     </StudioHeader>
     <div className="studio-content">
-    {(initial || (origin && step!=='start' && step!=='output')) && <div className="visit-plan-origin no-print">
-      {origin && <span>{origin.date} 상담 · 안내문 {origin.edition}판 기준{unsavedVisit?' · 상담 미저장':''}</span>}
-      {initial && <button type="button" disabled={vault.busy || !!picker || !!switching} onClick={()=>{
-        if(pendingChoice())return;
-        if(!dirty || window.confirm('저장하지 않은 계획 변경을 닫고 상담으로 돌아갈까요?'))back();
-      }}>상담으로 돌아가기</button>}
-    </div>}
-    {step!=='start' && <WorkflowSteps labels={['계획 조건','편집·검토','확정본 전달']}
-      active={step==='setup'?0:step==='work'?1:2}
-      links={[
-        step!=='setup'?{name:'계획 조건',open:()=>openStage('setup')}:undefined,
-        plan && step!=='work'?{name:'초안 편집',open:()=>openStage('work')}:undefined,
-        step==='work' && finals.length ? {name:'확정본 '+finals.length,open:openLatest} :
-          output && step==='setup'?{name:'회원용 확정본',open:()=>openStage('output')}:undefined,
-      ]}/>}
+    {step==='work'||step==='setup' ? <div className="plan-path no-print">{steps}{planOrigin}</div> : <>{planOrigin}{steps}</>}
     {vault.dialogs}
       {picker && <WorkspacePicker refresh={items=>setPicker(items.length?items:null)} choices={picker} current={workKey} dirty={dirty} close={()=>setPicker(null)}
         save={workspaceText!==savedText ? ()=>{setPicker(null);saveLocal();} : undefined} bodyPending={bodyDraftDirty}
@@ -733,14 +743,14 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
           {alternativeRequest && <p className="comparison-note">대안을 적용하기 전 계획을 기준으로 검토합니다.</p>}
           {!current && <div className="review-intro">
             <strong>{plan.weeks}주 · 총 {plan.sessions.length}회</strong>
-            <p>전체 회차의 일정과 운동량을 회원 조건과 대조합니다. 적합성과 안전성은 전문가가 확인하세요.</p>
+            <p>일정과 운동량을 대조합니다. 적합성과 안전성은 전문가가 확인하세요.</p>
           </div>}
-          {canSign && <button type="button" className="jump-to-sign primary" onClick={()=>{
-            const target=document.getElementById('plan-approval');
-            target?.focus({preventScroll:true});
-            target?.scrollIntoView({block:'start'});
-          }}>확정 항목으로 이동<ArrowRight size={17} aria-hidden="true"/></button>}
           <div className="review-actions">
+            {canSign && <button type="button" className="jump-to-sign primary" onClick={()=>{
+              const target=document.getElementById('plan-approval');
+              target?.focus({preventScroll:true});
+              target?.scrollIntoView({block:'start'});
+            }}>확정 항목으로 이동<ArrowRight size={17} aria-hidden="true"/></button>}
             <button className={current ? 'review-refresh' : 'review-refresh primary'} onClick={event=>{
               // Keyboard users should encounter the newly inserted approval link on Tab.
               if(!event.detail)event.currentTarget.closest('aside')?.focus({preventScroll:true});

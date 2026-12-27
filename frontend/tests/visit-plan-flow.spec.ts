@@ -6,8 +6,8 @@ import { actions, expectRevisedWalk, output } from './browserTask';
 
 // Same synthetic case as the single-visit delivery task. Build and confirm
 // the actual first edition, including the visit-only preference decision.
-async function confirmWalk(page:Page){
-  const {hit,field,fill,button}=actions(page);
+async function interviewForWalk(page:Page){
+  const {hit,field,fill}=actions(page);
   const question=page.locator('.guided-question');
   await page.goto('/');
   await hit('상담 시작');
@@ -32,13 +32,75 @@ async function confirmWalk(page:Page){
   await hit('걷기 선호 · 이번 상담에 적용');
   await hit('현재 불편 없음 확인');
   await hit('운동 제한 없음 확인');
+}
+
+async function selectWalk(page:Page){
+  const {hit,field,fill}=actions(page);
+  await interviewForWalk(page);
   await field('이 장소에서 할 운동 추가').selectOption('walk');
+  await expect(field('언제 시작할지')).toBeFocused();
+  await expect(field('어디서 할지')).toHaveValue('집');
+  await expect(field('행동 이름')).toBeHidden();
   await fill('언제 시작할지','저녁 식사 후');
   await page.getByText('걷기 안내 문구 선택',{exact:true}).click();
   await hit('이 문구로 작성하기');
+  await expect(field('행동에 드는 시간 (분)')).toBeFocused();
   await fill('행동에 드는 시간 (분)','7');
   await fill('현장 수행 확인','합성 관찰 기록');
   await hit('합의한 행동으로 선택하고 검토 준비');
+  await expect(field('오늘 상담의 요점')).toHaveValue(/저녁 식사 후.+집.+7분/);
+}
+
+test('합의 후 세부 조건을 수정하면 현장 확인과 자동 요점만 해제하고 직접 쓴 내용은 보존한다',async({page})=>{
+  const {hit,field,fill}=actions(page);
+  await selectWalk(page);
+  await hit('행동 선택');
+  const edit=page.getByText('운동과 안내 문구 수정',{exact:true});
+  await edit.click();
+  await expect(field('행동 이름')).toHaveValue('걷기');
+  await fill('휴식 방법','필요할 때 멈추고 쉽니다.');
+  await expect(field('현장 수행 확인')).toHaveValue('');
+  await expect(field('선택 상태')).toHaveValue('candidate');
+  await edit.click();
+  await expect(page.locator('.visit-steps')).toContainText('필요할 때 멈추고 쉽니다.');
+  await hit('검토 준비');
+  await expect(field('오늘 상담의 요점')).toHaveValue('');
+  await fill('오늘 상담의 요점','직접 작성한 요점');
+  await hit('행동 선택');
+  await fill('현장 수행 확인','다시 확인한 합성 기록');
+  await hit('합의한 행동으로 선택하고 검토 준비');
+  await expect(field('오늘 상담의 요점')).toHaveValue('직접 작성한 요점');
+  await page.getByText('확인 사실·출처 추가',{exact:true}).click();
+  const fact=field('안내문에 담을 확인 사실·출처 (선택)');
+  await fact.pressSequentially('test');
+  await expect(fact).toHaveValue('test');
+  await hit('행동 선택');
+  await page.getByText('다른 행동 추가',{exact:true}).press('Enter');
+  await page.getByRole('button',{name:'운동 행동 직접 추가'}).press('Enter');
+  const second=page.getByRole('article',{name:'행동 2 편집'});
+  await expect(second).toBeFocused();
+  await expect(second).toBeInViewport();
+});
+
+test('직접 추가한 운동에서 카드를 바꿔도 편집 중인 항목을 접지 않는다',async({page})=>{
+  const {hit,field}=actions(page);
+  await interviewForWalk(page);
+  await hit('행동 선택');
+  await hit('운동 행동 직접 추가');
+  const card=field('비교할 운동 카드');
+  await card.focus();
+  await card.selectOption('walk');
+  await expect(card).toBeFocused();
+  await expect(field('행동 이름')).toHaveValue('걷기');
+  await expect(field('행동 이름')).toBeVisible();
+  await page.getByText('다른 행동 추가',{exact:true}).press('Enter');
+  await page.getByRole('button',{name:'현재 정보로 후보 제안'}).press('Enter');
+  await expect(page.getByRole('article',{name:'행동 2 편집'})).toBeFocused();
+});
+
+async function confirmWalk(page:Page){
+  const {hit,field,fill,button}=actions(page);
+  await selectWalk(page);
   await fill('오늘 상담의 요점','저녁 식사 후 집에서 걷기로 했어요.');
   await fill('확인 상담자','합성');
   await fill('방문자가 말한 내용·질문 기회 기록','합성 내부 기록');

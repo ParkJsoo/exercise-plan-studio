@@ -52,6 +52,13 @@ function CueField({label,inputId,value,onChange}:{
   </label>;
 }
 
+// Shorten only untouched default cues in the generated worksheet. A custom
+// condition, imported wording or rehabilitation order always stays verbatim.
+const startingCues=new Map([
+  ['시작 옵션: 자각적 노력 0~10 중 4~6, 첫 수행에서 전문가 확인','자각적 노력 0~10 중 4~6'],
+  ['대화가 가능한 노력으로 시작, 첫 수행에서 전문가 확인','대화 가능한 강도로 시작'],
+]);
+
 export type PlanFocusTarget = { date?: boolean; circuit?: boolean; sessionId: string; exerciseId?: string; field?: ExerciseField };
 
 export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, onAlternative, focusTarget, onFocusHandled }: {
@@ -69,6 +76,7 @@ export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, 
   const sessions = filterSessions(plan, view, anchor);
   const undatedSelection = plan.sessions.find(s => s.id === selectedId && !validDate(s.date));
   const selected = undatedSelection ?? sessions.find(s => s.id === selectedId) ?? sessions[0];
+  const showStartNote=plan.origin==='generated' && !rehab && selected?.exercises.some(e=>startingCues.has(e.intensity));
   useEffect(()=>{
     const list=editor.current?.querySelector<HTMLElement>('.schedule-list');
     if(!list) return;
@@ -247,6 +255,7 @@ export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, 
         </select></label>
         {protocol.status!=='confirmed' && <p>먼저 회원 정보에서 프로토콜을 확인하세요.</p>}
       </div>}
+      {showStartNote && <p className="plan-start-note">시작 강도는 첫 수행 때 전문가가 확인하세요.</p>}
       <div className="exercise-sheet">
       {selected.exercises.length>0 && <div className="sheet-columns" aria-hidden="true">
         <span>운동 순서</span><span>세트</span><span>반복 / 시간</span><span>휴식 (초)</span>
@@ -258,7 +267,7 @@ export function PlanEditor({ plan, rehab, member, selectedId, onSelect, onEdit, 
           <small>{sideOf(exercise)
             ? (sideInfo(exercise)?.summary.replaceAll('\n',' · ') || '수행 방식 확인')+' · '
             : <span className="dose-caption">{doseCaption(exercise)} · </span>}
-            {exercise.intensity || '강도 확인 필요'}</small>
+            {(showStartNote && startingCues.get(exercise.intensity)) || exercise.intensity || '강도 확인 필요'}</small>
           {(allocationLabel(exercise.allocation) || setupLabel(exercise.equipment, exercise.tools)) && <small>{allocationLabel(exercise.allocation) || setupLabel(exercise.equipment, exercise.tools)}</small>}</span><span className="sheet-toggle" aria-hidden="true">상세</span></summary>
         <div className="exercise-fields">
           <button type="button" onClick={() => onAlternative('exercise', selected, exercise)}>운동 대안 비교</button>

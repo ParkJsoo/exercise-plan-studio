@@ -11,7 +11,7 @@ for(const width of [390,820,1440])test.describe(width+'px',()=>{
     await page.goto('/');
     await expect(button('메모로 상담 시작')).toBeVisible();
     await page.screenshot({path:info.outputPath('start.png')});
-    await hit('케이스로 계획 만들기');
+    await hit('새 운동계획 만들기');
     await fill('실제 나이','47');
     await hit('2회');
     await hit('30분');
@@ -44,7 +44,7 @@ for(const width of [390,820,1440])test.describe(width+'px',()=>{
     await hit('새 회원 시작');
     await hit('빈 작업 열기');
     await expect(button('메모로 상담 시작')).toBeVisible();
-    await hit('케이스로 계획 만들기');
+    await hit('새 운동계획 만들기');
     await expect(field('실제 나이')).toHaveValue('');
     await hit('시작으로');
     await hit('저장한 운동계획');
@@ -87,7 +87,7 @@ for(const width of [390,820,1440])test.describe(width+'px',()=>{
 test('상담 전환 중 비밀번호 설정과 저장을 마친 후에도 Esc로 원래 위치에 돌아간다',async({page})=>{
   const {button,field,hit,fill}=actions(page);
   await page.goto('/');
-  await hit('케이스로 계획 만들기');
+  await hit('새 운동계획 만들기');
   await fill('실제 나이','47');
   await hit('시작으로');
   await hit('항목별로 입력');
@@ -112,7 +112,7 @@ test('저장할 수 없는 체성분 입력만 남으면 작업 유지를 우선
   const {button,field,fill}=actions(page);
   const click=(name:string)=>button(name).click();
   await page.goto('/');
-  await click('케이스로 계획 만들기');
+  await click('새 운동계획 만들기');
   await click('선택 자료');
   await fill('기기 표기 (선택)','합성 장비');
   await click('시작으로');

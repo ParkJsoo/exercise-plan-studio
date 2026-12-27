@@ -48,7 +48,7 @@ test('빈 상담 보관함은 비밀번호를 요구하지 않고 저장 후에�
 
 test('기존 계획에서 처음 가져온 회원 정보는 상담을 저장하기 전까지 미저장으로 표시한다',async({page})=>{
   await page.goto('/');
-  await button(page,'케이스로 계획 만들기').click();
+  await button(page,'새 운동계획 만들기').click();
   await field(page,'실제 나이').fill('38');
   await button(page,'시작으로').click();
   await button(page,'항목별로 입력').click();

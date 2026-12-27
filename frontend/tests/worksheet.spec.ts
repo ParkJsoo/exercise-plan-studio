@@ -6,7 +6,7 @@ for(const width of [390,768,1440]) test(width+'px 회차 목록에서 세트·�
   await page.setViewportSize({width,height:880});
   await page.goto('/');
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
-  await click('케이스로 계획 만들기');
+  await click('새 운동계획 만들기');
   await page.getByLabel('실제 나이',{exact:true}).fill('40');
   await click('3회');await click('45분');
   await openMemberSections(page,'training');
@@ -88,7 +88,7 @@ test('걷기 분량을 바꿀 때 휴식과 전환을 포함한 시간 초과를
   await page.setViewportSize({width:1280,height:720});
   await page.goto('/');
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
-  await click('케이스로 계획 만들기');
+  await click('새 운동계획 만들기');
   await page.getByLabel('실제 나이',{exact:true}).fill('44');
   await click('3회');
   await click('30분');
@@ -111,7 +111,7 @@ test('한 회차만 있는 계획도 빈 달에서 원래 회차를 바로 찾�
   await page.setViewportSize({width:1280,height:800});
   await page.goto('/');
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
-  await click('케이스로 계획 만들기');
+  await click('새 운동계획 만들기');
   await page.getByLabel('실제 나이',{exact:true}).fill('40');
   await page.getByLabel('주당 가능 횟수',{exact:true}).fill('1');
   await click('30분');
@@ -131,7 +131,7 @@ for (const width of [390,820,1440]) test(width+'px 기간 설정이 닫혀 있�
   await page.setViewportSize({width,height:900});
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   await page.goto('/');
-  await click('케이스로 계획 만들기');
+  await click('새 운동계획 만들기');
   await page.getByLabel('실제 나이',{exact:true}).fill('40');
   await click('3회');
   await click('45분');
@@ -165,7 +165,7 @@ for (const width of [320,820,1440]) test(width+'px 회차 편집에서 전체 �
   await page.goto('/');
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
   const click=(name:string)=>button(name).click();
-  await click('케이스로 계획 만들기');
+  await click('새 운동계획 만들기');
   await page.getByLabel('실제 나이',{exact:true}).fill('40');
   for(const name of ['3회','45분','산책','운동 처음','헬스장','맨몸','기본 정보와 운동 여건 확인','현재 불편한 증상 없음 확인','운동 제한 없음 확인'])await click(name);
   if(width<=1100)await click('다음 · 계획 기간 설정');

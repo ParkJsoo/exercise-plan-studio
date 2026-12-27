@@ -44,7 +44,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
   test('암호화 자동 저장 후 탭을 닫고 계획과 상담을 한 파일로 이전',async({page,context,browser},info)=>{
     const {hit,fill}=actions(page);
     await page.goto('/');
-    await hit('케이스로 계획 만들기');
+    await hit('새 운동계획 만들기');
     await fill('실제 나이','37');
     expect(await page.evaluate(()=>localStorage.length)).toBe(0);
     await storageAction(page,'이 작업 자동 저장 켜기');

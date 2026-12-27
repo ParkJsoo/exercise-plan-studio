@@ -169,7 +169,7 @@ test('상담 전환 중 암호 창에 키보드로 접근하고 다른 탭의 �
 test('저장 안내가 추가된 직후에도 펼친 저장 도구에서 한 번 클릭해 잠근다',async({page})=>{
   await page.setViewportSize({width:1280,height:720});
   await page.goto('/');
-  await page.getByRole('button',{name:'케이스로 계획 만들기'}).click();
+  await page.getByRole('button',{name:'새 운동계획 만들기'}).click();
   const age=page.getByLabel('실제 나이',{exact:true});
   await age.fill('44');
   await storageAction(page,'작업 저장');
@@ -188,7 +188,7 @@ test('저장 안내가 추가된 직후에도 펼친 저장 도구에서 한 번
 
 test('비밀번호 변경은 다른 탭의 미저장 입력을 가리고 새 암호로만 이어갈 수 있다',async({page,context})=>{
   await page.goto('/');
-  await page.getByRole('button',{name:'케이스로 계획 만들기'}).click();
+  await page.getByRole('button',{name:'새 운동계획 만들기'}).click();
   const age=page.getByLabel('실제 나이',{exact:true});
   await age.fill('44');
   await storageAction(page,'작업 저장');
@@ -323,7 +323,7 @@ test('읽기 전용 탭은 다른 탭이 다른 암호로 설정해도 원래 �
 
 test('암호 확인 중 새 잠금 신호가 오면 뒤늦은 결과로 화면을 열지 않는다',async({page})=>{
   await page.goto('/');
-  await page.getByRole('button',{name:'케이스로 계획 만들기'}).click();
+  await page.getByRole('button',{name:'새 운동계획 만들기'}).click();
   await storageAction(page,'이 기기에 작업 저장');
   await page.getByRole('button',{name:'저장소 잠그기'}).click();
   await page.getByRole('button',{name:'입력 유지하고 잠그기'}).click();

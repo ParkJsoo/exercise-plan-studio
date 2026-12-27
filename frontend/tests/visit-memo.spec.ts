@@ -139,7 +139,7 @@ test('저장 후에도 이전 분량의 답변은 새 현장 확인을 대신하
 test('재활 제한이 있는 회원은 메모 덮어쓰기 없이 항목별 상담으로 전환한다',async({page})=>{
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
   await page.goto('/');
-  await button('케이스로 계획 만들기').click();
+  await button('새 운동계획 만들기').click();
   await openMemberSections(page,'check');
   await button('재활 허용 범위 입력').click();
   await page.getByLabel('프로토콜·수술/상태',{exact:true}).fill('합성 제한표');

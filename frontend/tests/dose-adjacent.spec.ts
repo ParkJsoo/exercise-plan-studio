@@ -7,7 +7,7 @@ for (const width of [390,768,1440]) test(width+'px 주 경계의 전날 목적 �
   const field=(name:string)=>page.getByLabel(name,{exact:true});
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   await page.goto('/');
-  await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();
+  await page.getByRole('button',{name:/새 운동계획 만들기/}).click();
   await field('실제 나이').fill('36');
   await field('우선 목표 / 케이스').selectOption('strength');
   await field('주당 가능 횟수').fill('1');

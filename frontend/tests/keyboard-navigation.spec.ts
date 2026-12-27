@@ -25,7 +25,7 @@ for (const width of [390,820,1320]) test.describe(width+'px', () => {
       await page.keyboard.press('Enter');
     };
     await page.goto('/');
-    await enter('케이스로 계획 만들기');
+    await enter('새 운동계획 만들기');
     await check('#member-heading');
     if (width>1100) await skip('계획 준비로 건너뛰기');
     else await enter('계획 준비');
@@ -106,7 +106,7 @@ test('펼친 회원 정보를 유지한 채 계획으로 돌아와도 초점이 
   await page.setViewportSize({width:1320,height:600});
   const click = (name:string) => page.getByRole('button',{name,exact:true}).click();
   await page.goto('/');
-  await click('케이스로 계획 만들기');
+  await click('새 운동계획 만들기');
   await openDraftOptions(page);
   await click('직접 계획 작성');
   await page.getByText('회원 정보 확인·수정',{exact:true}).click();

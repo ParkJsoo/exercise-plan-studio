@@ -73,7 +73,7 @@ test('이전 검사기 주소도 세 작업이 있는 시작 화면을 열고 �
   });
   await page.goto('/?legacy=1');
   const tasks=page.getByRole('region',{name:'작업 선택'});
-  for (const name of ['케이스로 계획 만들기','기존 계획 검토하기','항목별로 입력']) {
+  for (const name of ['새 운동계획 만들기','기존 계획 검토하기','항목별로 입력']) {
     await expect(tasks.getByRole('button',{name,exact:true})).toBeVisible();
   }
   const oldLink=page.locator('a[href*="legacy"]');

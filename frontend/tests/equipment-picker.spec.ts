@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 for(const width of [390,768,1440])test(width+'px 장비 선택 · 범주와 전체 검색을 오가며 설정을 보존하고 장소별 등록으로 이어간다',async({page},info)=>{
   await page.setViewportSize({width,height:920});
   await page.goto('/');
-  await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();
+  await page.getByRole('button',{name:/새 운동계획 만들기/}).click();
   await openMemberSections(page,'training');
   const root=page.getByRole('region',{name:'사용 가능한 장비',exact:true});
   const search=root.getByRole('searchbox',{name:'전체 장비 검색'});
@@ -80,7 +80,7 @@ test('저장본을 불러오면 이전 검색 조건은 지우고 저장된 장�
   await page.setViewportSize({width:390,height:844});
   await page.goto('/');
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
-  await click('케이스로 계획 만들기');
+  await click('새 운동계획 만들기');
   await openMemberSections(page,'training');
   const search=page.getByRole('searchbox',{name:'전체 장비 검색'});
   await search.fill('힙 쓰러스트');

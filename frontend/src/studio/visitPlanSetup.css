@@ -26,8 +26,8 @@ main.studio .visit-plan-page > button {background:none;border-color:transparent;
 }
 @media(max-width:365px){.visit-plan-fields {grid-template-columns:minmax(0,1fr);}}
 
-.studio.visit-shell .guide-selector button.visit-to-plan {margin-top:16px;width:100%;display:flex;align-items:center;gap:8px;justify-content:center;min-height:48px;}
-.studio.visit-shell .guide-selector .visit-export button.primary {background:white;color:var(--accent);border:1px solid currentColor;}
+.studio.visit-shell .guide-selector button.visit-to-plan {margin-top:8px;width:100%;display:flex;align-items:center;gap:8px;justify-content:center;min-height:46px;color:var(--accent);border-color:currentColor;}
+.studio.visit-shell .guide-selector .visit-export > button {border:0;color:var(--accent);background:none;}
 .studio.visit-shell .guide-selector button[aria-pressed=true] {background:#edf7f3;color:var(--accent);border-color:#a1d6c9;}
 .visit-plan-check summary {font-size:14px;color:var(--accent);padding:8px 0;cursor:pointer;}
 .visit-plan-week {grid-column:1/-1;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}

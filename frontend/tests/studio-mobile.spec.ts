@@ -10,7 +10,7 @@ async function panel(page: Page, area: 'setup' | 'work', name: string) {
 }
 async function member(page: Page, mode: 'new' | 'import') {
   await page.goto('/');
-  await page.getByRole('button', { name: mode === 'new' ? /케이스로 계획 만들기/ : /기존 계획 검토하기/ }).click();
+  await page.getByRole('button', { name: mode === 'new' ? /새 운동계획 만들기/ : /기존 계획 검토하기/ }).click();
   if(mode==='import') {
     await expect(page.getByLabel('기존 계획 원문',{exact:true})).toBeVisible();
     if(await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible())await panel(page,'setup','회원 정보');
@@ -135,7 +135,7 @@ test('저장 용량 실패 후 초안 유지·재시도 및 복원', async ({ pa
 test('확인 전 체성분 입력은 패널 간 보존하고 저장 제외·이탈 상태를 알린다', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await page.getByRole('button', { name: /케이스로 계획 만들기/ }).click();
+  await page.getByRole('button', { name: /새 운동계획 만들기/ }).click();
   await panel(page, 'setup', '선택 자료');
   await expect(page.getByRole('heading',{name:'선택 · 체성분 자료'})).toBeVisible();
   await expect(page.locator('.body-input')).toContainText('측정 대상자의 동의와 사용 권한');
@@ -454,7 +454,7 @@ for(const width of [1440,390,768]) test(width+'px R1 화면 · 지시 대조·�
   };
   page.setDefaultTimeout(4500);
   if(width===1440) {
-    await page.goto('/'); await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();
+    await page.goto('/'); await page.getByRole('button',{name:/새 운동계획 만들기/}).click();
     await openMemberSections(page,'training','check');
     for(const [name,value] of Object.entries({'실제 나이':'33','주당 가능 횟수':'2','회당 가능 시간 (분)':'20','운동 경험·수행 가능한 동작':'합성 직접 확인','현재 활동·확인한 기능':'합성 지시 대조','계획 시작일':'2026-12-30'}))await f(name).fill(value);
     for(const name of ['기본 정보·환경','현재 증상·건강 확인','운동 제한']){
@@ -2320,7 +2320,7 @@ for (const width of [390,768,1440]) test(width+'px 회원 전환 · 저장본과
   }
   await b('새 회원 시작').click();
   await b('빈 작업 열기').click();
-  await page.getByRole('button',{name:'케이스로 계획 만들기'}).click();
+  await page.getByRole('button',{name:'새 운동계획 만들기'}).click();
   await expect(f('실제 나이')).toHaveValue('');
   await expect(page.locator('.flow-steps')).toHaveCount(0);
   await expect(page.locator('.header-tools').getByRole('button',{name:/확정본/})).toHaveCount(0);

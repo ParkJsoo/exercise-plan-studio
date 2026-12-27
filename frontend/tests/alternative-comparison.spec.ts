@@ -7,7 +7,7 @@ for (const width of [390,768,1440]) test(width+'px 대안의 전후 비교 · �
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   const field=(name:string)=>page.getByLabel(name,{exact:true});
   await page.goto('/');
-  await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();
+  await page.getByRole('button',{name:/새 운동계획 만들기/}).click();
   await field('실제 나이').fill('43');
   await field('주당 가능 횟수').fill('3');
   await field('회당 가능 시간 (분)').fill('45');
@@ -50,7 +50,7 @@ test('단축 대안에서 운동별 세트·휴식과 주간 합계를 펼쳐 �
   const f=(name:string)=>page.getByLabel(name,{exact:true});
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   await page.goto('/');
-  await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();
+  await page.getByRole('button',{name:/새 운동계획 만들기/}).click();
   await f('실제 나이').fill('37');
   await f('주당 가능 횟수').fill('3');
   await f('회당 가능 시간 (분)').fill('45');
@@ -87,7 +87,7 @@ test('운동 교체로 비워지는 실행량과 장비 변경을 적용 전에 
   const f=(name:string)=>page.getByLabel(name,{exact:true});
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   await page.goto('/');
-  await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();
+  await page.getByRole('button',{name:/새 운동계획 만들기/}).click();
   await f('실제 나이').fill('32');
   await f('주당 가능 횟수').fill('2');
   await f('회당 가능 시간 (분)').fill('35');

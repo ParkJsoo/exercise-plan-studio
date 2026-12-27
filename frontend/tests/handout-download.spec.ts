@@ -175,7 +175,7 @@ async function finalizePlan(page: Page) {
 }
 
 test('2주 근력 계획을 수정·확정하고 첫 판의 다회차 실행계획을 다운로드한다', async ({ page }) => {
-  await page.getByRole('button', { name: /케이스로 계획 만들기/ }).click();
+  await page.getByRole('button', { name: /새 운동계획 만들기/ }).click();
   await field(page, '우선 목표 / 케이스').selectOption('strength');
   await field(page, '실제 나이').fill('42');
   await field(page, '주당 가능 횟수').fill('2');

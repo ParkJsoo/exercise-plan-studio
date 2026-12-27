@@ -570,7 +570,7 @@ export function VisitStudio({ initialContext,onExit,onPlan,suspended=false,start
       <div className="visit-editions no-print">
         {entries.length>0 && !guiding && !stale && !draft.handoff.active && <section className="guide-selector no-print" aria-label="확정 이력">
           <div className="visit-decision">
-            <b>이 방문자의 확정 이력</b>
+            <b>{view==='guide'?'방문자 안내문':'이 방문자의 확정 이력'}</b>
             {view==='guide' && <button type="button" onClick={resumeEditing}>현재 상담 초안 수정</button>}
           </div>
           {!!record.priorPracticeThrough && <p className="visit-hint">면담을 다시 시작하기 전의 운동 안내문은 이력으로만 남습니다. 현재 확인 내용으로 새 안내문을 확정하세요.</p>}
@@ -585,7 +585,7 @@ export function VisitStudio({ initialContext,onExit,onPlan,suspended=false,start
               delivery.current?.scrollIntoView({block:'start'});
             }}>전달 기록으로 이동</button>
           </div>}
-          {canPlan && onPlan && <button type="button" className="primary visit-to-plan" disabled={vault.busy || reading}
+          {canPlan && onPlan && <button type="button" className="visit-to-plan" disabled={vault.busy || reading}
             onClick={()=>act(()=>{
               if(bodyDirty || choicePending)throw Error('상담에서 측정 자료와 운동 조건을 먼저 확인하거나 취소하세요.');
               closeArchive();setPlanning(true);

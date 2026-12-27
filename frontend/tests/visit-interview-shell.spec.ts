@@ -51,7 +51,7 @@ test.describe('면담 세션',()=>{
 
   test('기본 정보에서 새 면담을 시작하고 기존 회원과 저장본에는 이어가기를 제공한다',async({page})=>{
     await page.goto('/');
-    await button(page,'케이스로 계획 만들기').click();
+    await button(page,'새 운동계획 만들기').click();
     await field(page,'실제 나이').fill('42');
     await button(page,'시작으로').click();
     await expect(button(page,'상담 시작')).toHaveCount(0);

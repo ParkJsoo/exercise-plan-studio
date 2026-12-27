@@ -48,7 +48,7 @@ for(const width of [390,820,1440]) test(width+'px 저장 메뉴와 백업 창을
   await page.goto('/');
   await button('백업·복원').click();
   await button('닫기').click();
-  await button('케이스로 계획 만들기').click();
+  await button('새 운동계획 만들기').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   const age=page.getByLabel('실제 나이',{exact:true});
   await age.fill('40');

@@ -130,3 +130,16 @@
   .studio.visit-shell .visit-delivery-layout .handout-actions button {flex:auto}
   .studio.visit-shell .visit-delivery-layout .output-save {background:transparent; padding:8px 12px; border:0}
 }
+
+@media screen and (min-width:366px) and (max-width:759px) {
+  main.studio.visit-shell .visit-delivery-layout .guide-selector:has(.visit-to-plan) {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  }
+  .studio.visit-shell .guide-selector:has(.visit-to-plan) > * {grid-column:1/-1}
+  .studio.visit-shell .guide-selector:has(.visit-to-plan) .visit-export {display:contents}
+  .studio.visit-shell .guide-selector:has(.visit-to-plan) .visit-export .handout-actions {grid-column:1/-1}
+  .studio.visit-shell .guide-selector:has(.visit-to-plan) .visit-export > button,
+  .studio.visit-shell .guide-selector:has(.visit-to-plan) button.visit-to-plan {
+    grid-column:auto;margin:0;padding-inline:3px;font-size:14px;min-height:46px;
+  }
+}

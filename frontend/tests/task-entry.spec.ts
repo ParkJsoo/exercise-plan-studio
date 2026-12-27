@@ -5,7 +5,7 @@ for (const width of [390,820,1320]) test.describe(width+'px 작업 시작',()=>{
   test('빈 초안에서 누락된 답으로 돌아가고 운동 제한을 바로 연다',async({page})=>{
     await page.goto('/');
     const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
-    await click('케이스로 계획 만들기');
+    await click('새 운동계획 만들기');
     await expect(page.locator('.member-section[open]')).toHaveCount(0);
     if(width<=1100) await click('다음 · 계획 기간 설정');
     await expect(page.locator('#draft-hint')).toContainText('나이, 주당 횟수, 회당 시간');
@@ -48,7 +48,7 @@ for(const width of [390,820,1320])test(width+'px 선택을 마치면 다음 행�
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
   const click=(name:string)=>button(name).click();
   const field=(name:string)=>page.getByLabel(name,{exact:true});
-  await click('케이스로 계획 만들기');
+  await click('새 운동계획 만들기');
   await expect(page.locator('.interview-fold > summary')).toBeVisible();
   await expect(field('평소 활동 직접 기록')).toBeHidden();
   await field('실제 나이').fill('37');
@@ -92,7 +92,7 @@ test('기존 초안을 덮어쓰기 전에 누락 안내와 교체 경고를 함
   await page.goto('/');
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
   const click=(name:string)=>button(name).click();
-  await click('케이스로 계획 만들기');
+  await click('새 운동계획 만들기');
   const age=page.getByLabel('실제 나이',{exact:true});
   await age.fill('40');
   for(const action of ['3회','45분','맨몸','다음 · 계획 기간 설정','운동계획 초안 만들기','계획 조건','회원 정보'])await click(action);
@@ -116,7 +116,7 @@ test('기존 초안을 덮어쓰기 전에 누락 안내와 교체 경고를 함
 test('장소에 덧붙인 메모가 있으면 예시로 덮어쓰지 않는다',async({page})=>{
   await page.goto('/');
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
-  await button('케이스로 계획 만들기').click();
+  await button('새 운동계획 만들기').click();
   await page.locator('.interview-fold > summary').click();
   await button('집').click();
   await button('운동 장소 다시 선택').click();
@@ -132,7 +132,7 @@ test('장소에 덧붙인 메모가 있으면 예시로 덮어쓰지 않는다',
 
 test('면담을 직접 접은 뒤 기본 정보를 완성해도 현재 입력과 접힘을 유지한다',async({page})=>{
   await page.goto('/');
-  await page.getByRole('button',{name:'케이스로 계획 만들기'}).click();
+  await page.getByRole('button',{name:'새 운동계획 만들기'}).click();
   const heading=page.locator('.interview-fold > summary');
   const activity=page.getByLabel('평소 활동 직접 기록',{exact:true});
   await heading.press('Enter');
@@ -150,7 +150,7 @@ test('면담을 직접 접은 뒤 기본 정보를 완성해도 현재 입력과
 
 test('두 열로 바뀌는 너비에서도 면담 이름·입력칸·예시를 읽을 수 있다',async({page})=>{
   await page.goto('/');
-  await page.getByRole('button',{name:'케이스로 계획 만들기'}).click();
+  await page.getByRole('button',{name:'새 운동계획 만들기'}).click();
   await page.locator('.interview-fold > summary').click();
   for(const width of [1101,1110,1120,1200]){
     await page.setViewportSize({width,height:800});

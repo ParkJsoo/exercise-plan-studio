@@ -8,7 +8,7 @@ async function panel(page: Page, area: 'setup' | 'work', name: string) {
 }
 async function member(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: /케이스로 계획 만들기/ }).click();
+  await page.getByRole('button', { name: /새 운동계획 만들기/ }).click();
   await page.getByLabel('실제 나이', { exact: true }).fill('41');
   await page.getByLabel('주당 가능 횟수', { exact: true }).fill('3');
   await page.getByLabel('회당 가능 시간 (분)', { exact: true }).fill('40');

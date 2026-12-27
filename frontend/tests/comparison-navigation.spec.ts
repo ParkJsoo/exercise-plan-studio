@@ -103,6 +103,24 @@ for(const [width,height] of [[393,852],[834,1112],[1366,768]])test.describe(widt
   });
 });
 
+test('대안 조건을 열자마자 선택한 빠른 입력의 초점을 유지한다',async({page})=>{
+  await page.setViewportSize({width:834,height:1112});
+  const {button,field}=await imported(page,true);
+  await button('운동 대안 비교').evaluate(trigger=>new Promise<void>(resolve=>{
+    requestAnimationFrame(()=>{
+      const buttons=document.querySelectorAll<HTMLButtonElement>('.alternative-panel .reason-shortcuts button');
+      Array.from(buttons).find(item=>item.textContent==='동작 선호 변경')?.focus();
+      requestAnimationFrame(()=>resolve());
+    });
+    trigger.focus();
+    (trigger as HTMLButtonElement).click();
+  }));
+  await expect(button('동작 선호 변경')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(field('바꾸려는 이유')).toHaveValue('동작 선호 변경');
+  await expect(field('바꾸려는 이유')).toBeFocused();
+});
+
 test('대안 결과가 뜨자마자 선택한 입력 버튼의 초점을 유지한다',async({page})=>{
   await page.setViewportSize({width:834,height:1112});
   const {button,click,field}=await imported(page,true);

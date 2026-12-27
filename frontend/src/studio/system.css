@@ -312,4 +312,18 @@
 .studio .output-save div { flex: 1 1 300px; }
 .studio .output-save p { margin: 3px 0 0; }
 .studio .output-save button { min-height: 44px; }
+@media screen {
+  main.studio .studio-content .output-save {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; padding-block:8px;
+    background:transparent; color:var(--muted); border:0; font-size:14px; word-break:keep-all;
+  }
+  main.studio .studio-content .output-save div {display:contents}
+  main.studio .studio-content .output-save p {grid-column:1/-1; margin:0}
+  main.studio .studio-content .output-save strong {color:var(--ink); line-height:1.45}
+  main.studio .studio-content .output-save button {grid-column:2;grid-row:1; font-size:14px; padding:6px 10px}
+  @media(max-width:365px) {
+    main.studio .studio-content .output-save {grid-template-columns:100%}
+    main.studio .studio-content .output-save button {grid-column:1;grid-row:auto}
+  }
+}
 @media print { .studio .output-save { display: none !important; } }

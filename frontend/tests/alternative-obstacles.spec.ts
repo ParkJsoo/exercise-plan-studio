@@ -102,7 +102,7 @@ for(const width of [390,820,1320]) test(width+'px 후보가 없는 운동과 회
   const touch=width<1000 && await page.evaluate(()=>navigator.maxTouchPoints>0);
   const click=(name:string)=>page.getByRole('button',{name,exact:true})[touch?'tap':'click']();
   const field=(name:string)=>page.getByLabel(name,{exact:true});
-  await page.getByRole('button',{name:/케이스로 계획 만들기/}).click();
+  await page.getByRole('button',{name:/새 운동계획 만들기/}).click();
   await field('실제 나이').fill('38');await click('2회');await click('30분');
   await field('우선 목표 / 케이스').selectOption('strength');
   await openMemberSections(page,'training');

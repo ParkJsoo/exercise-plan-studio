@@ -3,8 +3,8 @@ import type { VisitMode } from './StudioFrame';
 import './startChoices.css';
 
 const plans = [
-  { id: 'new', title: '케이스로 계획 만들기', detail: '목표와 일정을 입력해 1~8주 운동계획을 만듭니다.', Icon: CalendarPlus },
-  { id: 'import', title: '기존 계획 검토하기', detail: '작성해 둔 계획을 붙여넣고 운동량과 휴식을 점검합니다.', Icon: ClipboardCheck },
+  { id: 'new', title: '새 운동계획 만들기', detail: '목표와 일정에 맞춰 1~8주 계획을 짭니다.', Icon: CalendarPlus },
+  { id: 'import', title: '기존 계획 검토하기', detail: '계획을 붙여넣고 운동량과 휴식을 확인하세요.', Icon: ClipboardCheck },
 ] as const;
 
 type Stage='setup'|'work'|'output';
@@ -61,7 +61,7 @@ export function StartChoices({ begin, chooseVisit, progress }: {
           <p id="visit-start-hint">{progress?.memberInfo
             ? '회원 정보와 운동 제한을 가져와 질문과 상담 내용을 항목별로 적습니다.'
             : progress?'짧은 메모나 항목별 답변으로 오늘 전달할 안내문을 만듭니다.'
-            : '기본 정보를 적고 면담을 시작하세요. 답변에 따라 다음 질문을 제안합니다.'}</p>
+            : 'AI 면담으로 안내문을 만들고, 필요하면 운동계획까지 이어가세요.'}</p>
           <div className={progress?"visit-methods":"visit-methods start-consultation"}>
             {!progress && <button type="button" className="primary start-visit" onClick={event=>chooseVisit(event.currentTarget,'guided')}>
               상담 시작 <ArrowRight size={19} aria-hidden="true"/>

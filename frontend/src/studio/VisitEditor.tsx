@@ -23,7 +23,7 @@ import { placeAt, spec, perUnit, requirement, loan } from './inventory';
 import { visitLoan, visitPlaceId } from './visitEquipment';
 import { sessionEnvironment } from './sessionEquipment';
 import { seoulDate, validDate } from './model';
-import { useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
 import { ClipboardCheck, HeartPulse, ListChecks, MessageSquare } from 'lucide-react';
 import { BodyInput, type BodyMeasurement } from './BodyInput';
 import { Field, FactEditor, EquipmentEditor } from './MemberEditor';
@@ -52,7 +52,8 @@ type Change = (next: (draft: VisitDraft) => void) => void;
 function Note({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
   return <label className="studio-field"><span>{label}</span><textarea aria-label={label} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} rows={2} /></label>;
 }
-function ActionForm({ action, index, onChange: commit, draft, onApply }: {
+function ActionForm({ action, index, onChange: commit, draft, onApply, guided }: {
+  guided:boolean;
   action: VisitAction; index: number; onChange: (change: Partial<VisitAction>) => void; draft: VisitDraft; onApply: (next: VisitDraft) => void;
 }) {
   const [objective, setObjective] = useState<'time' | 'equipment' | 'preference'>('time');
@@ -75,6 +76,7 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
   const env = sessionEnvironment(draft.member,{date:from || action.useFrom || seoulDate(),placeId:location});
   const movement = everyday(action.cardId,action.title);
   const choices = CARDS.filter(c=>!everyday(c.id) || (!draft.member.rehab && draft.member.goal!=='rehab'));
+  const [directEdit,setDirectEdit]=useState(!action.cardId);
   const timedCard = exercise && CARDS.find(card => card.id === action.cardId)?.kind === 'aerobic';
   const aerobic = visitAerobicLimit(draft, action);
   const onChange = (patch: Partial<VisitAction>) => {
@@ -110,6 +112,8 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
       });
       if(overwritten && !window.confirm('기존 행동의 기록 일부가 지워집니다. 실행 조건, 상담 이유, 대안, 조절 조건과 현장 확인을 다시 확인해야 합니다. 변경할까요?')) return;
     }
+    // A card chosen in the full editor must not collapse the active control.
+    if('cardId' in patch && patch.cardId!==action.cardId)setDirectEdit(true);
     commit(patch);
   };
   // The counselor chooses the card and checks the example first. Never populate agreement or observations.
@@ -135,15 +139,29 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
     {action.status === 'held' && <Note label="보류 이유와 필요한 확인" value={action.holdReason} onChange={holdReason => onChange({ holdReason })} />}
   </article>;
   const intensityField=<Field label="강도와 척도" value={action.intensity} onChange={intensity => onChange({ intensity })} />;
-  return <article className="visit-action" tabIndex={-1} aria-label={`행동 ${index + 1} 편집`}>
-    <header>
-      <span className="visit-action-tag">{held?'운동 보류':'운동'}</span>
-      <strong>{index + 1}. {action.title || '직접 작성할 행동'}</strong>
-      <button type="button" aria-expanded={held?showHeldDetails:undefined}
-        onClick={()=>held?setShowHeldDetails(!showHeldDetails):onChange({status:'held'})}>
-        {held?(compact?'실행 조건 펼치기':'실행 조건 접기'):'이 행동 보류'}
-      </button>
-    </header>
+  const simple=guided && !directEdit && timedCard && !held && !book && !movement && ['walk','cycle'].includes(action.cardId);
+  const schedule=<>
+    <div className="visit-pair"><Field inputId={simple?'visit-when':undefined} label="언제 시작할지" value={action.when} onChange={when => onChange({ when })} /><Field inputId={simple?'visit-where':undefined} label={book?'장소 안의 세부 위치 (선택)':'어디서 할지'} value={action.where} onChange={where => onChange({ where })} /></div>
+    {!book && draft.place.trim() && !action.where && <button type="button" className="visit-use-place" onClick={()=>onChange({where:draft.place})}>가능한 장소에서 가져오기 · {draft.place}</button>}
+  </>;
+  const duration=!movement?.sideType && <Field inputId={simple?'visit-total':undefined} label="행동에 드는 시간 (분)" type="number" min={0.1} step="any" value={action.minutes} onChange={v => onChange({ minutes: v === '' ? null : Number(v), ...(timedCard ? { amount: v === '' ? '' : `휴식 포함 총 ${v}분` } : {}) })} />;
+  const restriction=blocked && <p className="studio-notice error" role="alert">{blocked.detail}</p>;
+  const limit=aerobic && <p className="visit-hint" role="status">{aerobic.problem?.detail ?? aerobic.hint}</p>;
+  const example=wording && <details className="visit-wording">
+      <summary>{action.title} 안내 문구 선택</summary>
+      <dl>{[['방법',wording.method],['강도',wording.intensity],['휴식',wording.rest],['대안',wording.alternative],['중단',wording.adjustment]]
+        .map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
+      <button type="button" onClick={e=>{
+        const next=simple ? (!action.when.trim()?'#visit-when':!action.where.trim()?'#visit-where':
+          !action.minutes?'#visit-total':'[aria-label="현장 수행 확인"]') : '[aria-label="구체적인 시작 방법"]';
+        const field=e.currentTarget.closest('article')?.querySelector<HTMLElement>(next);
+        const {method,intensity,rest,alternative,adjustment}=wording;
+        onChange({method,intensity,rest,alternative,adjustment});
+        // Focus now so a later keystroke cannot be redirected.
+        field?.focus();
+      }}>이 문구로 작성하기</button>
+    </details>;
+  const fields=<>
       {!compact && <label className="studio-field"><span>비교할 운동 카드</span><select aria-label="비교할 운동 카드" value={action.cardId} onChange={e => { const card = CARDS.find(c => c.id === e.target.value); onChange({ cardId: card?.id ?? '', title: card?.name ?? action.title, purpose: card?.purpose ?? action.purpose, equipment: card?.equipment ?? '', amount: '', minutes: null, intensity: '', rest: '', method: card && everyday(card.id) ? card.instructions : '', fieldCheck: '', status: 'candidate' }); }}><option value="">직접 작성 / 카드 미지정</option>{choices.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
     <div className={compact?'':'visit-pair'}>
     <Field label="행동 이름" value={action.title} onChange={title => onChange({ title, ...(exercise && action.cardId ? { cardId: '', fieldCheck: '', status: 'candidate' as const } : {}) })} />
@@ -153,25 +171,12 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
     <Note label="이 행동을 논의하는 이유" value={action.rationale} onChange={rationale => onChange({ rationale })} placeholder="오늘의 질문·방문자가 확인한 여건과 연결" />
     {exercise ? <label className="studio-field"><span>실행 방식</span><select aria-label="실행 방식" value={action.recurrence} onChange={e => onChange({ recurrence: e.target.value as VisitAction['recurrence'] })}><option value="once">한 번 확인·실행</option><option value="repeat">반복 실천</option></select></label> : <p className="visit-hint">실행 방식: 한 번 확인</p>}
     {exercise && draft.preference.trim() && <p className="visit-hint"><strong>현재 선호·여건</strong> “{draft.preference}”</p>}
-    <div className="visit-pair"><Field label="언제 시작할지" value={action.when} onChange={when => onChange({ when })} /><Field label={book?'장소 안의 세부 위치 (선택)':'어디서 할지'} value={action.where} onChange={where => onChange({ where })} /></div>
-    {!book && draft.place.trim() && !action.where && <button type="button" className="visit-use-place" onClick={()=>onChange({where:draft.place})}>가능한 장소에서 가져오기 · {draft.place}</button>}
-    {wording && <details className="visit-wording">
-      <summary>{action.title} 안내 문구 선택</summary>
-      <dl>{[['방법',wording.method],['강도',wording.intensity],['휴식',wording.rest],['대안',wording.alternative],['중단',wording.adjustment]]
-        .map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
-      <button type="button" onClick={e=>{
-        const field=e.currentTarget.closest('article')?.querySelector<HTMLElement>('[aria-label="구체적인 시작 방법"]');
-        const {method,intensity,rest,alternative,adjustment}=wording;
-        onChange({method,intensity,rest,alternative,adjustment});
-        // The method field stays mounted. Focus now so a later keystroke cannot be redirected.
-        field?.focus();
-      }}>이 문구로 작성하기</button>
-    </details>}
+    {!simple && <>{schedule}{example}</>}
     <Note label="구체적인 시작 방법" value={action.method} onChange={method => onChange({ method })} />
-    {blocked && <p className="studio-notice error" role="alert">{blocked.detail}</p>}
+    {!simple && restriction}
     {exercise && <fieldset><legend>운동 실행 조건</legend>
-      <div className="visit-pair"><Field label="필요 장비" value={action.equipment} onChange={equipment => onChange({ equipment })} />{!movement?.sideType && <Field label="행동에 드는 시간 (분)" type="number" min={0.1} step="any" value={action.minutes} onChange={v => onChange({ minutes: v === '' ? null : Number(v), ...(timedCard ? { amount: v === '' ? '' : `휴식 포함 총 ${v}분` } : {}) })} />}</div>
-      {aerobic && <p className="visit-hint" role="status">{aerobic.problem?.detail ?? aerobic.hint}</p>}
+      <div className="visit-pair"><Field label="필요 장비" value={action.equipment} onChange={equipment => onChange({ equipment })} />{!simple && duration}</div>
+      {!simple && limit}
       {movement && !book && <p className="visit-hint">정보·측정에서 장소별 장비 관리를 시작하고 장소를 확인하세요. 도구를 쓰면 규격과 수량도 등록하세요.</p>}
       {book && <PlaceSelect book={book} label="실천 장비 장소" value={location} onChange={placeId=>onChange({placeId,where:'',allocation:undefined,backup:undefined})}/>}
       {movement?.sideType && <SideFields type={movement.sideType} dose={action.sideDose} onChange={sideDose=>onChange({
@@ -211,6 +216,32 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
       </>}
     </>}
     <Note label={exercise ? '조절·중단·재확인 조건' : '다시 확인할 조건'} value={action.adjustment} onChange={adjustment => onChange({ adjustment })} />
+    </div>
+  </>;
+  return <article className="visit-action" data-simple={simple} tabIndex={-1} aria-label={`행동 ${index + 1} 편집`}>
+    <header>
+      <span className="visit-action-tag">{held?'운동 보류':'운동'}</span>
+      <strong>{index + 1}. {action.title || '직접 작성할 행동'}</strong>
+      <button type="button" aria-expanded={held?showHeldDetails:undefined}
+        onClick={()=>held?setShowHeldDetails(!showHeldDetails):onChange({status:'held'})}>
+        {held?(compact?'실행 조건 펼치기':'실행 조건 접기'):'이 행동 보류'}
+      </button>
+    </header>
+    {simple && <>
+      {restriction}
+      <div className="visit-schedule">{schedule}{duration}</div>
+      {limit}
+      {example}
+    </>}
+    {guided ? <details className="visit-customize" open={!simple}>
+        <summary hidden={!simple}>{wording?'운동과 안내 문구 직접 작성':'운동과 안내 문구 수정'}</summary>
+        {fields}
+      </details> : fields}
+    {simple && !wording && <dl className="visit-steps">
+        {[['실행',action.recurrence==='repeat'?'반복 실천':'한 번 확인·실행'],['장비',action.equipment],['방법',action.method],['강도',action.intensity],['휴식',action.rest],['대안',action.alternative],['중단',action.adjustment]].map(([label,value])=>
+          <div key={label}><dt>{label}</dt><dd>{value || '입력 필요'}</dd></div>)}
+      </dl>}
+    <div hidden={compact}>
     {exercise && <details className="visit-alternatives"><summary>여건을 바꿔 대안 비교</summary>
       <label className="studio-field"><span>변경 이유</span><select aria-label="변경 이유" value={objective} onChange={e => { setObjective(e.target.value as typeof objective); reset(); }}><option value="time">시간 줄이기</option><option value="equipment">사용할 장비 바꾸기</option><option value="preference">선호하는 운동으로 바꾸기</option></select></label>
       {objective === 'time' && <Field label="목표 시간 (분)" value={targetMinutes} type="number" min={0.1} step="any" onChange={v => { setTargetMinutes(v); reset(); }} />}
@@ -229,7 +260,7 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
     </div>
     <div className="visit-disposition">
       {!compact && <>
-      <h3>현장에서 확인하고 합의하기</h3>
+      {!simple && <h3>현장에서 확인하고 합의하기</h3>}
       <Note label="현장 수행 확인" value={action.fieldCheck} onChange={fieldCheck => onChange({ fieldCheck })} placeholder="직접 확인한 동작·방법·반응" />
 
       <p className="visit-hint">실행 조건을 바꾸면 현장 확인을 다시 기록하고 선택해야 합니다.</p>
@@ -253,6 +284,7 @@ export function VisitEditor({ ref, draft, ageBand,lookupActive, fromGuided, star
   onChoicePending:(pending:boolean)=>void;
   draft: VisitDraft; startMemo:boolean; onMemoReview:(next:VisitDraft)=>void; onChange: (next: VisitDraft) => void; onBodyDraftChange: (dirty: boolean) => void; onReview: () => void;
 }) {
+  const [hasPublicFacts]=useState(!!draft.publicFacts);
   const [afterInterview]=useState(!!fromGuided && !!draft.question.trim() && !!draft.reason.trim());
   const explanation=afterInterview && !draft.actions.length && (draft.reason==='시설·이용 문의' || generalQuestion(draft.question));
   const [pane, setPane] = useState<Pane>(afterInterview ? explanation?'review':'facts':'question');
@@ -340,7 +372,7 @@ export function VisitEditor({ ref, draft, ageBand,lookupActive, fromGuided, star
   const prepareReview = (agree=false) => {
     const next=editVisit(draft,v=>{
       if(agree) v.actions[0].status='selected';
-      if(memoId!==undefined && !v.summary) v.summary=guideSummary(v);
+      if((memoId!==undefined || (afterInterview && agree)) && !v.summary) v.summary=guideSummary(v);
     });
     if(agree || next.summary!==draft.summary) onChange(next);
     move('review', !next.summary ? '[aria-label="오늘 상담의 요점"]' : undefined);
@@ -354,9 +386,24 @@ export function VisitEditor({ ref, draft, ageBand,lookupActive, fromGuided, star
   const focusAction = (index:number) => {
     const article=sectionRefs.current.actions?.querySelectorAll<HTMLElement>('.visit-action')[index];
     if (!article || sectionRefs.current.actions?.dataset.active!=='true') return;
-    article.focus({preventScroll:true});
+    const start=article.querySelector<HTMLInputElement>('#visit-when');
+    (start && !start.value ? start : article).focus({preventScroll:true});
     article.scrollIntoView({block:'start'});
   };
+  // A disclosure or the place picker can disappear when its first action is
+  // added. Move focus as the new article mounts, before older frame callbacks.
+  const pendingAction=useRef<string | null>(null);
+  function showAdded(action:VisitAction) {
+    pendingAction.current=action.id;
+    setPane('actions');
+  }
+  useLayoutEffect(()=>{
+    const id=pendingAction.current;
+    if(id===null)return;
+    pendingAction.current=null;
+    const index=draft.actions.findIndex(action=>action.id===id);
+    if(pane==='actions' && index>=0)focusAction(index);
+  });
   const placeCards=!draft.actions.length && draft.place.trim() && !draft.member.inventory && !exerciseGate(draft)
     ? CARDS.filter(c=>!everyday(c.id) && (c.equipment==='맨몸' || draft.member.equipment.includes(c.equipment))) : [];
   const emptyInterview=canInterview && !draft.question && !draft.reason && !draft.place && !draft.preference &&
@@ -368,18 +415,17 @@ export function VisitEditor({ ref, draft, ageBand,lookupActive, fromGuided, star
       const card=placeCards.find(c=>c.id===cardId);
       if(!card)return;
       Object.assign(action,{cardId,title:card.name,purpose:card.purpose,equipment:card.equipment,where:draft.place});
-      move('actions');
     }
+    showAdded(action);
     update(v => { v.actions.push(action); });
     setCandidateMessage('');
-    const trigger=document.activeElement;
-    requestAnimationFrame(()=>{
-      if (document.activeElement===trigger) focusAction(draft.actions.length);
-    });
   };
   const propose = () => {
     const newActions = suggestVisitActions(draft).filter(candidate => !draft.actions.some(action => action.kind === candidate.kind && action.title === candidate.title && action.purpose === candidate.purpose));
-    if (newActions.length) update(v => { v.actions.push(...newActions); });
+    if (newActions.length) {
+      if(singleExercise)showAdded(newActions[0]);
+      update(v => { v.actions.push(...newActions); });
+    }
     setCandidateMessage(newActions.length ? `${newActions.length}개 후보를 추가했습니다. 방문자와 논의한 행동만 선택하세요.` : '새로 추가할 후보가 없습니다. 질문·확인 정보와 이미 있는 행동을 살피거나 직접 작성하세요.');
   };
   const age=<Field label="나이 (선택)" type="number" value={draft.member.age} min={0} max={120} onChange={v => member({ age: v === '' ? null : Number(v) }, true)} />;
@@ -435,7 +481,10 @@ export function VisitEditor({ ref, draft, ageBand,lookupActive, fromGuided, star
       <button type="button" className="primary" onClick={direct.back}>{direct.initial?'면담 시작':'면담으로 돌아가기'}</button>
     </>}
   </section>;
-  return <div className="visit-editor">
+  const singleExercise=afterInterview && draft.actions.length===1 && draft.actions[0].kind==='exercise';
+  const addButtons=<div className="visit-buttons"><button type="button" className="visit-propose" onClick={propose}>현재 정보로 후보 제안</button><button type="button" onClick={() => addAction('check')}>비운동 확인 행동 추가</button><button type="button" onClick={() => addAction('exercise')}>운동 행동 직접 추가</button></div>;
+  const publicFacts=<Note label="안내문에 담을 확인 사실·출처 (선택)" value={draft.publicFacts ?? ''} onChange={v => field('publicFacts', v)} placeholder="이번 질문에 필요한 확인 사실과 출처만 적으세요. 전체 병력이나 식별 정보는 옮기지 않습니다." />;
+  return <div className="visit-editor" data-guided={afterInterview}>
     <nav className="visit-pane-nav" aria-label="상담 입력 이동">
       {panes.map(([id,label,Icon])=><button type="button" key={id} aria-label={label} aria-pressed={pane===id}
         onClick={()=>id==='review' && memoId!==undefined ? prepareReview() : move(id)}>
@@ -578,6 +627,14 @@ export function VisitEditor({ ref, draft, ageBand,lookupActive, fromGuided, star
             move('actions','[aria-label="현장 수행 확인"]');
           }}>이 초안으로 현장 확인</button>
         </section>}
+        {placeCards.length>0 &&
+          <label className="studio-field visit-place-action">
+            <span>{draft.place} · 운동 후보 추가</span>
+            <select aria-label="이 장소에서 할 운동 추가" value="" onChange={e=>addAction('exercise',e.target.value)}>
+              <option value="" disabled>이 장소에서 할 운동 추가</option>
+              {placeCards.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>}
         <details className="visit-equipment">
           <summary><span>운동 장비와 장소</span><small>{draft.member.inventory ? draft.member.inventory.places.length+'곳' : draft.member.equipment.join(' · ') || '선택'}</small></summary>
           <p className="visit-hint">장비 설정은 선택한 운동의 안내문에 표시됩니다. 설정을 바꾸면 해당 운동의 현장 확인과 선택을 다시 진행하세요.</p>
@@ -589,14 +646,6 @@ export function VisitEditor({ ref, draft, ageBand,lookupActive, fromGuided, star
         {draft.body && <fieldset><legend>이번 설명에 사용할 확인 지표</legend><p className="visit-hint">{draft.body.measuredOn} 측정 · 확인자 {draft.body.confirmedBy} · 측정 조건 {draft.body.conditions || '미확인'}. 질문에 관련된 지표만 직접 선택하세요.</p>
           {draft.body.values.map(metric => <label className="visit-check" key={metric.metric}><input type="checkbox" checked={draft.selectedMetrics.includes(metric.metric)} onChange={e => update(v => { v.selectedMetrics = e.target.checked ? [...new Set([...v.selectedMetrics, metric.metric])] : v.selectedMetrics.filter(x => x !== metric.metric); })} />{metricName(metric.metric)} {metric.value} {metric.unit}</label>)}
         </fieldset>}
-        {placeCards.length>0 &&
-          <label className="studio-field visit-place-action">
-            <span>{draft.place} · 운동 후보 추가</span>
-            <select aria-label="이 장소에서 할 운동 추가" value="" onChange={e=>addAction('exercise',e.target.value)}>
-              <option value="" disabled>이 장소에서 할 운동 추가</option>
-              {placeCards.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </label>}
         <div className="visit-decide">
           {!draft.actions.length && <button type="button" onClick={() => prepareReview()}>설명만 정리하기</button>}
           <button type="button" className="visit-next" onClick={() => {
@@ -610,9 +659,13 @@ export function VisitEditor({ ref, draft, ageBand,lookupActive, fromGuided, star
       </section>
       </div>
       <section className="visit-pane visit-actions" aria-label="상담 행동 선택" {...attributes('actions')}>
-        <h2>함께 정할 행동</h2><p className="visit-hint">운동은 시작 시점과 실행량을 합의하고 현장 반응을 확인한 뒤 선택하세요.</p>
+        <div className="visit-action-heading">
+          <h2>함께 정할 행동</h2>
+          {singleExercise && <details className="visit-more"><summary>다른 행동 추가</summary>{addButtons}</details>}
+        </div>
+        {!singleExercise && <p className="visit-hint">운동은 시작 시점과 실행량을 합의하고 현장 반응을 확인한 뒤 선택하세요.</p>}
         {request && <button type="button" onClick={()=>move('facts','.exercise-choices')}>운동 선호와 제외 확인</button>}
-        <div className="visit-buttons"><button type="button" className="visit-propose" onClick={propose}>현재 정보로 후보 제안</button><button type="button" onClick={() => addAction('check')}>비운동 확인 행동 추가</button><button type="button" onClick={() => addAction('exercise')}>운동 행동 직접 추가</button></div>
+        {!singleExercise && addButtons}
         {candidateMessage && <p className="visit-hint" role="status">{candidateMessage}</p>}
         {draft.actions.length>1 && <nav className="visit-index" aria-label="행동별 편집">
           {draft.actions.map((action,index)=><button type="button" key={action.id} onClick={()=>focusAction(index)}>
@@ -621,7 +674,7 @@ export function VisitEditor({ ref, draft, ageBand,lookupActive, fromGuided, star
           </button>)}
         </nav>}
         <VisitActionCheck draft={draft}/>
-        {draft.actions.map((action, index) => <ActionForm key={action.id} action={action} index={index} draft={draft} onApply={onChange} onChange={patch => update(v => { const target = v.actions.find(a => a.id === action.id); if (target) Object.assign(target, patch); })} />)}
+        {draft.actions.map((action, index) => <ActionForm guided={singleExercise} key={action.id} action={action} index={index} draft={draft} onApply={onChange} onChange={patch => update(v => { const target = v.actions.find(a => a.id === action.id); if (target) Object.assign(target, patch); })} />)}
         {draft.actions.length===1 && draft.actions[0].kind==='exercise' && draft.actions[0].status==='candidate' &&
           draft.actions[0].fieldCheck.trim() && draft.actions[0].when.trim() && draft.actions[0].where.trim() && !exerciseGate(draft) && !actionRestriction(draft,draft.actions[0]) &&
           <button type="button" className="primary visit-agree" onClick={()=>prepareReview(true)}>합의한 행동으로 선택하고 검토 준비</button>}
@@ -645,10 +698,11 @@ export function VisitEditor({ ref, draft, ageBand,lookupActive, fromGuided, star
               requestAnimationFrame(()=>fieldBox?.focus());
             }}>{text}</button>)}
         </details>}
-        {!!draft.summary && draft.summary===guideSummary(draft) && <p className="visit-hint">상담 내용으로 작성한 초안입니다. 회원에게 전할 요점과 확인 사항을 대조하고 수정하세요.</p>}
+        {!!draft.summary && draft.summary===guideSummary(draft) && <p className="visit-hint">합의한 내용으로 작성한 초안입니다. 요점을 확인하세요.</p>}
         <Note label="오늘 상담의 요점" value={draft.summary} onChange={v => field('summary', v)} placeholder="확인한 내용으로 설명할 수 있는 점" />
         <Note label="먼저 확인하거나 다시 상담할 내용" value={draft.nextCheck} onChange={v => field('nextCheck', v)} placeholder="무엇을 어디에서 확인하면 될까요?" />
-        <Note label="안내문에 담을 확인 사실·출처 (선택)" value={draft.publicFacts ?? ''} onChange={v => field('publicFacts', v)} placeholder="이번 질문에 필요한 확인 사실과 출처만 적으세요. 전체 병력이나 식별 정보는 옮기지 않습니다." />
+        {afterInterview && selected.length===1
+          ? <details className="visit-more" open={hasPublicFacts}><summary>확인 사실·출처{draft.publicFacts?' 수정':' 추가'}</summary>{publicFacts}</details> : publicFacts}
         {professional}
         <h3>상담 기록 <small>안내문에 미포함</small></h3>
         {draft.previousTeachBack && <details><summary>조건 변경 전 회원 답변 · 전달 제외</summary><p>{draft.previousTeachBack}</p></details>}

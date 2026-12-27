@@ -89,6 +89,17 @@ export function ReviewFindings({ findings, plan, onNavigate, onShorten, ...props
       </li>;
     }
     const entry = finding.sessionId ? sessions.get(finding.sessionId) : undefined;
+    // Only the general coverage tip is supplementary. Keep clinical scope,
+    // date mismatches, member requests and all correction links in view.
+    if(props.current && finding.status==='option' && !finding.blocking && !finding.sessionId &&
+        !finding.memberField && !finding.planField && finding.title.endsWith('현재 초안에 없음') && finding.detail){
+      return <li key={finding.id} data-status="option" data-required="false">
+        <details className="plan-option">
+          <summary><span className="finding-type">선택 검토</span>{titleOf(finding)}</summary>
+          <p>{finding.detail}</p>
+        </details>
+      </li>;
+    }
     const session = entry?.session;
     const index = session?.exercises.findIndex(exercise => exercise.id === finding.exerciseId) ?? -1;
     const exercise = session?.exercises[index];

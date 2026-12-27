@@ -197,59 +197,6 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
       {draftError && <p className="draft-error" id="draft-error" role="alert">{draftError}</p>}
     </div>
     {compact && !rehab && member.goal!=="rehab" && <Interview member={member} factual={factual} change={change}/>}
-    <div className="schedule-options">
-    {!rehab && member.goal !== 'rehab' && <details className="fact-field recent-sessions" tabIndex={-1}>
-      <summary><strong><History aria-hidden="true"/>최근 7일 운동·희망 일정 (선택)</strong>
-        <span>{[member.recentSessions!=null && '최근 7일 '+member.recentSessions+'회',
-          member.recentResistanceDays!=null && '근력 '+member.recentResistanceDays+'일'].filter(Boolean).join(' · ')}</span>
-      </summary>
-      <h4>최근 7일 운동 기록</h4>
-      <div className="field-pair">
-        <Field label="최근 7일 운동 횟수" type="number" min={0} value={member.recentSessions??null}
-          onChange={v=>factual({recentSessions:v===''?null:Number(v)})}/>
-        <Field label="최근 7일의 마지막 날" type="date" value={member.recentWeekEnd??''}
-          onChange={recentWeekEnd=>factual({recentWeekEnd})}/>
-      </div>
-      <QuickNumber label="이 중 근력운동을 한 날 (일)" unit="일" values={[0,1,2,3]} min={0} max={7} value={member.recentResistanceDays??null}
-        onChange={recentResistanceDays=>factual({recentResistanceDays})}/>
-      <p className="muted">걷기만 했다면 0일, 모르면 빈칸으로 두세요. 하루 두 번 해도 1일입니다.</p>
-      {member.recentSessions!=null && member.recentResistanceDays!=null && member.recentResistanceDays>member.recentSessions &&
-        <p className="studio-notice error" role="alert">근력운동 일수가 전체 운동 횟수보다 많습니다.</p>}
-      {member.recentResistanceDays===0 && !!member.recentSessions && (member.goal==='strength'||member.goal==='hypertrophy') && member.preferredDaysPerWeek==null &&
-        <p className="studio-notice">최근 근력운동은 0일입니다. 아래 희망 횟수에 시작 횟수를 정하세요.</p>}
-      {member.recentSessions===0 && member.preferredDaysPerWeek==null && <p className="studio-notice">최근 0회입니다. 새 초안의 시작 횟수를 아래 희망 횟수에 정하세요.</p>}
-      <h4>희망 일정</h4>
-      {compact && member.daysPerWeek!=null && member.daysPerWeek>1 && member.daysPerWeek<=7 &&
-        <div className="wish-shortcut" role="group" aria-label="주당 희망 횟수 정하기">
-          <span>더 적게 시작하려면</span>
-            {Array.from({length:member.daysPerWeek-1},(_,i)=>i+1).map(n=>
-              <button type="button" key={n} aria-pressed={member.preferredDaysPerWeek===n}
-                onClick={()=>change({preferredDaysPerWeek:member.preferredDaysPerWeek===n?null:n})}>주 {n}회</button>)}
-        </div>}
-      {(member.goal==='strength'||member.goal==='hypertrophy') &&
-        <p className="muted">희망 횟수, 확인한 근력운동 일수, 전체 운동 횟수 순으로 일정을 정합니다. 시간은 상한으로 사용합니다.</p>}
-      <div className="field-pair">
-        <Field label="희망 횟수 (주당)" type="number" min={1} max={member.daysPerWeek ?? 7} value={member.preferredDaysPerWeek ?? null}
-          onChange={v=>change({preferredDaysPerWeek:v===''?null:Number(v)})}/>
-        <Field label="희망 시간 이내 (회당 분)" type="number" min={1} max={member.minutes ?? 240} value={member.preferredMinutes ?? null}
-          onChange={v=>change({preferredMinutes:v===''?null:Number(v)})}/>
-      </div>
-    </details>}
-    <details className="fact-field weekday-editor" tabIndex={-1}>
-      <summary><strong><CalendarDays aria-hidden="true"/>운동 가능 요일 · {member.availableWeekdays==null?'미지정':member.availableWeekdays.map(d=>weekdayNames[d-1]).join('·') || '선택 필요'}</strong></summary>
-      <p className="muted">실제로 가능한 요일만 고르세요. 일정은 시작일부터 7일씩 나눠 날짜 간격을 고르게 배치합니다. 직접 작성하거나 가져온 날짜는 검토할 때 대조합니다.</p>
-      <div className="available-days">{weekdayNames.map((name,i)=>{
-        const selected=member.availableWeekdays?.includes(i+1) ?? false;
-        return <button key={name} type="button" aria-label={name+'요일 가능'} aria-pressed={selected}
-          onClick={()=>change({availableWeekdays:selected?member.availableWeekdays!.filter(d=>d!==i+1):
-            [...member.availableWeekdays??[],i+1].sort((a,b)=>a-b)})}>{name}</button>;
-      })}</div>
-      {member.availableWeekdays!=null && <>
-        {!member.availableWeekdays.length && <p role="alert">가능한 요일을 선택하거나 미지정으로 바꾸세요.</p>}
-        <button onClick={()=>change({availableWeekdays:null})} type="button">요일 미지정으로 변경</button>
-      </>}
-    </details>
-    </div>
     <IntakeSection compact={compact} group="training" title="운동 경험과 장비"
       status={[member.experience && '경험',member.activity && '현재 활동',member.assessments?.length ? '보행 검사 '+member.assessments.length+'건' : '',
         member.inventory ? '장소 '+member.inventory.places.length+'곳' : member.equipment.length ? '장비 '+member.equipment.length+'종' : '',
@@ -421,5 +368,58 @@ export function MemberEditor({ member, period, onChange, onPendingChange, draftE
         changeRehab={changeRehab} editOrder={editOrder} selectAllowed={selectAllowed}/>}
     </section>
     </IntakeSection>
+    <div className="schedule-options">
+    {!rehab && member.goal !== 'rehab' && <details className="fact-field recent-sessions" tabIndex={-1}>
+      <summary><strong><History aria-hidden="true"/>최근 7일 운동·희망 일정 (선택)</strong>
+        <span>{[member.recentSessions!=null && '최근 7일 '+member.recentSessions+'회',
+          member.recentResistanceDays!=null && '근력 '+member.recentResistanceDays+'일'].filter(Boolean).join(' · ')}</span>
+      </summary>
+      <h4>최근 7일 운동 기록</h4>
+      <div className="field-pair">
+        <Field label="최근 7일 운동 횟수" type="number" min={0} value={member.recentSessions??null}
+          onChange={v=>factual({recentSessions:v===''?null:Number(v)})}/>
+        <Field label="최근 7일의 마지막 날" type="date" value={member.recentWeekEnd??''}
+          onChange={recentWeekEnd=>factual({recentWeekEnd})}/>
+      </div>
+      <QuickNumber label="이 중 근력운동을 한 날 (일)" unit="일" values={[0,1,2,3]} min={0} max={7} value={member.recentResistanceDays??null}
+        onChange={recentResistanceDays=>factual({recentResistanceDays})}/>
+      <p className="muted">걷기만 했다면 0일, 모르면 빈칸으로 두세요. 하루 두 번 해도 1일입니다.</p>
+      {member.recentSessions!=null && member.recentResistanceDays!=null && member.recentResistanceDays>member.recentSessions &&
+        <p className="studio-notice error" role="alert">근력운동 일수가 전체 운동 횟수보다 많습니다.</p>}
+      {member.recentResistanceDays===0 && !!member.recentSessions && (member.goal==='strength'||member.goal==='hypertrophy') && member.preferredDaysPerWeek==null &&
+        <p className="studio-notice">최근 근력운동은 0일입니다. 아래 희망 횟수에 시작 횟수를 정하세요.</p>}
+      {member.recentSessions===0 && member.preferredDaysPerWeek==null && <p className="studio-notice">최근 0회입니다. 새 초안의 시작 횟수를 아래 희망 횟수에 정하세요.</p>}
+      <h4>희망 일정</h4>
+      {compact && member.daysPerWeek!=null && member.daysPerWeek>1 && member.daysPerWeek<=7 &&
+        <div className="wish-shortcut" role="group" aria-label="주당 희망 횟수 정하기">
+          <span>더 적게 시작하려면</span>
+            {Array.from({length:member.daysPerWeek-1},(_,i)=>i+1).map(n=>
+              <button type="button" key={n} aria-pressed={member.preferredDaysPerWeek===n}
+                onClick={()=>change({preferredDaysPerWeek:member.preferredDaysPerWeek===n?null:n})}>주 {n}회</button>)}
+        </div>}
+      {(member.goal==='strength'||member.goal==='hypertrophy') &&
+        <p className="muted">희망 횟수, 확인한 근력운동 일수, 전체 운동 횟수 순으로 일정을 정합니다. 시간은 상한으로 사용합니다.</p>}
+      <div className="field-pair">
+        <Field label="희망 횟수 (주당)" type="number" min={1} max={member.daysPerWeek ?? 7} value={member.preferredDaysPerWeek ?? null}
+          onChange={v=>change({preferredDaysPerWeek:v===''?null:Number(v)})}/>
+        <Field label="희망 시간 이내 (회당 분)" type="number" min={1} max={member.minutes ?? 240} value={member.preferredMinutes ?? null}
+          onChange={v=>change({preferredMinutes:v===''?null:Number(v)})}/>
+      </div>
+    </details>}
+    <details className="fact-field weekday-editor" tabIndex={-1}>
+      <summary><strong><CalendarDays aria-hidden="true"/>운동 가능 요일 · {member.availableWeekdays==null?'미지정':member.availableWeekdays.map(d=>weekdayNames[d-1]).join('·') || '선택 필요'}</strong></summary>
+      <p className="muted">실제로 가능한 요일만 고르세요. 일정은 시작일부터 7일씩 나눠 날짜 간격을 고르게 배치합니다. 직접 작성하거나 가져온 날짜는 검토할 때 대조합니다.</p>
+      <div className="available-days">{weekdayNames.map((name,i)=>{
+        const selected=member.availableWeekdays?.includes(i+1) ?? false;
+        return <button key={name} type="button" aria-label={name+'요일 가능'} aria-pressed={selected}
+          onClick={()=>change({availableWeekdays:selected?member.availableWeekdays!.filter(d=>d!==i+1):
+            [...member.availableWeekdays??[],i+1].sort((a,b)=>a-b)})}>{name}</button>;
+      })}</div>
+      {member.availableWeekdays!=null && <>
+        {!member.availableWeekdays.length && <p role="alert">가능한 요일을 선택하거나 미지정으로 바꾸세요.</p>}
+        <button onClick={()=>change({availableWeekdays:null})} type="button">요일 미지정으로 변경</button>
+      </>}
+    </details>
+    </div>
   </div>;
 }

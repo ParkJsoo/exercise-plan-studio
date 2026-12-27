@@ -1,0 +1,51 @@
+@media screen {
+  .studio .plan-path {
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+    gap:0 12px; padding-block:5px;
+  }
+  .studio .plan-path :is(.workflow-steps,.visit-plan-origin) {margin:0}
+  .studio .plan-path .visit-plan-origin {margin-left:auto; gap:12px; flex-wrap:nowrap; line-height:1.4; word-break:keep-all}
+  .studio .plan-path .visit-plan-origin button {flex:none; padding-inline:10px; min-height:44px; color:var(--accent)}
+  .studio .plan-intake-title {
+    display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap;
+    gap:4px 12px; margin-bottom:16px;
+  }
+  main.studio #setup-member .plan-intake-title h1 {margin:0}
+  .studio .plan-intake-title span {color:var(--muted);font-size:14px;line-height:1.5;word-break:keep-all}
+  .studio #work-plan .plan-start-note {color:var(--muted);font-size:14px;margin:0 0 10px;line-height:1.5}
+  .studio #work-review .review-actions:has(.jump-to-sign) {gap:6px 12px; margin-block:10px}
+  .studio #work-review .review-actions .jump-to-sign {margin:0;flex:1 1 170px}
+  .studio #work-review .review-actions .review-refresh:not(.primary) {
+    display:inline-flex; gap:6px; align-items:center; color:var(--accent); font-weight:600;
+    text-decoration:none; padding-inline:8px;
+  }
+  .studio #work-review .review-findings > li[data-required=false] {padding-block:10px}
+  .studio #work-review .review-findings > li[data-status=clear] .finding-type {display:none}
+  .studio #work-review .review-findings > li[data-status=clear] .finding-title {margin-top:0}
+  .studio #work-review .review-findings > li:has(.plan-option) {padding:0}
+  .studio #work-review .plan-option summary {color:var(--ink);min-height:44px}
+  .studio #work-review .plan-option .finding-type {display:inline;margin-inline-end:8px}
+  .studio #work-review .plan-option p {margin:0 0 12px;color:var(--muted);font-size:15px}
+}
+@media screen and (max-width:1100px) {
+  main.studio:is([data-step=work],[data-step=setup]) .task-navigation {padding-top:0;margin-bottom:12px}
+  .studio .plan-path .workflow-steps {gap:8px}
+  .studio .plan-path .workflow-steps li > svg {margin:0}
+  /* With no previous draft there is no stage link. Keep the current step
+     accessible while giving the tablet panel controls priority. */
+  .studio .plan-path .workflow-steps:not(:has(button)) {
+    position:absolute; width:1px; height:1px; min-height:0; overflow:hidden; clip-path:inset(50%);
+  }
+}
+@media screen and (max-width:760px) {
+  .studio .plan-path .visit-plan-origin {flex:1 1 100%;gap:6px;font-size:13px}
+  .studio .plan-path .visit-plan-origin button {font-size:14px;padding-inline:8px}
+  .studio .plan-path .workflow-steps {flex:1 1 auto}
+  .studio .plan-path:has(.visit-plan-origin) .workflow-steps li:not(:has(button)) {
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
+  }
+  .studio .plan-path:has(.visit-plan-origin) .workflow-steps {flex:none}
+  .studio .plan-path .workflow-steps:has(button) + .visit-plan-origin {flex:1 1 245px}
+  .studio .plan-path:has(.visit-plan-origin) .workflow-steps button span {display:none}
+  .studio .plan-path .workflow-steps button {min-height:44px}
+}

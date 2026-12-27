@@ -94,7 +94,7 @@ In the [combined workspace](http://127.0.0.1:8002), choose **메모로 상담 �
 
 ### 1. Create a two-week plan
 
-Choose **케이스로 계획 만들기** (Create from a case). In **운동 목표와 일정** (Exercise goals and schedule), start with the goal and schedule, then expand **운동 경험과 장비** (Experience and equipment) to enter exercise experience, current activity and equipment. Leave other options at their defaults.
+Choose **새 운동계획 만들기** (Create an exercise plan). In **운동 목표와 일정** (Exercise goals and schedule), start with the goal and schedule, then expand **운동 경험과 장비** (Experience and equipment) to enter exercise experience, current activity and equipment. Leave other options at their defaults.
 
 | Field | Value |
 |---|---|

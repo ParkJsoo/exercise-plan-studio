@@ -6,7 +6,7 @@ test('빈 계획 보관함에서는 비밀번호를 만들지 않고 새 작업�
   await page.getByRole('button',{name:'저장한 운동계획'}).click();
   await expect(page.getByText('이 브라우저에 저장한 운동계획이 없습니다.')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.getByRole('button',{name:'케이스로 계획 만들기'}).click();
+  await page.getByRole('button',{name:'새 운동계획 만들기'}).click();
   await expect(page.locator('#member-heading')).toBeFocused();
   await expect(page.getByText('이 브라우저에 저장한 운동계획이 없습니다.')).toBeHidden();
 });
@@ -14,7 +14,7 @@ test('빈 계획 보관함에서는 비밀번호를 만들지 않고 새 작업�
 test('상단에서 저장하고 다시 수정하면 홈에서도 미저장 상태가 보인다',async({page})=>{
   await page.goto('/');
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
-  await button('케이스로 계획 만들기').click();
+  await button('새 운동계획 만들기').click();
   const age=page.getByLabel('실제 나이',{exact:true});
   const save=button('이 기기에 저장');
   await age.fill('40');
