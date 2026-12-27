@@ -1,4 +1,4 @@
-import {facilityQuestion} from './interview/extract';
+import {facilityQuestion} from './facilityQuestion';
 import type {VisitDraft,VisitAction} from './types';
 import {discussionCandidate} from './suggest';
 import {actionRestriction,exerciseGate,visitNote} from './restrictions';
