@@ -47,3 +47,9 @@
   .guided-actions {margin-top:12px;}
   .guided-actions .primary {min-width:122px;}
 }
+
+.guided-ai {display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:6px 20px;}
+.guided-ai label {min-height:44px;display:flex;align-items:center;cursor:pointer;}
+.guided-ai small {flex:1 1 190px;}
+.guided-ai p {flex-basis:100%;font-size:14px;}
+.guided-ai + .guided-question {border-radius:0;}

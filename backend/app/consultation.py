@@ -8,8 +8,10 @@ from threading import BoundedSemaphore
 import httpx
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
+from starlette.requests import ClientDisconnect
 
 from .body_input import local
+from . import consultation_next as followup
 from . import consultation_wording as writing
 from . import consultation_location as location
 from .consultation_requests import request_hold, separate_question
@@ -20,6 +22,7 @@ MODEL = "qwen3:4b-instruct-2507-q4_K_M"
 # Only these locally evaluated tags may receive a note. The quote-only
 # path keeps its original model and port independently of the writer.
 WRITERS = ("gemma4:e4b", "qwen3.5:9b", MODEL, "qwen3:8b-q4_K_M", "qwen3:14b-q4_K_M")
+NEXT_TIMEOUT_SECONDS = 2
 slot = BoundedSemaphore(1)
 FIELDS = {
     "age": "본인 나이 (세 또는 살 포함)",
@@ -135,41 +138,80 @@ async def locate(request: Request):
     return await assist(request, False, locate_question=True)
 
 
+async def connected_generate(request: Request, *args, **kwargs):
+    # Only monitor the disconnect after the request body has been consumed.
+    if await request.is_disconnected():
+        raise ConnectionAbortedError
+    job = asyncio.create_task(generate(*args, **kwargs))
+    try:
+        while not job.done():
+            await asyncio.wait({job}, timeout=0.1)
+            if await request.is_disconnected():
+                raise ConnectionAbortedError
+        return job.result()
+    finally:
+        job.cancel()
+        await asyncio.gather(job, return_exceptions=True)
+
+
 async def connected_location(request: Request, text: str):
-    # The request body is already consumed. Stop inference and release the
-    # shared slot even if the browser leaves during a slow first vote.
     async def vote(*args):
-        if await request.is_disconnected():
-            raise ConnectionAbortedError
-        job = asyncio.create_task(generate(*args))
-        try:
-            while not job.done():
-                await asyncio.wait({job}, timeout=0.1)
-                if await request.is_disconnected():
-                    raise ConnectionAbortedError
-            return job.result()
-        finally:
-            job.cancel()
-            await asyncio.gather(job, return_exceptions=True)
+        return await connected_generate(request, *args)
 
     return await location.locate(text, vote)
 
 
-async def assist(request: Request, write: bool, *, locate_question: bool = False):
-    def reply(code, **body):
-        return JSONResponse(body, status_code=code, headers={"Cache-Control": "no-store"})
+def reply(code, **body):
+    return JSONResponse(body, status_code=code, headers={"Cache-Control": "no-store"})
 
+
+async def local_body(request: Request, media_type: str) -> bytes | JSONResponse:
     if (not request.client or not local(request.client.host) or not local(request.url.hostname)
-            or request.headers.get("origin") != f"{request.url.scheme}://{request.url.netloc}"
-            or request.headers.get("x-studio-local") != "1"):
+            or request.headers.getlist("origin") != [f"{request.url.scheme}://{request.url.netloc}"]
+            or request.headers.getlist("x-studio-local") != ["1"]):
         return reply(403)
-    if request.headers.get("content-type", "").split(";")[0] != "text/plain":
+    if request.headers.get("content-type", "").split(";")[0] != media_type:
         return reply(415)
     raw = bytearray()
-    async for chunk in request.stream():
-        if len(raw) + len(chunk) > 8000:
-            return reply(413)
-        raw.extend(chunk)
+    try:
+        async for chunk in request.stream():
+            if len(raw) + len(chunk) > 8000:
+                return reply(413)
+            raw.extend(chunk)
+    except ClientDisconnect:
+        return reply(400)
+    return bytes(raw)
+
+
+@router.post("/api/v1/consultation/next", include_in_schema=False)
+async def next_question(request: Request):
+    if os.environ.get("STUDIO_GUIDED_INTERVIEW") != "1":
+        return reply(404)
+    raw = await local_body(request, "application/json")
+    if isinstance(raw, JSONResponse):
+        return raw
+    try:
+        turn = followup.read_turn(raw)
+    except (ValueError, RecursionError):
+        return reply(400)
+    if not followup.permitted(turn):
+        return reply(422)
+    if not slot.acquire(blocking=False):
+        return reply(429)
+    try:
+        content, model = await asyncio.wait_for(
+            connected_generate(request, *followup.request_format(turn), write=True), timeout=NEXT_TIMEOUT_SECONDS)
+        return reply(200, version=1, model=model, **followup.proposal(turn, content))
+    except (httpx.HTTPError, TimeoutError, ConnectionAbortedError, ValueError, RecursionError):
+        return reply(503)
+    finally:
+        slot.release()
+
+
+async def assist(request: Request, write: bool, *, locate_question: bool = False):
+    raw = await local_body(request, "text/plain")
+    if isinstance(raw, JSONResponse):
+        return raw
     try:
         text = raw.decode().strip()
     except UnicodeError:

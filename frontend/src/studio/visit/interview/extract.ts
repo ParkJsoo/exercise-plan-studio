@@ -4,21 +4,26 @@ import type { Candidate, Field, Turn } from './types';
 
 const uncertain = /아니|아닌|정정|취소|없|않|못 |말고|싫|안\s*(?:돼|되|할|해)|불가|과거|지난|예전|작년|어제|했었|기억|아마|아직|미정|둘 중|또는|거나|대신|모르|몰라/;
 const past = /과거|작년|예전|그때|지난|전에|당시/;
-const restriction = /허용|허가|금지|중단|보류|불가|말라|말랬|쉬라|하지마|하지말|쉬어|제한|수술|병원|의사|피하|금물|재활|통원|담당자|못하게|안된/;
-const discomfort = /불편|아팠|아파|아프|통증|부상|다쳤/;
+const restriction = /허용|허가|금지|중단|보류|불가|말라|말랬|쉬라|하지마|하지말|쉬어|제한|수술|병원|의사|피하|금물|재활|통원|담당자|못하게|안된|불허|쓰러|실신/;
+const discomfort = /불편|아팠|아파|아프|통증|부상|다쳤|다쳐|다친|다치|부러|골절/;
 const holdPattern = /운동.{0,10}(?:보류|안할|안하|않|원치|싫|나중|다음에|말고|그만(?:할|하겠|하고싶))|오늘(?:은)?그만할|실천.{0,8}(?:보류|않|원치|안할)|설명만|결과만/;
-const privatePhrase = /비공유|공유하지|남기지|기록하지|보여주지|적지말|말하지|비밀|보내지|공개하지|전달하지/;
+const privatePhrase = /닉네임|별명|별칭|비공유|(?:기록|공유|공개|전달|저장|안내문|남기).{0,8}(?:안했|안해|안하|안돼|안되|않|빼|제외|싫|말아|말고|금지|원치|하지마)|공유하지|남기지|기록하지|보여주지|적지말|말하지|비밀|보내지|공개하지|전달하지/;
 export function signals(text:string) {
   const clean=text.normalize('NFKC').replace(/\s/g,'');
   const hold=holdPattern.test(clean);
-  const restricted=restriction.test(clean);
+  // Normalize whole words first. A preceding syllable can belong to the
+  // restricted movement itself (요가 금함, 런지 금함).
+  const forCaution=text.normalize('NFKC')
+    .replace(/(?:궁금|(?:^|\s)(?:지금|조금|요금|방금))(?=\s*[함하한합])/g,'').replace(/\s/g,'');
+  const restricted=restriction.test(clean) || /금(?:함|하|한|합)/.test(forCaution);
   const privateNote=privateInterview(text) || privateAttribution.test(clean) || privatePhrase.test(clean) ||
     /님|씨(?:는|가|의|에게|께|도|[.,]|$)|라고(?:해요|합니다)|회원|고객|성함|번호|관리용|아이디|코드|차트|연락|전화|카톡|계좌|비번|\d{5}|[a-z]{1,8}[-_]?\d{3,}/i.test(clean);
-  const caution=!!interviewCaution(text);
+
+  const caution=!!interviewCaution(forCaution);
   const voluntary=/^(?:오늘은?)?(?:운동|실천)(?:은|을)?(?:보류|원치않|하지않|정하지않|안할)(?:할게요|할래요|을래요|습니다|겠어요|요)?[.!]?$/.test(clean);
   const safety=!voluntary && (restricted || discomfort.test(clean) ||
     (caution && !/정정|아니라|수정|설명만|결과만/.test(clean)) ||
-    !!interviewCaution(clean.replace(/정정|아니라|수정|설명만|결과만/g,'')));
+    !!interviewCaution(forCaution.replace(/정정|아니라|수정|설명만|결과만/g,'')));
   return {privateNote,hold,safety, caution, pastOnly:safety && !restricted && past.test(clean) &&
     discomfort.test(clean) && !/지금|요즘|현재|아직|오늘|계속/.test(clean)};
 }
@@ -93,6 +98,11 @@ export function allowedQuote(turn:Turn, field:Field, quote:string) {
     equipment:/의자|밴드|아령|덤벨|매트|기구|맨몸/,
   };
   if(!cues[field]?.test(quote))return false;
+  if(/(?:^|\s)안\s*\S|전에|그만뒀|그만두|포기했|안나가|안다녀|안가요|안해|안하|안걸|안뛰/.test(turn.text))return false;
+  if((field==='activity' || field==='experience') &&
+      /려고|계획|예정|목표|할게|할생각|내일|앞으로|할거|할래|하겠|희망|할까|싶|시작하|해볼|봤으면|웠으면|좋겠|배우면|했으면|하면좋|해보면|다면/.test(turn.text.replace(/\s/g,'')))return false;
+  if(field==='activity' && (/시작하|려고|싶|계획|예정|해\s*볼|희망|선호|좋아|할까|했어요|다녔|했었/.test(quote) ||
+      !/평소|요즘|출퇴근|매일|하고\s*있|다녀|다니|걸어요|합니다|해요/.test(quote)))return false;
   if(/\d/.test(turn.text) && quote!==turn.text)return false;
   return !/[<>@]|승인|합의|확정|처방/.test(quote);
 }

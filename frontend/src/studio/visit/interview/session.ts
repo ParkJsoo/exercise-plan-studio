@@ -2,7 +2,7 @@ import type { VisitDraft } from '../types';
 import { createEntryId } from '../../entryId';
 import { allowedQuote, excerpt, extract, signals } from './extract';
 import { currentTurns, decideNext, has } from './policy';
-import { quoteFields, type Candidate, type Disposition, type InterviewSession, type Proposal,
+import { modelReasons, quoteFields, type Candidate, type Disposition, type InterviewSession, type Proposal,
   type Token, type Topic, type Turn } from './types';
 
 export function startInterview(d:VisitDraft,epoch=0,sessionId=createEntryId()):InterviewSession {
@@ -142,6 +142,13 @@ export function reduceInterview(state:InterviewSession,e:InterviewEvent):Intervi
       s.privateNote ||= fresh.privateNote;
       for(const topic of Object.keys(fresh.known) as Topic[]){
         if(!currentTurns(s).some(t=>t.asked===topic))s.known[topic]=fresh.known[topic];
+      }
+      // Keep an already displayed model question if it is still eligible.
+      const prior=state.next;
+      if(prior.kind==='ask' && prior.model && Object.hasOwn(modelReasons,prior.topic)){
+        const id=prior.topic as keyof typeof modelReasons;
+        s.next=decideNext(s,{questionId:id,reasonCode:modelReasons[id],quotes:[]});
+        return s;
       }
       break;
     }

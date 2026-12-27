@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronLeft, ClipboardList, MessageCircleQuestion } from 'lucide-react';
 import type { VisitDraft } from './visit/types';
-import { reduceInterview, startInterview, type InterviewEvent } from './visit/interview/session';
+import { startInterview, type InterviewEvent } from './visit/interview/session';
+import { useInterviewAI } from './useInterviewAI';
 import { questions } from './visit/interview/policy';
 import type { Candidate, Topic, Turn } from './visit/interview/types';
 import { fieldNames, InterviewComparison, type Choices } from './InterviewComparison';
@@ -27,7 +28,10 @@ export function GuidedInterview({draft,epoch,active,onApply,onDiscard,onEditFact
   const input=useRef<HTMLTextAreaElement>(null);
   const panel=useRef<HTMLDivElement>(null);
   const composing=useRef(false);
-  const current=s.next.kind==='ask'?s.next.topic:null;
+  const ai=useInterviewAI(s,setSession,active,alias);
+  const waiting=ai.mode==='waiting';
+  const model=s.next.kind==='ask' && s.next.model;
+  const current=!waiting && s.next.kind==='ask'?s.next.topic:null;
   const asking=!note && !target && current;
   const comparing=s.stopped;
   const empty=!buffer && !s.turns.length && !alias && !ageBand && !comparing && wording===null &&
@@ -36,14 +40,17 @@ export function GuidedInterview({draft,epoch,active,onApply,onDiscard,onEditFact
   const [message,explain]=useState('');
   function send(event:InterviewEvent){
     if(!active)return;
-    setSession(previous=>reduceInterview(previous,event));
+    ai.dispatch(event);
     setWording(null);setSameTopic(false);explain('');
   }
   useLayoutEffect(()=>{
     if(!active || draft.revision===s.token.draftRevision)return;
-    setSession(prev=>reduceInterview(prev,{type:'rebase',draft}));
+    const next=ai.dispatch({type:'rebase',draft}).next;
     setChoices(v=>({edits:v.edits,checks:{},restrictionNote:v.restrictionNote}));
-    explain('기본 정보가 바뀌었어요. 현재 기록과 비교해 반영할 항목을 다시 선택하세요.');
+    if(asking && (buffer || wording!==null) && (next.kind!=='ask' || next.topic!==asking)){
+      setNote(true);setSameTopic(false);
+      explain('질문 조건이 달라졌습니다. 작성 중이던 답변을 별도 메모로 대조하세요.');
+    }else explain('기본 정보가 바뀌었어요. 현재 기록과 비교해 반영할 항목을 다시 선택하세요.');
   },[active,draft,s.token.draftRevision]);
   useLayoutEffect(()=>{
     if(comparing)panel.current?.scrollIntoView({block:'start'});
@@ -53,7 +60,7 @@ export function GuidedInterview({draft,epoch,active,onApply,onDiscard,onEditFact
     const asNote=note || (wording!==null && !sameTopic);
     const turn:Turn={id:s.turns.length+1,asked:asNote?null:asking||null,text:buffer.trim(),
       kind:target?'correction':asNote?'note':s.turns.length?'answer':'opening',
-      actualQuestion:asking?wording??questions[asking][0]:undefined,
+      actualQuestion:asking?wording??questions[asking][0]:wording??undefined,
       correction:target?{targetTurnId:target.turnId,field:target.field}:undefined};
     send({type:'submit',turn});
     setChoices(v=>({edits:v.edits,checks:{},restrictionNote:v.restrictionNote}));
@@ -62,7 +69,7 @@ export function GuidedInterview({draft,epoch,active,onApply,onDiscard,onEditFact
   }
   function correct(c:Candidate){
     if(buffer.trim())return;
-    setTarget(c);setNote(false);setWording(null);
+    ai.cancel();setTarget(c);setNote(false);setWording(null);
     input.current?.focus();
   }
   function finish(){
@@ -75,7 +82,7 @@ export function GuidedInterview({draft,epoch,active,onApply,onDiscard,onEditFact
     }
     send({type:'stop'});
   }
-  const changeMode=(asNote:boolean)=>{setNote(asNote);setWording(null);setTarget(null);};
+  const changeMode=(asNote:boolean)=>{ai.cancel();setNote(asNote);setWording(null);setTarget(null);};
   const pending=!!buffer.trim() || !!target || wording!==null;
   return <div className="guided-interview" ref={panel}>
     <div className="guided-title">
@@ -85,23 +92,41 @@ export function GuidedInterview({draft,epoch,active,onApply,onDiscard,onEditFact
     </div>
     <div className="guided-columns">
       <section className="guided-main" aria-label="면담 진행">
+        {!comparing && <div className="guided-ai">
+          <label><input type="checkbox" disabled={!ai.local} checked={ai.enabled}
+            onChange={e=>ai.toggle(e.target.checked)}/>이 기기의 AI 사용</label>
+          {!ai.local?<small>이 기기에서 로컬 주소로 열 때만 쓸 수 있어요.</small>:ai.enabled &&
+            <small>기록할 때 이 답변과 질문 항목 상태를 이 기기의 모델에 보냅니다. 실명·건강 정보는 빼 주세요.</small>}
+          {ai.enabled && <button type="button" className="guided-link" onClick={()=>ai.toggle(false)}>AI 중지</button>}
+          {ai.notice && <p role="status">{ai.notice}</p>}
+          {ai.mode==='retry' && <p role="status">다시 대조 중입니다. 지금 질문은 유지합니다.</p>}
+          {ai.retry && !pending && !note && <button type="button" onClick={ai.retry}>이 답변 다시 시도</button>}
+        </div>}
         {message && <p role="status" className="guided-warning">{message}</p>}
         {comparing?<InterviewComparison draft={draft} session={s} choices={choices} update={setChoices}
           apply={onApply} edit={()=>onEditFacts('health',raw)} back={()=>send({type:'continue'})}/>:
           <>
-            <div className="guided-question" aria-live="polite" data-topic={current??s.next.kind} data-source="rule">
-              <div className="guided-tag"><MessageCircleQuestion size={17}/>{target?'답변 정정':note?'추가 메모':asking?'기본 질문':'다음 단계'}</div>
+            <div className="guided-question" aria-live="polite" data-topic={current??s.next.kind} data-source={waiting?'waiting':model?'model':'rule'}>
+              {waiting?<>
+                <h3>다음 질문 정리 중</h3>
+                <div className="guided-row">
+                  <button type="button" onClick={ai.cancel}>기본 질문 바로 사용</button>
+                  <button type="button" onClick={()=>changeMode(true)}>추가 메모</button>
+                </div>
+              </>:<>
+              <div className="guided-tag"><MessageCircleQuestion size={17}/>{target?'답변 정정':note?'추가 메모':asking?model?'AI 추천':'기본 질문':'다음 단계'}</div>
               <h3>{target?fieldNames[target.field]+' · '+target.quote:note?'더 들은 내용을 적어 주세요.':
                 asking?wording??questions[asking][0]:s.next.kind==='hold'?'전문가 확인이 필요해요':
                 s.next.kind==='clarify'?'원문을 확인해 주세요':'여기까지 정리할까요?'}</h3>
               <p>{target?'선택한 항목만 바꿉니다. 다른 내용은 그대로 남아요.':note?'기존 질문과 연결하지 않고 기록합니다.':s.next.why}</p>
               {asking && <button type="button" className="guided-link" disabled={!!buffer.trim()}
-                onClick={()=>{setSameTopic(false);setWording(wording===null?questions[asking][0]:null);}}>{wording===null?'질문 다듬기':'원래 질문으로'}</button>}
+                onClick={()=>{ai.cancel();setSameTopic(false);setWording(wording===null?questions[asking][0]:null);}}>{wording===null?'질문 다듬기':'원래 질문으로'}</button>}
               {asking && wording!==null && <><input aria-label="실제로 물은 질문" value={wording}
                 onChange={e=>{setWording(e.target.value);setSameTopic(false);}}/>
                 <label><input type="checkbox" checked={sameTopic} onChange={e=>setSameTopic(e.target.checked)}/>
                   원래 질문과 같은 항목으로 기록</label>
                 {!sameTopic && <p>답변은 별도 메모로 남습니다.</p>}</>}
+              </>}
             </div>
             <div className="guided-input">
               <div className="guided-title"><label htmlFor="guided-answer">{target?'정정할 값':asking?'내담자 답변':'면담 메모'}</label>
@@ -115,10 +140,10 @@ export function GuidedInterview({draft,epoch,active,onApply,onDiscard,onEditFact
                   if(e.key==='Enter' && !e.nativeEvent.isComposing && !e.shiftKey && !composing.current){
                     e.preventDefault();submit();
                   }
-                }} onChange={e=>{setBuffer(e.target.value);explain('');}}/>
+                }} onChange={e=>{ai.cancel();if(waiting)setNote(true);setBuffer(e.target.value);explain('');}}/>
               {asking && (wording===null||sameTopic) && <div className="guided-row">{questions[asking][2].map(option=>
                 <button type="button" className="guided-chip" key={option} disabled={!!buffer && !questions[asking][2].includes(buffer)}
-                  aria-pressed={buffer===option} onClick={()=>{setBuffer(option);input.current?.focus({preventScroll:true});}}>{option}</button>)}</div>}
+                  aria-pressed={buffer===option} onClick={()=>{ai.cancel();setBuffer(option);input.current?.focus({preventScroll:true});}}>{option}</button>)}</div>}
               <div className="guided-row guided-actions">
                 <button type="button" className="primary" onClick={submit} disabled={!buffer.trim()}>답변 기록 <ArrowRight size={16}/></button>
                 {asking && <button type="button" disabled={pending} onClick={()=>send({type:'other'})}>다른 질문</button>}
@@ -142,8 +167,8 @@ export function GuidedInterview({draft,epoch,active,onApply,onDiscard,onEditFact
           {draft.body && <span>{draft.body.measuredOn} 측정</span>}
         </div>
         <details><summary>임시 호칭·연령대{alias||ageBand?' · '+[alias,draft.member.age==null?ageBand:''].filter(Boolean).join(' / '):''}</summary>
-          <label>호칭 (저장 안 함)<input value={alias} maxLength={25} onChange={e=>setAlias(e.target.value)}/></label>
-          {draft.member.age==null && <label>연령대 (참고용)<select value={ageBand} onChange={e=>setAgeBand(e.target.value)}>
+          <label>호칭 (저장 안 함)<input value={alias} maxLength={25} onChange={e=>{ai.cancel();setAlias(e.target.value);}}/></label>
+          {draft.member.age==null && <label>연령대 (참고용)<select value={ageBand} onChange={e=>{ai.cancel();setAgeBand(e.target.value);}}>
             <option value="">미확인</option>{['10대 이하','20대','30대','40대','50대','60대','70대 이상'].map(age=><option key={age}>{age}</option>)}
           </select></label>}
         </details>
