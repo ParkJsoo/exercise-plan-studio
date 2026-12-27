@@ -47,6 +47,7 @@ npm --prefix frontend run dev
 
 - [로컬 AI 설정](public-docs/ko/getting-started.md#로컬-ai-설정) 후 **AI로 안내문 작성**은 문장 초안을 만들고, **로컬 AI로 정리**는 비어 있는 항목에 원문 인용을 제안합니다. 두 기능 모두 메모 전체를 같은 컴퓨터의 API와 Ollama로 보냅니다. 식별 정보와 내부 기록은 빼세요.
 - [선택 API 설치](public-docs/ko/getting-started.md#선택-api-설치) 후 웹과 API를 함께 실행하면 [AI 상담 작업실](http://127.0.0.1:8002)과 Mac 체성분 결과지 자동 읽기를 사용할 수 있습니다. 별도 태블릿에서 PC의 모델을 원격으로 호출하는 기능은 지원하지 않습니다.
+- [면담 도우미 실험](public-docs/ko/consultation.md#면담-도우미-실험)은 새 상담에서 답변에 따라 다음 질문을 하나씩 제안합니다. 기본 빌드에서는 꺼져 있습니다.
 
 ## 주요 기능
 

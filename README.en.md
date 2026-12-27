@@ -47,6 +47,7 @@ Open the [workspace](http://127.0.0.1:5174) and select **메모로 상담 시작
 
 - After [local AI setup](public-docs/en/getting-started.md#local-ai-setup), **AI로 안내문 작성** drafts guide text and **로컬 AI로 정리** suggests excerpts for empty fields. Both send the entire note to the API and Ollama on the same computer. Omit identifying information and private notes.
 - Follow [optional API setup](public-docs/en/getting-started.md#optional-api-setup) to serve the [AI workspace](http://127.0.0.1:8002) and read body composition reports on a Mac. A separate tablet cannot call the PC’s model remotely.
+- The [guided interview experiment](public-docs/en/consultation.md#guided-interview-experiment) suggests one follow-up at a time based on the answers in a new visit. It is off in the default build.
 
 ## Key features
 
