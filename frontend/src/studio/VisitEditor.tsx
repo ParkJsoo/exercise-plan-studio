@@ -1,3 +1,6 @@
+import { VisitActionCheck } from './VisitActionCheck';
+import { QuestionEvidence } from './VisitEvidence';
+import { generalQuestion } from './visit/questionLookup';
 import { commonAnswers } from './visit/answers';
 import { onRecordHeading, revealField } from './disclosure';
 import { ExerciseChoices } from './ExerciseChoices';
@@ -237,10 +240,11 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
   </article>;
 }
 
-export function VisitEditor({ ref, draft, fromGuided, startMemo, onMemoReview, onChange, onBodyDraftChange, onChoicePending, onReview, onGuided, onResume, original,setOriginal,direct }: {
+export function VisitEditor({ ref, draft, ageBand,lookupActive, fromGuided, startMemo, onMemoReview, onChange, onBodyDraftChange, onChoicePending, onReview, onGuided, onResume, original,setOriginal,direct }: {
   ref:Ref<VisitNavigation>;fromGuided?:boolean;
   onGuided?:()=>void;
   onResume?:()=>void;
+  ageBand:string;lookupActive:boolean;
   original:string;setOriginal:(text:string)=>void;
   direct?:{
     mode:'facts'|'handoff';measurement:boolean;initial?:boolean;excerpt?:string;back:()=>void;handoff:()=>void;
@@ -250,8 +254,10 @@ export function VisitEditor({ ref, draft, fromGuided, startMemo, onMemoReview, o
   draft: VisitDraft; startMemo:boolean; onMemoReview:(next:VisitDraft)=>void; onChange: (next: VisitDraft) => void; onBodyDraftChange: (dirty: boolean) => void; onReview: () => void;
 }) {
   const [afterInterview]=useState(!!fromGuided && !!draft.question.trim() && !!draft.reason.trim());
-  const explanation=afterInterview && !draft.actions.length && draft.reason==='시설·이용 문의';
+  const explanation=afterInterview && !draft.actions.length && (draft.reason==='시설·이용 문의' || generalQuestion(draft.question));
   const [pane, setPane] = useState<Pane>(afterInterview ? explanation?'review':'facts':'question');
+  const lookup=lookupActive && draft.reason!=='시설·이용 문의' && !draft.handoff.active &&
+    <QuestionEvidence key={draft.revision} question={draft.question} draft={draft} ageBand={ageBand} notes={original?[original]:[]}/>;
   const [candidateMessage, setCandidateMessage] = useState('');
   const sectionRefs = useRef<Partial<Record<Pane, HTMLElement>>>({});
   const update: Change = mutator => onChange(editVisit(draft, mutator));
@@ -447,7 +453,8 @@ export function VisitEditor({ ref, draft, fromGuided, startMemo, onMemoReview, o
           <textarea aria-label="오늘 해결할 질문" rows={3} value={draft.question} onChange={e=>field('question', e.target.value)}
             placeholder="예) 점심시간에 10분 정도 걸을 수 있는데, 어떻게 시작하면 좋을까요?" />
         </label>
-        {emptyInterview && <VisitTranscript draft={draft} startMemo={startMemo} apply={(next,raw,review,explanation)=>{
+        {pane==='question' && lookup}
+        {emptyInterview && <VisitTranscript draft={draft} ageBand={ageBand} startMemo={startMemo} apply={(next,raw,review,explanation)=>{
           setMemoId(next.actions[0]?.id ?? '');
           setInterview(true);
           setOriginal(raw);
@@ -613,6 +620,7 @@ export function VisitEditor({ ref, draft, fromGuided, startMemo, onMemoReview, o
             <span>{statusNames[action.status]}</span>
           </button>)}
         </nav>}
+        <VisitActionCheck draft={draft}/>
         {draft.actions.map((action, index) => <ActionForm key={action.id} action={action} index={index} draft={draft} onApply={onChange} onChange={patch => update(v => { const target = v.actions.find(a => a.id === action.id); if (target) Object.assign(target, patch); })} />)}
         {draft.actions.length===1 && draft.actions[0].kind==='exercise' && draft.actions[0].status==='candidate' &&
           draft.actions[0].fieldCheck.trim() && draft.actions[0].when.trim() && draft.actions[0].where.trim() && !exerciseGate(draft) && !actionRestriction(draft,draft.actions[0]) &&
@@ -626,6 +634,7 @@ export function VisitEditor({ ref, draft, fromGuided, startMemo, onMemoReview, o
           : '선택한 행동 없음 · 설명과 추가 확인 안내'}{draft.actions.some(a=>a.status==='held') && ' · 보류 '+draft.actions.filter(a=>a.status==='held').length+'개'}</p>
         {original && !draft.actions.length && <details className="transcript-reference"><summary>면담 원문 대조 · 안내문에 옮긴 문장은 전달됩니다</summary><p>{original}</p></details>}
         {draft.question.trim() && <blockquote className="visit-prompt">{draft.question}</blockquote>}
+        {pane==='review' && lookup}
         {excludedDirections(draft).map(message=><p className="studio-notice error" role="alert" key={message}>{message}</p>)}
         {!draft.summary && selected.length>0 && <details className="visit-wording">
           <summary>함께 정한 요점 고르기</summary>

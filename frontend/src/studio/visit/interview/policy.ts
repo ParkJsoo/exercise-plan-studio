@@ -1,3 +1,4 @@
+import { generalQuestion } from '../questionLookup';
 import { commonAnswers } from '../answers';
 import { modelReasons, type InterviewSession, type ModelTopic, type Next, type Proposal, type Topic } from './types';
 import { signals } from './extract';
@@ -62,6 +63,8 @@ export function decideNext(s:InterviewSession,proposal?:Proposal):Next {
   }
   if(s.clarify || s.candidates.some(c=>c.state==='conflict'))
     return {kind:'clarify',why:'정정하거나 서로 다른 답이 있어요. 원문과 대조해 주세요.'};
+  if(s.turns.length===1 && s.turns[0].asked==='purpose' && generalQuestion(s.turns[0].text))
+    return {kind:'review',why:'일반 지침에 관한 질문이에요. 근거를 확인하거나 설명을 정리하세요.'};
   if(!s.turns.length && !s.known.purpose && !s.skipped.purpose && !s.shown.includes('purpose'))return ask('purpose');
   const group=ranked(s).find(g=>g.length);
   if(!group)return {kind:'review',why:'필요한 질문을 마쳤어요. 빠진 내용이 있는지 대조하세요.'};

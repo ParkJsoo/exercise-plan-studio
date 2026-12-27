@@ -98,11 +98,21 @@ function sharedSlots(draft: VisitDraft, entries: SlotEntry[], findings:VisitFind
 }
 
 export function visitSlotFindings(draft: VisitDraft, entries: SlotEntry[], walkLimit: number): VisitFinding[] {
+  return inspectVisitSlots(draft,entries,walkLimit).findings;
+}
+
+// In the editor, the last entry can be one unselected candidate. Compare
+// only its overlapping groups, keeping the actual selection unchanged.
+export function inspectVisitSlots(draft:VisitDraft,entries:SlotEntry[],walkLimit:number,candidate?:VisitAction){
   const findings: VisitFinding[] = [];
+  const groups = [];
   const notes = aerobicNotes(draft.member).filter(n => n.boundary.kind === 'cap');
   const sum = (rows:SlotEntry[]) => rows.reduce((n,r) => n + r.minutes, 0);
   const display = (minutes:number) => Number(minutes.toFixed(6)) + '분';
   for (const {days, rows} of sharedSlots(draft,entries,findings)) {
+    if(candidate && !rows.some(r=>r.action===candidate))continue;
+    const total=sum(rows);
+    groups.push({days,rows,total});
     const aerobic = rows.filter(r => r.kind !== 'other');
     const walks = aerobic.filter(r => r.kind === 'walk');
     const available = draft.member.minutes, cap = draft.member.trainingProfile?.maxAerobicMinutes;
@@ -110,8 +120,8 @@ export function visitSlotFindings(draft: VisitDraft, entries: SlotEntry[], walkL
     if (walks.length > 1 && sum(walks) > walkLimit + 1e-9)
       details.push('걷기 합계 ' + display(sum(walks)) + '이 ' + walkLimit + '분을 넘습니다. 방문 이유 “' +
         draft.reason + '” · 질문 “' + draft.question + '”' + (draft.preference ? ' · 선호 “' + draft.preference + '”' : ''));
-    if (available != null && available > 0 && sum(rows) > available + 1e-9)
-      details.push('선택 운동 합계 ' + display(sum(rows)) + '이 가능 시간 ' + available + '분을 넘습니다.');
+    if (available != null && available > 0 && total > available + 1e-9)
+      details.push((candidate?'후보 포함 합계 ':'선택 운동 합계 ') + display(total) + '이 가능 시간 ' + available + '분을 넘습니다.');
     const timed = aerobic.map(({action, kind, minutes}) => ({
       id: action.id, name: action.title, cardId: kind, equipment: action.equipment, kind:'aerobic' as const, minutes,
     }));
@@ -132,5 +142,5 @@ export function visitSlotFindings(draft: VisitDraft, entries: SlotEntry[], walkL
       detail:(days.length ? days.join('·') + '요일 중복 · ' : '') + action.when + ' · ' + location + ' · ' + amounts + '. ' +
         details.join(' ') + ' 실행량이나 시점을 조정하거나 일부 행동을 보류하세요.'});
   }
-  return findings;
+  return {groups,findings:candidate?findings.filter(f=>f.actionId===candidate.id):findings};
 }

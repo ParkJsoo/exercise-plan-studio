@@ -20,7 +20,7 @@ function OptionalFields({filled,label,children}:{filled:boolean;label:string;chi
   if(filled)return <>{children}</>;
   return <details className="transcript-options"><summary>{label}</summary>{children}</details>;
 }
-type Props = { draft:VisitDraft; startMemo:boolean; apply:(draft:VisitDraft, original:string, review:boolean,explanation?:boolean)=>void };
+type Props = { draft:VisitDraft; ageBand?:string; startMemo:boolean; apply:(draft:VisitDraft, original:string, review:boolean,explanation?:boolean)=>void };
 export const visitReasons = ['측정 결과 이해', '운동 시작', '현재 운동 조절', '생활 속 활동 방법'];
 const memoReasons = [...visitReasons, '시설·이용 문의'];
 
@@ -40,7 +40,7 @@ export function VisitTranscript(props: Props) {
   </div>;
 }
 
-function TranscriptDialog({draft,apply,close}:Props & {close:(cancelled?:boolean)=>void}) {
+function TranscriptDialog({draft,ageBand='',apply,close}:Props & {close:(cancelled?:boolean)=>void}) {
   const {date}=draft;
   const [session,setSession]=useState<{draft:VisitDraft;minutes:number|null}>();
   const [wording,setWording]=useState<string>();
@@ -172,7 +172,7 @@ function TranscriptDialog({draft,apply,close}:Props & {close:(cancelled?:boolean
   const reason=manualReason || suggested;
   const evidenceQuestion=written?.question ?? located?.question ?? question;
   const evidenceContext=[text,...Object.values(corrections ?? {}).map(String),written?.summary ?? '',written?.check ?? '',
-    values.age ? values.age+'세' : '',draft.member.age===null?'':draft.member.age+'세'];
+    values.age ? values.age+'세' : '',draft.member.age===null?ageBand:draft.member.age+'세'];
   const contextLine=written?.summary || (pair && pair.question===evidenceQuestion ? pair.summary : '');
   const offer=canWrite && !pending && !corrections && !edited && !answer && !located && !ai &&
     !walk && !values.check && answerEligible(draft,text,evidenceQuestion);

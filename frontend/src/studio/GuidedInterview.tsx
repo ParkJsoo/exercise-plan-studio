@@ -1,3 +1,4 @@
+import { QuestionEvidence } from './VisitEvidence';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUp, ChevronLeft, ChevronDown, Ellipsis, Pencil, Undo2 } from 'lucide-react';
 import { clinicalFields, describeFact, factNames } from './visit/interview/resume';
@@ -5,7 +6,7 @@ import type { VisitDraft } from './visit/types';
 import { startInterview, type InterviewEvent } from './visit/interview/session';
 import { useInterviewAI } from './useInterviewAI';
 import { mentionsAlias } from './visit/interview/client';
-import { questions } from './visit/interview/policy';
+import { currentTurns, questions } from './visit/interview/policy';
 import type { Candidate, Topic, Turn } from './visit/interview/types';
 import { fieldNames, InterviewComparison, type Choices } from './InterviewComparison';
 import './guidedInterview.css';
@@ -113,6 +114,9 @@ export function GuidedInterview({draft,previous,original,epoch,active,alias,ageB
   }
   const changeMode=(asNote:boolean)=>{setTools(false);ai.cancel();setNote(asNote);setWording(null);setTarget(null);};
   const pending=!!buffer.trim() || !!target || wording!==null;
+  const turns=currentTurns(s);
+  const request=s.candidates.find(c=>c.field==='request' && c.state==='proposed');
+  const question=turns.find(t=>t.id===request?.turnId)?.text || draft.question;
   const hasRecord=!!s.turns.length || !!Object.keys(s.skipped).length;
   const recordToggle=hasRecord && <button type="button" className="guided-link" aria-expanded={expanded}
     aria-label={comparing?'면담 원문':'면담 기록 보기 및 수정'} onClick={()=>setExpanded(!expanded)}>
@@ -235,6 +239,10 @@ export function GuidedInterview({draft,previous,original,epoch,active,alias,ageB
           </>}
       </section>
       <aside className="guided-record" aria-label="면담 기록">
+        {active && !comparing && !pending && !waiting && !s.privateNote && !s.clarify && !s.safety && !s.hold &&
+          !s.candidates.some(c=>c.state==='conflict') && s.purpose!=='facility' &&
+          <QuestionEvidence key={s.token.revision} draft={draft} question={question} ageBand={ageBand}
+            notes={[original ?? '',...turns.map(t=>t.text)]} />}
         {!comparing && hasRecord && <div>{recordToggle}{record}</div>}
         {(s.safety || s.hold || s.privateNote || s.clarify) && <p className="guided-warning">
           {[s.safety?'불편·제한 직접 확인':'',s.hold?'운동 보류':'',s.privateNote?'비공개 정보 대조':'',s.clarify?'정정 내용 대조':''].filter(Boolean).join(' · ')}</p>}

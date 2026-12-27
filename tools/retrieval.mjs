@@ -27,7 +27,9 @@ const aliases = [
   [/singer|싱어/, 'pmid-39205815'],
 ]
 const excluded = /소아|어린이|아동|청소년|유아|유치원|학생|초등|중학교|고등학교|미성년|고령|노인|노년|어르신|임신|임산|산후|재활|수술|부상|환자|당뇨|고혈압|심장병|관절염|골다공증|암생존|질환|장애인|심장질|심혈관|뇌졸중|비만|과체중|선수|엘리트|군인|시니어|고교생|중고생|십대|10대|산모|유소년/
+const permission = /무방|무리|감당|버틸|견딜|괜찮|위험한가|적합할까|제몸|할수있|문제(?:가|는)?(?:없|있|될|되|일|인)|지장(?:이|은)?없|해도(?!록)|해보려고|하려고하는데|해볼까|해볼수있|시작할수있|가능한가|가능할까|가능합니까/
 const personal = [
+  permission,
   /우리(?:동네|센터|헬스장|시설|병원|구청|수업|팀)|동네(?:체육관|센터|헬스장)|영업일|운영일|정원|가격|요금|시간표|개방|좌석|빈자리|모집|강습|휴무|선착순|환불|이용권|등록할|출전|대회|심판|반칙|득점/,
   /회원|내담자|고객|방문자|본인이했던|지난(?:번|주|달|상담|면담)|저번|아까|어제|오늘|내일|이번주|다음주|기억나|기억해|말한|말씀|들었|했었|했죠|했지|했더라|하셨|한다던데|했대|했다던데|원했|선호|동의한|합의한적|사실인지|상담일지|운동일지|개인기록/,
   /제게|저에게|(?<!국)내(?:운동|상태|근력|목표|나이|몸|게|기록)|본인에게|친구|가족|코치가|트레이너가|허락|승인|시작해도|해도될|도됩|해도좋|해봐도|해야할까|처방전|진료기록/,
@@ -316,15 +318,20 @@ export function retrieve(lib, {query, source = null, age = null}, today = seoulD
 
 // Context may narrow a lookup, never supply a topic or turn a personal
 // question into an answer. Keep numbers from different fields separate.
-export function reviewQuestion(lib, query, context, today = seoulDay()) {
+export function reviewQuestion(lib, query, context, today = seoulDay(), age = null) {
   const hold = status => ({status, message: explanations[status], hits: []})
-  const result = retrieve(lib, {query}, today)
+  const result = retrieve(lib, {query, age}, today)
   if (result.status !== 'answer') return result
   let hits = result.hits
+  // Every age mentioned must be compatible with the same visitor, even
+  // when the reference itself covers both disjoint ranges.
+  let lower = age ?? 0
+  let upper = age ?? Infinity
   for (const raw of [query, ...context]) {
     const text = raw.normalize('NFKC').toLowerCase()
     const q = text.replace(/[\s·,.():/]/g, '')
     if (excluded.test(q)) return hold('outside')
+    if (permission.test(q)) return hold('separate')
     if (/부상|복약|진료|통증|제한|의사|승인|철회|정정|미확인|상충|취소|약물|허가|금지|운동처방|아프|아파|아픈|다친|다쳤|골절|치료|복용|운동중지|운동중단|쉬라|하지말|말래|피하라|금기|안된대/.test(q))
       return hold('separate')
     if (/\d[\s·,.():/]+\d/.test(text) || /\d+학년|[가-힣]살(?:이|인|입|에|도|때|[.!?]|$)|(?:십|백|스물|서른|마흔|쉰|예순|일흔|여든|아흔|열)[가-힣]{0,3}(?:세(?!트)|살|대)/.test(q))
@@ -332,6 +339,11 @@ export function reviewQuestion(lib, query, context, today = seoulDay()) {
     const bounds = ages(q, null)
     if (!bounds) return hold('ambiguous')
     if (bounds.length) {
+      for (const [low, high] of bounds) {
+        lower = Math.max(lower, low)
+        upper = Math.min(upper, high)
+        if (lower > upper) return hold('ambiguous')
+      }
       hits = hits.filter(h => eligible(h, bounds))
       if (!hits.length) return hold(result.hits.some(h => h.age_min === null) ? 'unknown_age' : 'outside')
     }

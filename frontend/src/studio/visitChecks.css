@@ -1,0 +1,12 @@
+@media screen {
+  .studio button.question-lookup {display:inline-flex;align-items:center;gap:7px;min-height:44px;background:none;color:var(--accent-hover);border:0;padding:6px 8px;font-size:15px}
+  .studio .visit-check-note {color:var(--muted);font-size:14px}
+  .studio .visit-evidence {margin-block:10px;line-height:1.55}
+  .studio .visit-evidence p {margin:0}
+  .studio .visit-action-check {margin:12px 0;padding:0 14px;background:var(--accent-soft);border-radius:10px;color:var(--accent-hover);line-height:1.5;overflow-wrap:anywhere;}
+  .studio .visit-action-check[data-state="conflict"],.studio .visit-action-check[data-state="unknown"] {background:#fff5df;color:#774000}
+  .studio .visit-action-check summary {padding:12px 0;cursor:pointer;font-weight:700;font-size:15px;}
+  .studio .visit-action-check > div {padding:0 0 12px;font-size:15px}
+  .studio .visit-action-check :is(ul,p){margin:4px 0}
+  .studio .visit-action-check ul {padding-inline-start:20px}
+}

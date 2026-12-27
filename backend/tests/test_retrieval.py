@@ -364,3 +364,15 @@ def test_do_not_use_a_matching_topic_to_infer_an_unsupported_target(library):
     ]
     for q, result in zip(queries, batch(library, [{"request": {"query": q}} for q in queries]), strict=True):
         assert not result["hits"], q
+
+
+def test_permission_questions_do_not_offer_general_targets(library):
+    queries = [
+        "중강도 유산소 운동을 주 150분 해도 무방한가요?",
+        "중강도 유산소 운동을 주 150분 하려고 하는데 문제 없을까요?",
+        "WHO 기준으로 중강도 활동을 시작해도 무리가 없나요?",
+        "WHO 권장 중강도 유산소 운동 주당 150분이 무리인가요?",
+        "중강도 유산소 운동 주당 150분 할 수 있는 몸인가요?",
+    ]
+    cases = [{"request": {"query": q}} for q in queries]
+    assert all(r["status"] == "separate" and not r["hits"] for r in batch(library, cases))

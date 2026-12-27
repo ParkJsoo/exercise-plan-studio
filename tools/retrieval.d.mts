@@ -5,5 +5,5 @@ export type Review = {
     population:string;exclusion:string;url:string;title:string}>;
   conflict?:{locations:string[];version:string;url:string};
 };
-export function reviewQuestion(lib:unknown,query:string,context:string[],today?:string):Review;
+export function reviewQuestion(lib:unknown,query:string,context:string[],today?:string,age?:number|null):Review;
 export function seoulDay():string;

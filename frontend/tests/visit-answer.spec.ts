@@ -131,7 +131,8 @@ test('판본 지문이 다르면 문헌 문장을 제안하지 않는다',async(
   const d=page.getByRole('dialog');
   await d.getByLabel('회원이 한 말',{exact:true}).fill(question);
   await d.getByText('이 질문의 근거 찾기').click();
-  await expect(d.locator('article')).toContainText(['who-moderate@v1']);
+  await expect(d.getByText(/등록된 판본과 일치하지 않습니다/)).toBeVisible();
+  await expect(d.locator('article')).toHaveCount(0);
   await expect(d.getByText(button)).toHaveCount(0);
 });
 

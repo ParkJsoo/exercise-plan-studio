@@ -136,6 +136,12 @@ Select an edition to find its PDF and print controls above the guide. **전달 �
 
 After [local AI setup](getting-started.md#local-ai-setup), open the [combined workspace](http://127.0.0.1:8002). Follow-up questions appear automatically. Quick replies for details such as place, time and activity advance immediately without waiting for a model response. Only the latest eligible reply, topic status and context cues go to the API and Ollama on this computer. The drafting model and port settings below apply. Omit real names, contact details, health information and private notes from answers. If the app cannot connect or gets no response within two seconds, it continues with a built-in question. **⋯ → AI 중지** stops requests for the current interview until you enable them again.
 
+### Check sources and exercise time
+
+- For a general guideline question during the interview or an exercise question under **오늘 질문**, select **질문 근거 찾기**. Try “WHO 성인 중강도 유산소 활동 시간은 몇 분인가요?” and check the population, scope, edition and source location. Search again if you change the question or conditions.
+- The lookup downloads a common catalogue from the local API and runs in the browser. The lookup request omits the question and client details. Source links open external sites. Check manually if the source is unavailable or the population or edition does not match. Interview results are for professional review. Write your own explanation for the guide.
+- Under **행동 선택**, expand the time and restrictions summary to see the total for selected exercises at the same time and place. Each candidate is compared separately. Held exercises are excluded. Check totals manually if the start time or location is unclear. Confirm clearance and agreement separately.
+
 ### Continue a saved consultation
 
 Open **저장한 상담**, check the record number and choose **면담 이어가기**. The interview starts with missing details based on the information you applied earlier. If the time available has changed, select **다시 묻기** next to that field in **이전 상담 기록** and record the new reply. Choose **여기까지 정리**, compare the old and new values and select the changes to apply.

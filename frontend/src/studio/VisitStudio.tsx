@@ -292,9 +292,13 @@ export function VisitStudio({ initialContext,onExit,onPlan,suspended=false,start
     setReview(null);setAck(false);setPanel({mode:'interview'});
     window.scrollTo(0,0);
   });}
+  function clearAlias(member:VisitDraft['member']){
+    // The age band narrows lookups only in this visitor's open session.
+    setProfile(p=>({alias:'',ageBand:member.age==null?p.ageBand:''}));
+  }
   function applyInterviewResult(next:VisitDraft){
     if(!panelActive || currentRecord.current!==record || next.id!==draft.id || document.hidden)return;
-    setProfile({alias:'',ageBand:''});setPrevious(undefined);
+    clearAlias(next.member);setPrevious(undefined);
     setApplied(!previous);
     setPanel(null);setNewVisitor(false);changeDraft(next);setError('');setMessage('');
     window.scrollTo(0,0);
@@ -303,7 +307,7 @@ export function VisitStudio({ initialContext,onExit,onPlan,suspended=false,start
     if(!panelActive)return;
     if(previous){
       if(!empty && !window.confirm('반영하지 않은 면담 답변을 버릴까요? 이전 건강 확인과 운동 합의는 재확인 상태로 남습니다.'))return;
-      setApplied(false);setRecord(prepareResume);setPrevious(undefined);setPanel(null);setProfile({alias:'',ageBand:''});setError('');return;
+      setApplied(false);setRecord(prepareResume);setPrevious(undefined);setPanel(null);clearAlias(draft.member);setError('');return;
     }
     if(empty){setPanel(null);setError('');return;}
     if(window.confirm('반영 전 면담과 이 상담의 미저장 변경을 버리고 시작 화면으로 돌아갈까요?'))onExit();
@@ -429,7 +433,7 @@ export function VisitStudio({ initialContext,onExit,onPlan,suspended=false,start
   function handoff(){act(()=>{
     if(pendingDates())return;
     if(!draft.handoff.active || !draft.handoff.procedure.trim() || !draft.handoff.record.trim() || !draft.professional.trim() || !validDate(draft.date))throw new Error('상담일·상담자와 기관 대응 절차/출처·실제 인계 내용을 입력하세요.');
-    if(guiding){setBodyDirty(false);setProfile({alias:'',ageBand:''});}
+    if(guiding){setBodyDirty(false);clearAlias(draft.member);}
     setPanel(null);
     setRecord(p=>({...p,handoffAt:new Date().toISOString()}));setReview(null);setAck(false);setView('edit');setMessage('중단·인계를 기록했습니다. 일반 안내문 확정·전달로 처리하지 않았습니다.');
   });}
@@ -516,7 +520,7 @@ export function VisitStudio({ initialContext,onExit,onPlan,suspended=false,start
       </div>}
     </div>}
     {panel?.mode!=='interview' && <div hidden={view!=='edit' || !!handoffAt} ref={directEditor} className="no-print">
-      <VisitEditor ref={editor} fromGuided={applied && !panel} original={original} setOriginal={setOriginal} onResume={canResume?resumeInterview:undefined} startMemo={startMemo && !openedGuide.current && !epoch && draft.revision===1} onMemoReview={inspectMemo}
+      <VisitEditor ref={editor} ageBand={profile.ageBand} lookupActive={view==='edit' && !stale && !vault.covered && !handoffAt && !panel} fromGuided={applied && !panel} original={original} setOriginal={setOriginal} onResume={canResume?resumeInterview:undefined} startMemo={startMemo && !openedGuide.current && !epoch && draft.revision===1} onMemoReview={inspectMemo}
         key={`${draft.id}:${epoch}`} draft={draft} onChange={changeDraft} onBodyDraftChange={setBodyDirty}
         onChoicePending={setChoicePending} onReview={inspect} onGuided={canStart ? startInterview : undefined}
         direct={panel ? {mode:panel.mode,profile,setProfile,initial:preparing,handoff:startHandoff,measurement:direct?.mode==='facts' && !direct.field,
