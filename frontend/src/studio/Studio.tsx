@@ -1,3 +1,5 @@
+import { PerformancePanel } from './PerformancePanel';
+import { type PerformanceEntry, performanceProblem } from './performance';
 import { ArrowRight, Check, ClipboardCheck, ListChecks } from 'lucide-react';
 import { revealField } from './disclosure';
 import { PreviousPlans } from './ResponseHistoryPanel';
@@ -27,7 +29,7 @@ import { PlanEditor, type PlanFocusTarget } from './PlanEditor';
 import { BodyInput, type BodyMeasurement } from './BodyInput';
 import { PlanInputError } from './plan/edit';
 import { readPlanText } from './importer';
-import { canonical, restoreDraft } from './restoreDraft';
+import { canonical, reopenAfterCorrection, restoreDraft } from './restoreDraft';
 import { serializeWorkspace, loadWorkspace } from './storage';
 import type { VisitPlan } from './VisitPlanSetup';
 import { VisitStudio } from './VisitStudio';
@@ -120,6 +122,9 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
   const [preview,setPreview]=useState<Plan|null>(null);
   const [confirmedBy, setConfirmedBy] = useState('');
   const [professionalChecked, setProfessionalChecked] = useState(false);
+  const [continuation,setContinuation]=useState<{draftId:string;finalId:string}>();
+  const [performances,setPerformances]=useState<PerformanceEntry[]>([]);
+  const [outputSession,setOutputSession]=useState(0);
   const [finals, setFinals] = useState<SavedPlan[]>([]);
   const [shownFinal, setShownFinal] = useState<string | null>(null);
   const [workspaceEpoch, setWorkspaceEpoch] = useState(0);
@@ -151,8 +156,8 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
       target?.scrollIntoView({block:target===trigger?'nearest':'start'});
     });
   }
-  const workspace = { version: 1 as const, setup: { mode, source, startDate, weeks, ...(origin?{visitOrigin:origin}:{}) }, member, plan, body, bodyRevision, finals };
-  const workspaceText = useMemo(()=>canonical(workspace),[origin,mode,source,startDate,weeks,member,plan,body,bodyRevision,finals]);
+  const workspace = { version: 1 as const, setup: { mode, source, startDate, weeks, ...(origin?{visitOrigin:origin}:{}) }, member, plan, body, bodyRevision, finals, ...(continuation?{continuation}:{}), ...(performances.length?{performances}:{}) };
+  const workspaceText = useMemo(()=>canonical(workspace),[origin,mode,source,startDate,weeks,member,plan,body,bodyRevision,finals,performances,continuation]);
   const [savedText, setSavedText] = useState(initial?'':workspaceText);
   useLayoutEffect(()=>{
     if(!unsavedVisit)return;
@@ -310,7 +315,8 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
     const card=CARDS.find(c=>detail.startsWith(c.name+' · '));
     return card ? '[data-response="'+card.id+'"]' : '.resistance-settings';
   }
-  function openDraft(next:Plan,checked:Review|null) {
+  function openDraft(next:Plan,checked:Review|null,fromFinal?:string) {
+    setContinuation(fromFinal?{draftId:next.id,finalId:fromFinal}:undefined);
     if (next.origin==='generated') draftInputs.set(next,{member,day:today});
     setPlan(next); setReview(checked); setPrevious(null); closeComparison();
     setSelectedId(next.sessions[0]?.id ?? ''); setProfessionalChecked(false);
@@ -413,6 +419,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
       if (!plan || !professionalChecked) throw new Error('실행량·부하 결정·제한과 다음 확인 시점을 검토하세요.');
       if(invalidMeasurement) throw new Error(measurementWarning);
       const snapshot = finalizePlan(member, plan, review, confirmedBy, bodyRevision,repeatedReview);
+      setContinuation(undefined);
       setFinals(old => [...old, { snapshot, body: structuredClone(body) }]); setShownFinal(snapshot.id); setStep('output');
     });
   }
@@ -428,6 +435,52 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
       await persist(db);
       setMessage({saved:workspaceText});
     },setError);
+  }
+  function checkRecording() {
+    if(!output || output!==finals.at(-1) || vault.busy || vault.covered || today!==seoulDate())
+      throw Error('현재 날짜와 최신 확정본을 다시 확인하세요.');
+    if(baseline.current!==null && localStorage.getItem(workKey)!==baseline.current)
+      throw Error('다른 탭에서 저장본이 변경됐습니다. 현재 입력을 유지합니다. 최신 저장본을 확인하세요.');
+  }
+  function recordSession(sessionId:string,entry?:PerformanceEntry){
+    if(!output)return;
+    checkRecording();
+    const remaining=performances.filter(e=>e.finalId!==output.snapshot.id || e.sessionId!==sessionId);
+    if(entry)remaining.push(entry);
+    const problem=performanceProblem(remaining,finals,today);
+    if(problem)throw Error(problem);
+    if(remaining.length)serializeWorkspace({...workspace,continuation:undefined,performances:remaining});
+    if(continuation){
+      if(bodyDraftDirty || choicePending)throw Error('먼저 편집 중인 측정 자료나 운동 조건을 확인하세요.');
+      const original=reopenAfterCorrection(output.snapshot,member);
+      if(!window.confirm('수행 기록을 바꾸면 이 기록으로 만든 다음 초안과 수정 내용이 삭제됩니다. 이전 확정본으로 돌아가 기록을 바꿀까요?'))
+        throw Error('기록과 작성 중인 다음 초안을 유지했습니다.');
+      checkRecording();
+      setPlan(original);setContinuation(undefined);
+      setStartDate(original.startDate);setWeeks(original.weeks);setSelectedId('');
+      setPendingSource(null);setPrevious(null);setFocusTarget(null);setConfirmedBy('');
+      setWorkspaceEpoch(v=>v+1);
+    }
+    setPerformances(remaining);
+    setReview(null);acceptRepeated(null);setProfessionalChecked(false);closeComparison();
+    setError('');setMessage('');
+  }
+  const followUpBlock=step!=='output' || !output?'':bodyDraftDirty || choicePending?
+    '편집 중인 측정 자료나 운동 조건을 먼저 확인하세요.':
+    canonical(plan)!==canonical(output.snapshot.plan) || canonical(member)!==canonical(output.snapshot.member) ||
+    bodyRevision!==output.snapshot.bodyRevision || startDate!==output.snapshot.plan.startDate || weeks!==output.snapshot.plan.weeks ?
+    '수정 중인 초안이나 회원 정보가 있습니다. 초안 이어서 편집에서 변경 내용을 검토하고 확정하세요.':'';
+  function beginNextPeriod(next:Plan,count:number){
+    checkRecording();
+    if(followUpBlock)throw Error(followUpBlock);
+    const nextMode=next.origin==='imported'?'import':'new';
+    if(!output)return;
+    serializeWorkspace({...workspace,plan:next,continuation:{draftId:next.id,finalId:output.snapshot.id},setup:{...workspace.setup,mode:nextMode,startDate:next.startDate,weeks:next.weeks}});
+    setMode(nextMode);setStartDate(next.startDate);setWeeks(next.weeks);
+    setError('');setShowRequirements(false);setConfirmedBy('');acceptRepeated(null);
+    setFocusTarget(null);setWorkspaceEpoch(v=>v+1);
+    openDraft(next,null,output.snapshot.id);
+    setMessage('확정본 '+finals.length+' 기준 · '+next.startDate+' 시작 · '+(count?'수행량 '+count+'건 반영':'기존 분량 유지')+'. 일정과 운동별 조건을 검토하세요.');
   }
   function duplicateDraft() {
     if(!plan || dirty || !baseline.current)return;
@@ -446,7 +499,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
         if (row.response?.priorMatch) delete row.response.priorMatch;
       }
       setMember(copiedMember);
-      setPlan(copy);setFinals([]);setShownFinal(null);setConfirmedBy('');setProfessionalChecked(false);
+      setPlan(copy);setContinuation(undefined);setFinals([]);setPerformances([]);setShownFinal(null);setConfirmedBy('');setProfessionalChecked(false);
       setReview(null);acceptRepeated(null);setPrevious(null);closeComparison();setNotices([]);setFocusTarget(null);
       setStep('work');setWorkPanel('plan');setSelectedId('');setWorkspaceEpoch(v=>v+1);setError('');
       setMessage('새 작업으로 복사했습니다. 기존 날짜와 회원 조건·제한을 다시 대조하고 검토한 뒤 별도로 저장하세요.');
@@ -480,13 +533,14 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
       if(stored.token!==raw)throw new Error('저장 자료가 변경되었습니다. 목록을 다시 열어 확인하세요.');
       const saved = loadWorkspace({getItem:()=>stored.raw},key);
       if (!saved) throw new Error('이 브라우저에 저장된 작업이 없습니다.');
-      const {restoredFinals,reopen,draft}=restoreDraft(saved,key===workKey ? finals : []);
+      const {restoredFinals,continuation:restoredLink,reopen,draft}=restoreDraft(saved,key===workKey ? finals : []);
       if(initial && !releaseVisit())return;
       setOrigin(saved.setup.visitOrigin);
       setWorkKey(key);baseline.current=raw;
       setSwitching(null);setConfirmedBy('');setPendingSource(null);setFocusTarget(null);
       setBodyDraftDirty(false);
       window.scrollTo(0,0);
+      setContinuation(restoredLink);setPerformances(saved.performances??[]);
       setMember(saved.member); setPlan(draft); setBody(saved.body); setBodyRevision(saved.bodyRevision); setFinals(restoredFinals);
       setReview(null); setProfessionalChecked(false); comparison.close(); setPrevious(null); setSelectedId(''); setNotices([]);
       setShownFinal(restoredFinals.at(-1)?.snapshot.id ?? null); setWorkspaceEpoch(v => v + 1);
@@ -839,11 +893,15 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
               })}
             </div>
             <HandoutActions key={output.snapshot.id} prepare={async signal=>(await import('./handoutPdf')).preparePlanPdf(output.snapshot,output.body,finals.indexOf(output)+1,signal)}/>
+            {output.snapshot.plan.sessions.length>0 && <PerformancePanel key={'performance-'+output.snapshot.id} snapshot={output.snapshot}
+              edition={finals.indexOf(output)+1} latest={finals.at(-1)===output} selected={outputSession} today={today}
+              entries={performances} pending={vault.busy || vault.covered} blocked={followUpBlock}
+              record={recordSession} apply={beginNextPeriod}/>}
           </section>
           <OutputSaveNotice changed={workspaceText!==savedText} bodyPending={bodyDraftDirty} save={saveLocal}/>
         </div>
         <div className="delivery-sheet" key={output.snapshot.id}>
-          <PlanOutput document={projectPlan(output.snapshot,output.body,finals.indexOf(output)+1)}/>
+          <PlanOutput onSession={setOutputSession} document={projectPlan(output.snapshot,output.body,finals.indexOf(output)+1)}/>
           <HistoricalEvidence snapshot={output.snapshot}/>
         </div>
       </div>}

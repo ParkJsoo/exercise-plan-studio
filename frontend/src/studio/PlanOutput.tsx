@@ -1,12 +1,12 @@
 import { ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Monitor, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useEffect, useRef, useState } from 'react';
 import { daysBetween, seoulDate } from './dates';
 import { HandoutContent } from './Handout';
 import type { ExerciseRow, Handout } from './handoutDocument';
 import './planOutput.css';
 
 // The chooser, member view and printable document all use the same finalized edition.
-export function PlanOutput({document}:{document:Handout}) {
+export function PlanOutput({document,onSession}:{document:Handout;onSession?:(index:number)=>void}) {
   const article=useRef<HTMLElement>(null);
   const viewer=useRef<HTMLDialogElement>(null);
   const picker=useRef<HTMLSelectElement>(null);
@@ -25,6 +25,7 @@ export function PlanOutput({document}:{document:Handout}) {
   const sessions=plan?.sessions??[];
   const next=sessions.findIndex(s=>s.date>=today);
   const selected=picked??Math.max(0,next);
+  useLayoutEffect(()=>onSession?.(selected),[onSession,selected]);
   const sessionWeeks=plan ? sessions.map(s=>Math.floor(daysBetween(plan.start,s.date)/7)) : [];
   const weeks=Array.from({length:plan?.weeks??0},(_,week)=>sessionWeeks.indexOf(week));
 

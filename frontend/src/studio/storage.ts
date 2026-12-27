@@ -1,4 +1,6 @@
 import { matchesSavedPerformance } from './responseHistory';
+import { performanceProblem, type PerformanceEntry } from './performance';
+import { canonical } from './restoreDraft';
 import { isAssessmentList } from './assessment';
 import { isCircuit } from './circuit';
 import { freezeSnapshot as deepFreeze } from "./snapshot";
@@ -18,6 +20,8 @@ export type SavedWorkspace = {
   body: BodyMeasurement | null;
   bodyRevision: number;
   finals: Array<{ snapshot: FinalizedPlan; body: BodyMeasurement | null }>;
+  performances?: PerformanceEntry[];
+  continuation?: {draftId:string;finalId:string};
 };
 
 type Budget = { bytes: number };
@@ -217,9 +221,19 @@ const body = object({
   measuredOn: short, device: text, conditions: text, confirmedBy: short, confirmedAt: short,
   source: enumeration("manual", "image", "pdf"), values: array(metric, metrics.length),
 });
+const actualMinutes=object({minutes:number});
+const actualSets=object({sets:counter,reps:counter,restSeconds:counter});
+const actualDose:Rule=(v,budget)=>v && typeof v==='object' && Object.hasOwn(v,'minutes')
+  ?actualMinutes(v,budget):actualSets(v,budget);
+const performance=object({
+  finalId:short,sessionId:short,performedOn:short,source:enumeration('reported','observed'),
+  rows:array(object({exerciseId:short,state:enumeration('asPlanned','changed','skipped','stopped'),dose:optional(actualDose)}),200),
+});
 const workspace = object({
   version: enumeration(1), setup: object({ visitOrigin:optional(object({visitId:short,finalId:short,edition:counter,date:short,confirmedAt:short})), mode: enumeration("new", "import"), source: text, startDate: short, weeks: number }), member, plan: nullable(plan), body: nullable(body), bodyRevision: counter,
   finals: array(object({ snapshot: final, body: nullable(body) }), 50),
+  performances:optional(array(performance,50*1000)),
+  continuation:optional(object({draftId:short,finalId:short})),
 });
 function confirmedMeasurement(value: BodyMeasurement | null): void {
   if (value === null) return;
@@ -244,14 +258,36 @@ export function decodeWorkspace(value: unknown): SavedWorkspace {
   // Confirmed measurements have a fixed input contract, unlike incomplete planning drafts.
   confirmedMeasurement(result.body);
   const finalIds = new Set<string>();
+  const performedIds=new Set(result.performances?.map(entry=>entry.finalId));
   // Historical approvals remain historical. They are never re-approved against today's policy.
   for (const entry of result.finals) {
     if (!entry.snapshot.id.trim() || finalIds.has(entry.snapshot.id)) throw malformed();
     finalIds.add(entry.snapshot.id);
-    if (citationHistory(entry.snapshot) === 'invalid')
+    const history=citationHistory(entry.snapshot);
+    if (history === 'invalid')
       throw new Error('확정본의 문헌 기록이 해당 판본과 일치하지 않습니다. 현재 작업은 그대로 유지됩니다.');
+    // Match a known stored review format to its original inputs. Do not run
+    // today's review or impose its key format on an older policy.
+    if(history==='matched' && performedIds.has(entry.snapshot.id)){
+      const {plan,member,bodyRevision,review}=entry.snapshot;
+      let matches=false;
+      try { matches=canonical(JSON.parse(review.key))===canonical({policy:review.policyVersion,plan,member,bodyRevision}); }
+      catch { throw malformed(); }
+      if(!matches)
+        throw new Error('수행 기록의 기준이 되는 확정본과 검토 자료가 다릅니다. 현재 작업은 그대로 유지됩니다.');
+    }
     confirmedMeasurement(entry.body);
     deepFreeze(entry);
+  }
+  const problem=performanceProblem(result.performances??[],result.finals);
+  if(problem)throw new Error(problem+' 현재 작업은 그대로 유지됩니다.');
+  if(result.continuation){
+    const {draftId,finalId}=result.continuation;
+    const source=result.finals.at(-1)?.snapshot;
+    const records=result.performances?.filter(r=>r.finalId===finalId);
+    if(!source || source.id!==finalId || !result.plan || result.plan.id!==draftId ||
+        source.plan.id===draftId || !records?.length || records.some(r=>r.rows.some(row=>row.state==='stopped')))
+      throw Error('다음 초안의 기준 확정본과 수행 기록이 일치하지 않습니다.');
   }
   // The setup screen controls new lookups, not an existing comparison.
   // Keep it only while its selected source still matches in this workspace.

@@ -6,6 +6,15 @@ Choose **새 운동계획 만들기** (Create an exercise plan). The case guides
 
 For plans with multiple sessions, use **편집할 회차** (Session to edit) above the exercises to select a session by date. Expand **운동 일정** (Exercise schedule) to add sessions or switch between day, week, month and full-plan views. **이전** (previous) and **다음** (next) cross week and month boundaries. Moving to another session updates the view date and preserves your edits.
 
+## Adjust the next plan from performance records
+
+1. Select a session in the latest approved edition and open **수행 기록 · 다음 계획** (Performance and next plan). Verify that the records belong to the same client and you have permission to compare them.
+2. Check the actual date and source. Use **모두 계획대로** (All as planned) and mark exceptions as **분량 변경** (Changed amount), **하지 않음** (Skipped) or **중단** (Stopped). **기록 반영** applies the entry to the current workspace. Save the workspace to keep it for later. Records stay out of the client handout.
+3. In **다음 계획 조정** (Adjust next plan), check the start date and select changes. If the client walked five of seven planned minutes in session one, you can apply five minutes to session one of the next period. Unselected exercises and unrecorded sessions keep their planned amounts.
+4. Recheck current health and restrictions, then choose **다음 계획 초안 만들기** (Create next draft). Review the whole plan and approve a new edition. Before approval, correcting or deleting a source record prompts you to discard the draft. The previous approved edition stays intact.
+
+At least one main exercise must have been performed within the last 28 days. For standard exercises you can select shorter durations, fewer sets or repetitions, and longer rests. Review older entries, sessions with custom instructions, increases and shorter rests manually. Create a plan manually for stopped exercises, rehabilitation, circuits or starting amounts tied to a specific observation date.
+
 ## Create a first draft
 
 1. In **운동 목표와 일정** (Exercise goals and schedule), check the main goal and age. Select or type the available sessions per week (1–7) and minutes per session (up to 240). If the member can train twice a week but wants one session, expand **최근 7일 운동·희망 일정** (Recent activity and preferences) and enter `1` for the preferred weekly frequency.

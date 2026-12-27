@@ -1,4 +1,4 @@
-import { editPlan } from './model';
+import { editPlan, type FinalizedPlan, type Member } from './model';
 import type { SavedWorkspace } from './storage';
 
 export const canonical = (value: unknown): string => JSON.stringify(value, (_key, item) => item && typeof item === 'object' && !Array.isArray(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item);
@@ -18,5 +18,16 @@ export function restoreDraft(saved:SavedWorkspace,current:SavedWorkspace['finals
   // Reopen only the working copy. Never rewrite a historical approval.
   const draft=saved.plan;
   const reopen=draft?.origin==='imported' && saved.member.rehab && draft.sourceConfirmed && !draft.sourceComparedWithOrders;
-  return {restoredFinals,reopen:!!reopen,draft:reopen ? editPlan(draft,p=>{p.sourceConfirmed=false;}) : draft};
+  const continuation=saved.continuation?.finalId===restoredFinals.at(-1)?.snapshot.id?saved.continuation:undefined;
+  return {restoredFinals,continuation,reopen:!!reopen,draft:reopen ? editPlan(draft,p=>{p.sourceConfirmed=false;}) : draft};
+}
+
+// Returning to an approved edition discards only the derived plan, not updated orders.
+export function reopenAfterCorrection(snapshot:FinalizedPlan,member:Member){
+  const copy=structuredClone(snapshot.plan);
+  if(copy.origin==='imported' && canonical(member.rehab)!==canonical(snapshot.member.rehab)){
+    copy.sourceConfirmed=false;
+    copy.sourceComparedWithOrders=false;
+  }
+  return copy;
 }

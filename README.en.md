@@ -50,6 +50,7 @@ Open the [workspace](http://127.0.0.1:5174), choose **상담 시작** (Start con
 - [Follow-up questions](public-docs/en/consultation.md#follow-up-questions) appear automatically as you record answers. The app uses local AI when configured on the same computer. If it cannot connect, you can finish with the built-in questions.
 - [Check sources and exercise time](public-docs/en/consultation.md#check-sources-and-exercise-time) to review population and source details, overlapping exercise times and restrictions.
 - [Start a multi-week plan from a consultation](public-docs/en/consultation.md#start-a-multi-week-plan-from-a-consultation) to reuse confirmed details and add a goal, weekly schedule and any missing conditions.
+- [Adjust the next plan from performance records](public-docs/en/plan-creation.md#adjust-the-next-plan-from-performance-records) by choosing which actual amounts to carry forward. The previous approved edition stays intact.
 
 ## Key features
 
