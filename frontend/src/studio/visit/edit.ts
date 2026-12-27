@@ -40,7 +40,7 @@ export function editVisit(draft: VisitDraft, update: (next: VisitDraft) => void)
       if (action.status === 'selected') action.status = 'candidate';
     }
   }
-  if(draft.fromMemo) {
+  if(draft.suggestedSummary || draft.suggestedCheck) {
     // Retire the original suggestions on a change of topic or a new exercise
     // agreement, even after a saved consultation has been reopened.
     const newTopic=next.question!==draft.question || next.reason!==draft.reason;
@@ -53,6 +53,8 @@ export function editVisit(draft: VisitDraft, update: (next: VisitDraft) => void)
       if(draft.nextCheck===next.nextCheck) next.nextCheck='';
       delete next.suggestedCheck;
     }
+  }
+  if(draft.fromMemo) {
     const changed=draft.actions.some(before=>{
       const after=next.actions.find(a=>a.id===before.id);
       return before.kind==='exercise' && (!after || before.minutes!==after.minutes ||

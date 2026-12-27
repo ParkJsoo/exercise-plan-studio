@@ -67,11 +67,15 @@ test.describe('새 면담에서 확인한 판의 안내문과 전달 기록',()=
         await hit('현재 불편 없음 확인');
         await hit('운동 제한 없음 확인');
         await field('이 장소에서 할 운동 추가').selectOption('walk');
-        await fill('언제 시작할지','저녁 식사 후');
+        await hit('저녁 식사 후');
+        await expect(field('언제 시작할지')).toHaveValue('저녁 식사 후');
+        await expect(field('행동에 드는 시간 (분)')).toHaveValue('');
         await expect(button('이 문구로 작성하기')).toBeVisible();
         await hit('이 문구로 작성하기');
         await fill('행동에 드는 시간 (분)','7');
         await fill('현장 수행 확인','합성 관찰 기록');
+        await hit('저녁 식사 후');
+        await expect(field('현장 수행 확인')).toHaveValue('합성 관찰 기록');
         await hit('합의한 행동으로 선택하고 검토 준비');
       }else{
         await expect(field('오늘 상담의 요점')).toBeVisible();
@@ -169,4 +173,27 @@ test('방문 이유가 명확하지 않으면 질문을 보여 주고 이유만 
   await hit('항목별 수정·선택');
   await expect(field('방문 이유 선택')).toHaveValue('생활 속 활동 방법');
   await expect(field('반영 · 회원용 질문')).not.toBeChecked();
+});
+
+test('시설 안내 두 칸은 상담자가 선택한 뒤에만 채우고 주제가 바뀌면 직접 고친 부분만 유지한다',async({page})=>{
+  const {hit,field,button,fill}=actions(page);
+  await page.goto('/');
+  for(const name of ['상담 시작','면담 시작','다른 문의','주말 운영 시간 문의','질문 확인하고 안내 작성'])await hit(name);
+  const summary=field('오늘 상담의 요점'), check=field('먼저 확인하거나 다시 상담할 내용');
+  await expect(summary).toHaveValue('');
+  await expect(check).toHaveValue('');
+  await summary.fill('직접 작성');
+  await expect(button('안내 문구 사용')).toHaveCount(0);
+  await summary.clear();
+  await hit('안내 문구 사용');
+  await expect(summary).toHaveValue('주말 운영 시간 확인 방법을 안내했습니다.');
+  await expect(check).toHaveValue('이용할 체육관 안내 데스크에서 주말 운영 시간을 확인하세요.');
+  await expect(field('방문자가 말한 내용·질문 기회 기록')).toHaveValue('');
+  await check.fill('이용할 시설에 직접 문의하세요.');
+  await hit('오늘 질문');
+  await fill('오늘 해결할 질문','평일 회비는 어디서 확인하나요?');
+  await hit('검토 준비');
+  await expect(summary).toHaveValue('');
+  await expect(check).toHaveValue('이용할 시설에 직접 문의하세요.');
+  await expect(button('안내 문구 사용')).toHaveCount(0);
 });

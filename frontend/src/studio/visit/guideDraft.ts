@@ -1,3 +1,4 @@
+import {facilityQuestion} from './interview/extract';
 import type {VisitDraft,VisitAction} from './types';
 import {discussionCandidate} from './suggest';
 import {actionRestriction,exerciseGate,visitNote} from './restrictions';
@@ -7,6 +8,19 @@ export const deferredGuide={
   summary:'운동을 어디까지 해도 되는지 확인이 필요해 오늘은 구체적인 실천을 정하지 않았습니다.',
   nextCheck:'운동을 시작하기 전에 담당자에게 가능한 활동과 제한 사항을 확인하세요.',
 };
+
+// Only offer wording for a complete public question. The counselor chooses
+// whether this was actually the place they directed the visitor to.
+export function deskWording(draft:VisitDraft) {
+  if(draft.reason!=='시설·이용 문의' || draft.handoff.active || draft.actions.length ||
+      draft.summary || draft.nextCheck || draft.fromMemo)return;
+  const match=/^(.+)(은|는) 어디서 확인하나요\?$/.exec(draft.question);
+  if(!match || facilityQuestion(match[1]+' 문의')!==draft.question)return;
+  const subject=match[1];
+  const object=subject+(match[2]==='은'?'을':'를');
+  return {summary:subject+' 확인 방법을 안내했습니다.',
+    nextCheck:'이용할 체육관 안내 데스크에서 '+object+' 확인하세요.'};
+}
 
 // Only echo fields already intended for the visitor, never the private interview.
 export function guideSummary(draft:VisitDraft) {

@@ -38,7 +38,8 @@ async function selectWalk(page:Page){
   const {hit,field,fill}=actions(page);
   await interviewForWalk(page);
   await field('이 장소에서 할 운동 추가').selectOption('walk');
-  await expect(field('언제 시작할지')).toBeFocused();
+  const touch=await page.evaluate(()=>matchMedia('(pointer: coarse)').matches);
+  await expect(touch?page.getByRole('article',{name:'행동 1 편집'}):field('언제 시작할지')).toBeFocused();
   await expect(field('어디서 할지')).toHaveValue('집');
   await expect(field('행동 이름')).toBeHidden();
   await fill('언제 시작할지','저녁 식사 후');

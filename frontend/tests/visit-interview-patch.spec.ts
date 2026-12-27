@@ -1,3 +1,4 @@
+import {deskWording} from '../src/studio/visit/guideDraft';
 import { expect, test } from '@playwright/test';
 import { projectVisit } from '../src/studio/handoutDocument';
 import { editVisit, finalizeVisit, newVisit, reviewVisit, suggestVisitActions, visitReviewCurrent, type VisitDraft } from '../src/studio/visitModel';
@@ -219,4 +220,14 @@ test('방문 목적과 걷기 선호가 충돌하거나 기간 조건이 섞이�
     else expect(summary).toBeUndefined();
     expect(d.member.information.status).toBe('unknown');
   }
+});
+
+test('시설 안내는 단일 질문만 다루며 건강·추가 질문이나 기존 기록을 덮지 않는다',()=>{
+  const d={...newVisit(date),reason:'시설·이용 문의',question:'평일 회비는 어디서 확인하나요?'};
+  expect(deskWording(d)?.nextCheck).toContain('평일 회비를');
+  expect(deskWording({...d,question:'요금은 어디서 확인하나요?'})?.nextCheck).toContain('요금을');
+  for(const question of ['요금은 어디서 확인하나요? 환불은요?','무릎 통증. '+d.question,'기타 문의는 어디서 확인하나요?'])
+    expect(deskWording({...d,question})).toBeUndefined();
+  expect(deskWording({...d,nextCheck:'확인처 지정'})).toBeUndefined();
+  expect(deskWording({...d,reason:'운동 시작'})).toBeUndefined();
 });

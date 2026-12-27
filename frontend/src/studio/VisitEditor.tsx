@@ -8,7 +8,7 @@ import { choiceProblem } from './exerciseChoicesModel';
 import { VisitTranscript, visitReasons } from './VisitTranscript';
 import { interviewAnswers } from './visit/memo';
 import { Answer } from './Interview';
-import { guideSummary, guideWording, memoWalk } from './visit/guideDraft';
+import { deskWording, guideSummary, guideWording, memoWalk } from './visit/guideDraft';
 import { exerciseGate } from './visit/restrictions';
 import { metricName } from './bodyMeasurement';
 import { excludedDirections } from './visitDirections';
@@ -229,7 +229,15 @@ function ActionForm({ action, index, onChange: commit, draft, onApply, guided }:
     </header>
     {simple && <>
       {restriction}
-      <div className="visit-schedule">{schedule}{duration}</div>
+      <div className="visit-schedule">
+        {schedule}
+        <div className="visit-starts" role="group" aria-label="시작 시점 선택">
+          {['아침 식사 후','점심 식사 후','저녁 식사 후','퇴근 후'].map(when=>
+            <button key={when} type="button" aria-pressed={action.when===when}
+              onClick={()=>{if(action.when!==when)onChange({when});}}>{when}</button>)}
+        </div>
+        {duration}
+      </div>
       {limit}
       {example}
     </>}
@@ -287,6 +295,7 @@ export function VisitEditor({ ref, draft, ageBand,lookupActive, fromGuided, star
   const [hasPublicFacts]=useState(!!draft.publicFacts);
   const [afterInterview]=useState(!!fromGuided && !!draft.question.trim() && !!draft.reason.trim());
   const explanation=afterInterview && !draft.actions.length && (draft.reason==='시설·이용 문의' || generalQuestion(draft.question));
+  const desk=explanation && deskWording(draft);
   const [pane, setPane] = useState<Pane>(afterInterview ? explanation?'review':'facts':'question');
   const lookup=lookupActive && draft.reason!=='시설·이용 문의' && !draft.handoff.active &&
     <QuestionEvidence key={draft.revision} question={draft.question} draft={draft} ageBand={ageBand} notes={original?[original]:[]}/>;
@@ -391,7 +400,9 @@ export function VisitEditor({ ref, draft, ageBand,lookupActive, fromGuided, star
     const article=sectionRefs.current.actions?.querySelectorAll<HTMLElement>('.visit-action')[index];
     if (!article || sectionRefs.current.actions?.dataset.active!=='true') return;
     const start=article.querySelector<HTMLInputElement>('#visit-when');
-    (start && !start.value ? start : article).focus({preventScroll:true});
+    // Let touch users choose a time without opening the software keyboard.
+    const typeFirst=start && !start.value && !window.matchMedia('(pointer: coarse)').matches;
+    (typeFirst ? start : article).focus({preventScroll:true});
     article.scrollIntoView({block:'start'});
   };
   // A disclosure or the place picker can disappear when its first action is
@@ -694,6 +705,14 @@ export function VisitEditor({ ref, draft, ageBand,lookupActive, fromGuided, star
         {original && !draft.actions.length && <details className="transcript-reference"><summary>면담 원문 대조 · 안내문에 옮긴 문장은 전달됩니다</summary><p>{original}</p></details>}
         {draft.question.trim() && <blockquote className="visit-prompt">{draft.question}</blockquote>}
         {pane==='review' && lookup}
+        {desk && <div className="visit-answer-row">
+          <strong>체육관 안내 데스크를 알려 드렸다면</strong>
+          <p>{desk.summary} {desk.nextCheck}</p>
+          <button type="button" onClick={()=>update(v=>{
+            v.summary=desk.summary;v.nextCheck=desk.nextCheck;
+            v.suggestedSummary=true;v.suggestedCheck=true;
+          })}>안내 문구 사용</button>
+        </div>}
         {excludedDirections(draft).map(message=><p className="studio-notice error" role="alert" key={message}>{message}</p>)}
         {!draft.summary && selected.length>0 && <details className="visit-wording">
           <summary>함께 정한 요점 고르기</summary>
