@@ -34,7 +34,7 @@ import { scrollMemberField, WorkMember, WorkSummary } from './WorkMember';
 import { PlanOutput } from './PlanOutput';
 import { HandoutActions } from './Handout';
 import { projectPlan } from './handoutDocument';
-import { OutputSaveNotice, StudioHeader, StudioFooter, WorkflowSteps, type Entry } from './StudioFrame';
+import { OutputSaveNotice, StudioHeader, StudioFooter, WorkflowSteps, type Entry, type VisitMode } from './StudioFrame';
 import { StartChoices } from './StartChoices';
 import { PlanSchedule } from './PlanSchedule';
 import './planSetup.css';
@@ -53,20 +53,20 @@ export function Studio({entry}:{entry?:Entry}) {
 function StudioSession({entry}:{entry?:Entry}) {
   const [generation,reset]=useState(0);
   const seed = useRef<VisitContext | null>(null);
-  const [visiting, setVisiting] = useState(entry==='visit' || entry==='memo' || entry==='archive' ? entry : null);
+  const [visiting, setVisiting] = useState(entry==='visit' || entry==='memo' || entry==='guided' || entry==='archive' ? entry : null);
   useEffect(() => { if (visiting) seed.current = null; }, [visiting]);
   return visiting
-    ? <VisitStudio initialContext={seed.current ?? {}} startMemo={visiting==='memo'} startArchive={visiting==='archive'}
+    ? <VisitStudio initialContext={seed.current ?? {}} startMemo={visiting==='memo'} startGuided={visiting==='guided'} startArchive={visiting==='archive'}
         onExit={()=>{reset(v=>v+1);setVisiting(null);}} />
     : <PlanStudio entry={generation===0?entry:undefined} key={generation} onNew={()=>reset(v=>v+1)} onArchive={()=>setVisiting('archive')}
-        onVisit={(context,startMemo)=>{seed.current=context;setVisiting(startMemo?'memo':'visit');}} />;
+        onVisit={(context,mode)=>{seed.current=context;setVisiting(mode);}} />;
 }
-function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive:()=>void; onNew:()=>void; onVisit: (context: VisitContext, startMemo:boolean) => void }) {
+function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive:()=>void; onNew:()=>void; onVisit: (context: VisitContext|null, mode:VisitMode) => void }) {
   const vault=useVault();
   const [workKey,setWorkKey]=useState(newKey);
   const baseline=useRef<string|null>(null);
   const [picker,setPicker]=useState<WorkChoice[]|null>(null);
-  const [switching, setSwitching] = useState<'visit'|'memo'|'archive'|null>(null);
+  const [switching, setSwitching] = useState<VisitMode|'archive'|null>(null);
   const transition = useTransitionFocus(!!switching, () => setSwitching(null));
   const [step, setStep] = useState<'start' | 'setup' | 'work' | 'output'>(entry==='new'||entry==='import'?'setup':'start');
   const [resumeStage,setResumeStage]=useState<'setup'|'work'|'output'>('setup');
@@ -256,7 +256,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive
       (member.rehab && (canonical(plan.sessions)!==canonical(draft.sessions) || draft.progression!==plan.progression))
     )) { draft.sourceConfirmed=false; draft.sourceComparedWithOrders=false; }
   })); closeComparison(); setPrevious(null); setProfessionalChecked(false); } }
-  function enterVisit(startMemo=false) { onVisit(structuredClone({ member, body, bodyRevision }),startMemo); }
+  function enterVisit(mode:VisitMode) { onVisit(structuredClone({ member, body, bodyRevision }),mode); }
   const hasWork=!!plan || dirty || !!baseline.current;
   function chooseArchive(button:HTMLButtonElement) {
     if(!hasWork)return onArchive();
@@ -264,13 +264,13 @@ function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive
     setMessage('');
     setSwitching('archive');
   }
-  function chooseVisit(button: HTMLButtonElement,startMemo:boolean) {
+  function chooseVisit(button: HTMLButtonElement,mode:VisitMode) {
     if (hasWork) {
       setMessage('');
       transition.remember(button);
-      setSwitching(startMemo?'memo':'visit');
+      setSwitching(mode);
     }
-    else enterVisit(startMemo);
+    else onVisit(null,mode);
   }
   function begin(kind: 'new' | 'import') {
     setMessage('');
@@ -651,7 +651,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive }: { entry?:Entry; onArchive
           <div className="button-row">
             <button className={dirty && workspaceText===savedText?'primary':undefined} onClick={transition.cancel}>계획 화면 유지</button>
             {workspaceText!==savedText && <button className="primary" onClick={saveLocal}>현재 계획 먼저 저장</button>}
-            <button className={dirty?'discard-action':'primary'} onClick={()=>switching==='archive'?onArchive():enterVisit(switching==='memo')}>
+            <button className={dirty?'discard-action':'primary'} onClick={()=>switching==='archive'?onArchive():enterVisit(switching)}>
               {switching==='archive'?(dirty?'저장하지 않고 목록 열기':'상담 목록 열기'):(dirty?'저장하지 않고 상담 시작':'같은 방문자의 상담 시작')}
             </button>
           </div>

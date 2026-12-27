@@ -126,3 +126,20 @@ test('불명확한 시간과 타인·비공유·제한 단서는 후보에서 �
   expect(changed.safety).toBe(true);
   expect(changed.next.kind).toBe('review');
 });
+
+test('반복 중단과 지금의 보류 의사를 구분한다',()=>{
+  const s=say(initial(),'꾸준히 운동하고 싶은데 매번 그만둬요.','purpose');
+  expect(s.hold).toBe(false);
+  expect(s.next).toMatchObject({topic:'barrier'});
+  expect(say(s,'오늘은 그만할래요.','barrier').hold).toBe(true);
+});
+
+test('답변의 주제가 바뀌면 기존 자리의 답으로 간주하지 않는다',()=>{
+  const s=say(say(initial(),'운동 시작','purpose'),'이용 요금만 궁금해요','place');
+  expect(s.next.kind).toBe('review');
+  expect(s.candidates.filter(c=>c.state==='proposed')).toMatchObject([{field:'request',quote:'이용 요금만 궁금해요'}]);
+  const t=say(start(),'걷기를 시작하고 싶어요',null,{targetTurnId:1,field:'request'});
+  expect(t.candidates.filter(c=>c.state==='proposed')).toMatchObject([{field:'request',quote:'걷기를 시작하고 싶어요'}]);
+  for(const marker of ['김민수님은','성함 김민수','김민수 씨가'])
+    expect(say(initial(),marker+' 운동 시작').privateNote).toBe(true);
+});

@@ -2,7 +2,7 @@ import {useLayoutEffect,useRef,useState} from 'react';
 import {useVault} from './VaultProvider';
 import type {VaultAccess} from './vault';
 
-export function useAutosave(id:string,text:string,dirty:boolean,blocked:boolean,save:(db:VaultAccess)=>Promise<void>) {
+export function useAutosave(id:string,text:string,dirty:boolean,blocked:boolean,save:(db:VaultAccess)=>Promise<void>,paused=false) {
   const vault=useVault();
   const [target,setTarget]=useState('');
   const enabled=target===id;
@@ -19,18 +19,19 @@ export function useAutosave(id:string,text:string,dirty:boolean,blocked:boolean,
   }
   useLayoutEffect(()=>{
     const slot=vault.flush;
-    slot.current=enabled && dirty && !vault.locked?()=>blocked?Promise.resolve(false):write(true):null;
+    slot.current=enabled && dirty && !vault.locked && !paused?()=>blocked?Promise.resolve(false):write(true):null;
     return ()=>{slot.current=null;};
-  },[enabled,dirty,blocked,vault.locked]);
+  },[enabled,dirty,blocked,vault.locked,paused]);
   useLayoutEffect(()=>{
-    if(vault.locked)return;
+    if(vault.locked || paused)return;
     if(!dirty && enabled)setFailure('');
     if(!enabled||!dirty||blocked)return;
     const timer=setTimeout(()=>void write(true),800);
     const flush=()=>{if(document.hidden){clearTimeout(timer);void write(true);}};
     document.addEventListener('visibilitychange',flush);
     return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',flush);};
-  },[id,enabled,text,dirty,blocked,vault.locked]);
+  },[id,enabled,text,dirty,blocked,vault.locked,paused]);
+  if(paused)return enabled ? <span>면담 중 자동 저장 일시 중지</span> : null;
   return <>
     <button className="auto-toggle" aria-pressed={enabled}
       aria-label={enabled?'자동 저장 끄기':'이 작업 자동 저장 켜기'} disabled={!enabled&&blocked} onClick={async()=>{

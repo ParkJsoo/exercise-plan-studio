@@ -6,13 +6,14 @@ const uncertain = /아니|아닌|정정|취소|없|않|못 |말고|싫|안\s*(?:
 const past = /과거|작년|예전|그때|지난|전에|당시/;
 const restriction = /허용|허가|금지|중단|보류|불가|말라|말랬|쉬라|하지마|하지말|쉬어|제한|수술|병원|의사|피하|금물|재활|통원|담당자|못하게|안된/;
 const discomfort = /불편|아팠|아파|아프|통증|부상|다쳤/;
-const holdPattern = /운동.{0,10}(?:보류|안할|안하|않|원치|싫|나중|다음에|말고|그만)|실천.{0,8}(?:보류|않|원치|안할)|설명만|결과만/;
+const holdPattern = /운동.{0,10}(?:보류|안할|안하|않|원치|싫|나중|다음에|말고|그만(?:할|하겠|하고싶))|오늘(?:은)?그만할|실천.{0,8}(?:보류|않|원치|안할)|설명만|결과만/;
 const privatePhrase = /비공유|공유하지|남기지|기록하지|보여주지|적지말|말하지|비밀|보내지|공개하지|전달하지/;
 export function signals(text:string) {
   const clean=text.normalize('NFKC').replace(/\s/g,'');
   const hold=holdPattern.test(clean);
   const restricted=restriction.test(clean);
-  const privateNote=privateInterview(text) || privateAttribution.test(clean) || privatePhrase.test(clean);
+  const privateNote=privateInterview(text) || privateAttribution.test(clean) || privatePhrase.test(clean) ||
+    /님|씨(?:는|가|의|에게|께|도|[.,]|$)|라고(?:해요|합니다)|회원|고객|성함|번호|관리용|아이디|코드|차트|연락|전화|카톡|계좌|비번|\d{5}|[a-z]{1,8}[-_]?\d{3,}/i.test(clean);
   const caution=!!interviewCaution(text);
   const voluntary=/^(?:오늘은?)?(?:운동|실천)(?:은|을)?(?:보류|원치않|하지않|정하지않|안할)(?:할게요|할래요|을래요|습니다|겠어요|요)?[.!]?$/.test(clean);
   const safety=!voluntary && (restricted || discomfort.test(clean) ||
@@ -48,6 +49,10 @@ export function extract(turn:Turn):Candidate[] {
   };
   const flag=signals(text);
   if(flag.privateNote || flag.safety || flag.hold || /^(?:잘\s*)?(?:모르|몰라|미정|미확인|기억이?\s*안)/.test(text))return [];
+  if(correction && correction.field!=='whole' && correction.field!=='minutes' && !flag.caution){
+    add(correction.field,text);
+    return list;
+  }
   if((asked==='purpose' || asked==='priority' || turn.kind==='opening') && !/[?？].+[?？]/s.test(text))add('request',text);
   if(asked==='experience' || asked==='activity' || asked==='preference' || asked==='equipment'){
     if(!flag.caution) add(asked,text);

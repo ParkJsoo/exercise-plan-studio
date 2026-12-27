@@ -4,7 +4,13 @@ import { changePassword, resume, unlock, vaultAccess, vaultInfo, type VaultAcces
 
 type Task=(db:VaultAccess)=>Promise<void>|void;
 type Request={task:Task; fail:(message:string)=>void; finish:(ok:boolean)=>void; info:ReturnType<typeof vaultInfo>};
-type Controls={flush:{current:(()=>Promise<boolean>)|null};locked:boolean;run:(task:Task,fail:(message:string)=>void,background?:boolean)=>Promise<boolean>; lock:ReactNode;manage:ReactNode;dialogs:ReactNode};
+type Controls={
+  flush:{current:(()=>Promise<boolean>)|null};
+  beforeClose:{current:(()=>boolean)|null};
+  locked:boolean; covered:boolean; busy:boolean;
+  run:(task:Task,fail:(message:string)=>void,background?:boolean)=>Promise<boolean>;
+  lock:ReactNode;manage:ReactNode;dialogs:ReactNode;
+};
 const Context=createContext<Controls|null>(null);
 export const useVault=()=>useContext(Context)!;
 const message=(e:unknown)=>e instanceof Error&&e.constructor===Error?e.message:'저장소를 열 수 없습니다. 이 브라우저의 권한을 확인하세요.';
@@ -30,6 +36,7 @@ export function VaultProvider({children}:{children:(initial:boolean)=>ReactNode}
   const active=useRef(false);
 
   const flush=useRef<(()=>Promise<boolean>)|null>(null);
+  const beforeClose=useRef<(()=>boolean)|null>(null);
   const [locked,setLocked]=useState<{proof:string;readonly:boolean}>();
   const [manage,setManage]=useState(false);
   const [notice,setNotice]=useState('');
@@ -128,6 +135,9 @@ export function VaultProvider({children}:{children:(initial:boolean)=>ReactNode}
       <button onClick={()=>setClosing(false)}>현재 화면 유지</button>
       <button className="primary" onClick={()=>suspend(true)}>입력 유지하고 잠그기</button>
       <button disabled={busy} onClick={async()=>{
+        // A destructive lock replaces the whole workspace. A screen-only lock
+        // must still hide the current input immediately, even from another tab.
+        if(beforeClose.current && !beforeClose.current()){setClosing(false);return;}
         if(flush.current && !await flush.current()){setClosing(false);setNotice('');warn('자동 저장을 완료하지 못했습니다. 입력을 확인한 뒤 다시 저장하세요.');return;}
         setSession(undefined);setClosing(false);warn('');reset(v=>v+1);window.scrollTo(0,0);
       }}>화면 닫고 잠그기</button>
@@ -177,7 +187,8 @@ export function VaultProvider({children}:{children:(initial:boolean)=>ReactNode}
       </form>}
     </Modal>}
   </>;
-  return <Context.Provider value={{run,lock,manage:manageButton,dialogs,flush,locked:!!locked}}>
+  return <Context.Provider value={{run,lock,manage:manageButton,dialogs,flush,beforeClose,locked:!!locked,
+    covered:!!locked || closing || manage || !!request,busy}}>
     <div style={{display:locked?'none':'contents'}} inert={!!locked}>
       <Fragment key={generation}>{children(!generation)}</Fragment>
     </div>

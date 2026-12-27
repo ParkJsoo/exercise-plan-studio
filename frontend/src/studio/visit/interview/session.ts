@@ -44,7 +44,13 @@ function submit(s:InterviewSession,t:Turn) {
   s.hold ||= flags.hold;
   const intent=purpose(t.text);
   if(intent!=='practice' || s.purpose==='unknown' || t.asked==='priority' || t.correction?.field==='whole')s.purpose=intent;
-  let items=extract(t);
+  // A change of visit purpose is not an answer to the previous setting question.
+  const redirected=!t.correction && (intent==='facility' || intent==='explanation');
+  let items=extract(redirected?{...t,asked:'purpose'}:t);
+  if(redirected && s.turns.length){
+    for(const c of s.candidates)if(c.field==='request')c.state='superseded';
+    s.known.purpose=t.text;
+  }
   if(t.correction){
     const {targetTurnId,field}=t.correction;
     const targets=s.candidates.filter(a=>a.state!=='superseded' && a.turnId===targetTurnId &&

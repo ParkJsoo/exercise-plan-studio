@@ -1,4 +1,5 @@
-import { OutputSaveNotice, StorageBar, StudioHeader, WorkflowSteps } from './StudioFrame';
+import { guidedAvailable, OutputSaveNotice, StorageBar, StudioHeader, WorkflowSteps } from './StudioFrame';
+import { GuidedInterview } from './GuidedInterview';
 import { VisitReviewContext } from './ReviewContext';
 import { choiceProblem } from './exerciseChoicesModel';
 import { useTransitionFocus } from './useTransitionFocus';
@@ -23,6 +24,18 @@ type Transition = { kind:'next' } | { kind:'exit' } | { kind:'load'; id:string; 
 const fresh = (context?:Context):VisitRecord => ({version:1,draft:newVisit(seoulDate(),context),entries:[],handoffAt:null});
 const methods = { paper:'인쇄물 직접 전달', pdf:'PDF 파일 전달', screen:'확정 안내문을 방문자와 함께 읽음' } as const;
 const errorText = (e:unknown) => e instanceof Error ? e.message : '작업을 완료하지 못했습니다. 현재 상담은 유지됩니다.';
+
+type InterviewInput = {mode:'interview'} | {mode:'facts'; field?:'health'|'restrictions'; excerpt?:string};
+type InterviewPanel = InterviewInput | {mode:'handoff'; priorName:string; returnTo:InterviewInput};
+
+function supportsInterview(d:VisitDraft){
+  const m=d.member;
+  return validDate(d.date) && d.date<=seoulDate() && !d.actions.length && !d.handoff.active &&
+    !d.handoff.record && !d.handoff.procedure && !d.fromMemo && !d.summary && !d.nextCheck && !d.publicFacts &&
+    !d.teachBack && !m.rehab && !m.assessments?.length && !m.inventory && !m.equipment.length &&
+    !m.exerciseChoices?.length && [m.information,m.health,m.restrictions].every(f=>
+      f.status==='unknown' && !f.value && !f.source && !f.confirmedAt);
+}
 
 // These are editor shortcuts for findings from the current review only.
 // Keep navigation out of the signed review and saved visitor record.
@@ -57,7 +70,9 @@ function destination(finding:VisitReview['findings'][number],draft:VisitDraft):V
   }
 }
 
-export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive=false }:{initialContext:Context;startMemo?:boolean;startArchive?:boolean;onExit:()=>void}) {
+export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive=false,startGuided=false }:{
+  initialContext:Context;startMemo?:boolean;startArchive?:boolean;startGuided?:boolean;onExit:()=>void;
+}) {
   const vault=useVault();
   const [record,setRecord] = useState<VisitRecord>(()=>fresh(initialContext));
   const {draft,entries,handoffAt} = record;
@@ -72,6 +87,16 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
   const [bodyDirty,setBodyDirty] = useState(false);
   const [choicePending,setChoicePending] = useState(false);
   const [epoch,setEpoch] = useState(0);
+  // Origin, not the revision counter, distinguishes a new visitor with basic
+  // details already filled in from a restored or transferred record.
+  const [newVisitor,setNewVisitor]=useState(!initialContext.member && !initialContext.body);
+  const [panel,setPanel]=useState<InterviewPanel|null>(()=>
+    guidedAvailable && startGuided && newVisitor && supportsInterview(draft)?{mode:'interview'}:null);
+  const guiding=panel!==null;
+  const direct=panel?.mode==='handoff'?panel.returnTo:panel;
+  const openedGuide=useRef(startGuided);
+  const [hidden,setHidden]=useState(document.hidden);
+  const directEditor=useRef<HTMLDivElement>(null);
   const [error,setError] = useState('');
   const [message,setMessage] = useState('');
   const [pending,setPending] = useState<Transition|null>(null);
@@ -123,7 +148,7 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
     return transferred ? '' : canonicalVisit(record);
   });
   const text=canonicalVisit(record);
-  const unsaved = saved !== text || bodyDirty || choicePending;
+  const unsaved = saved !== text || bodyDirty || choicePending || guiding;
   const index = entries.findIndex(e=>e.final.id===shown), entry = entries[index];
   const confirmed=entries.some(e=>e.final.revision===draft.revision);
   const undelivered = entries.filter(e=>!e.receipt).length;
@@ -175,7 +200,63 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
   const visitor=useRef(draft.id);
   const currentRecord=useRef(record);
   useLayoutEffect(()=>{currentRecord.current=record;},[record]);
-  const automatic=useAutosave(draft.id,text,saved!==text || choicePending,choicePending,persist);
+  const automatic=useAutosave(draft.id,text,saved!==text || choicePending,choicePending,persist,guiding);
+  const canStart=guidedAvailable && !guiding && newVisitor && !entries.length && !review && !handoffAt && supportsInterview(draft);
+  const panelActive=panel?.mode==='interview' && !hidden && !vault.covered && !pending && !reading;
+  useLayoutEffect(()=>{
+    if(!guiding)return;
+    const slot=vault.beforeClose;
+    slot.current=()=>window.confirm('면담 입력과 저장하지 않은 상담을 버리고 잠글까요? 취소하면 면담으로 돌아갑니다.');
+    const visibility=()=>setHidden(document.hidden);
+    visibility();
+    document.addEventListener('visibilitychange',visibility);
+    return ()=>{slot.current=null;document.removeEventListener('visibilitychange',visibility);};
+  },[guiding,vault.beforeClose]);
+  useLayoutEffect(()=>{
+    if(!panel || panel.mode==='interview')return;
+    const field=panel.mode==='handoff'?'#visit-professional':panel.field?
+      panel.field==='health'?'[aria-label="확인 상태 · 불편·건강 상태"]':'[aria-label="확인 상태 · 담당자 운동 제한"]':
+      'input[type=number]';
+    directEditor.current?.querySelector<HTMLElement>(field)?.focus({preventScroll:true});
+    directEditor.current?.scrollIntoView({block:'start'});
+  },[panel]);
+  function startInterview(){act(()=>{
+    if(!canStart || vault.covered || pending)return;
+    if(vault.busy || reading)throw new Error('저장소 작업이 끝난 뒤 면담을 시작하세요.');
+    if(bodyDirty || choicePending)throw new Error('측정 자료와 운동 조건을 먼저 적용하거나 취소하세요.');
+    openedGuide.current=true;
+    setReview(null);setAck(false);setPanel({mode:'interview'});
+    window.scrollTo(0,0);
+  });}
+  function applyInterviewResult(next:VisitDraft){
+    if(!panelActive || currentRecord.current!==record || next.id!==draft.id || document.hidden)return;
+    setPanel(null);setNewVisitor(false);changeDraft(next);setError('');
+    setMessage('선택한 내용만 상담에 반영했습니다. 건강 상태와 운동 제한은 직접 확인하세요.');
+  }
+  function discardInterview(empty=false){
+    if(!panelActive)return;
+    if(empty){setPanel(null);setError('');return;}
+    if(window.confirm('반영 전 면담과 이 상담의 미저장 변경을 버리고 시작 화면으로 돌아갈까요?'))onExit();
+  }
+  function startHandoff(){
+    if(!panel || panel.mode==='handoff' || draft.handoff.active)return;
+    setPanel({mode:'handoff',priorName:draft.professional,returnTo:panel});
+    changeDraft(editVisit(draft,v=>{v.handoff.active=true;}));
+    setError('');
+  }
+  function backToInterview(){
+    if(panel?.mode==='handoff'){
+      if((draft.handoff.record || draft.handoff.procedure || panel.priorName!==draft.professional) &&
+          !window.confirm('인계에 입력한 내용을 버리고 면담으로 돌아갈까요?'))return;
+      changeDraft(editVisit(draft,v=>{
+        v.handoff={active:false,procedure:'',record:''};v.professional=panel.priorName;
+      }));
+    } else if(bodyDirty){
+      setError('측정 자료를 확인하거나 체성분 없이 계속을 선택하세요.');return;
+    }
+    setPanel(panel?.mode==='handoff'?panel.returnTo:{mode:'interview'});
+    setError('');setMessage('');window.scrollTo(0,0);
+  }
   function pendingDates(){
     if(!choicePending)return false;
     setMessage('');
@@ -183,6 +264,7 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
     return true;
   }
   function save(){
+    if(guiding){setError('면담을 정리해 적용하거나 인계를 확정한 후 저장하세요. 면담 원문은 저장되지 않습니다.');return;}
     if(pendingDates())return;
     setError('');setMessage('');
     void vault.run(async db=>{
@@ -192,6 +274,7 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
   }
   function resetState(next:VisitRecord, nextToken:string|null){
     visitor.current=next.draft.id;
+    setPanel(null);setNewVisitor(nextToken===null);
     setRecord(next);token.current=nextToken;setSaved(canonicalVisit(next));setView('edit');setReview(null);setAck(false);setShown('');setBodyDirty(false);setEpoch(v=>v+1);setMethod('');setReceivedBy('');setPending(null);closeArchive();
   }
   function validateTransition(t:Transition){
@@ -241,7 +324,8 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
     setView('review');
   }
   function inspect(){act(()=>{
-    if(pendingDates())return;
+    if(guiding || pendingDates())return;
+    setNewVisitor(false);
     setSignatureMode(unresolved(draft.professional)?'correction':null);
     setReview(reviewVisit(draft));
     setAck(false);
@@ -268,6 +352,8 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
   function handoff(){act(()=>{
     if(pendingDates())return;
     if(!draft.handoff.active || !draft.handoff.procedure.trim() || !draft.handoff.record.trim() || !draft.professional.trim() || !validDate(draft.date))throw new Error('상담일·상담자와 기관 대응 절차/출처·실제 인계 내용을 입력하세요.');
+    if(guiding)setBodyDirty(false);
+    setPanel(null);
     setRecord(p=>({...p,handoffAt:new Date().toISOString()}));setReview(null);setAck(false);setView('edit');setMessage('중단·인계를 기록했습니다. 일반 안내문 확정·전달로 처리하지 않았습니다.');
   });}
   const records=archive && <section>
@@ -305,15 +391,16 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
       {browsing && pending.kind==='load' ? <p id="visit-transition">보관 번호 {pending.id.slice(0,8)}의 상담과 확정 이력을 엽니다.</p> :
       <div id="visit-transition">
         <p><strong>{unsaved?'닫으면 저장하지 않은 변경이 사라집니다.':'현재 초안에 새 변경은 없습니다.'}</strong>{undelivered>0 && ` 미전달 확정본 ${undelivered}개`}</p>
+        {guiding && <p>입력 중인 답변과 면담 기록은 저장되지 않았습니다. 남기려면 현재 상담을 유지하고 면담을 정리하세요.</p>}
         {bodyDirty && <p>체성분 원본과 확인 전 입력은 저장해도 사라집니다. 상담에서 먼저 확인하세요.</p>}
         <p>{pending.kind==='load'?'선택한 상담만 열고 현재 자료와 합치지 않습니다.':
           pending.kind==='next'?'다음 상담에는 이전 방문자의 정보를 가져오지 않습니다.':'저장한 내용은 시작 화면의 ‘저장한 상담’에서 다시 열 수 있습니다. 상담 제한은 계획으로 옮겨지지 않습니다.'}</p>
       </div>}
       <div className="visit-control-row">
-        {!browsing && saved!==text && <button className="primary" onClick={save}>닫기 전 상담 저장</button>}
+        {!browsing && !guiding && saved!==text && <button className="primary" onClick={save}>닫기 전 상담 저장</button>}
         <button className={unsaved && saved===text?'primary':undefined} onClick={confirmation.cancel}>{browsing?'목록으로 돌아가기':'현재 상담 유지'}</button>
         <button className={unsaved?'discard-action':'primary'} onClick={completeTransition}>
-          {unsaved?'저장하지 않고 닫기':pending.kind==='load'?'선택한 상담 열기':pending.kind==='next'?'빈 상담 시작':'시작 화면으로 돌아가기'}
+          {guiding?'면담과 미저장 변경 버리기':unsaved?'저장하지 않고 닫기':pending.kind==='load'?'선택한 상담 열기':pending.kind==='next'?'빈 상담 시작':'시작 화면으로 돌아가기'}
         </button>
       </div>
     </section>}
@@ -325,7 +412,23 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
         <button type="button" disabled={reading} className="primary" onClick={()=>act(closeArchive)}>빈 상담 시작</button>
       </div>
     </div> : <>
-    <div hidden={view!=='edit' || !!handoffAt} className="no-print"><VisitEditor ref={editor} startMemo={startMemo && !epoch && draft.revision===1} onMemoReview={inspectMemo} key={`${draft.id}:${epoch}`} draft={draft} onChange={changeDraft} onBodyDraftChange={setBodyDirty} onChoicePending={setChoicePending} onReview={inspect}/></div>
+    {panel && <div className="no-print">
+      {panel.mode==='facts' && <div className="visit-control-row">
+        <button type="button" onClick={startHandoff}>중단·인계</button>
+      </div>}
+      <div hidden={panel.mode!=='interview'}>
+        <GuidedInterview draft={draft} epoch={epoch} active={panelActive}
+          onApply={applyInterviewResult} onDiscard={discardInterview} onHandoff={startHandoff}
+          onEditFacts={(field,excerpt)=>{if(panelActive)setPanel({mode:'facts',field,excerpt});}}/>
+      </div>
+    </div>}
+    {panel?.mode!=='interview' && <div hidden={view!=='edit' || !!handoffAt} ref={directEditor} className="no-print">
+      <VisitEditor ref={editor} startMemo={startMemo && !openedGuide.current && !epoch && draft.revision===1} onMemoReview={inspectMemo}
+        key={`${draft.id}:${epoch}`} draft={draft} onChange={changeDraft} onBodyDraftChange={setBodyDirty}
+        onChoicePending={setChoicePending} onReview={inspect} onGuided={canStart ? startInterview : undefined}
+        direct={panel ? {mode:panel.mode,measurement:direct?.mode==='facts' && !direct.field,
+          excerpt:panel.mode==='facts'?panel.excerpt:undefined,back:backToInterview}:undefined}/>
+    </div>}
     {handoffAt && <section className="visit-panel no-print"><h2>중단·인계 기록</h2><p>{draft.date} · {draft.professional} · {draft.handoff.procedure}</p><p>{draft.handoff.record}</p><p>일반 상담 종결·전달이 아닙니다.</p></section>}
     {draft.handoff.active && !handoffAt && <div className="visit-panel no-print"><p>현장 담당자가 확인한 기관 절차를 따르세요. 일반 안내문으로 종결하지 않습니다.</p><button className="primary" onClick={handoff}>실제 인계 기록 확정</button></div>}
     {view==='review' && review && <section className="visit-panel visit-conclusion no-print">
@@ -408,11 +511,12 @@ export function VisitStudio({ initialContext,onExit,startMemo=false,startArchive
       <StorageBar onCollapse={closeArchive} lock={vault.lock} save={<button className="save-current" onClick={save}>이 상담 저장</button>} automatic={automatic}
         info={<div className="frame-info"><details><summary>상담 저장 범위</summary><p>저장하지 않은 작업은 재시작 시 복구되지 않습니다. 회원 정보·측정값, 작성 중인 TUG와 정정 이력, 상담 초안·확정본·전달 기록은 암호화한 뒤 사이트 데이터를 삭제할 때까지 이 기기에 남습니다. 체성분 원본과 확인 전 입력은 저장하지 않습니다. 공용 기기에서는 저장하지 마세요.</p></details></div>}
         records={records}
-        status={choicePending?'운동 조건의 날짜를 적용하거나 취소한 뒤 저장하세요.':bodyDirty?'확인 전 체성분 자료는 저장되지 않습니다.':unsaved?'저장하지 않은 상담 변경이 있습니다.':
+        status={guiding?'면담 원문은 이 화면에만 남습니다. 기존 저장본과 백업에는 이번 면담이 없습니다.':choicePending?'운동 조건의 날짜를 적용하거나 취소한 뒤 저장하세요.':bodyDirty?'확인 전 체성분 자료는 저장되지 않습니다.':unsaved?'저장하지 않은 상담 변경이 있습니다.':
           token.current?'현재 화면에 새 변경이 없습니다.':undefined}>
         <button disabled={reading} onClick={()=>act(archive?closeArchive:readArchive)}>보관한 상담 열기</button>
         {vault.manage}
-        <BackupButton source={{kind:"visit",key:visitPrefix+draft.id,data:record}} canExport={!choicePending} restored={closeArchive}/>
+        {guiding ? <span>면담을 정리하거나 인계를 확정한 후 백업·복원을 이용하세요.</span> :
+          <BackupButton source={{kind:"visit",key:visitPrefix+draft.id,data:record}} canExport={!choicePending} restored={closeArchive}/>}
       </StorageBar>
     </footer></>}
     </div>

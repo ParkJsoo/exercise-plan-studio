@@ -106,6 +106,8 @@ export function previewPatch(draft:VisitDraft, session:InterviewSession, selecti
         (target==='activity' || target==='experience') && draft.member.memoContext?.[target])
       throw new Error('연결된 활동이나 운동 경험은 기존 기록에서 직접 대조하세요.');
     if (signals(after).privateNote) throw new Error('개인정보와 내부 기록은 선택한 내용에서 빼세요.');
+    if (session.privateNote && target==='question' && session.turns.some(t=>after.includes(t.text)))
+      throw new Error('비공개 원문을 제외하고 회원용 질문을 직접 작성하세요.');
     changes.push({target,before,after,turnIds:sourceTurns(session,target,after)});
   }
   if (note) changes.push({target:'restrictionNote',before:'',after:note,turnIds:[]});
