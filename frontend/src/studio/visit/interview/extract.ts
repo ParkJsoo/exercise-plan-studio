@@ -162,7 +162,8 @@ export function extract(turn:Turn):Candidate[] {
 export function allowedQuote(turn:Turn, field:Field, quote:string) {
   const flag=signals(turn.text);
   if(flag.caution || flag.hold || flag.safety || flag.privateNote || turn.correction ||
-      uncertain.test(turn.text) || !excerpt(turn,field,quote,'model')) return false;
+      uncertain.test(turn.text) || /모름|몰랐|불확실|확실하지|미확인/.test(turn.text.replace(/\s/g,'')) ||
+      !excerpt(turn,field,quote,'model')) return false;
   if(field==='minutes' || field==='place' || field==='availability')
     return extract(turn).some(c=>c.field===field && c.quote===quote);
   const cues:Partial<Record<Field,RegExp>>={
@@ -173,6 +174,12 @@ export function allowedQuote(turn:Turn, field:Field, quote:string) {
     equipment:/의자|밴드|아령|덤벨|매트|기구|맨몸/,
   };
   if(!cues[field]?.test(quote))return false;
+  if(field==='equipment'){
+    const source=turn.text.normalize('NFKC').replace(/\s/g,'');
+    const items=source.match(new RegExp(cues.equipment!, 'g'));
+    if(items?.length!==1 || source.includes('?') ||
+        !new RegExp(items[0]+'(?:은|는|이|가|도|을|를)?(?:집에)?(?:(?:가지고|갖고)?(?:있어요|있습니다|있어)|보유중(?:이에요|입니다)?|사용가능(?:해요|합니다)?)(?:[.!。]|$)').test(source))return false;
+  }
   if(/(?:^|\s)안\s*\S|전에|그만뒀|그만두|포기했|안나가|안다녀|안가요|안해|안하|안걸|안뛰/.test(turn.text))return false;
   if((field==='activity' || field==='experience') &&
       /려고|계획|예정|목표|할게|할생각|내일|앞으로|할거|할래|하겠|희망|할까|싶|시작하|해볼|봤으면|웠으면|좋겠|배우면|했으면|하면좋|해보면|다면/.test(turn.text.replace(/\s/g,'')))return false;

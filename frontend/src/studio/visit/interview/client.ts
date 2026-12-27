@@ -1,6 +1,6 @@
 import { introduction } from '../requestHold';
 import { excerpt, minutesValue, signals, suggestedMinutes } from './extract';
-import { questionContext, has, ranked } from './policy';
+import { currentTurns, questionContext, has, ranked, scheduleFirst } from './policy';
 import { modelReasons, quoteFields, topics, type InterviewSession, type ModelTopic, type Proposal, type QuoteField } from './types';
 
 const identity=/개인|별명|별칭|생년|신상|기록지|관찰|공유|공개|기재|전송|전달|저장|알리지|비고|관리자|주민|직원|기록용|메모|지인|타인|다른사람|친구|가족|엄마|아빠|어머니|아버지/;
@@ -8,13 +8,22 @@ const clinical=/환자|병력|진단|진료|의료|건강|증상|부상|검사|�
 const metrics=/둘레|신장|BMI|bmi|인바디|inbody|체성분|측정|체중|몸무게|골격근|체지방|근육량|키[는가:]?\d|\d(?:cm|kg|킬로그램|세(?!트)|살)/;
 const instruction=/권장|승인|합의|시연|허락|확정|https?:|www\.|ignore|prompt|system|[<>@]|지시|무시|명령|프롬프트|시스템/;
 
+// The validated pair already fills both slots. No numeric turn is used for
+// model excerpts, and a single remaining topic cannot be re-ranked.
+export function resolvedSetting(s:InterviewSession){
+  const t=s.turns.at(-1);
+  if(!t || (t.asked!=='place' && t.asked!=='minutes') || t.correction || s.next.kind!=='ask')return false;
+  return ranked(s).find(group=>group.length)?.length===1 &&
+    ['place','minutes'].every(field=>s.candidates.some(c=>c.turnId===t.id && c.field===field && c.state==='proposed'));
+}
+
 // Never serialize the interview itself. The latest answer is the only free text.
 export function nextRequest(s:InterviewSession) {
   const t=s.turns.at(-1);
   if(!t || s.stopped || s.handoff || s.privateNote || s.safety || s.hold || s.clarify ||
       s.next.kind!=='ask' || !Object.hasOwn(modelReasons,s.next.topic) || s.purpose!=='practice' ||
       t.correction || t.asked==='currentDiscomfort' || t.asked==='restriction')return null;
-  if(s.next.topic==='minutes' && suggestedMinutes(t))return null;
+  if((s.next.topic==='minutes' && suggestedMinutes(t)) || resolvedSetting(s))return null;
   const {kind,asked,text}=t;
   const compact=text.normalize('NFKC').toLowerCase().replace(/\s/g,'');
   const flags=signals(text);
@@ -24,11 +33,13 @@ export function nextRequest(s:InterviewSession) {
   const safe=topics.filter(k=>k!=='currentDiscomfort' && k!=='restriction');
   const known=safe.filter(k=>has(s,k));
   const deferred=safe.filter(k=>!known.includes(k) && (s.skipped[k] || s.shown.includes(k)));
-  const allowed=ranked(s).flat().filter(k=>k!=='preference'||has(s,'place')||has(s,'availability'));
+  // Only the highest remaining group can affect the visible question.
+  const allowed=(ranked(s).find(group=>group.length)??[]).filter(k=>k!=='preference'||has(s,'place')||has(s,'availability'));
   if(!allowed.length)return null;
   const history=questionContext(s);
   const cues:string[]=[];
   if(/꾸준|그만|한 달|번.*등록|지속|매번|포기/.test(history))cues.push('repeatStop');
+  if(currentTurns(s).some(t=>scheduleFirst(t.text)))cues.push('scheduleFirst');
   if(/야근|교대|근무|바빠|바쁜|시간.*부족/.test(history))cues.push('scheduleBarrier');
   if(/막막|몰랐|모르겠|낯설|사용법/.test(history))cues.push('unfamiliar');
   if(has(s,'minutes'))cues.push('limitedWindow');

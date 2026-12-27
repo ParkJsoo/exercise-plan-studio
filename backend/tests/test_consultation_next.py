@@ -19,7 +19,7 @@ TURN = {
 }
 ANSWER = {
     "quotes": [{"field": "barrier", "quote": "야근이 잦았어요."}],
-    "questionId": "availability", "reasonCode": "scheduleBarrier",
+    "questionId": "availability",
 }
 
 
@@ -66,7 +66,7 @@ def test_default_local_boundaries_and_busy_slot(monkeypatch):
             assert not calls
             ok = await c.post(PATH, json=TURN)
             assert ok.status_code == 200 and ok.headers["cache-control"] == "no-store"
-            assert ok.json() == {**ANSWER, "version": 1, "model": "gemma4:e4b"}
+            assert ok.json() == {**ANSWER, "reasonCode": "scheduleBarrier", "version": 1, "model": "gemma4:e4b"}
             assert len(calls) == 1
 
     asyncio.run(check())
@@ -140,6 +140,8 @@ def test_ambiguous_or_clipped_minutes(text, quote):
     data = {**ANSWER, "quotes": [{"field": "minutes", "quote": quote}]}
     with pytest.raises(ValueError):
         followup.proposal(latest(text=text), json.dumps(data))
+    with pytest.raises(ValueError):
+        followup.check_quote(text, "minutes", quote)
 
 
 @pytest.mark.parametrize("text,quote", [
@@ -178,12 +180,51 @@ def test_hypothetical_is_not_experience_or_current_activity(field, text, quote):
 
 
 def test_multiple_quotes_without_a_topic_and_explicit_abstention():
-    quote = {"field": "minutes", "quote": "20분"}
-    place = {"field": "place", "quote": "집"}
+    quotes = [{"field": "equipment", "quote": "밴드"}, {"field": "preference", "quote": "걷기를 좋아해요"}]
+    turn = latest(text="밴드가 있어요. 걷기를 좋아해요.")
+    for items in [quotes, []]:
+        proposal = {"quotes": items, "questionId": None}
+        assert followup.proposal(turn, json.dumps(proposal)) == {**proposal, "reasonCode": "abstain"}
+
+
+def test_only_ranking_when_the_known_duration_is_in_the_reply():
     turn = latest(text="집에서 20분 가능해요.")
-    for quotes in ([quote, place], []):
-        proposal = {"quotes": quotes, "questionId": None, "reasonCode": "abstain"}
-        assert followup.proposal(turn, json.dumps(proposal)) == proposal
+    _, _, schema = followup.request_format(turn)
+    assert schema["required"] == ["questionId"]
+    assert followup.proposal(turn, '{"questionId":"support"}') == {
+        "questionId": "support", "reasonCode": "unfamiliar", "quotes": []}
+    for extra in ({"reasonCode": "unfamiliar"}, {"quotes": []}, {"raw": "기록"}):
+        with pytest.raises(ValueError):
+            followup.proposal(turn, json.dumps({"questionId": "support", **extra}))
+
+
+@pytest.mark.parametrize("text,field,quote", [
+    ("요가 경험은 잘 모름.", "experience", "요가 경험"),
+    ("요가 경험은 불확실해요.", "experience", "요가 경험"),
+    ("기구 사용법을 몰랐어요.", "equipment", "기구"),
+    ("밴드가 있어요. 기구 사용법을 알려주세요.", "equipment", "기구"),
+    ("기구를 가지고 있으면 좋겠어요.", "equipment", "기구"),
+    ("기구 사용 가능한지 궁금해요.", "equipment", "기구"),
+    ("기구 사용법을 알려주세요.", "equipment", "기구"),
+    ("매일 걸어요. 요가도 해봤으면 좋겠어요.", "activity", "매일 걸어요"),
+])
+def test_exclude_uncertain_or_hypothetical_quotes_before_generation(text, field, quote):
+    turn = latest(text=text)
+    turn["context"] = {**turn["context"], "known": []}
+    assert field not in followup.quote_fields(turn)
+    with pytest.raises(ValueError):
+        followup.proposal(turn, json.dumps(
+            {"questionId": None, "quotes": [{"field": field, "quote": quote}]}))
+
+
+def test_model_cannot_reintroduce_known_or_deferred_fields():
+    turn = latest(text="밴드가 있어요. 요가 경험이 있어요. 야근이 잦아요.")
+    turn["context"] = {**turn["context"], "deferred": ["equipment"]}
+    assert followup.quote_fields(turn) == ["barrier"]
+    for field, quote in [("equipment","밴드"), ("experience","요가 경험"), ("barrier","밴드")]:
+        with pytest.raises(ValueError):
+            followup.proposal(turn, json.dumps(
+                {"questionId": None, "quotes": [{"field": field, "quote": quote}]}))
 
 
 def test_timeout_cancels_job_before_retry(monkeypatch):

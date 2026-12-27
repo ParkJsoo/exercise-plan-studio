@@ -37,12 +37,18 @@ export function questionContext(s:InterviewSession){
     !/^(?:잘\s*)?(?:모르겠어요|모르겠습니다|몰라요)[.!]?$/.test(t.text)).map(t=>t.text).join(' ');
 }
 
+export function scheduleFirst(text:string){
+  return /(?:^|[.!?。]\s*)(?:이번엔\s*|오늘은\s*)?(?:일정|시간대)\s*(?:을|를)?\s*(?:부터|먼저)\s*정하고\s*싶(?:어요|습니다)[.!。]?$/.test(text.trim());
+}
+
 export function ranked(s:InterviewSession):ModelTopic[][] {
   const text=questionContext(s);
   const groups:ModelTopic[][]=[[],[],[]];
   if(/꾸준|그만|한 달|번.*등록|지속|매번|포기/.test(text))groups[0].push('barrier');
+  const first=currentTurns(s).some(t=>scheduleFirst(t.text));
+  if(first)groups[0].push('availability');
   if(/막막|몰랐|모르겠|낯설|사용법/.test(text))groups[0].push('support');
-  if(/야근|교대|바빠|바쁜|시간.*부족|근무/.test(text))groups[0].push('availability');
+  if(!first && /야근|교대|바빠|바쁜|시간.*부족|근무/.test(text))groups[0].push('availability');
   groups[1].push('place','minutes','preference');
   if(/장비|기구|도구|근력/.test(text))groups[1].push('equipment');
   groups[2].push('activity','experience');

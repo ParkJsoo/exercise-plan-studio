@@ -189,3 +189,18 @@ test('문의 답변을 정정하면 이전에 선택한 질문 문구를 폐기�
   await hit('답변 원문 사용');
   await expect(field('회원용 질문')).toHaveValue('평일 요금이 궁금해요');
 });
+
+test('장소와 시간을 함께 확인한 뒤에는 대기 문구나 추가 호출 없이 선호로 이어진다',async({page})=>{
+  let calls=0;
+  await page.route(api,async r=>{
+    calls++;
+    await r.fulfill({json:{...proposal,questionId:'place'}});
+  });
+  const {submit,question}=await start(page);
+  await submit('걷기는 어떻게 시작할까요?');
+  await expect(question).toHaveAttribute('data-topic','place');
+  await submit('집에서 20분 가능해요.');
+  await expect(question).toHaveAttribute('data-topic','preference');
+  await expect(page.locator('.guided-ai')).toHaveCount(0);
+  expect(calls).toBe(1);
+});
