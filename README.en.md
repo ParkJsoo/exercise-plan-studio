@@ -43,11 +43,11 @@ npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-Open the [workspace](http://127.0.0.1:5174) and select **메모로 상담 시작** to organize a note as you type. Planning, consultations, review and PDF export work without a model or API key.
+Open the [workspace](http://127.0.0.1:5174), choose **상담 시작** (Start consultation), enter any available details, and select **면담 시작** (Start interview). All basic details are optional. Choose **메모로 상담 시작** to organize a note you already have.
 
 - After [local AI setup](public-docs/en/getting-started.md#local-ai-setup), **AI로 안내문 작성** drafts guide text and **로컬 AI로 정리** suggests excerpts for empty fields. Both send the entire note to the API and Ollama on the same computer. Omit identifying information and private notes.
 - Follow [optional API setup](public-docs/en/getting-started.md#optional-api-setup) to serve the [AI workspace](http://127.0.0.1:8002) and read body composition reports on a Mac. A separate tablet cannot call the PC’s model remotely.
-- The [guided interview experiment](public-docs/en/consultation.md#guided-interview-experiment) suggests one follow-up at a time based on the answers in a new visit. It is off in the default build.
+- [Follow-up questions](public-docs/en/consultation.md#follow-up-questions) appear automatically as you record answers. The app uses local AI when configured on the same computer. If it cannot connect, you can finish with the built-in questions.
 
 ## Key features
 

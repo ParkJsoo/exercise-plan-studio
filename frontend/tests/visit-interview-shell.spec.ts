@@ -1,44 +1,73 @@
 import { expect, test, type Page } from '@playwright/test';
 import { storageAction, submitPassword } from './vaultTask';
 
-const enabled=process.env.VITE_GUIDED_INTERVIEW==='1';
 const button=(page:Page,name:string)=>page.getByRole('button',{name,exact:true});
 const field=(page:Page,name:string)=>page.getByLabel(name,{exact:true});
-const open=(page:Page)=>button(page,'면담 도우미').click();
+const open=async(page:Page)=>{
+  await button(page,'상담 시작').click();
+  await button(page,'면담 시작').click();
+};
 const buffer=(page:Page)=>field(page,'면담 답변');
 const writes=(page:Page)=>page.evaluate(()=>Object.entries(localStorage).filter(([k])=>k.startsWith('exercise-plan-studio.visit.v1.')));
 
-test('면담 도우미 노출 설정과 기존 메모·항목별 진입',async({page})=>{
+test('새 상담의 기본 진입과 기존 메모·항목별 진입',async({page})=>{
   await page.goto('/');
   await expect(button(page,'메모로 상담 시작')).toBeVisible();
-  await expect(button(page,'면담 도우미')).toHaveCount(enabled?1:0);
+  await expect(button(page,'상담 시작')).toHaveClass(/primary/);
+  await expect(button(page,'면담 도우미')).toHaveCount(0);
   await button(page,'항목별로 입력').click();
   await expect(field(page,'오늘 해결할 질문')).toBeVisible();
-  await expect(button(page,'면담 도우미')).toHaveCount(enabled?1:0);
+  await expect(button(page,'면담으로 이어가기')).toHaveCount(1);
 });
 
-test.describe('면담 도우미 세션',()=>{
-  test.skip(!enabled,'VITE_GUIDED_INTERVIEW=1 빌드로 검사');
+test.describe('면담 세션',()=>{
+
+  test('기본 정보는 선택이고 다음 방문자에게 넘어가지 않는다',async({page})=>{
+    await page.goto('/');
+    await button(page,'상담 시작').click();
+    await expect(page.getByRole('heading',{name:'기본 정보'})).toBeVisible();
+    await expect(buffer(page)).toBeHidden();
+    await field(page,'호칭 (저장 안 함)').fill('여울');
+    await field(page,'나이 (선택)').fill('123');
+    await button(page,'면담 시작').click();
+    await expect(page.getByRole('alert')).toContainText('0~120');
+    await field(page,'나이 (선택)').fill('');
+    await field(page,'연령대 (참고용)').selectOption('30대');
+    await button(page,'중단·인계').click();
+    await button(page,'인계 취소').click();
+    await expect(field(page,'호칭 (저장 안 함)')).toHaveValue('여울');
+    await button(page,'면담 시작').click();
+    await expect(page.getByText('연령대 · 30대')).toBeVisible();
+    await expect(page.getByRole('heading',{name:'여울 · 면담'})).toBeVisible();
+    await button(page,'다음 방문자 시작').click();
+    await button(page,'면담과 미저장 변경 버리기').click();
+    await expect(field(page,'호칭 (저장 안 함)')).toHaveValue('');
+    await expect(field(page,'연령대 (참고용)')).toHaveValue('');
+    await expect(field(page,'나이 (선택)')).toHaveValue('');
+    await button(page,'면담 시작').click();
+    await expect(buffer(page)).toBeVisible();
+    expect(await writes(page)).toEqual([]);
+  });
 
   test('회원 정보를 먼저 입력해도 시작 가능하고 계획에서 가져온 회원과 저장본에는 노출하지 않는다',async({page})=>{
     await page.goto('/');
     await button(page,'케이스로 계획 만들기').click();
     await field(page,'실제 나이').fill('42');
     await button(page,'시작으로').click();
-    await expect(button(page,'면담 도우미')).toHaveCount(0);
+    await expect(button(page,'상담 시작')).toHaveCount(0);
     await button(page,'항목별로 입력').click();
     await button(page,'저장하지 않고 상담 시작').click();
     await expect(field(page,'오늘 해결할 질문')).toBeVisible();
-    await expect(button(page,'면담 도우미')).toHaveCount(0);
+    await expect(button(page,'면담으로 이어가기')).toHaveCount(0);
     await button(page,'다음 방문자 시작').click();
     await button(page,'저장하지 않고 닫기').click();
     await button(page,'정보·측정').click();
     await page.getByText('활동·경험·실천 여건',{exact:true}).click();
     await field(page,'나이 (선택)').fill('35');
     await storageAction(page,'이 상담 저장');
-    await open(page);
+    await button(page,'면담으로 이어가기').click();
     await expect(buffer(page)).toBeVisible();
-    await button(page,'나이·측정 입력').click();
+    await button(page,'기본 정보 수정').click();
     await expect(field(page,'나이 (선택)')).toHaveValue('35');
     await button(page,'면담으로 돌아가기').click();
     await button(page,'시작 화면으로').click();
@@ -49,7 +78,7 @@ test.describe('면담 도우미 세션',()=>{
     await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();
     await button(page,'선택한 상담 열기').click();
     await expect(field(page,'오늘 해결할 질문')).toBeVisible();
-    await expect(button(page,'면담 도우미')).toHaveCount(0);
+    await expect(button(page,'면담으로 이어가기')).toHaveCount(0);
   });
 
   test('확인 전 측정값을 보호하고 인계를 취소하면 대조와 미제출 메모로 돌아간다',async({page})=>{
@@ -57,9 +86,9 @@ test.describe('면담 도우미 세션',()=>{
     await page.goto('/');
     await open(page);
     await buffer(page).fill('합성 메모 보존');
-    await button(page,'나이·측정 입력').click();
+    await button(page,'기본 정보 수정').click();
     await field(page,'나이 (선택)').fill('39');
-    await page.getByText('선택 측정 자료 대조·입력',{exact:true}).click();
+    await page.getByText('키·몸무게 및 인바디 입력',{exact:true}).click();
     await field(page,'기기 표기 (선택)').fill('합성 기기');
     await button(page,'면담으로 돌아가기').click();
     await expect(page.getByRole('alert')).toContainText('측정 자료를 확인');
@@ -76,8 +105,9 @@ test.describe('면담 도우미 세션',()=>{
     await page.goto('/');
     await open(page);
     await buffer(page).fill('합성 원문 A');
-    await button(page,'이 기기에 저장').click();
-    await expect(page.getByRole('alert')).toContainText('면담을 정리');
+    await expect(button(page,'이 기기에 저장')).toHaveCount(0);
+    await expect(button(page,'이 상담 저장')).toHaveCount(0);
+    await expect(page.getByText('면담을 정리한 뒤 선택한 내용을 저장할 수 있습니다.')).toBeVisible();
     await button(page,'저장본·백업').click();
     await expect(button(page,'백업·복원')).toHaveCount(0);
     await expect(page.getByText(/후 백업·복원을 이용하세요/)).toBeVisible();
@@ -89,7 +119,7 @@ test.describe('면담 도우미 세션',()=>{
     await expect(buffer(page)).toHaveValue('합성 원문 A');
     await button(page,'다음 방문자 시작').click();
     await button(page,'면담과 미저장 변경 버리기').click();
-    await open(page);
+    await button(page,'면담 시작').click();
     await expect(buffer(page)).toHaveValue('');
     expect(await writes(page)).toEqual([]);
   });
@@ -101,7 +131,7 @@ test.describe('면담 도우미 세션',()=>{
     await storageAction(page,'이 상담 저장');
     await button(page,'다음 방문자 시작').click();
     await button(page,'빈 상담 시작').click();
-    await open(page);
+    await button(page,'면담으로 이어가기').click();
     await buffer(page).fill('두 번째 방문자 임시 기록');
     await storageAction(page,'보관한 상담 열기');
     await page.getByRole('button',{name:/보관 번호 .* 열기/}).click();
@@ -130,7 +160,7 @@ test.describe('면담 도우미 세션',()=>{
     await button(page,'실제 인계 기록 확정').click();
     await expect(page.getByRole('heading',{name:'중단·인계 기록'})).toBeVisible();
     await expect(buffer(page)).toHaveCount(0);
-    await expect(button(page,'면담 도우미')).toHaveCount(0);
+    await expect(button(page,'면담으로 이어가기')).toHaveCount(0);
     await storageAction(page,'이 상담 저장');
     expect(await writes(page)).toHaveLength(1);
   });
@@ -141,7 +171,7 @@ test.describe('면담 도우미 세션',()=>{
     await storageAction(page,'이 작업 자동 저장 켜기');
     const initial=await writes(page);
     expect(initial).toHaveLength(1);
-    await open(page);
+    await button(page,'면담으로 이어가기').click();
     await buffer(page).fill('잠금 후 이어갈 메모');
     await button(page,'중단·인계').click();
     await field(page,'기관 절차·출처').fill('임시 기록');
@@ -169,7 +199,7 @@ test.describe('면담 도우미 세션',()=>{
     await page.goto('/');
     await button(page,'항목별로 입력').click();
     await storageAction(page,'이 상담 저장');
-    await open(page);
+    await button(page,'면담으로 이어가기').click();
     await buffer(page).fill('다른 탭에서 가릴 합성 답변');
     const other=await context.newPage();
     await other.goto('/');

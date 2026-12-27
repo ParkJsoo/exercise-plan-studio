@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { askNext, localDevice, nextRequest } from './visit/interview/client';
+import { askNext, localDevice, mentionsAlias, nextRequest } from './visit/interview/client';
 import { matchesToken, reduceInterview, type InterviewEvent } from './visit/interview/session';
 import { decideNext } from './visit/interview/policy';
 import type { InterviewSession, Proposal } from './visit/interview/types';
@@ -9,7 +9,7 @@ const timeoutText='2초가 지나 기본 질문을 사용합니다.';
 type Job={controller:AbortController;timer:number};
 
 export function useInterviewAI(s:InterviewSession, save:(s:InterviewSession)=>void, active:boolean, alias:string){
-  const [enabled,setEnabled]=useState(false);
+  const [enabled,setEnabled]=useState(localDevice);
   const [notice,setNotice]=useState('');
   const [mode,setMode]=useState<'idle'|'waiting'|'retry'>('idle');
   const [retryable,setRetryable]=useState(false);
@@ -48,8 +48,7 @@ export function useInterviewAI(s:InterviewSession, save:(s:InterviewSession)=>vo
 
   function start(state:InterviewSession,retry:boolean,at:number){
     const body=nextRequest(state);
-    const name=alias.normalize('NFKC').replace(/\s/g,'').toLowerCase();
-    if(!body || !local || (name && body.latest.text.normalize('NFKC').replace(/\s/g,'').toLowerCase().includes(name))){
+    if(!body || !local || mentionsAlias(body.latest.text,alias)){
       if(state.next.kind==='ask')setNotice('이 답변은 AI에 보내지 않고 기본 질문을 사용합니다.');
       save(state);return;
     }

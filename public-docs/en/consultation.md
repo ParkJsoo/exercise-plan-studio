@@ -2,7 +2,7 @@
 
 [Exercise Plan Studio](../../README.en.md) · [한국어](../ko/consultation.md) · [Sample guide with synthetic data (PDF, Korean)](../assets/sample-outputs/consultation.pdf)
 
-Choose **메모로 상담 시작** (Start with a note) on the start screen, or **항목별로 입력** (Enter by field) to start with the question. You can finish a visit without an account, a return appointment, an exercise log, a plan duration or a body composition report.
+Choose **상담 시작** (Start consultation) for [basic details and an interview](#follow-up-questions), **메모로 상담 시작** (Start with a note) to organize an existing note, or **항목별로 입력** (Enter by field) to start with the question. You can finish a visit without an account, a return appointment, an exercise log, a plan duration or a body composition report.
 
 | Decision made with the visitor | Guide to finalize |
 |---|---|
@@ -128,20 +128,13 @@ Choose **다음 방문자 시작** at the top and check for unsaved changes and 
 
 Select an edition to find its PDF and print controls above the guide. **전달 기록으로 이동** jumps to its delivery record. Downloading, printing or navigating leaves delivery status unchanged. After actual delivery, verify the person confirming it and the method before recording it.
 
-## Guided interview experiment
+## Follow-up questions
 
-In a new single visit, the professional asks the client a question and records the reply. This feature is off by default. Install the dependencies in [optional API setup](getting-started.md#optional-api-setup). For AI, prepare Ollama and a model using [local AI setup](getting-started.md#local-ai-setup). Use the two commands in this section to build and serve the app. Only one server can use the port at a time.
+1. Choose **상담 시작** and enter a preferred name, age or age band if known. You can also check height, weight and an InBody report. All details are optional. Select **면담 시작** (Start interview) to continue. The app does not save the temporary name or age band.
+2. Ask the client the question on screen and record the answer. For example, enter “꾸준히 운동하고 싶은데 매번 그만둬요.” When asked why the client stopped, enter “야근이 잦았어요.” The next question asks when the client can find time. Choose **다른 질문** to switch questions or **나중에 확인** to defer an answer.
+3. Select **여기까지 정리** and apply only the details you checked against the replies. Autosave and backups exclude the temporary conversation. Applying or discarding it clears the conversation. You cannot resume it from a saved visit. Check health information, restrictions and agreement on actions separately.
 
-```sh
-VITE_GUIDED_INTERVIEW=1 npm --prefix frontend run build
-STUDIO_GUIDED_INTERVIEW=1 AUDITOR_SERVE_WEB=1 .venv/bin/python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8002
-```
-
-1. In the [workspace](http://127.0.0.1:8002), select **면담 도우미**. Use **나이·측정 입력** to check the exact age and optional measurements. The app does not save a temporary name or age band.
-2. Try the synthetic answer “꾸준히 운동하고 싶은데 매번 그만둬요.” When asked why the client stopped, enter “야근이 잦았어요.” The next question asks when the client can find time. Choose **다른 질문** to switch questions or **나중에 확인** to defer an answer.
-3. Select **여기까지 정리** and apply only the fields you checked against the replies. Autosave and backups exclude the temporary conversation. Applying or discarding it clears the conversation. You cannot resume it from a saved visit. Check health information, restrictions and agreement on actions separately.
-
-The default questions work without a model. Once the local model is ready, enabling **이 기기의 AI 사용** sends the latest answer, topics, response status and context cues to the API and Ollama on this computer. The drafting model and port settings below apply. Omit real names, contact details, health information and private notes. Recommendations and excerpts can be wrong. The default question appears after two seconds without a response. Select **AI 중지** to stop requests until you enable AI again.
+After [local AI setup](getting-started.md#local-ai-setup), open the [combined workspace](http://127.0.0.1:8002). Recording an answer automatically triggers a follow-up suggestion. Only the latest eligible reply, topic status and context cues go to the API and Ollama on this computer. The drafting model and port settings below apply. Omit real names, contact details, health information and private notes from answers. If the app cannot connect or gets no response within two seconds, it continues with a built-in question. **AI 중지** stops requests for the current interview until you enable them again.
 
 ## Optional local AI assistance
 

@@ -54,6 +54,10 @@
   }
   .studio .visit-methods button { font-size: 16px; min-height: 48px; padding-inline: 18px; }
   .studio .visit-methods .start-card { color: var(--accent-hover); border-color: #a7cdc4; }
+  .studio .visit-methods.start-consultation { width:100%; gap:6px 12px; padding-top:20px; }
+  .studio .start-consultation button.start-visit { flex-basis:100%; display:flex; align-items:center; justify-content:center; gap:10px; }
+  .studio .start-consultation button.start-card {flex:1; background:transparent; border:0; font-size:15px; padding-inline:2px; min-height:44px; }
+  .studio .start-consultation button.start-card:hover { background:#d3ebe5; }
   .studio .plan-paths { grid-template-rows: 1fr 1fr; }
   .studio .start-row .start-card {
     display: grid;

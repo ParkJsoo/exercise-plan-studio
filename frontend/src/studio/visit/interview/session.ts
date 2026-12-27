@@ -40,13 +40,13 @@ function merge(s:InterviewSession,c:Candidate) {
 function submit(s:InterviewSession,t:Turn) {
   const flags=signals(t.text);
   s.safety ||= flags.safety || t.asked==='currentDiscomfort' || t.asked==='restriction';
-  s.privateNote ||= flags.privateNote;
+  s.privateNote ||= flags.privateNote || !!t.containsAlias;
   s.hold ||= flags.hold;
   const intent=purpose(t.text);
   if(intent!=='practice' || s.purpose==='unknown' || t.asked==='priority' || t.correction?.field==='whole')s.purpose=intent;
   // A change of visit purpose is not an answer to the previous setting question.
   const redirected=!t.correction && (intent==='facility' || intent==='explanation');
-  let items=extract(redirected?{...t,asked:'purpose'}:t);
+  let items=t.containsAlias?[]:extract(redirected?{...t,asked:'purpose'}:t);
   if(redirected && s.turns.length){
     for(const c of s.candidates)if(c.field==='request')c.state='superseded';
     s.known.purpose=t.text;
@@ -88,7 +88,7 @@ export type InterviewEvent =
   | {type:'submit'; turn:Turn}
   | {type:'skip';topic:Topic; disposition:Disposition}
   | {type:'reopen';topic:Topic}
-  | {type:'rebase';draft:VisitDraft}
+  | {type:'rebase';draft:VisitDraft;containsAlias?:boolean}
   | {type:'other'|'stop'|'continue'|'handoff'|'request'|'cancel'}
   | {type:'proposal';token:Token;proposal:Proposal};
 
@@ -134,12 +134,13 @@ export function reduceInterview(state:InterviewSession,e:InterviewEvent):Intervi
       s.shown.push(s.next.topic);
       break;
     case 'rebase': {
-      if(e.draft.id!==s.token.visitId || e.draft.revision<=s.token.draftRevision)return state;
+      if(e.draft.id!==s.token.visitId || e.draft.revision<s.token.draftRevision)return state;
+      if(e.draft.revision===s.token.draftRevision && !e.containsAlias)return state;
       const fresh=startInterview(e.draft,s.token.epoch,s.token.sessionId);
       s.token.draftRevision=e.draft.revision;
       s.safety ||= fresh.safety;
       s.hold ||= fresh.hold;
-      s.privateNote ||= fresh.privateNote;
+      s.privateNote ||= fresh.privateNote || !!e.containsAlias;
       for(const topic of Object.keys(fresh.known) as Topic[]){
         if(!currentTurns(s).some(t=>t.asked===topic))s.known[topic]=fresh.known[topic];
       }

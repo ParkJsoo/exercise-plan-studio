@@ -2,22 +2,27 @@ import { test,expect } from '@playwright/test';
 import { actions,expectRevisedWalk,output } from './browserTask';
 
 test.describe('새 면담에서 확인한 판의 안내문과 전달 기록',()=>{
-  test.skip(process.env.VITE_GUIDED_INTERVIEW!=='1','면담 실험 빌드에서 실행');
   for(const [width,height] of [[1366,880],[834,1112],[390,844]])test.describe(width+'px',()=>{
     test.use({viewport:{width,height},isMobile:width<1000,hasTouch:width<1000});
 
     for(const practice of [false,true])test(practice?'가능 시간과 합의한 운동 시간을 구분한다':'모델 연결 실패 뒤 요금 안내로 마친다',async({page},info)=>{
       const {hit,button,field,fill,fits}=actions(page);
       const q=page.locator('.guided-question');
-      const answer=async(text:string)=>{await fill('면담 답변',text);await hit('답변 기록');};
+      const answer=async(text:string)=>{
+        await fill('면담 답변',text);
+        await hit('답변 기록');
+        await expect(page.locator('.guided-question')).not.toHaveAttribute('data-source','waiting');
+      };
       let calls=0;
       await page.route('**/api/v1/consultation/next',async route=>{
         ++calls;
         await route.abort('internetdisconnected');
       });
       await page.goto('/');
-      await hit('면담 도우미');
+      await hit('상담 시작');
+      await hit('면담 시작');
       if(practice){
+        await hit('AI 중지');
         await answer('걷기는 어떻게 시작할까요?');
         await expect(q).toHaveAttribute('data-topic','place');
         await answer('집에서 20분 가능해요.');
@@ -28,7 +33,6 @@ test.describe('새 면담에서 확인한 판의 안내문과 전달 기록',()=
         await answer('출퇴근 걷기');
         await answer('평지 보행 가능');
       }else{
-        await field('이 기기의 AI 사용').check();
         await answer('꾸준히 운동하고 싶은데 매번 그만둬요.');
         await expect(q).toHaveAttribute('data-topic','barrier');
         await expect(button('이 답변 다시 시도')).toBeVisible();

@@ -1,3 +1,4 @@
+import { mentionsAlias } from './visit/interview/client';
 import { useState } from 'react';
 import { visitReasons } from './VisitTranscript';
 import { applyPatch, previewPatch, type InterviewPatch, type PatchSelection, type PatchTarget } from './visit/interview/patch';
@@ -35,7 +36,8 @@ function suggestions(session:InterviewSession,draft:VisitDraft) {
   return defaults;
 }
 
-export function InterviewComparison({draft,session,choices,update,apply,edit,back}:{
+export function InterviewComparison({draft,session,choices,update,apply,edit,back,alias}:{
+  alias:string;
   draft:VisitDraft;session:InterviewSession;choices:Choices;update:(value:Choices)=>void;
   apply:(next:VisitDraft)=>void;edit:()=>void;back:()=>void;
 }){
@@ -47,7 +49,11 @@ export function InterviewComparison({draft,session,choices,update,apply,edit,bac
   if(values.reason)selected.values.reason=values.reason;
   let patch:InterviewPatch|undefined;
   let error='';
-  try {patch=previewPatch(draft,session,selected);}
+  try {
+    if(fields.some(key=>mentionsAlias(selected.values[key]??'',alias)) || (safety==='pending' && mentionsAlias(restrictionNote??'',alias)))
+      throw new Error('반영할 문장에서 임시 호칭을 빼고 다시 대조하세요.');
+    patch=previewPatch(draft,session,selected);
+  }
   catch(e){error=(e as Error).message;}
   const [failed,setFailed]=useState('');
   const change=(v:Partial<Choices>)=>{setFailed('');update({...choices,...v});};

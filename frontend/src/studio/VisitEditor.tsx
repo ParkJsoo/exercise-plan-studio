@@ -239,7 +239,10 @@ function ActionForm({ action, index, onChange: commit, draft, onApply }: {
 export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onBodyDraftChange, onChoicePending, onReview, onGuided, direct }: {
   ref:Ref<VisitNavigation>;
   onGuided?:()=>void;
-  direct?:{mode:'facts'|'handoff';measurement:boolean;excerpt?:string;back:()=>void};
+  direct?:{
+    mode:'facts'|'handoff';measurement:boolean;initial?:boolean;excerpt?:string;back:()=>void;handoff:()=>void;
+    profile:{alias:string;ageBand:string};setProfile:(profile:{alias:string;ageBand:string})=>void;
+  };
   onChoicePending:(pending:boolean)=>void;
   draft: VisitDraft; startMemo:boolean; onMemoReview:(next:VisitDraft)=>void; onChange: (next: VisitDraft) => void; onBodyDraftChange: (dirty: boolean) => void; onReview: () => void;
 }) {
@@ -366,12 +369,29 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
     <Note label="중단·인계 기록" value={draft.handoff.record} onChange={record => update(v => { v.handoff.record = record; })} />
   </>;
   const measurement=<BodyInput value={draft.body} onChange={changeBody} onInvalidate={() => { /* onChange(null) runs in the same event. */ }} onDraftChange={onBodyDraftChange} />;
-  if(direct)return <section className="visit-panel">
+  if(direct)return <section className={direct.measurement && direct.mode==='facts'?'visit-panel visit-basics':'visit-panel'}>
     {direct.measurement && <div hidden={direct.mode==='handoff'}>
-      <h2>나이와 선택 측정 자료</h2>
-      {age}
+      <div className="visit-basics-title">
+        <h2 id="visit-basics-heading" tabIndex={-1}>기본 정보</h2>
+        {direct.initial && <button type="button" onClick={direct.handoff}>중단·인계</button>}
+      </div>
+      <p>아는 항목만 입력하세요. 모두 비워 두고 면담을 시작해도 됩니다.</p>
+      <div className="visit-basics-fields">
+        <label>호칭 (저장 안 함)
+          <input value={direct.profile.alias} autoComplete="off" placeholder="예) 하늘" maxLength={25}
+            onChange={e=>direct.setProfile({...direct.profile,alias:e.target.value})}/>
+        </label>
+        {age}
+        <label>연령대 (참고용)
+          <select aria-label="연령대 (참고용)" disabled={draft.member.age!==null} value={draft.member.age===null?direct.profile.ageBand:''}
+            onChange={e=>direct.setProfile({...direct.profile,ageBand:e.target.value})}>
+            <option value="">{draft.member.age===null?'나이를 모를 때 선택':'나이 입력됨'}</option>
+            {['10대 이하','20대','30대','40대','50대','60대','70대 이상'].map(age=><option key={age}>{age}</option>)}
+          </select>
+        </label>
+      </div>
       <details className="visit-body">
-        <summary>선택 측정 자료 대조·입력{draft.body && ' · '+draft.body.measuredOn+' 확인'}</summary>
+        <summary>키·몸무게 및 인바디 입력{draft.body && ' · '+draft.body.measuredOn+' 확인'}</summary>
         {measurement}
       </details>
     </div>}
@@ -386,7 +406,8 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
         {direct.excerpt && <p className="transcript-reference">{direct.excerpt}</p>}
         {healthFields}
       </>}
-      <button type="button" className="primary" onClick={direct.back}>면담으로 돌아가기</button>
+      {direct.initial && <p className="visit-basics-note">이 기기의 AI가 답변을 바탕으로 다음 질문을 제안합니다. 답변에는 실명과 연락처를 적지 마세요.</p>}
+      <button type="button" className="primary" onClick={direct.back}>{direct.initial?'면담 시작':'면담으로 돌아가기'}</button>
     </>}
   </section>;
   return <div className="visit-editor">
@@ -399,7 +420,7 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
     <div className="visit-editor-panes">
       <div className="visit-intake-column">
       <section className="visit-pane visit-question" aria-label="오늘의 상담" {...attributes('question')}>
-        {onGuided && <button type="button" className="visit-interview" onClick={onGuided}>면담 도우미</button>}
+        {onGuided && <button type="button" className="visit-interview" onClick={onGuided}>면담으로 이어가기</button>}
         {startMemo && !emptyInterview && <p className="visit-hint">이 회원의 기존 정보를 유지했습니다. 질문과 방문 이유를 입력하고 정보·측정에서 기록을 확인하세요.</p>}
         <label className="visit-opening">
           <span>오늘 어떤 점이 궁금하세요?</span>
@@ -438,7 +459,7 @@ export function VisitEditor({ ref, draft, startMemo, onMemoReview, onChange, onB
       </section>
       <section className="visit-pane visit-facts" aria-label="상담 정보와 선택 자료" {...attributes('facts')}>
         <h2>상담 여건과 제한</h2><p className="visit-hint">운동을 함께 정할 때는 활동 여건과 건강 상태, 운동 제한을 확인하세요.</p>
-        {onGuided && <button type="button" className="visit-interview" onClick={onGuided}>면담 도우미</button>}
+        {onGuided && <button type="button" className="visit-interview" onClick={onGuided}>면담으로 이어가기</button>}
         {original && <details className="transcript-reference" open>
           <summary>면담 원문 대조 · 옮긴 문장만 저장됩니다</summary>
           <p>{original}</p>

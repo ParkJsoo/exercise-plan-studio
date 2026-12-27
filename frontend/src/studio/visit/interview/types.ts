@@ -15,7 +15,7 @@ export type Field = QuoteField|'request'|'goal';
 export type Token = {visitId:string; epoch:number; draftRevision:number; sessionId:string; revision:number; requestSeq:number};
 export type Turn = {
   id:number; kind:'opening'|'answer'|'note'|'correction'; asked:Topic|null; text:string;
-  actualQuestion?:string; correction?:{targetTurnId:number; field:Field|'whole'};
+  containsAlias?:boolean; actualQuestion?:string; correction?:{targetTurnId:number; field:Field|'whole'};
 };
 export type Candidate = {
   field:Field; turnId:number; quote:string; start:number; end:number;

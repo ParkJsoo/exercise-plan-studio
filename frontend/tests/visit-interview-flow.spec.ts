@@ -2,14 +2,23 @@ import { test, expect } from '@playwright/test';
 import { actions } from './browserTask';
 
 test.describe('새 면담에서 상담 초안으로',()=>{
-  test.skip(process.env.VITE_GUIDED_INTERVIEW!=='1','면담 실험 빌드에서 실행');
+  test.beforeEach(async({page})=>{
+    await page.route('**/api/v1/consultation/next',r=>r.fulfill({json:{
+      version:1,model:'gemma4:e4b',quotes:[],questionId:null,reasonCode:'abstain',
+    }}));
+  });
   for(const [width,height] of [[1366,880],[834,1112],[390,844]])test.describe(width+'px',()=>{
     test.use({viewport:{width,height},hasTouch:width<1000,isMobile:width<1000});
     test('면담 중 부분 정정과 선별 적용',async({page},info)=>{
       const {hit,fill,field,button,fits}=actions(page);
       await page.goto('/');
-      await hit('면담 도우미');
-      const answer=async(text:string)=>{await fill('면담 답변',text);await hit('답변 기록');};
+      await hit('상담 시작');
+      await hit('면담 시작');
+      const answer=async(text:string)=>{
+        await fill('면담 답변',text);
+        await hit('답변 기록');
+        await expect(page.locator('.guided-question')).not.toHaveAttribute('data-source','waiting');
+      };
       await answer('매번 헬스장을 한 달도 못 다녀요. 꾸준히 하고 싶어요.');
       await expect(page.locator('.guided-question')).toHaveAttribute('data-topic','barrier');
       await answer('야근이 많고 토요일 오전에 집에서 20분 가능해요.');
@@ -37,7 +46,7 @@ test.describe('새 면담에서 상담 초안으로',()=>{
       await fits();
       await hit('선택한 내용 반영');
       await expect(field('오늘 해결할 질문')).toHaveValue(/꾸준히/);
-      await expect(button('면담 도우미')).toHaveCount(0);
+      await expect(button('면담으로 이어가기')).toHaveCount(0);
       await hit('정보·측정');
       await page.getByText('활동·경험·실천 여건',{exact:true}).click();
       await expect(field('가능 시간 (분)')).toHaveValue('10');
@@ -48,7 +57,8 @@ test.describe('새 면담에서 상담 초안으로',()=>{
   test('다듬은 질문과 뒤늦은 비공유 의사를 대조하고 진행 중 입력을 보존한다',async({page})=>{
     const {hit,fill,field,button}=actions(page);
     await page.goto('/');
-    await hit('면담 도우미');
+    await hit('상담 시작');
+    await hit('면담 시작');
     await fill('면담 답변','운동 시작');
     await hit('답변 기록');
     await hit('질문 다듬기');
@@ -73,7 +83,8 @@ test.describe('새 면담에서 상담 초안으로',()=>{
   test('미확인 제한과 보류를 건너뛰지 않고 정리한다',async({page})=>{
     const {hit,fill,field,button}=actions(page);
     await page.goto('/');
-    await hit('면담 도우미');
+    await hit('상담 시작');
+    await hit('면담 시작');
     await fill('면담 답변','걷기 금지. 오늘은 운동을 정하지 않을래요.');
     await hit('답변 기록');
     await hit('여기까지 정리');

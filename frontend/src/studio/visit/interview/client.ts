@@ -70,6 +70,12 @@ export function parseProposal(request:RequestBody,raw:unknown):Proposal{
   return {questionId:id,reasonCode,quotes};
 }
 
+export function mentionsAlias(text:string,alias:string){
+  const compact=(value:string)=>value.normalize('NFKC').replace(/\s/g,'').toLowerCase();
+  const name=compact(alias);
+  return !!name && compact(text).includes(name);
+}
+
 export function localDevice(){
   return ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 }

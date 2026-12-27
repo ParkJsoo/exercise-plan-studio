@@ -1,5 +1,5 @@
 import { ArrowRight, CalendarPlus, ClipboardCheck, MessagesSquare, NotebookPen, UserPlus } from 'lucide-react';
-import { guidedAvailable, type VisitMode } from './StudioFrame';
+import type { VisitMode } from './StudioFrame';
 import './startChoices.css';
 
 const plans = [
@@ -60,12 +60,13 @@ export function StartChoices({ begin, chooseVisit, progress }: {
           <h2 id="visit-task">1회 상담·실천 안내</h2>
           <p id="visit-start-hint">{progress?.memberInfo
             ? '회원 정보와 운동 제한을 가져와 질문과 상담 내용을 항목별로 적습니다.'
-            : '짧은 메모나 항목별 답변으로 오늘 전달할 안내문을 만듭니다.'}</p>
-          <div className="visit-methods">
-            {guidedAvailable && !progress && <button type="button" className="start-card" onClick={event=>chooseVisit(event.currentTarget,'guided')}>
-              면담 도우미
+            : progress?'짧은 메모나 항목별 답변으로 오늘 전달할 안내문을 만듭니다.'
+            : '기본 정보를 적고 면담을 시작하세요. 답변에 따라 다음 질문을 제안합니다.'}</p>
+          <div className={progress?"visit-methods":"visit-methods start-consultation"}>
+            {!progress && <button type="button" className="primary start-visit" onClick={event=>chooseVisit(event.currentTarget,'guided')}>
+              상담 시작 <ArrowRight size={19} aria-hidden="true"/>
             </button>}
-            {!progress?.memberInfo && <button type="button" className="primary start-memo" onClick={event=>chooseVisit(event.currentTarget,'memo')}>
+            {!progress?.memberInfo && <button type="button" className={progress?"primary start-memo":"start-card start-memo"} onClick={event=>chooseVisit(event.currentTarget,'memo')}>
               <NotebookPen size={19} aria-hidden="true"/>메모로 상담 시작
             </button>}
             <button type="button" className="start-card" aria-describedby="visit-task visit-start-hint"

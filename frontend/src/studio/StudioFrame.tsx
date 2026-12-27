@@ -4,7 +4,6 @@ import './studioFrame.css';
 
 export type VisitMode='visit'|'memo'|'guided';
 export type Entry='new'|'import'|VisitMode|'restore'|'archive'|'backup';
-export const guidedAvailable=import.meta.env.VITE_GUIDED_INTERVIEW==='1';
 type Action = MouseEventHandler<HTMLButtonElement>;
 
 export function StudioHeader({home,newMember,title,visit=false,disabled=false,save,dirty,children}:{

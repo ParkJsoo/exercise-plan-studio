@@ -36,8 +36,7 @@ def client(host="127.0.0.1"):
     return httpx.AsyncClient(transport=transport, base_url=ORIGIN, headers=HEADERS)
 
 
-def test_explicit_opt_in_local_boundaries_and_busy_slot(monkeypatch):
-    monkeypatch.delenv("STUDIO_GUIDED_INTERVIEW", raising=False)
+def test_default_local_boundaries_and_busy_slot(monkeypatch):
     calls = []
 
     async def generate(message, prompt, schema, *, write):
@@ -50,9 +49,6 @@ def test_explicit_opt_in_local_boundaries_and_busy_slot(monkeypatch):
 
     async def check():
         async with client() as c:
-            response = await c.post(PATH, json=TURN)
-            assert response.status_code == 404 and response.headers["cache-control"] == "no-store"
-            monkeypatch.setenv("STUDIO_GUIDED_INTERVIEW", "1")
             for header in ({"origin": "http://localhost:8185"}, {"host": "example.org"}, {"x-studio-local": ""}):
                 assert (await c.post(PATH, headers=header, json=TURN)).status_code == 403
             async with client("192.0.2.5") as remote:
@@ -99,7 +95,6 @@ def test_duplicate_keys_and_unicode_limit():
 
 
 def test_private_or_health_cues_never_reach_model(monkeypatch):
-    monkeypatch.setenv("STUDIO_GUIDED_INTERVIEW", "1")
 
     async def generate(*args, **kwargs):
         pytest.fail("inference for withheld input")
@@ -192,7 +187,6 @@ def test_multiple_quotes_without_a_topic_and_explicit_abstention():
 
 
 def test_timeout_cancels_job_before_retry(monkeypatch):
-    monkeypatch.setenv("STUDIO_GUIDED_INTERVIEW", "1")
     monkeypatch.setattr(api, "NEXT_TIMEOUT_SECONDS", 0.05)
     cancelled = False
 
@@ -217,7 +211,6 @@ def test_timeout_cancels_job_before_retry(monkeypatch):
 
 
 def test_invalid_output_and_disconnect_do_not_keep_slot(monkeypatch):
-    monkeypatch.setenv("STUDIO_GUIDED_INTERVIEW", "1")
 
     async def check():
         started = asyncio.Event()

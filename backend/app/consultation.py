@@ -185,8 +185,6 @@ async def local_body(request: Request, media_type: str) -> bytes | JSONResponse:
 
 @router.post("/api/v1/consultation/next", include_in_schema=False)
 async def next_question(request: Request):
-    if os.environ.get("STUDIO_GUIDED_INTERVIEW") != "1":
-        return reply(404)
     raw = await local_body(request, "application/json")
     if isinstance(raw, JSONResponse):
         return raw
