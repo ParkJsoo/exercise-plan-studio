@@ -1,58 +1,96 @@
 body:has(.body-chat[open]) { overflow:hidden }
 .studio .body-chat[open] {
-  display:flex; flex-direction:column; width:min(760px,96vw); height:min(830px,94dvh);
-  max-width:none; max-height:none; margin:auto; color:var(--ink); background:var(--paper);
-  padding:0; border:0; border-radius:20px; box-shadow:0 28px 100px #0d25394a;
-  --pad:clamp(16px,3vw,30px); font-size:16px; text-align:left;
+  --accent:#075e55; --accent-soft:#e6f5f0; --line:#d9e7e1;
+  --pad:clamp(14px,3vw,32px); --gutter:max(var(--pad), (100% - 780px) / 2);
+  display:flex; flex-direction:column; width:100%; height:100dvh;
+  max-width:none; max-height:none; margin:0; padding:0; border:none; border-radius:0;
+  color:var(--ink); background:var(--paper); font-size:16px; text-align:left;
 }
-.body-chat::backdrop { background:#11273288 }
-.body-chat:has(.bc-editor:not([hidden]))[open] { width:min(1120px,96vw) }
-.body-chat .bc-head,.bc-foot,.bc-line,.bc-measure,.bc-compose {
+.body-chat::backdrop { background:var(--paper) }
+.bc-head,.bc-tools,.bc-foot,.bc-line,.bc-measure,.bc-compose {
   display:flex; align-items:center; gap:10px; justify-content:space-between;
 }
-.bc-head,.bc-foot,.bc-measure,.body-chat form { padding:10px var(--pad) }
-.studio .body-chat h2 { margin:0; font-size:22px }
-.bc-head button,.bc-measure button,.bc-compose button { display:inline-flex; align-items:center; justify-content:center; gap:8px }
-.bc-head button { background:transparent; border:0; width:var(--target) }
-.bc-measure { flex-wrap:wrap; justify-content:flex-start; background:var(--accent-soft); color:var(--accent-hover); font-size:14px }
-.bc-measure button { color:var(--accent-hover); border:1px solid; background:var(--paper); font-size:15px }
-.bc-scroll,.bc-editor { flex:1; overflow:auto; overscroll-behavior:contain; padding:22px var(--pad); background:var(--subtle) }
-.bc-editor .body-input { margin-top:16px }
-.bc-answer { max-width:94%; width:fit-content; border:1px solid var(--line); background:var(--paper); padding:14px 18px; border-radius:4px 18px 18px; margin-bottom:14px }
+.bc-head,.bc-foot,.bc-measure,.bc-form { padding:10px var(--gutter); flex-shrink:0 }
+.bc-head {
+  padding-inline:max(var(--pad), (100% - 1080px) / 2);
+  padding-top:max(10px,env(safe-area-inset-top)); border-bottom:1px solid var(--line);
+}
+.studio .bc-head h2 { font-size:21px }
+.bc-tools { gap:6px; flex-wrap:wrap; justify-content:flex-end; font-size:14px }
+.bc-tools > button,.bc-measure button,.bc-compose button {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+}
+.studio .bc-close { border:0; width:var(--target); padding:0; border-radius:50% }
+.bc-measure {
+  flex-wrap:wrap; justify-content:flex-start; background:var(--accent-soft);
+  color:var(--accent-hover); font-size:14px; gap:4px 12px;
+}
+.studio .bc-measure button { color:var(--accent); border-color:#b4d7ce; border-radius:12px; font-size:15px }
+.bc-scroll,.bc-editor {
+  flex:1; overflow:auto; overscroll-behavior:contain; padding:24px var(--gutter);
+  background:#f8faf7;
+}
+.studio .bc-scroll:focus-visible { outline-offset:-3px }
+.bc-editor:has(.has-preview) { padding-inline:max(var(--pad), (100% - 1080px) / 2) }
+.bc-editor .body-input { margin-top:16px; padding:var(--pad); background:white; border-radius:16px; border:1px solid var(--line) }
+.studio .bc-editor .body-confirm-actions > button:first-child:not(:disabled) { background:var(--accent); color:white; border-color:var(--accent) }
+.bc-welcome { margin-top:clamp(0px,9dvh,100px) }
+.bc-welcome > svg { color:var(--accent); margin-bottom:12px }
+.studio .bc-welcome h3 { font-size:clamp(23px,3vw,32px); line-height:1.35 }
+.studio .bc-welcome p { margin:10px 0 24px; color:var(--muted) }
+.bc-answer {
+  max-width:94%; width:fit-content; border:1px solid var(--line); background:var(--paper);
+  padding:16px 20px; border-radius:4px 18px 18px; margin-bottom:14px;
+}
 .studio .body-chat .bc-answer p { margin:0; white-space:pre-line; line-height:1.7 }
 .bc-answer strong { display:block; margin-bottom:5px }
 .bc-answer small { display:block; color:var(--accent); margin-bottom:5px }
-.studio .body-chat .bc-question { margin:18px 0 12px auto; max-width:88%; width:fit-content; border-radius:18px 4px 18px 18px; padding:10px 16px; background:var(--accent-hover); color:var(--paper) }
+.studio .body-chat .bc-question {
+  margin:18px 0 12px auto; max-width:88%; width:fit-content; border-radius:18px 4px 18px 18px;
+  padding:10px 16px; background:var(--accent); color:var(--paper);
+}
 .bc-choices { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px }
-.studio .bc-choices button,.bc-line button { font-size:14px; color:var(--accent-hover); background:var(--paper); border:1px solid var(--control); padding:8px 14px; border-radius:20px }
+.studio .bc-choices button,.bc-line button {
+  font-size:15px; color:var(--accent); border-color:#b4d7ce; padding:8px 14px; border-radius:24px;
+}
+.studio .bc-welcome + .bc-choices button { background:var(--accent-soft); border-color:transparent }
+.studio .bc-choices button:hover { background:#def1e9; border-color:var(--accent) }
 .bc-line { padding:4px 0; border-bottom:1px solid var(--line); margin-bottom:10px }
-.studio .bc-compose input { min-width:0; flex:1; font-size:16px; padding:10px 12px; min-height:46px }
-.studio .bc-compose button { min-width:46px; min-height:46px }
-.body-chat form { border-top:1px solid var(--line); padding-bottom:0 }
-.body-chat form label { display:flex; width:fit-content; align-items:center; gap:6px; min-height:var(--target); font-size:14px }
-.body-chat form small { display:block; color:var(--muted) }
+.bc-form { border-top:1px solid var(--line); padding:16px var(--gutter) 0 }
+.studio .bc-compose input { min-width:0; flex:1; font-size:16px; padding:12px 16px; border-radius:16px; min-height:50px }
+.studio .bc-compose button { min-width:50px; min-height:50px; border-radius:16px }
+.bc-form label { display:flex; width:fit-content; align-items:center; gap:8px; min-height:var(--target); font-size:14px; cursor:pointer }
+.studio .bc-form input[type=checkbox] { margin:0 }
+.bc-form small { display:block; color:var(--muted) }
 .bc-foot { font-size:13px; flex-wrap:wrap; color:var(--muted); padding-bottom:max(14px,env(safe-area-inset-bottom)) }
 .bc-foot a { color:var(--accent) }
-@media(max-width:600px),(max-height:560px){
-  .studio .body-chat[open] { width:100%;height:100dvh;border-radius:0 }
-  .bc-head,.bc-foot,.bc-measure { padding-block:5px; gap:4px 10px }
-  .bc-scroll { padding-block:14px }
-  .bc-answer { max-width:100% }
+.studio .bc-interview { width:100%; max-width:100%; border-radius:16px }
+.bc-record { margin-bottom:var(--gap) }
+.bc-record .bc-line { margin:0; gap:var(--gap); font-size:15px }
+.bc-record button { flex:none }
+.studio .bc-choices button.primary { background:var(--accent); color:var(--paper) }
+.studio .bc-interview strong { font-size:18px; line-height:1.45 }
+.studio .bc-interview strong + p { color:var(--muted); font-size:15px }
+.bc-proposal > div:first-child { min-width:0; overflow-wrap:anywhere }
+.studio .bc-proposal small { margin:3px 0 0; color:var(--muted) }
+.bc-actions { display:flex; flex:none; gap:6px }
+.studio .bc-actions button { padding-inline:10px; min-width:var(--target) }
+.studio .bc-actions button:first-child { background:var(--accent-soft); border-color:var(--accent) }
+@media(max-width:600px),(max-height:650px){
+  .bc-head,.bc-measure { padding-block:6px; gap:4px 10px }
+  .studio .bc-head h2 { font-size:18px; flex:none }
+  .bc-tools { gap:4px }
+  .bc-scroll,.bc-editor { padding-block:14px }
+  .bc-answer { max-width:100%; padding:14px }
+  .bc-welcome { margin-top:6px }
+  .bc-welcome > svg { margin-bottom:4px }
+  .studio .bc-welcome p { margin:6px 0 14px }
+  .bc-form { padding-top:10px }
+  .bc-foot { padding-top:0; gap:4px 10px }
+  .bc-measure span { font-size:13px }
 }
 @media(max-height:540px){
   .studio .body-chat[open] { display:block; overflow:auto }
   .bc-scroll { overflow:visible }
 }
 @media print { .body-chat[open] { display:none!important } }
-.studio .bc-interview { width:100%; max-width:100%; border-radius:14px; }
-.bc-record { margin-bottom:var(--gap); }
-.bc-record .bc-line { margin:0; gap:var(--gap); font-size:15px; }
-.bc-record button { flex:none; }
-.studio .bc-choices button.primary { background:var(--accent); color:var(--paper); }
-.studio .bc-interview strong { font-size:18px; line-height:1.45; }
-.studio .bc-interview strong + p { color:var(--muted); font-size:15px; }
-.bc-proposal > div:first-child { min-width:0; overflow-wrap:anywhere; }
-.studio .bc-proposal small { margin:3px 0 0; color:var(--muted); }
-.bc-actions { display:flex; flex:none; gap:6px; }
-.studio .bc-actions button { padding-inline:10px; min-width:var(--target); }
-.studio .bc-actions button:first-child { background:var(--accent-soft); border-color:var(--accent); }

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
+import { PersonalHome } from './studio/personal/PersonalHome';
 import './studio/studio.css';
 import { StartChoices } from './studio/StartChoices';
 import { StudioHeader, StudioFooter, type Entry } from './studio/StudioFrame';
@@ -69,4 +70,7 @@ function Start() {
     </div>
   </main>;
 }
-createRoot(document.getElementById('root')!).render(<Start/>);
+const params=new URLSearchParams(location.search);
+const expert=params.get('studio')==='1' || params.get('legacy')==='1';
+if (expert) document.title='전문가 작업실 · 운동계획 스튜디오';
+createRoot(document.getElementById('root')!).render(expert ? <Start/> : <PersonalHome/>);

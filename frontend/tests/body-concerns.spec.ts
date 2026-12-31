@@ -89,7 +89,7 @@ test('운동을 이어가기 어려운 이유를 묻고 기본 질문으로 복�
     await click('질문 보내기');
   };
   await click('운동 상담 이어가기');
-  await box.getByLabel(/로컬 AI로 질문 분류/).check();
+  await box.getByLabel(/이 기기의 AI로 설명/).check();
   await submit('체력을 키우고 싶어요. 운동을 매번 그만둬요.');
   await click('맞아요');
   expect(calls).toEqual([]);

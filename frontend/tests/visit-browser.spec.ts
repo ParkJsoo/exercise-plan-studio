@@ -7,7 +7,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     isMobile:async({browserName},use)=>use(width<1000&&browserName!=='firefox')});
   test('1회 상담을 설명 안내로 확정하고 저장 후 전달 기록과 방문자를 분리',async({page},info)=>{
     const {hit,button,field,fill,fits}=actions(page);
-    await page.goto('/');
+    await page.goto('/?studio=1');
     const footer=page.locator('.studio-footer');
     await expect(footer.locator('.frame-notices')).toBeHidden();
     await footer.getByText('저장 안내 및 지원 범위',{exact:true}).click();
@@ -134,7 +134,7 @@ test('상담 메모에서 시간 정정 후 재관찰과 답변, 서명 변경 �
   const button=(name:string|RegExp)=>page.getByRole('button',{name,exact:typeof name==='string'});
   const field=(name:string)=>page.getByLabel(name,{exact:true});
   await page.setViewportSize({width:820,height:1024});
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await button('메모로 상담 시작').click();
   await field('회원이 한 말').fill('43세 퇴근 후 걷기 시작 고민. 평소 산책. 작년 수영. 학교 운동장, 15분 가능. 저녁 식후 10분 걷고 싶어요. 운동장 개방 시간 확인.');
   await button(/운동 제한 모두 없음/).click();
@@ -177,7 +177,7 @@ test('상담 메모에서 시간 정정 후 재관찰과 답변, 서명 변경 �
 
 test('보관함 읽기가 끝나기 전에는 검색을 노출하지 않고 첫 검색어를 유지한다',async({page})=>{
   const {hit,field,fill}=actions(page);
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await hit('항목별로 입력');
   await fill('방문 이유','보관함 합성 상담');
   await storageAction(page,'이 상담 저장');

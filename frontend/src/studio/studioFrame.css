@@ -261,3 +261,5 @@
   main.studio :is(.switch-panel,.workspace-picker) button.discard-action:hover { background:#fff2ef; }
   main.studio .switch-panel p+p { margin-top:10px; }
 }
+
+.studio .studio-header .personal-return { color: white; padding: 12px 4px; text-underline-offset: 4px; white-space: nowrap; }

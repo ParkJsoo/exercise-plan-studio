@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 for (const width of [390,820,1320]) test.describe(width+'px 작업 시작',()=>{
   test.use({viewport:{width,height:760}});
   test('빈 초안에서 누락된 답으로 돌아가고 운동 제한을 바로 연다',async({page})=>{
-    await page.goto('/');
+    await page.goto('/?studio=1');
     const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
     await click('새 운동계획 만들기');
     await expect(page.locator('.member-section[open]')).toHaveCount(0);
@@ -27,7 +27,7 @@ for (const width of [390,820,1320]) test.describe(width+'px 작업 시작',()=>{
     await expect(age).toHaveValue('36');
   });
   test('원문 입력 직후 날짜를 제안하고 선택해야 시작일을 바꾼다',async({page})=>{
-    await page.goto('/');
+    await page.goto('/?studio=1');
     await page.getByRole('button',{name:'기존 계획 검토하기'}).click();
     const source=page.getByLabel('기존 계획 원문',{exact:true});
     await expect(source).toBeFocused();
@@ -44,7 +44,7 @@ for (const width of [390,820,1320]) test.describe(width+'px 작업 시작',()=>{
 
 for(const width of [390,820,1320])test(width+'px 선택을 마치면 다음 행동만 강조하고 바로 편집기로 이동한다',async({page})=>{
   await page.setViewportSize({width,height:800});
-  await page.goto('/');
+  await page.goto('/?studio=1');
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
   const click=(name:string)=>button(name).click();
   const field=(name:string)=>page.getByLabel(name,{exact:true});
@@ -89,7 +89,7 @@ for(const width of [390,820,1320])test(width+'px 선택을 마치면 다음 행�
 
 test('기존 초안을 덮어쓰기 전에 누락 안내와 교체 경고를 함께 보여 준다',async({page})=>{
   await page.setViewportSize({width:820,height:900});
-  await page.goto('/');
+  await page.goto('/?studio=1');
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
   const click=(name:string)=>button(name).click();
   await click('새 운동계획 만들기');
@@ -114,7 +114,7 @@ test('기존 초안을 덮어쓰기 전에 누락 안내와 교체 경고를 함
 });
 
 test('장소에 덧붙인 메모가 있으면 예시로 덮어쓰지 않는다',async({page})=>{
-  await page.goto('/');
+  await page.goto('/?studio=1');
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
   await button('새 운동계획 만들기').click();
   await page.locator('.interview-fold > summary').click();
@@ -131,7 +131,7 @@ test('장소에 덧붙인 메모가 있으면 예시로 덮어쓰지 않는다',
 });
 
 test('면담을 직접 접은 뒤 기본 정보를 완성해도 현재 입력과 접힘을 유지한다',async({page})=>{
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await page.getByRole('button',{name:'새 운동계획 만들기'}).click();
   const heading=page.locator('.interview-fold > summary');
   const activity=page.getByLabel('평소 활동 직접 기록',{exact:true});
@@ -149,7 +149,7 @@ test('면담을 직접 접은 뒤 기본 정보를 완성해도 현재 입력과
 });
 
 test('두 열로 바뀌는 너비에서도 면담 이름·입력칸·예시를 읽을 수 있다',async({page})=>{
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await page.getByRole('button',{name:'새 운동계획 만들기'}).click();
   await page.locator('.interview-fold > summary').click();
   for(const width of [1101,1110,1120,1200]){
@@ -164,7 +164,7 @@ test('두 열로 바뀌는 너비에서도 면담 이름·입력칸·예시를 �
 
 for (const width of [390,820,1320]) test(width+'px 원문과 체성분 입력을 보존하며 계획 준비로 복귀한다',async({page})=>{
   await page.setViewportSize({width,height:844});
-  await page.goto('/');
+  await page.goto('/?studio=1');
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   await click('기존 계획 검토하기');
   const source=page.getByLabel('기존 계획 원문',{exact:true});

@@ -81,7 +81,7 @@ test('일정 때문에 운동이 줄었다는 답변은 추가 호출이나 같�
   const click=(name:string)=>dialog.getByRole('button',{name,exact:true}).click();
   await click('운동 상담 이어가기');
   await click('체력 키우기');
-  await dialog.getByLabel(/로컬 AI로 질문 분류/).check();
+  await dialog.getByLabel(/이 기기의 AI로 설명/).check();
   await dialog.getByRole('textbox').fill(busy);
   await click('질문 보내기');
   const panel=dialog.locator('.bc-interview');

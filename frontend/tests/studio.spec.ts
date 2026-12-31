@@ -8,7 +8,7 @@ import { blankMember } from '../src/studio/model';
 import { readPlanText } from '../src/studio/importer';
 
 async function fillMember(page: Page, mode: 'new' | 'import' = 'new') {
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await page.getByRole('button', { name: mode === 'new' ? /새 운동계획 만들기/ : /기존 계획 검토하기/ }).click();
   await page.getByLabel('실제 나이', { exact: true }).fill('32');
   await page.getByLabel('주당 가능 횟수', { exact: true }).fill('2');

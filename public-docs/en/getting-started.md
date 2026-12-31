@@ -6,6 +6,8 @@ The interface and PDFs are in Korean. Planning, review, single visits and PDF ex
 
 ## Install and start
 
+Use the [home page](http://127.0.0.1:5174) for [personal body composition questions](body-input.md). For the plan and visitor exercises below, open **전문가 작업실** (Professional workspace).
+
 For browser features alone, run from the repository root. For AI assistance, skip this step and go to [local AI setup](#local-ai-setup).
 
 ```sh
@@ -13,7 +15,7 @@ npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-Open the [workspace](http://127.0.0.1:5174) to [enter a consultation note](consultation.md#enter-the-interview-in-one-pass) or [try the example](#first-exercise). For AI drafting, continue with [local AI setup](#local-ai-setup).
+Open the [professional workspace](http://127.0.0.1:5174/?studio=1) to [enter a consultation note](consultation.md#enter-the-interview-in-one-pass) or [try the example](#first-exercise). For AI drafting, continue with [local AI setup](#local-ai-setup).
 
 ## Optional API setup
 
@@ -65,7 +67,7 @@ Set `STUDIO_OLLAMA_PORT` before starting the API to select the local Qwen3 4B se
 
 ### 3. Check with a synthetic note
 
-In the [combined workspace](http://127.0.0.1:8002), choose **메모로 상담 시작**. Enter the [consultation example](consultation.md#draft-a-guide-from-conversational-notes) and select **AI로 안내문 작성**. Look for the local model name above the draft. Loading the model can take longer on the first request. Omit real names, contact details and private records.
+In the [combined workspace](http://127.0.0.1:8002/?studio=1), choose **메모로 상담 시작**. Enter the [consultation example](consultation.md#draft-a-guide-from-conversational-notes) and select **AI로 안내문 작성**. Look for the local model name above the draft. Loading the model can take longer on the first request. Omit real names, contact details and private records.
 
 - If the connection fails, check that the web app, local API and Ollama are running on the same computer. Check ports and installed model tags. If a new model will not download, check the Ollama version too. You can keep the note and continue with the browser’s default fields.
 - To pin a drafting model, set `STUDIO_WRITING_MODEL` before starting the API. See [supported models and ports](consultation.md#optional-local-ai-assistance) for the complete list.

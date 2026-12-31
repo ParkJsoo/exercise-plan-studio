@@ -11,7 +11,7 @@ for(const [width,height] of [[1440,860],[834,1112],[390,844]])test.describe('메
     const {hit,fill,field,button,fits}=actions(page);
     let requests=0;
     await page.route('**/api/v1/consultation/*',route=>{requests++;return route.fulfill({status:503});});
-    await page.goto('/');
+    await page.goto('/?studio=1');
     await hit('메모로 상담 시작');
     await fill('회원이 한 말',inquiry);
     await expect(button(tools)).toHaveAttribute('aria-expanded','false');
@@ -47,7 +47,7 @@ for(const [width,height] of [[1440,860],[834,1112],[390,844]])test.describe('메
 
   test('걷기 현장 확인을 취소할 때만 답변을 지우고 원문·수정값을 유지하며 건강 상태를 초기화한다',async({page})=>{
     const {hit,fill,field,button,fits}=actions(page);
-    await page.goto('/');
+    await page.goto('/?studio=1');
     await hit('메모로 상담 시작');
     await fill('회원이 한 말',walk);
     const combined=page.getByRole('button',{name:/운동 제한 모두 없음/});

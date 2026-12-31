@@ -4,7 +4,7 @@ import { expect,test } from '@playwright/test';
 
 for(const width of [390,768,1440]) test(width+'px 회차 목록에서 세트·반복·휴식을 고쳐 다른 보기와 상세 설정에 반영한다', async({page})=>{
   await page.setViewportSize({width,height:880});
-  await page.goto('/');
+  await page.goto('/?studio=1');
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   await click('새 운동계획 만들기');
   await page.getByLabel('실제 나이',{exact:true}).fill('40');
@@ -86,7 +86,7 @@ for(const width of [390,768,1440]) test(width+'px 회차 목록에서 세트·�
 
 test('걷기 분량을 바꿀 때 휴식과 전환을 포함한 시간 초과를 검토 전에도 확인한다',async({page})=>{
   await page.setViewportSize({width:1280,height:720});
-  await page.goto('/');
+  await page.goto('/?studio=1');
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   await click('새 운동계획 만들기');
   await page.getByLabel('실제 나이',{exact:true}).fill('44');
@@ -109,7 +109,7 @@ test('걷기 분량을 바꿀 때 휴식과 전환을 포함한 시간 초과를
 
 test('한 회차만 있는 계획도 빈 달에서 원래 회차를 바로 찾는다',async({page})=>{
   await page.setViewportSize({width:1280,height:800});
-  await page.goto('/');
+  await page.goto('/?studio=1');
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   await click('새 운동계획 만들기');
   await page.getByLabel('실제 나이',{exact:true}).fill('40');
@@ -130,7 +130,7 @@ test('한 회차만 있는 계획도 빈 달에서 원래 회차를 바로 찾�
 for (const width of [390,820,1440]) test(width+'px 기간 설정이 닫혀 있어도 검토에서 해당 입력으로 돌아간다',async({page})=>{
   await page.setViewportSize({width,height:900});
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await click('새 운동계획 만들기');
   await page.getByLabel('실제 나이',{exact:true}).fill('40');
   await click('3회');
@@ -162,7 +162,7 @@ for (const width of [390,820,1440]) test(width+'px 기간 설정이 닫혀 있�
 
 for (const width of [320,820,1440]) test(width+'px 회차 편집에서 전체 계획을 검토하고 변경한 결과만 확정한다',async({page})=>{
   await page.setViewportSize({width,height:820});
-  await page.goto('/');
+  await page.goto('/?studio=1');
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
   const click=(name:string)=>button(name).click();
   await click('새 운동계획 만들기');

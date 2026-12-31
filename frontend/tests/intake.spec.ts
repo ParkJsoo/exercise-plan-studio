@@ -4,7 +4,7 @@ import { seoulDate } from '../src/studio/model';
 
 for(const width of [390,768,1440]) test(width+'px 회원 면담 · 가능 시간과 희망 일정을 구분하고 면담 출처를 재사용한다',async({page},info)=>{
   await page.setViewportSize({width,height:844});
-  await page.goto('/');
+  await page.goto('/?studio=1');
   const field=(name:string)=>page.getByLabel(name,{exact:true});
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   await click('새 운동계획 만들기');
@@ -68,7 +68,7 @@ for(const width of [390,768,1440]) test(width+'px 회원 면담 · 가능 시간
 
 test('출처 복사는 기존 기록과 상충을 보존하며 이전 제한 기록을 해제하지 않는다',async({page})=>{
   const field=(name:string)=>page.getByLabel(name,{exact:true});
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await page.getByRole('button',{name:'새 운동계획 만들기'}).click();
   await openMemberSections(page,'check');
   await field('출처 · 운동 제한').fill('합성 지시');
@@ -100,7 +100,7 @@ test('출처 복사는 기존 기록과 상충을 보존하며 이전 제한 기
 
 test('확인 기록에서 상태를 고른 뒤에도 남은 내용·출처·확인일로 바로 이동한다',async({page})=>{
   await page.setViewportSize({width:1366,height:840});
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await page.getByRole('button',{name:'새 운동계획 만들기'}).click();
   await openMemberSections(page,'check');
   const label='기본 정보·환경';
@@ -118,7 +118,7 @@ test('확인 기록에서 상태를 고른 뒤에도 남은 내용·출처·확�
 
 test('기존 계획 검토로 전환하면 원문부터 열고 앞서 입력한 회원 정보는 보존한다',async({page})=>{
   await page.setViewportSize({width:390,height:844});
-  await page.goto('/');
+  await page.goto('/?studio=1');
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   await click('새 운동계획 만들기');
   await click('45분');
@@ -134,7 +134,7 @@ test('기존 계획 검토로 전환하면 원문부터 열고 앞서 입력한 
 });
 
 test('운동 조건의 원문 수정은 접힌 운동 경험을 열고 해당 문장으로 이동한다',async({page})=>{
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await page.getByRole('button',{name:'새 운동계획 만들기'}).click();
   await openMemberSections(page,'training');
   const experience=page.locator('#member-experience');

@@ -5,7 +5,7 @@ for(const width of [390,834,1366])test.describe('계획 작성·편집·검토 '
   test.use({viewport:{width,height:width===834?1112:880},hasTouch:width<1000});
   test('남은 기본 입력을 안내하고 수정한 강도와 미해결 조건은 접지 않는다',async({page})=>{
     const {hit,fill,button,fits}=actions(page);
-    await page.goto('/');
+    await page.goto('/?studio=1');
     await hit('새 운동계획 만들기');
     const hint=page.locator('.plan-intake-title span');
     await expect(hint).toContainText('나이 · 주당 횟수 · 회당 시간');

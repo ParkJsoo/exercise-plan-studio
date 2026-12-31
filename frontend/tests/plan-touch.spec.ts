@@ -10,7 +10,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     const {hit,button,field,fill,fits}=actions(page);
     // In Seoul the UTC evening is already the following day.
     await page.clock.setFixedTime(new Date(width===390?'2026-12-13T16:00:00Z':width===820?'2026-12-15T00:00:00Z':'2027-01-01T00:00:00Z'));
-    await page.goto('/');
+    await page.goto('/?studio=1');
     await hit('새 운동계획 만들기');
     const stage=page.locator('.workflow-steps [aria-current=step]');
     await expect(stage).toContainText('계획 조건');

@@ -98,7 +98,7 @@ for (const [goal,targetMinutes,over] of [['strength',7,54],['hypertrophy',8,30]]
 for(const width of [390,820,1320]) test(width+'px 후보가 없는 운동과 회차의 사유를 바꿔 확인한다',async({page},info)=>{
   await page.setViewportSize({width,height:900});
   await page.clock.setFixedTime(new Date('2026-12-14T02:10:00Z'));
-  await page.goto('/');
+  await page.goto('/?studio=1');
   const touch=width<1000 && await page.evaluate(()=>navigator.maxTouchPoints>0);
   const click=(name:string)=>page.getByRole('button',{name,exact:true})[touch?'tap':'click']();
   const field=(name:string)=>page.getByLabel(name,{exact:true});

@@ -11,7 +11,7 @@ const buffer=(page:Page)=>field(page,'면담 답변');
 const writes=(page:Page)=>page.evaluate(()=>Object.entries(localStorage).filter(([k])=>k.startsWith('exercise-plan-studio.visit.v1.')));
 
 test('새 상담의 기본 진입과 기존 메모·항목별 진입',async({page})=>{
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await expect(button(page,'메모로 상담 시작')).toBeVisible();
   await expect(button(page,'상담 시작')).toHaveClass(/primary/);
   await expect(button(page,'면담 도우미')).toHaveCount(0);
@@ -23,7 +23,7 @@ test('새 상담의 기본 진입과 기존 메모·항목별 진입',async({pag
 test.describe('면담 세션',()=>{
 
   test('기본 정보는 선택이고 다음 방문자에게 넘어가지 않는다',async({page})=>{
-    await page.goto('/');
+    await page.goto('/?studio=1');
     await button(page,'상담 시작').click();
     await expect(page.getByRole('heading',{name:'기본 정보'})).toBeVisible();
     await expect(buffer(page)).toBeHidden();
@@ -50,7 +50,7 @@ test.describe('면담 세션',()=>{
   });
 
   test('기본 정보에서 새 면담을 시작하고 기존 회원과 저장본에는 이어가기를 제공한다',async({page})=>{
-    await page.goto('/');
+    await page.goto('/?studio=1');
     await button(page,'새 운동계획 만들기').click();
     await field(page,'실제 나이').fill('42');
     await button(page,'시작으로').click();
@@ -85,7 +85,7 @@ test.describe('면담 세션',()=>{
 
   test('확인 전 측정값을 보호하고 인계를 취소하면 대조와 미제출 메모로 돌아간다',async({page})=>{
     await page.setViewportSize({width:390,height:844});
-    await page.goto('/');
+    await page.goto('/?studio=1');
     await open(page);
     await buffer(page).fill('합성 메모 보존');
     await button(page,'기본 정보 수정').click();
@@ -104,7 +104,7 @@ test.describe('면담 세션',()=>{
   });
 
   test('입력 중 검토·저장을 막고 이탈 취소와 다음 방문자를 구분한다',async({page})=>{
-    await page.goto('/');
+    await page.goto('/?studio=1');
     await open(page);
     await buffer(page).fill('합성 원문 A');
     await expect(button(page,'이 기기에 저장')).toHaveCount(0);
@@ -127,7 +127,7 @@ test.describe('면담 세션',()=>{
   });
 
   test('목록에서 선택한 저장본이 사라져도 기존 면담을 버리지 않는다',async({page})=>{
-    await page.goto('/');
+    await page.goto('/?studio=1');
     await button(page,'항목별로 입력').click();
     await field(page,'오늘 해결할 질문').fill('첫 방문자');
     await storageAction(page,'이 상담 저장');
@@ -146,7 +146,7 @@ test.describe('면담 세션',()=>{
   });
 
   test('인계 취소 시 진행 중인 답을 복구하고 확정 후 일반 화면은 닫는다',async({page})=>{
-    await page.goto('/');
+    await page.goto('/?studio=1');
     await open(page);
     await buffer(page).fill('미제출 답변');
     await button(page,'중단·인계').click();
@@ -169,7 +169,7 @@ test.describe('면담 세션',()=>{
   });
 
   test('자동 저장과 잠금 직전 쓰기를 멈추고 유지 잠금·닫기 잠금을 분리한다',async({page})=>{
-    await page.goto('/');
+    await page.goto('/?studio=1');
     await button(page,'항목별로 입력').click();
     await storageAction(page,'이 작업 자동 저장 켜기');
     const before=await writes(page);
@@ -203,13 +203,13 @@ test.describe('면담 세션',()=>{
   });
 
   test('다른 탭의 잠금은 미제출 답변을 가리고 다시 열면 같은 면담을 유지한다',async({page,context})=>{
-    await page.goto('/');
+    await page.goto('/?studio=1');
     await button(page,'항목별로 입력').click();
     await storageAction(page,'이 상담 저장');
     await button(page,'면담으로 이어가기').click();
     await buffer(page).fill('다른 탭에서 가릴 합성 답변');
     const other=await context.newPage();
-    await other.goto('/');
+    await other.goto('/?studio=1');
     await button(other,'항목별로 입력').click();
     await storageAction(other,'이 상담 저장');
     await button(other,'저장소 잠그기').click();

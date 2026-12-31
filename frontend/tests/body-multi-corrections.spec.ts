@@ -98,7 +98,7 @@ test('복수 정정에서 한 항목만 확인하거나 제외한 뒤 나머지 
     await click('질문 보내기');
   };
   await click('운동 상담 이어가기');
-  await dialog.getByLabel(/로컬 AI로 질문 분류/).check();
+  await dialog.getByLabel(/이 기기의 AI로 설명/).check();
   for(const item of ['체력 키우기','생활 속 걷기','집','20분','운동 처음'])await click(item);
   await sendText('목표는 근력 키우기로, 장소는 공원으로, 시간은 40분으로 바꿔주세요');
   await expect(panel).toContainText('기존 답변 · 20분');

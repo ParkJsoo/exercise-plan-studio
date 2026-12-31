@@ -24,7 +24,7 @@ test.beforeEach(async ({ page }) => {
     },true);
     window.print = () => { document.documentElement.dataset.printCalls = String(Number(document.documentElement.dataset.printCalls) + 1); };
   });
-  await page.goto('/');
+  await page.goto('/?studio=1');
 });
 
 async function confirmFact(page: Page, label: string, value?: string) {

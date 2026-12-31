@@ -5,7 +5,7 @@ import {openDraftOptions,openMemberSections} from './memberSections';
 async function prepare(page:Page) {
   const {hit,field,fill,button}=actions(page);
   await page.clock.setFixedTime(new Date('2026-12-19T03:00:00Z'));
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await hit('새 운동계획 만들기');
   await fill('실제 나이','35');
   await hit('2회');

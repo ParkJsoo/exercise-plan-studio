@@ -7,10 +7,8 @@ import { aboutSomeoneElse, historyEvidence, interrupted, nonActivity, pastAction
 import { pausedAfterExperience } from './timeline';
 import { setting } from '../bodyAdvice';
 
-const core = ['goal','activity','place','minutes','experience'] as const;
-export const fields = [...core,...conditional] as const;
-
-export type Field = typeof fields[number];
+import { core, type Field } from './fields';
+export { fields, labels, type Field } from './fields';
 export type Answers = Partial<Record<Field,string>>;
 export type Interview = {
   answers: Answers;
@@ -44,7 +42,6 @@ export function nextField(s: Interview): Field | undefined {
   return open.at(0);
 }
 
-export const labels = {goal:'목표',barrier:'이어가기 어려운 이유',support:'도움이 필요한 부분',availability:'가능한 때',activity:'평소 활동',place:'장소',minutes:'가능 시간',experience:'운동 경험'};
 const goal=/건강(?:관리|을?위해)|체력|근력|근육|감량|다이어트|체지방|살을?빼|지구력|체중관리|유연성|근비대/;
 const intention=/키우|기르|늘리|올리|줄이|빼|관리|빼고|싶|목표|향상|증가|감량|개선|강화|증진/;
 

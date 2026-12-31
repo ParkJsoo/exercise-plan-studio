@@ -9,7 +9,7 @@ import { actions, expectRevisedWalk, output } from './browserTask';
 async function interviewForWalk(page:Page){
   const {hit,field,fill}=actions(page);
   const question=page.locator('.guided-question');
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await hit('상담 시작');
   await fill('나이 (선택)','43');
   await hit('면담 시작');
@@ -289,7 +289,7 @@ test('다른 탭에서 상담을 변경하면 대조 중인 입력을 유지하�
   await expect(button('이 기기에 저장')).toHaveAttribute('data-dirty','false');
   await conditions(page);
   const other=await context.newPage();
-  await other.goto('/');
+  await other.goto('/?studio=1');
   const second=actions(other);
   await second.hit('저장한 상담');
   await submitPassword(other);

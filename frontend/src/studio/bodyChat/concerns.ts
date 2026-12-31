@@ -2,7 +2,8 @@ import { signals } from '../visit/interview/extract';
 import { thirdParty } from '../visit/transcriptSignals';
 import { scheduleBarrier, scheduleFirst } from '../visit/interview/policy';
 
-export const conditional = ['barrier','availability','support'] as const;
+import { conditional } from './fields';
+export { conditional };
 export type Concern = typeof conditional[number];
 
 export function isConcern(field: string): field is Concern {

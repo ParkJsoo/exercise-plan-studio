@@ -97,7 +97,7 @@ test('확인된 답을 한 항목씩 바꾸고 후속 질문과 최종 요약을
     await click('질문 보내기');
   };
   await click('운동 상담 이어가기');
-  await dialog.getByLabel(/로컬 AI로 질문 분류/).check();
+  await dialog.getByLabel(/이 기기의 AI로 설명/).check();
   await click('체력 키우기');
   await ask('예전에는 수영했는데 요즘은 야근 때문에 거의 못 하고 있어요.');
   for(const item of ['모두 맞아요','퇴근 후','집','20분'])await click(item);

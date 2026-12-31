@@ -72,7 +72,7 @@ test('모델은 질문만 받고 실패와 중단 후 같은 질문을 다시 �
   });
   const text='몸에서 기름이 차지하는 몫은 어떻게 구해요?';
   await ask('골격근량은 뭔가요?');
-  await panel.getByLabel('로컬 AI로 질문 분류').check();
+  await panel.getByLabel('이 기기의 AI로 설명').check();
   await ask('18이랑 25요');
   await ask(text);
   await expect(panel.getByRole('status')).toContainText('다시 보내거나');
@@ -93,7 +93,7 @@ test('한글 자기소개와 타인의 정보는 AI에 보내지 않는다',asyn
     requests.push(route.request().postData()!);
     return route.abort();
   });
-  await panel.getByLabel('로컬 AI로 질문 분류').check();
+  await panel.getByLabel('이 기기의 AI로 설명').check();
   await ask('저는 홍길동입니다 체지방량이 뭐예요?');
   await ask('김철수 씨의 체지방량이 뭐에요?');
   expect(requests).toEqual([]);

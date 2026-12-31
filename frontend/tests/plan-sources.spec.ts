@@ -14,7 +14,7 @@ function record(page:Page,label:string){
 }
 test.beforeEach(async({page})=>{
   await page.clock.setFixedTime(new Date('2026-12-19T03:00:00Z'));
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await page.getByRole('button',{name:'새 운동계획 만들기',exact:true}).click();
   await openMemberSections(page,'check');
 });

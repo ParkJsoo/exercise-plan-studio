@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { storageAction } from './vaultTask';
 
 test('빈 계획 보관함에서는 비밀번호를 만들지 않고 새 작업을 시작할 수 있다',async({page})=>{
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await page.getByRole('button',{name:'저장한 운동계획'}).click();
   await expect(page.getByText('이 브라우저에 저장한 운동계획이 없습니다.')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -12,7 +12,7 @@ test('빈 계획 보관함에서는 비밀번호를 만들지 않고 새 작업�
 });
 
 test('상단에서 저장하고 다시 수정하면 홈에서도 미저장 상태가 보인다',async({page})=>{
-  await page.goto('/');
+  await page.goto('/?studio=1');
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
   await button('새 운동계획 만들기').click();
   const age=page.getByLabel('실제 나이',{exact:true});
@@ -37,7 +37,7 @@ test('상단에서 저장하고 다시 수정하면 홈에서도 미저장 상�
 for(const width of [390,820,1440])test(width+'px 계획에서 상담으로 전환할 때 선택한 메모 경로와 취소 위치를 유지한다',async({page})=>{
   await page.setViewportSize({width,height:850});
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await button('기존 계획 검토하기').click();
   await page.getByLabel('기존 계획 원문',{exact:true}).fill('걷기 10분');
   await button('시작으로').click();

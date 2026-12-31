@@ -3,7 +3,7 @@ import {actions} from './browserTask';
 
 async function start(page:Page){
   const a=actions(page);
-  await page.goto('/');
+  await page.goto('/?studio=1');
   for(const name of ['상담 시작','면담 시작','면담 더보기','AI 중지'])await a.hit(name);
   return a;
 }

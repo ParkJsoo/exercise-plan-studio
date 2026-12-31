@@ -47,7 +47,7 @@ async function startPlan(page:Page){
   const {button,hit,fill,field}=actions(page);
   // The first session, its confirmation and the report all fall on the same Seoul day.
   await page.clock.setFixedTime(new Date(today+'T01:00:00Z'));
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await hit('새 운동계획 만들기');
   await field('우선 목표 / 케이스').selectOption('fitness');
   await fill('실제 나이','43');

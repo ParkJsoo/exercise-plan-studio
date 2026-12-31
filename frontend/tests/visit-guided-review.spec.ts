@@ -9,7 +9,7 @@ for(const [width,height] of [[1440,860],[834,1112],[390,844]])test.describe('검
   test.use({viewport:{width,height},hasTouch:width<1000});
   test('운동 보류와 확정 전 누락 기록을 구분하고 확인란에서 직접 확인한다',async({page})=>{
     const {hit,button,fill,fits}=actions(page);
-    await page.goto('/');
+    await page.goto('/?studio=1');
     await hit('메모로 상담 시작');
     await fill('회원이 한 말',hold);
     await page.getByRole('dialog').getByRole('button',{name:'운동 시작',exact:true}).click();
@@ -39,7 +39,7 @@ for(const [width,height] of [[1440,860],[834,1112],[390,844]])test.describe('검
 
   test('상담자 이름을 바꾸면 확인을 다시 받고 누락 시 확인란 이동을 숨긴다',async({page})=>{
     const {hit,button,fill,field,fits}=actions(page);
-    await page.goto('/');
+    await page.goto('/?studio=1');
     await hit('메모로 상담 시작');
     await fill('회원이 한 말',walk);
     await page.getByRole('button',{name:/운동 제한 모두 없음/}).click();

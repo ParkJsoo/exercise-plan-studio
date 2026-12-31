@@ -3,7 +3,7 @@ import {test,expect} from '@playwright/test';
 
 for(const width of [390,768,1440]) test(width+'px 시작량 찾기 · 복수 선택과 검색 복구, 수치와 확인 상태 유지',async({page},info)=>{
   await page.setViewportSize({width,height:900});
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await page.getByRole('button',{name:/새 운동계획 만들기/}).click();
   await openMemberSections(page,'training');
   await page.getByText('확인한 동작과 시작 분량 (선택)',{exact:true}).click();

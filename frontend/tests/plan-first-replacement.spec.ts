@@ -8,7 +8,7 @@ for(const width of [390,820,1440])test.describe(width+'px 운동 교체',()=>{
     const button=(name:string)=>page.getByRole('button',{name,exact:true});
     const click=(name:string)=>button(name).click();
     const field=(name:string)=>page.getByLabel(name,{exact:true});
-    await page.goto('/');
+    await page.goto('/?studio=1');
     await click('기존 계획 검토하기');
     const source='2027-01-04\n맨몸 스쿼트 2세트 8회; 휴식 75초';
     await field('기존 계획 원문').fill(source);

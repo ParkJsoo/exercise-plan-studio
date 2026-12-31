@@ -6,7 +6,7 @@ const walk='43세 퇴근 후 걷기 시작 고민. 평소 산책. 작년 수영.
 test('처음 연 빈 상담에서 바로 복귀하고 확인 전 체성분 입력은 닫기 전에 보호한다',async({page})=>{
   const {button,field,fill}=actions(page);
   const go=async(name:string)=>button(name).click();
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await go('항목별로 입력');
   await go('시작 화면으로');
   await expect(page.getByRole('heading',{name:'작업 선택'})).toBeFocused();
@@ -23,7 +23,7 @@ test('처음 연 빈 상담에서 바로 복귀하고 확인 전 체성분 입�
 test('운동 보류 이유를 먼저 기록하고 접은 실행 조건은 펼치거나 다시 선택할 때 유지한다',async({page})=>{
   const {button,field,fill}=actions(page);
   const go=async(name:string)=>button(name).click();
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await go('항목별로 입력');
   await go('행동 선택');
   await go('운동 행동 직접 추가');
@@ -44,7 +44,7 @@ test('운동 보류 이유를 먼저 기록하고 접은 실행 조건은 펼치
 
 for(const limit of [15,20])test(`가능 시간 ${limit}분 안에서 소수로 정한 총시간의 입력 검증과 합의·확정 기준이 일치한다`,async({page})=>{
   const {button,field,fill}=actions(page);
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await button('메모로 상담 시작').click();
   await fill('회원이 한 말',walk.replace('15분 가능',limit+'분 가능'));
   await page.getByRole('button',{name:/운동 제한 모두 없음/}).click();
@@ -72,7 +72,7 @@ for(const [width,height] of [[320,640],[390,844],[820,1024],[1440,900]])test.des
   test.use({viewport:{width,height},hasTouch:width<1000});
   test('메모의 대조와 보류 선택지가 보이고 보류 초안에 운동 지시를 넣지 않는다',async({page})=>{
     const {button,field,fill,hit,fits}=actions(page);
-    await page.goto('/');
+    await page.goto('/?studio=1');
     await hit('메모로 상담 시작');
     await fill('회원이 한 말','수술 후 운동을 어떻게 시작할까요? 담당자 허용 범위 모름. 구체 운동 보류.');
     await page.getByRole('dialog').getByRole('button',{name:'운동 시작',exact:true}).click();
@@ -90,7 +90,7 @@ for(const [width,height] of [[320,640],[390,844],[820,1024],[1440,900]])test.des
   test('직접 바꾼 걷기 시간은 재확인하고 상담자 작성과 전달 후 초점을 현재 작업에 둔다',async({page})=>{
     await page.clock.setFixedTime(new Date('2026-12-21T02:10:54+09:00'));
     const {button,field,fill,hit,fits}=actions(page);
-    await page.goto('/');
+    await page.goto('/?studio=1');
     await hit('메모로 상담 시작');
     await fill('회원이 한 말',walk);
     const checked=page.getByRole('button',{name:/운동 제한 모두 없음/});
@@ -142,7 +142,7 @@ for(const [width,height] of [[320,640],[390,844],[820,1024],[1440,900]])test.des
 
 test('항목별로 작성한 안내도 검토를 떠나지 않고 상담자를 입력하고 다시 확인한다',async({page})=>{
   const {field,fill,hit,button}=actions(page);
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await hit('항목별로 입력');
   await fill('오늘 해결할 질문','운영 시간은 어떻게 확인하나요?');
   await hit('운동 시작');

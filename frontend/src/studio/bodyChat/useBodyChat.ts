@@ -4,8 +4,9 @@ import type { Field } from './interview';
 import { assistanceRequest } from './client';
 import { type Assistance, choose, exclude, initial, measurement, prepare, reply, resolve, skip } from './session';
 
-export function useBodyChat() {
-  const [session,setSession] = useState(initial);
+export function useBodyChat(seed=initial,prompt?:string) {
+  // Home suggestions use the same local path as a quick reply, only on entry.
+  const [session,setSession] = useState(()=>prompt?.trim() ? reply(seed,prepare(seed,prompt.trim())) : seed);
   const [input,setInput] = useState('');
   const [status,setStatus] = useState('');
   const [busy,setBusy] = useState(false);

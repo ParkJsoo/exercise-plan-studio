@@ -67,7 +67,7 @@ async function run(browser, url, catalogue, arm, [id,index,note,expected], [widt
   try {
     await page.route('**/*',route=>new URL(route.request().url()).origin===url ? route.continue() : route.abort())
     await page.clock.setFixedTime(now)
-    await page.goto(url)
+    await page.goto(url+'/?studio=1')
     await button('메모로 상담 시작').waitFor()
     start = performance.now()
     await click(button('메모로 상담 시작'))

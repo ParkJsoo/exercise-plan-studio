@@ -8,7 +8,7 @@ async function imported(page:Page,compact:boolean) {
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
   const click=(name:string)=>button(name).click();
   const field=(name:string)=>page.getByLabel(name,{exact:true});
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await click('기존 계획 검토하기');
   await field('기존 계획 원문').fill(source);
   if(compact) await click('회원 정보');

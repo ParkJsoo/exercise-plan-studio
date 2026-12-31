@@ -2,9 +2,9 @@
 
 [한국어](README.md) · [Quick start](#quick-start) · [Local AI setup](public-docs/en/getting-started.md#local-ai-setup) · [Sample PDFs](#screenshots-and-sample-pdfs) · [Documentation](#documentation)
 
-A local web app for trainers and exercise professionals to **turn a short consultation note into a client guide and build or review one to eight weeks of exercise plans**. The interface and PDFs are in Korean.
+**Exercise Consultation Studio** is a Korean web app for understanding your body composition and discussing exercise goals and constraints. In the professional workspace, trainers can prepare single-visit guides and build or review one to eight weeks of exercise plans.
 
-Use [**체성분 상담** (body composition Q&A)](public-docs/en/body-input.md) to check measurements from an InBody report and ask about topics such as the difference between fat mass and body fat percentage. You can describe your goals and usual activity in Korean without a report. Review the extracted answers and continue with the remaining questions. An optional local model can select the next question. This screen does not provide individual prescriptions or exercise clearance.
+Use [**체성분 상담 시작** (body composition Q&A)](public-docs/en/body-input.md) to check measurements from an InBody report and ask about topics such as the difference between fat mass and body fat percentage. You can describe your goals and usual activity in Korean without a report. Review the extracted answers and continue with the remaining questions. An optional local model can select the next question. This screen does not provide individual prescriptions or exercise clearance.
 
 The core features run in the browser. For a single visit, an optional local model on the same computer can help draft the client’s question, a summary and a follow-up. The professional checks these against the note and confirms what the client agreed to.
 
@@ -34,7 +34,7 @@ Shortening the walk from 25 min to 17 min 6 sec brings the estimated session tim
 
 ## Screenshots and sample PDFs
 
-![The Korean start screen offers a new plan, a review of an existing plan and a single visit with a shortcut to start from a note.](public-docs/assets/screenshots/tasks.png)
+![Personal home with a report entry point, consultation prompts and saved records](public-docs/assets/screenshots/tasks.png)
 
 | [Two-week schedule · PDF](public-docs/assets/sample-outputs/plan.pdf) | [First session · PDF](public-docs/assets/sample-outputs/plan.pdf) | [Agreed action · PDF](public-docs/assets/sample-outputs/consultation.pdf) |
 |---|---|---|
@@ -51,7 +51,9 @@ npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-Open the [workspace](http://127.0.0.1:5174), choose **상담 시작** (Start consultation), enter any available details, and select **면담 시작** (Start interview). All basic details are optional. Choose **메모로 상담 시작** to organize a note you already have.
+On the [personal home page](http://127.0.0.1:5174), choose **결과지 입력** (Enter a report) or a sample question. Use **요약·저장** (Summary and save) to keep a record and reopen it in **상담 기록** (Consultation history) in the same browser.
+
+Open the [professional workspace](http://127.0.0.1:5174/?studio=1), choose **상담 시작** (Start consultation), enter any available details, and select **면담 시작** (Start interview). All basic details are optional. Choose **메모로 상담 시작** to organize a note you already have.
 
 - After [local AI setup](public-docs/en/getting-started.md#local-ai-setup), **AI로 안내문 작성** drafts guide text and **로컬 AI로 정리** suggests excerpts for empty fields. Both send the entire note to the API and Ollama on the same computer. Omit identifying information and private notes.
 - Follow [optional API setup](public-docs/en/getting-started.md#optional-api-setup) to serve the [AI workspace](http://127.0.0.1:8002) and read body composition reports on a Mac. A separate tablet cannot call the PC’s model remotely.
@@ -89,8 +91,8 @@ See [GitHub Actions runs](https://github.com/ParkJsoo/exercise-plan-studio/actio
 > **Checks may miss exercise restrictions depending on how health notes are worded.** Compare the plan with the source before finalizing. Software checks cannot establish clinical safety.
 
 - For clients under 18, the app blocks automatic plan generation, plan finalization and approval of specific exercise actions in a consultation. A professional must confirm the rehabilitation stage and permitted activities.
-- On first save, set a storage password of at least 12 characters for plans and consultations in this browser. Save and select **저장소 잠그기** (Lock storage) before stepping away. After 15 minutes of inactivity, the app locks tabs with open storage on the same site in this browser. A lost password cannot be recovered.
-- Use [encrypted backup and restore](public-docs/en/getting-started.md#save-and-reopen) to move one editable record or all saved records. There is no automatic sync. Avoid entering real health information on a shared device.
+- In the professional workspace, on first save, set a storage password of at least 12 characters for plans and consultations in this browser. Save and select **저장소 잠그기** (Lock storage) before stepping away. After 15 minutes of inactivity, the app locks tabs with open storage on the same site in this browser. A lost password cannot be recovered.
+- In the professional workspace, use [encrypted backup and restore](public-docs/en/getting-started.md#save-and-reopen) to move one editable record or all saved records. There is no automatic sync. Avoid entering real health information on a shared device.
 
 ## Documentation
 

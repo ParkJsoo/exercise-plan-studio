@@ -75,7 +75,7 @@ test('두 문장에 모델 요청 한 번으로 답하고 단일 질문과 용�
   };
   await click('운동 상담 이어가기');
   await click('체력 키우기');
-  await dialog.getByLabel(/로컬 AI로 질문 분류/).check();
+  await dialog.getByLabel(/이 기기의 AI로 설명/).check();
   await send(message);
   await expect(dialog.getByText(/로컬 AI가 답변에서 찾은/)).toBeVisible();
   await click('모두 맞아요');

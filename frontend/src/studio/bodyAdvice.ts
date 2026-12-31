@@ -1,6 +1,6 @@
 import { privateAttribution, privateInterview } from './visit/interviewPrivacy';
 import { introduction } from './visit/requestHold';
-import { metricName, type BodyMeasurement } from './bodyMeasurement';
+import { metricName, measurementWarning, type BodyMeasurement } from './bodyMeasurement';
 
 export const topics = ['fat', 'ratio', 'mass', 'muscle', 'weight', 'change', 'unknown'] as const;
 export type ExplanationTopic = typeof topics[number];
@@ -69,15 +69,11 @@ export function explain(topic: Topic, body: BodyMeasurement | null): string {
     const row = reading(id);
     return metricName(id) + (row ? ' ' + row.value + (row.unit === '%' ? '' : ' ') + row.unit : '');
   };
-  const w=reading('weight'), m=reading('fatMass'), r=reading('fatPercent'), muscleMass=reading('skeletalMuscle');
+  const w=reading('weight'), m=reading('fatMass'), r=reading('fatPercent');
   const comparable=w && m && r && w.unit===m.unit;
   const percent=comparable ? 100*m.value/w.value : undefined;
-  if (['fat','ratio','mass','weight','muscle','overview'].includes(topic) && w &&
-      ([m,muscleMass].some(row=>row && row.unit===w.unit && row.value>=w.value) ||
-       (m && muscleMass && m.unit===w.unit && muscleMass.unit===w.unit && m.value+muscleMass.value>w.value) ||
-       (percent!==undefined && r && Math.abs(percent-r.value)>1))) {
-    return '체중과 구성 항목의 수치가 서로 맞지 않을 수 있어요. 결과지 입력에서 같은 날짜의 값인지, 소수점과 단위가 맞는지 다시 확인해 주세요.';
-  }
+  const warning=body && measurementWarning(body);
+  if (warning && ['fat','ratio','mass','weight','muscle','overview'].includes(topic))return warning;
   const calculation=percent!==undefined && r && m && Math.abs(percent-r.value)<0.000001
     ? '확인한 '+label('weight')+' 중 지방이 '+m.value+' '+m.unit+'이에요. 체중에서 이 무게가 차지하는 비율이 '+r.value+'%예요.' : '';
   const mass = label('fatMass') + '은 몸속 지방의 무게를 뜻해요.';

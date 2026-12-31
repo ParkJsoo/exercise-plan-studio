@@ -9,7 +9,7 @@ const button='답변과 확인 방법 가져오기';
 
 test.beforeEach(async({page})=>{
   await page.clock.setFixedTime(new Date('2026-12-19T00:00:00Z'));
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await page.getByRole('button',{name:'메모로 상담 시작'}).click();
   await page.getByRole('button',{name:'AI · 원문 인용 · 문헌 근거'}).click();
 });

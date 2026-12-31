@@ -6,7 +6,7 @@ import { olderWorkspace, storageAction } from './vaultTask';
 async function finalize(page:Page) {
   const {hit,fill,button}=actions(page);
   await page.clock.setFixedTime(new Date('2026-12-14T02:00:00Z'));
-  await page.goto('/');
+  await page.goto('/?studio=1');
   await hit('새 운동계획 만들기');
   await fill('실제 나이','41');
   for(const choice of ['2회','30분','출퇴근 걷기','맨몸 스쿼트 경험','집','맨몸','기본 정보와 운동 여건 확인',

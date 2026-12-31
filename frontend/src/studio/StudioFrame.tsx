@@ -19,10 +19,11 @@ export function StudioHeader({home,newMember,title,visit=false,disabled=false,sa
         <ArrowLeft size={20} aria-hidden="true"/><span>{homeLabel}</span>
       </button> : <>
         <ChartNoAxesColumnIncreasing size={26} strokeWidth={3} aria-hidden="true"/>
-        <span className="brand-name">운동계획 스튜디오</span>
+        <span className="brand-name">전문가 작업실</span>
       </>}
       {title && <div className="task-title">{title}</div>}
     </div>
+    {!home && <a className="personal-return" href="./">개인 상담 홈</a>}
     {(newMember || children || save) && <div className="header-tools">
       {children}
       {save && <button type="button" className="header-save" disabled={disabled} onClick={save}

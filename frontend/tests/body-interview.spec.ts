@@ -61,7 +61,7 @@ test('상담 도중 AI가 남은 질문을 골라 확인 후 이어가고, 거�
   const box=page.getByRole('dialog');
   const click=(name:string)=>box.getByRole('button',{name,exact:true}).click();
   await click('운동 상담 이어가기');
-  await box.getByLabel(/로컬 AI로 질문 분류/).check();
+  await box.getByLabel(/이 기기의 AI로 설명/).check();
   await box.getByRole('textbox').fill('체력을 키우고 싶어요. 평소에 산책해요.');
   await click('질문 보내기');
   await click('모두 맞아요');
@@ -139,7 +139,7 @@ test('질문 선택 중단 후 입력을 보존하고 재시도에서 잘못된 
   const click=(name:string)=>box.getByRole('button',{name,exact:true}).click();
   await click('운동 상담 이어가기');
   await click('체력 키우기');
-  await box.getByLabel(/로컬 AI로 질문 분류/).check();
+  await box.getByLabel(/이 기기의 AI로 설명/).check();
   const text='평소에 산책해요';
   await box.getByRole('textbox').fill(text);
   await click('질문 보내기');
