@@ -8,7 +8,7 @@
 
 [**LLM 실험 · 한국어 상담 메모에서 현재 질문 고르기**](public-docs/ko/selector.md) — 합성 메모 84건으로 Qwen3 4B를 LoRA로 학습했습니다. 별도 평가 40건에서 정답이 30건에서 35건으로 늘었습니다. 기존 규칙은 37건을 맞혔습니다. Python만으로 결과를 다시 채점하거나 [주간 학습과 모델 비교](public-docs/ko/selector.md#합성-메모를-추가해-주기적으로-학습하기)를 앱과 별도로 실행할 수 있습니다.
 
-[로컬 RAG 실험](public-docs/ko/lab.md)에서 구어체 질문의 검색 결과와 출처를 확인할 수 있습니다.
+[LLM 실험 대시보드와 실행 방법](public-docs/ko/lab.md)에서 학습 전후 오답, 문헌 검색과 상담 에이전트의 도구 호출을 비교할 수 있습니다. [대시보드 미리보기](public-docs/assets/screenshots/llm-dashboard.png)
 
 ## 상담 메모에서 안내문까지
 
