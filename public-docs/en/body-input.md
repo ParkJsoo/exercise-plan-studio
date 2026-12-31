@@ -30,9 +30,11 @@ You can also correct just one item, for example “장소는 집 말고 공원�
 
 ### Prepare an exercise plan with a professional
 
+After the core questions, the chat asks only for missing weekly frequency, available weekdays and equipment. Type “주 2회, 월수금, 장비 없음” (twice a week, Monday, Wednesday or Friday, no equipment) and confirm the suggestions, or use the buttons. The planner can choose two sessions from those three days. Choose **요일 상관없음** for flexible days or **이번 질문 건너뛰기** to leave a question unanswered. The browser handles these questions and parses the answers locally.
+
 Select at least one exercise answer, then choose **전문가와 함께 보기 → 전문가와 운동계획 준비** (View with a professional → Prepare a plan together). Save the personal conversation first if you want to keep it.
 
-1. Together, check the goal, usual activity, experience and time per session. Enter age, schedule and equipment. Availability and location are recorded as context. Barriers and support requests are for reference during preparation.
+1. Together, check the goal, usual activity, experience and time per session. Enter age and any missing details. Shared weekly frequency, available days and equipment are prefilled. Check equipment specifications directly. If the frequency exceeds the number of available days, revise one of the two. Availability and location are recorded as context. Barriers and support requests are for reference during preparation.
 2. The professional must directly confirm the absence of current discomfort and exercise restrictions, check the details and obtain consent that day. Changes to the inputs or date require fresh confirmation. Detected holds, exercise exclusions or time limits can block drafting even when hidden from the shared view. The automated check can miss wording.
 3. Choose **계획 초안 만들기** (Create draft). Confirming the switch clears unsaved personal chat and input data. Selected readings, units, measurement date and confirmation details accompany the plan and may appear in client materials. The full transcript, original file and measurement notes stay out of the draft.
 4. In the professional workspace, review and edit the generated plan. Review it again after edits and share only the version separately approved by the professional.

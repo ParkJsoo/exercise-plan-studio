@@ -52,7 +52,7 @@ test('남은 질문 하나에도 추가 근거가 있을 때만 호출하고 이
   expect(request?.allowed).toEqual(['experience']);
   expect(request?.context.cues).toContain('personalHistory');
   expect(JSON.stringify(request)).not.toContain('생활 속 걷기');
-  expect(nextField(resolve(assisted(last,experience),true))).toBeUndefined();
+  expect(nextField(resolve(assisted(last,experience),true))).toBe('frequency');
   for(const q of ['잠시만요','운동을 매번 그만둬요','야근이 잦아요','골격근량이 뭔가요?','체지방량과 체지방률의 차이는?'])
     expect(assistanceRequest(start,prepare(start,q)),q).toBeNull();
   expect(assistanceRequest(start,prepare(start,'야근도 잦고 기구 사용이 막막해요'))?.kind).toBe('followup');

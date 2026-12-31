@@ -111,7 +111,7 @@ test('복수 정정에서 한 항목만 확인하거나 제외한 뒤 나머지 
   await sendText('장소는 그대로 둘게요');
   await expect(panel).toContainText('가능 시간 · 30분');
   await expect(panel).toContainText('장소 · 공원');
-  await expect(panel).toContainText('전문가와 상의할 내용');
+  await expect(panel).toContainText('일주일에 몇 번');
   expect(calls).toEqual([]);
 });
 

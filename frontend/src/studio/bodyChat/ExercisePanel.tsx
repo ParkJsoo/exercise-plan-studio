@@ -1,9 +1,12 @@
 import { ReplyButtons } from '../ReplyButtons';
 import { questions } from '../visit/interview/policy';
-import { fields, labels, nextField, type Field } from './interview';
+import { fields, labels, nextField } from './interview';
+import { interviewFields, isPlanField } from './fields';
+import { frequencyValue, weekdayValues } from './planAnswers';
+import { PlanQuestion } from './PlanQuestion';
 import type { Chat } from './useBodyChat';
 
-const options:Record<Field,string[]>={
+const options:Record<typeof interviewFields[number],string[]>={
   goal:['체력 키우기','체지방 관리','근력 키우기'],
   barrier:[...questions.barrier[2],'혼자 하니 재미가 없어요'],
   support:questions.support[2],
@@ -20,7 +23,8 @@ export function ExercisePanel({session,busy,select,confirm,exclude,skip}:
   const held=phase==='held';
   if (phase==='questions' || (held && !Object.values(answers).some(Boolean))) return null;
   const next = nextField(session);
-  const prompt = next==='goal' ? '운동으로 가장 바라는 변화가 뭔가요?' : next && questions[next][0];
+  const count=frequencyValue(answers.frequency??'');
+  const days=weekdayValues(answers.weekdays??'');
   const activeEdit=!pending && !done && !held ? editing : undefined;
   const filled = fields.filter(field=>field!==activeEdit && (done || !pending?.[field]) && (answers[field] || skipped.includes(field)));
   return <section className="bc-answer bc-interview" aria-label="운동 상담 내용">
@@ -31,18 +35,22 @@ export function ExercisePanel({session,busy,select,confirm,exclude,skip}:
           onClick={()=>select(field,'')}>수정</button>}
       </div>)}
     </div>}
+    {!held && !pending && !editing && count && days && count>days.length &&
+      <p role="alert">주 {count}회에 비해 가능한 요일이 {days.length}일뿐이에요. 횟수나 요일을 다시 확인해 주세요.</p>}
     {held ? <p>기존에 선택한 여건이에요. 제한을 먼저 확인해야 하므로 운동 상담은 보류했어요.</p>
       : pending && !done ? <ProposalReview session={session} busy={busy} confirm={confirm} exclude={exclude}/> : !done && next ? <>
         <small>{editing
           ? labels[next]+' 수정 중'+(answers[next] ? ' · 기존 답변 '+answers[next] : '')
-          : suggested===next ? '로컬 AI가 고른 다음 질문' : '운동 상담'}</small>
-        <strong>{prompt}</strong>
+          : suggested===next ? '로컬 AI가 고른 다음 질문' : isPlanField(next) ? '운동계획 준비 · 선택' : '운동 상담'}</small>
+        {isPlanField(next) ? <PlanQuestion key={next} field={next} session={session} busy={busy} select={select} skip={skip}/> : <>
+        <strong>{next==='goal'?'운동으로 가장 바라는 변화가 뭔가요?':questions[next][0]}</strong>
         {next!=='goal' && <p>{questions[next][1]}</p>}
         <div className="bc-choices">
           <ReplyButtons options={options[next]} disabled={busy} onSelect={option=>select(next,option)}/>
           <button type="button" disabled={busy} onClick={skip}>{editing?'수정 취소':'이번 질문 건너뛰기'}</button>
         </div>
-      </> : <p>전문가와 상의할 내용이에요. 현재 불편한 증상과 운동 제한을 함께 확인한 뒤 종목과 분량을 정하세요.</p>}
+        </>}
+      </> : <p>요약·저장에서 전문가와 함께 볼 답변을 고를 수 있어요. 현재 불편한 증상과 운동 제한을 함께 확인한 뒤 종목과 분량을 정하세요.</p>}
   </section>;
 }
 

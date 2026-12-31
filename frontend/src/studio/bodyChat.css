@@ -94,3 +94,5 @@ body:has(.body-chat[open]) { overflow:hidden }
   .bc-scroll { overflow:visible }
 }
 @media print { .body-chat[open] { display:none!important } }
+.studio .bc-plan-options button { min-width:var(--target); min-height:var(--target) }
+.studio .bc-plan-options button[aria-pressed=true] { background:var(--accent); border-color:var(--accent); color:var(--paper) }

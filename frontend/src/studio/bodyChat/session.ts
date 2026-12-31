@@ -1,13 +1,14 @@
 import type { BodyMeasurement } from '../bodyMeasurement';
 import { classify, correctsMeasurement, explain, setting, type ExplanationTopic, type Topic } from '../bodyAdvice';
-import { remaining, projected, nextField, propose, expressesGoal, needsHealthReview, negativeHistory, labels, type Field, type InterviewQuote, type Interview } from './interview';
-import { correctionFor } from './correction';
+import { remaining, projected, nextField, planResponses, propose, expressesGoal, needsHealthReview, negativeHistory, labels, type Field, type InterviewQuote, type Interview } from './interview';
+import { isPlanField, type PlanField } from './fields';
+import { correctionFor, isEquipmentLoadEdit } from './correction';
 import { exerciseTimeline } from './timeline';
 import { historyEvidence } from './history';
 import { concerns, describesRepeatedStop, endsConversation } from './concerns';
 import { minutesValue } from '../visit/interview/extract';
 
-type Turn = { question: string; topic: Topic; method: string; answer: string };
+type Turn = { question: string; planField?:PlanField; topic: Topic; method: string; answer: string };
 export type Session = Interview & {
   body: BodyMeasurement | null;
   turns: Turn[];
@@ -77,7 +78,7 @@ export function prepare(state: Session, question: string) {
   const correctionMarker=/아니라|아니고|정정|수정|바꿔|잘못|틀렸|취소/.test(q);
   const metricPattern=/수치|측정|인바디|체성분|체중|몸무게|골격근|근육|지방|결과지|신장|키(?:를|가|는|값)|%|kg|cm/i;
   const metric=metricPattern.test(q);
-  const exerciseTerms=/목표|경험|장소|일정|시간|운동|활동|체력|근력|수영|걷기|야근|근무|기구|자세|집|공원|헬스장|야외|거실|퇴근|아침|저녁|점심|주말|오전|오후|\d+분/;
+  const exerciseTerms=/목표|경험|장소|일정|시간|운동|활동|요일|주당|횟수|장비|체력|근력|수영|걷기|야근|근무|기구|자세|집|공원|헬스장|야외|거실|퇴근|아침|저녁|점심|주말|오전|오후|\d+분/;
   const exerciseContext=exerciseTerms.test(q);
   // Preserve the direct, exact "20분이 아니라 10분" shortcut. All other
   // replacements are reviewed independently of the currently asked question.
@@ -88,7 +89,9 @@ export function prepare(state: Session, question: string) {
   const measured=metricPattern.test(outsideGoal);
   const goalEdit=(q.includes('목표') || outsideGoal!==q) && !measured
     && !/\d/.test(outsideGoal.replace(/(?:\d+[~∼～–—-])?\d+분/g,''));
-  const edit=!metric || goalEdit ? candidate : undefined;
+  const edit=active && isEquipmentLoadEdit(question)
+    ? {kind:'ask',field:'equipment'} as const
+    : !metric || goalEdit ? candidate : undefined;
   const correction=!!edit || correctionMarker;
   const exerciseEdit=active && correction && (!!edit || goalEdit || (!metric && (exerciseContext ||
     !!state.pending && /^(?:취소|틀렸어요|잘못답했어요)[.!]*$/.test(q))));
@@ -117,9 +120,12 @@ export function prepare(state: Session, question: string) {
   const declines=!!state.pending && (/^(?:아니요|아뇨|아니에요|취소|틀렸어요|다시답하기|다시답할게요|다시답하고싶어요)[.!]*$/.test(q)
     || (!metric && !/[?？]|않|말아|지마/.test(q) && /(?:지워|빼|삭제해|제외해|철회해)(?:줘요?|주세요)[.!]*$|^(?:전부|모두)?(?:삭제|철회|취소)[.!]*$/.test(q)));
 
+  const planning=active && !edit && !metric && !schedule && !revoke
+    ? planResponses(question,asked) : undefined;
+  const ambiguousCount=active && !metric && topic==='check' && /\d+(?:회|번)/.test(q);
   const replacement=edit?.kind==='replace' || (edit?.kind==='batch' && !/그만|마칠|여기까지|설명만/.test(q));
   if(topic!=='restriction' && topic!=='safety' && !revoke && (topic!=='finish' || absence || specific || (replacement && !endsConversation(q)))){
-    if(timeline || confirms || declines || difficulty || schedule || absence || history || exerciseEdit || expressesGoal(question) ||
+    if(planning || ambiguousCount || timeline || confirms || declines || difficulty || schedule || absence || history || exerciseEdit || expressesGoal(question) ||
       (active && (topic==='unknown' || topic==='check' && /\d+분/.test(q))
         && !/[?？]|궁금/.test(q)))topic='exercise';
   }
@@ -131,6 +137,7 @@ export function prepare(state: Session, question: string) {
   if(topic==='exercise'){
     if(edit?.kind==='replace')proposals[edit.field]=edit.value;
     else if(edit?.kind==='batch')Object.assign(proposals,edit.changes);
+    else if(planning)Object.assign(proposals,planning);
     else if(specific){
       for(const field of ['activity','experience','barrier','place','minutes','availability'] as const){
         const value=timeline.answers[field];
@@ -229,6 +236,7 @@ function exerciseReply(state:Session,plan:Plan,hint?:Followup):[Session,string] 
   if(usedQuote)return [next,'로컬 AI가 답변에서 찾은 내용을 확인해 주세요.'];
   if(pending)return [next,'답변에서 운동 상담에 필요한 내용을 찾았어요.'];
   if(plan.cues.length)return [next,'운동을 이어가는 데 어떤 점을 고려하면 좋을지 함께 살펴볼게요.'];
+  if(isPlanField(asked))return [next,'아직 반영하지 않았어요. 주 2회, 월·목, 장비 없음처럼 알려 주거나 아래에서 골라 주세요.'];
   if(state.phase==='exercise')return [next,'아직 기록하지 않았어요. 아래 질문에 짧게 답하거나 선택지를 눌러 주세요.'];
   return [next,explain('exercise',state.body)];
 }
@@ -244,5 +252,7 @@ export function reply(state:Session, plan:Plan, assistance?:Assistance):Session 
   let answer=explain(topic,next.body);
   if(plan.safety || topic==='safety')next={...next,phase:'held',editing:undefined,pending:undefined,pendingConcerns:undefined,suggested:undefined};
   if(topic==='exercise') [next,answer]=exerciseReply(next,plan,assistance?.kind==='followup' ? assistance : undefined);
-  return {...next,done:topic==='finish',turns:[...next.turns,{question,topic,method,answer}]};
+  const turn:Turn={question,topic,method,answer};
+  if(isPlanField(plan.asked))turn.planField=plan.asked;
+  return {...next,done:topic==='finish',turns:[...next.turns,turn]};
 }

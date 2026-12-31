@@ -1,6 +1,8 @@
 import rules from '../../../../data/consultation-history.json' with {type:'json'};
 import { minutesValue, signals } from '../visit/interview/extract';
 import { aboutSomeoneElse } from './history';
+import { equipmentValues, frequencyValue, parsePlanAnswers, weekdayValues } from './planAnswers';
+import { interviewFields, isPlanField } from './fields';
 import { fields, type Answers, type Field, type Interview } from './interview';
 
 type Single =
@@ -24,9 +26,12 @@ const names:Record<Field,RegExp>={
   activity:/^(?:(?:평소|현재)\s*)?활동/,
   experience:/^(?:운동\s*)?경험/,
   barrier:/^(?:이어가기\s*어려운\s*이유|중단\s*이유|이유)/,
+  frequency:/^(?:주당\s*|주간\s*|운동\s*)?(?:가능\s*)?(?:횟수|빈도)/,
+  weekdays:/^(?:운동\s*)?(?:가능한?\s*)?요일/,
+  equipment:/^(?:운동\s*|사용\s*)?(?:장비|기구)(?!\s*사용법)/,
   support:/^도움이\s*필요한\s*부분/,
 };
-const values:Record<Field,RegExp>={
+const values:Record<typeof interviewFields[number],RegExp>={
   place:/^(?:집|공원|야외|헬스장|거실|실내|운동시설|체육관|산책로|사무실|회사복도)$/,
   minutes:/^[1-9]\d{0,2}분$/,
   availability:/^(?:퇴근후|아침|점심(?:식후)?|저녁|주말(?:오전|오후)?|오전|오후|평일)$/,
@@ -39,11 +44,20 @@ const values:Record<Field,RegExp>={
 const compact=(s:string)=>s.replace(/\s/g,'').replace(/[.!。]+$/,'');
 const plain=(s:string)=>compact(s).replace(/(?:이에요|예요|입니다|이요|가능해요|요)$/,'');
 function identify(text:string){
-  return fields.find(key=>values[key].test(compact(text)) || values[key].test(plain(text)));
+  const field=interviewFields.find(key=>values[key].test(compact(text)) || values[key].test(plain(text)));
+  if(field)return field;
+  if(frequencyValue(text))return 'frequency';
+  if(weekdayValues(text) || compact(text)==='요일상관없음')return 'weekdays';
+  if(equipmentValues(text))return 'equipment';
 }
 function equivalent(field:Field,source:string,old:string){
   const normalize=(s:string)=>{
     const q=plain(s);
+    if(isPlanField(field)){
+      if(field==='frequency')return frequencyValue(s)?.toString()??q;
+      if(field==='weekdays')return weekdayValues(s)?.join(',')??q;
+      return equipmentValues(s)?.sort().join(',')??q;
+    }
     if(field==='barrier')return q.replace(/^잦은/,'').replace(/때문에?$/,'');
     if(field==='goal')return q.replace(/(?:키우기|향상|강화)$/,'');
     return q;
@@ -53,6 +67,29 @@ function equivalent(field:Field,source:string,old:string){
 
 const request=/(?:으)?로\s*(?:바꿔\s*(?:줘요?|주세요|줄래요)?|바꿀게요|바꿀래요|(?:수정|정정|변경)(?:해\s*(?:줘요?|주세요)?|할게요))$/;
 const again=/^(?:다시\s*(?:답할게요|알려드릴게요|말할게요)|(?:수정|정정|변경)(?:할게요|하고\s*싶어요|해\s*(?:줘요?|주세요))|바꾸고\s*싶어요|바꿔\s*(?:줘요?|주세요)|바꿀게요|잘못\s*(?:말했어요|답했어요|입력했어요))$/;
+
+// Reconfirm tools when a user edits their load. A second clause about
+// body mass must still reach the measurement correction path.
+export function isEquipmentLoadEdit(text:string) {
+  const line=text.normalize('NFKC').replace(/\s/g,'').replace(/[.!。]+$/,'');
+  if(!/(?:덤벨|바벨)/.test(line) || !/아니라|아니고|말고|바꿔|정정|수정|변경/.test(line))return false;
+  const parts=line.replace(/^(?:장비|기구)[는은를]?/,'')
+    .replace(/(?:으로|로)?(?:(?:바꿔|정정해|수정해|변경해)(?:줘요?|주세요)?|이요|이에요|입니다)$/,'')
+    .split(/[이가]?(?:아니라|아니고|말고)/);
+  return parts.length<=2 && parts.every((part,index)=>
+    (index===1 && /^\d+(?:\.\d+)?kg$/i.test(part)) ||
+    /^(?:\d+(?:\.\d+)?kg(?:덤벨|바벨)|(?:덤벨|바벨)[은는를]?\d+(?:\.\d+)?kg)$/i.test(part));
+}
+
+// Only a complete contrast between two values of the same plan field
+// distinguishes a replacement from a request to avoid an exercise.
+export function isPlanContrast(text:string) {
+  const parts=text.trim().replace(/[.!。]+$/,'').split(/말고|아니고|아니라/);
+  if(parts.length!==2)return false;
+  const before=parts[0].trim().replace(/[이가]$/,'');
+  const field=identify(parts[1].trim().replace(request,'').trim());
+  return isPlanField(field) && identify(before.replace(names[field],'').replace(/^\s*[은는을를]/,'').trim())===field;
+}
 
 // Compare against the proposal currently on screen first. Never use a stale
 // reference to replace a more recent proposal or a different confirmed field.
@@ -81,6 +118,10 @@ function single(s:Interview,text:string,grouped=false):Single|undefined {
   if(aboutSomeoneElse(text) || signals(text).privateNote || /[?？]/.test(text))return {kind:'unclear'};
   const ask:Single={kind:'ask',field:target};
   if(againOnly || (old && known!==target) || identify(value)!==target)return ask;
+  if(isPlanField(target)){
+    const normalized=parsePlanAnswers(value,target)[target];
+    return normalized?{kind:'replace',field:target,value:normalized}:ask;
+  }
   if(target==='minutes'){
     const minutes=value.match(/^([1-9]\d{0,2}\s*분)/)?.[1];
     if(!minutes || !minutesValue(minutes))return ask;

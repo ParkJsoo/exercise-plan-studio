@@ -91,7 +91,7 @@ test('일정 때문에 운동이 줄었다는 답변은 추가 호출이나 같�
   await click('퇴근 후');
   await click('집');
   await click('20분');
-  await expect(panel).toContainText('전문가와 상의할 내용');
+  await expect(panel).toContainText('일주일에 몇 번');
   await expect(panel).toContainText('운동 경험 · 예전에는 수영했는데');
   expect(requests).toEqual([]);
 });

@@ -20,8 +20,10 @@ test('한 문단에 담긴 목표·활동·경험·장소·시간은 확인 전 
   expect(proposed.pending).toEqual({goal:'체력을 키우고 싶어요', activity:'평소에는 걸어요',
     experience:'수영을 배웠어요',place:'집',minutes:'20분'});
   const accepted=resolve(proposed,true);
-  expect(nextField(accepted)).toBeUndefined();
-  expect(skip(accepted)).toBe(accepted);
+  expect(nextField(accepted)).toBe('frequency');
+  const finished=skip(skip(skip(accepted)));
+  expect(nextField(finished)).toBeUndefined();
+  expect(skip(finished)).toBe(finished);
   expect(resolve(proposed,false).answers).toEqual({});
 });
 

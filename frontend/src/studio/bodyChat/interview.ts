@@ -5,9 +5,10 @@ import { concernAnswer, conditional, concerns, type Concern } from './concerns';
 import { hasVisitLimit } from '../visit/transcriptSignals';
 import { aboutSomeoneElse, historyEvidence, interrupted, nonActivity, pastAction } from './history';
 import { pausedAfterExperience } from './timeline';
+import { parsePlanAnswers } from './planAnswers';
 import { setting } from '../bodyAdvice';
 
-import { core, type Field } from './fields';
+import { core, isPlanField, planFields, type Field } from './fields';
 export { fields, labels, type Field } from './fields';
 export type Answers = Partial<Record<Field,string>>;
 export type Interview = {
@@ -38,8 +39,11 @@ export function projected(state:Interview, proposals:Answers, cues:Concern[]):In
 export function nextField(s: Interview): Field | undefined {
   const open=remaining(s);
   if(s.editing) return s.editing;
-  if(s.suggested && open.includes(s.suggested)) return s.suggested;
-  return open.at(0);
+  if(s.suggested && !isPlanField(s.suggested) && open.includes(s.suggested)) return s.suggested;
+  // Plan inputs follow the interview. They are never ranked by the shared
+  // professional interview endpoint or required to finish the conversation.
+  return open.at(0) ?? (core.some(k=>s.answers[k])
+    ? planFields.find(k=>!s.answers[k] && !s.skipped.includes(k)) : undefined);
 }
 
 const goal=/건강(?:관리|을?위해)|체력|근력|근육|감량|다이어트|체지방|살을?빼|지구력|체중관리|유연성|근비대/;
@@ -68,8 +72,27 @@ export function negativeHistory(text:string, asked?:Field):Answers|undefined {
   return undefined;
 }
 
+// Keep the evidence boundary for planning separate from activity history.
+// In a mixed answer, every clause must be understood and each field unique.
+export function planResponses(text:string,asked?:Field):Answers|undefined {
+  const direct=parsePlanAnswers(text,isPlanField(asked)?asked:undefined);
+  if(Object.keys(direct).length)return direct;
+  if(!/[,，。]|\.\s/.test(text) || signals(text).privateNote || aboutSomeoneElse(text) ||
+    /아니|말고|취소|정정|과거|예전|지난|했었|모르|몰라|아마|아직|대신|또는|혹은|거나|[?？~∼～–—-]/.test(text))return;
+  const answers:Answers={};
+  for(const part of text.trim().replace(/[.!。]+$/,'').split(/[,，。]|\.\s+/)){
+    const clause=part.trim();
+    const schedule=setting(clause);
+    const parsed:Answers=schedule ? {minutes:schedule.time,...(schedule.place?{place:schedule.place}:{})}
+      : parsePlanAnswers(clause);
+    if(!Object.keys(parsed).length || Object.keys(parsed).some(key=>key in answers))return;
+    Object.assign(answers,parsed);
+  }
+  if(planFields.some(key=>answers[key]))return answers;
+}
+
 function answerTurn(text:string, asked?:Field):Turn {
-  return {id:1,kind:'answer',text,asked:asked==='goal'?'purpose':asked??null};
+  return {id:1,kind:'answer',text,asked:isPlanField(asked)?null:asked==='goal'?'purpose':asked??null};
 }
 
 // Suggestions must be attributable to whole clauses. A proposed field is never

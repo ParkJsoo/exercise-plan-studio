@@ -1,11 +1,12 @@
 import { topics } from '../bodyAdvice';
 import { conditional } from '../bodyChat/concerns';
-import { fields } from '../bodyChat/interview';
+import { fields, planFields } from '../bodyChat/fields';
 import { confirmationTime, seoulDate } from '../dates';
 import { MAX_WORKSPACE_BYTES, storageSchema as s } from '../storage';
 import type { RecordEntry } from './records';
 
 const turn=s.object({
+  planField:s.optional(s.enumeration(...planFields)),
   question:s.string(160),method:s.short,answer:s.text,
   topic:s.enumeration(...topics,'check','restriction','safety','exercise','range','finish','overview'),
 });

@@ -1,9 +1,10 @@
 import { aerobicNotes } from '../aerobicNotes';
-import { isProposalDecision } from '../bodyChat/correction';
+import { isPlanContrast, isProposalDecision } from '../bodyChat/correction';
 import { classify } from '../bodyAdvice';
 import { choicePrompts } from '../exerciseChoicesModel';
 import { needsHealthReview, negativeHistory } from '../bodyChat/interview';
 import { fields, type Field } from '../bodyChat/fields';
+import { equipmentValues, frequencyValue, parsePlanAnswers, weekdayValues } from '../bodyChat/planAnswers';
 import type { Session } from '../bodyChat/session';
 import { measurementWarning, type BodyMeasurement } from '../bodyMeasurement';
 import { validDate, seoulDate } from '../dates';
@@ -25,7 +26,7 @@ function blocked(text:string) {
   const compact=text.normalize('NFKC').replace(/\s/g,'');
   const context={...blankMember(),activity:text};
   return needsHealthReview(text) || signals(text).hold ||
-    /하지마|하지말|할수없|제외|빼(?:줘|주|고|세요|자)|생략|안된|쉬어|못하게|최대|상한|\d+(?:분|초|회|세트)(?:이내|까지|이하|미만|만)/.test(compact) ||
+    /하지마|하지말|할수없|제외|빼(?:줘|주|고|세요|자)|생략|안된|쉬어|못하게|최대|상한|(?:요일|주말|평일|번)만|\d+(?:분|초|회|세트)(?:이내|까지|이하|미만|만)/.test(compact) ||
     choicePrompts(context).some(p=>p.kind!=='prefer') || aerobicNotes(context).length>0;
 }
 
@@ -45,7 +46,8 @@ export function personalSeed(session:Session,hidden:Field[],includeBody:boolean)
   if(session.phase!=='exercise' || session.pending || session.editing)
     throw Error('운동 상담 보류나 수정 중인 답변을 먼저 확인하세요.');
   if(blocked(session.body?.conditions??'') || session.turns.some(t=>t.topic==='safety' ||
-      (!isProposalDecision(t.question) && blocked(t.question))) ||
+      (!isProposalDecision(t.question) && !isPlanContrast(t.question) &&
+        !Object.keys(parsePlanAnswers(t.question,t.planField)).length && blocked(t.question))) ||
       Object.values(session.answers).some(blocked))
     throw Error('상담에 운동 보류나 제한 단서가 있어요. 전문가와 먼저 확인하세요.');
   const answers={...session.answers};
@@ -62,6 +64,10 @@ export function personalSeed(session:Session,hidden:Field[],includeBody:boolean)
     member[key]=key==='activity'?activityHistory(answer):answer;
   }
   member.minutes=minutesValue(answers.minutes??'')??null;
+  // A set of available days is not a commitment to train on all of them.
+  member.daysPerWeek=frequencyValue(answers.frequency??'')??null;
+  member.availableWeekdays=weekdayValues(answers.weekdays??'')??null;
+  member.equipment=equipmentValues(answers.equipment??'')??[];
   let body:BodyMeasurement|null=null;
   if(includeBody){
     const original=session.body;
@@ -89,6 +95,8 @@ export function composePersonalPlan(seed:PersonalSeed,inputs:Member,goal:Member[
     throw Error('회당 가능 시간을 1~240분 사이의 정수로 입력하세요.');
   if(seed.member.minutes!==null && inputs.minutes!==seed.member.minutes)
     throw Error('가능 시간은 상담으로 돌아가 정정하세요.');
+  if(inputs.availableWeekdays && inputs.daysPerWeek!=null && inputs.daysPerWeek>inputs.availableWeekdays.length)
+    throw Error('주당 횟수보다 가능한 요일이 적습니다. 횟수나 요일을 다시 확인하세요.');
   if(!inputs.equipment.length && !inputs.inventory)throw Error('사용할 장비 또는 장비 없음을 선택하세요.');
   if([inputs.health,inputs.restrictions,inputs.information].some(f=>f.status!=='unknown' || f.value.trim()))
     throw Error('기존 확인 기록이 있습니다. 전문가 작업실에서 별도로 대조하세요.');

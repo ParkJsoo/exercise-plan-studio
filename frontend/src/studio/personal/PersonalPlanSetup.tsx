@@ -18,7 +18,11 @@ export function PersonalPlanSetup({seed,back,open}:{
   const today=useSeoulDay();
   const [member,setMember]=useState(seed.member);
   const [goal,setGoal]=useState<Member['goal']|''>(seed.goal);
-  const [equipment,setEquipment]=useState('');
+  const [equipment,setEquipment]=useState<string>(()=>{
+    const items=seed.member.equipment;
+    if(!items.length)return '';
+    return items.length===1 && items[0]==='맨몸'?'none':'custom';
+  });
   const [start,setStart]=useState(()=>seoulDate());
   const [weeks,setWeeks]=useState(4);
   const [checks,setChecks]=useState(unchecked);
@@ -55,8 +59,8 @@ export function PersonalPlanSetup({seed,back,open}:{
         {fields.map(key=>seed.answers[key] && <p key={key}>{labels[key]} · {seed.answers[key]}</p>)}
         {seed.body && <p>{seed.body.measuredOn} 측정 · {seed.body.values.map(row=>metricName(row.metric)+' '+row.value+row.unit).join(' · ')}</p>}
       </section>
-      <p>목표와 시간은 분명한 답변만 반영합니다. 가능한 때와 장소는 여건으로 기록하고, 어려움과 필요한 도움은 이 화면에서만 참고합니다.</p>
-      <PlanFields original={seed.member} member={member} change={change}
+      <p>상담에서 확인한 목표·시간·일정·장비를 대조하고 빈칸을 채워 주세요. 시간대와 장소는 여건으로 기록하고, 어려움과 필요한 도움은 이 화면에서만 참고합니다.</p>
+      <PlanFields personal original={seed.member} member={member} change={change}
         goal={goal} setGoal={value=>{invalidate();setGoal(value);}}
         equipment={equipment} setEquipment={setEquipment}
         start={start} setStart={value=>{invalidate();setStart(value);}}
