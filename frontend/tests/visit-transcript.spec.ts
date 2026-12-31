@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { parseTranscript } from '../src/studio/visit/transcript';
+import { interviewQuotes, parseTranscript } from '../src/studio/visit/transcript';
 
 test('한 번 기록한 회원 말에서 질문과 여건, 걷고 싶은 시간과 가능한 시간을 분리한다', () => {
   const question = '주말에는 사람이 많아 걱정이에요. 한적할 때 걸을 수 있을까요?';
@@ -88,4 +88,21 @@ test('분량 정정, 운동 보류와 일회성 의사를 반복 걷기로 넘�
 test('내부 기록이 질문이나 실천 후보에 들어가지 않는다',()=>{
   expect(parseTranscript('상담자 비공개 메모 피로 걱정. 운동은 어떻게 하나요?')).toEqual({});
   expect(parseTranscript('내부 메모: 퇴근 직후 10분 걸을래요.\n어디서 운동할까요?')).toEqual({question:'어디서 운동할까요?'});
+});
+
+test('인용한 숫자는 한 사람의 한 문맥에서만 가능한 시간과 걷기 희망량으로 구분한다', () => {
+  const raw={age:'42',minutes:'15',walkMinutes:'10'};
+  expect(interviewQuotes('42세. 15분 가능. 10분 걷고 싶어.',raw)).toEqual(raw);
+  expect(interviewQuotes('42세. 친구가 32세. 15분 가능.',raw)).toEqual({});
+  expect(interviewQuotes('15분 가능. 15분 가능.',raw)).toEqual({});
+  expect(interviewQuotes('15분 가능. 20분 가능. 10분 걷고 싶어.',raw)).toEqual({});
+  expect(interviewQuotes('15분 가능. 정정 10분.',raw)).toEqual({});
+  expect(interviewQuotes('10분 걷고 싶어. 10분은 못 해요.',raw)).toEqual({});
+});
+
+test('생략된 시간과 빈 인용은 다른 항목에서 채우지 않는다', () => {
+  expect(parseTranscript('질문: 운동은 언제 할까요?')).toEqual({question:'운동은 언제 할까요?'});
+  expect(parseTranscript('집에서 15분 가능해요.')).toEqual({place:'집',minutes:'15'});
+  for(const raw of [null,[],{}, {minutes:'',walkMinutes:'15분'}, {age:42}])
+    expect(interviewQuotes('42세. 15분 가능.',raw)).toEqual({});
 });
