@@ -22,6 +22,8 @@ The API receives one typed Korean message and, when needed, interview field name
 
 During the exercise interview, you can combine past and present in one answer, such as “예전에는 수영했는데 요즘은 야근 때문에 거의 못 하고 있어요” (I used to swim, but lately I rarely manage to because I work late). When the time periods and reason are clear, the browser separates past experience, current activity and the obstacle for review. After confirmation it asks when exercise fits your schedule. If the periods are unclear, describe each in a separate sentence.
 
+Correct one item at a time, for example “장소는 집 말고 공원으로 바꿔 주세요” (change the location from home to the park). Review the change and any other pending items before clicking **맞아요**. If you say “야근 때문이 아니라 기구 사용이 막막했어요” (I got the reason wrong. I struggled with the equipment), confirming the new reason leads to a question about the help you need. If the previous answer does not match or the new one is unclear, the interview asks you to check that item. Say “장소만 다시 답할게요” to reopen the location choices. The browser handles supported phrases and may apply an exact duration change such as “20분이 아니라 10분이에요” immediately when the previous minutes match.
+
 ## Input and confirmation
 
 1. Enter values without a file or use **결과지 선택** (select report) to open a PNG, JPEG or single-page PDF up to 10 MB.

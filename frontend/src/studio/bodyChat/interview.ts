@@ -62,14 +62,6 @@ export function needsHealthReview(text:string) {
   return hasVisitLimit(scheduleBarrier(text) ? contextual.replace(/못\s*해/g,'') : contextual);
 }
 
-// Only an unambiguous replacement can propose a new value. Do not discard
-// the report because the user is changing a free-text exercise answer.
-export function editAnswer(text:string) {
-  const change=text.match(/^(?:집|공원|헬스장|야외|퇴근\s*후|아침|점심|저녁|주말\s*오전)(?:이|가)?\s*아니(?:라|고)\s*(.+)$/);
-  const request=text.match(/^(.+?)(?:으)?로\s*바꿔\s*주세요[.!]?$/);
-  return change?.[1] ?? request?.[1] ?? text;
-}
-
 export function negativeHistory(text:string, asked?:Field):Answers|undefined {
   const q=text.replace(/\s/g,'').replace(/[.!]+$/,'');
   if(/^(?:요즘|평소에?는?|현재는?|지금은?)?(?:운동[은을]?)?(?:거의)?(?:하지않아요|하지않습니다|안해요|안합니다)$/.test(q)

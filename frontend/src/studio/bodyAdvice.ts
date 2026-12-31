@@ -14,7 +14,6 @@ export function setting(text:string, currentTime?:string) {
   if(change?.[2] && change[1]===currentTime) return {time:change[2]};
   const match=q.match(/^(?:(집|야외|헬스장)에서)?([1-9]\d{0,2}분)(?:씩)?(?:운동하고싶어요|운동할래요|가능해요|할수있어요|이요|이에요)?$/);
   if(match?.[2]) return {place:match[1],time:match[2]};
-  if (currentTime && /\d+분/.test(q) && /아니라|아니고|정정|수정|바꿔|잘못/.test(q)) return {time:''};
   return undefined;
 }
 

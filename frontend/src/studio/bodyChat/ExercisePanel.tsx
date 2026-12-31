@@ -22,7 +22,8 @@ export function ExercisePanel({session,busy,select,confirm,exclude,skip}:
   const next = nextField(session);
   const reviewing = fields.filter(field=>pending?.[field]);
   const prompt = next==='goal' ? '운동으로 가장 바라는 변화가 뭔가요?' : next && questions[next][0];
-  const filled = fields.filter(field=>answers[field] || skipped.includes(field));
+  const activeEdit=!pending && !done && !held ? editing : undefined;
+  const filled = fields.filter(field=>field!==activeEdit && (answers[field] || skipped.includes(field)));
   return <section className="bc-answer bc-interview" aria-label="운동 상담 내용">
     {filled.length>0 && <div className="bc-record">
       {filled.map(field=><div key={field} className="bc-line">
@@ -48,7 +49,9 @@ export function ExercisePanel({session,busy,select,confirm,exclude,skip}:
           <button type="button" disabled={busy} onClick={()=>confirm(false)}>다시 답하기</button>
         </div>
       </> : !done && next ? <>
-        <small>{editing ? labels[next]+' 수정' : suggested===next ? '로컬 AI가 고른 다음 질문' : '운동 상담'}</small>
+        <small>{editing
+          ? labels[next]+' 수정 중'+(answers[next] ? ' · 기존 답변 '+answers[next] : '')
+          : suggested===next ? '로컬 AI가 고른 다음 질문' : '운동 상담'}</small>
         <strong>{prompt}</strong>
         {next!=='goal' && <p>{questions[next][1]}</p>}
         <div className="bc-choices">
