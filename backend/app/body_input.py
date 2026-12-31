@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import asyncio
 from datetime import date
-from ipaddress import ip_address
 import json
 from pathlib import Path
 import re
@@ -16,6 +15,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from .body_sheet import graph_candidates
+from .local_http import local
 
 router = APIRouter()
 LIMIT = 10 * 1024 * 1024
@@ -27,15 +27,6 @@ METRICS = {
     "fatMass": (r"체지방량|Body\s*Fat\s*Mass", "체지방량", {"kg", "lb"}),
     "fatPercent": (r"체지방률|Percent\s*Body\s*Fat|Body\s*Fat\s*Percentage|PBF", "체지방률", {"%"}),
 }
-
-
-def local(host: str | None) -> bool:
-    if host == "localhost":
-        return True
-    try:
-        return ip_address(host).is_loopback
-    except ValueError:
-        return False
 
 
 def candidate_values(lines: list[dict], focused: list[dict] | None = None) -> dict:

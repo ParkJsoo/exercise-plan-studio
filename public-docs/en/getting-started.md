@@ -61,6 +61,8 @@ In another terminal, download only the model you need. The approximate download 
 
 Run `ollama ls` to check installed tags. The default port is 11434. With both models installed, the app defaults to Gemma for drafting and Qwen3 for excerpts.
 
+Set `STUDIO_OLLAMA_PORT` before starting the API to select the local Qwen3 4B server for excerpts, question location and tool selection. Drafting, body composition topic classification and follow-up selection use the same port by default. Set `STUDIO_WRITING_PORT` to override the port for those last three features only.
+
 ### 3. Check with a synthetic note
 
 In the [combined workspace](http://127.0.0.1:8002), choose **메모로 상담 시작**. Enter the [consultation example](consultation.md#draft-a-guide-from-conversational-notes) and select **AI로 안내문 작성**. Look for the local model name above the draft. Loading the model can take longer on the first request. Omit real names, contact details and private records.

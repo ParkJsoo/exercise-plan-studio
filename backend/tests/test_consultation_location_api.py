@@ -40,7 +40,8 @@ def test_locate_source_votes(text, votes, question):
 def test_local_location_and_catalogue(monkeypatch):
     calls = []
 
-    async def generate(message, prompt, schema):
+    async def generate(message, prompt, schema, *, num_predict):
+        assert num_predict == 32
         calls.append(message)
         if len(calls) == 1:
             raise TimeoutError
@@ -106,7 +107,8 @@ def test_disconnect_stops_existing_vote_and_prevents_next_vote(monkeypatch, slow
         calls = []
         disconnected = asyncio.Event()
 
-        async def generate(*args):
+        async def generate(*args, num_predict):
+            assert num_predict == 32
             calls.append(args)
             disconnected.set()
             if slow:

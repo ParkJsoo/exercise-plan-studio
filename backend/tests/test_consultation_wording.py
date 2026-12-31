@@ -5,6 +5,7 @@ import httpx
 import pytest
 
 from backend.app import consultation as api
+from backend.app import local_model
 from backend.app import consultation_wording as phrases
 from backend.app.consultation_wording import wording
 from backend.app.main import app
@@ -183,10 +184,10 @@ def test_specific_follow_up_over_generic_topics(note, keyword):
 def test_local_writer_selection_checks_tags_and_pin(monkeypatch):
     monkeypatch.delenv('STUDIO_WRITING_MODEL', raising=False)
     def choose(tags):
-        return api.select_model(tags, write=True)
+        return local_model.select_model(tags, write=True)
 
-    entries = [{'name': name, 'details': {'format': 'gguf'}} for name in reversed(api.WRITERS)]
-    assert choose({'models': entries}) == api.WRITERS[0]
+    entries = [{'name': name, 'details': {'format': 'gguf'}} for name in reversed(local_model.WRITERS)]
+    assert choose({'models': entries}) == local_model.WRITERS[0]
     assert choose({'models': [{'name': api.MODEL, 'details': {'format': 'gguf'}}]}) == api.MODEL
     for tags in [None, {}, {'models': None}, {'models': [{'name': 'not-installed'}]},
                  {'models': [{'name': api.MODEL, 'remote_host': 'https://example.org'}]},
@@ -268,7 +269,7 @@ def test_do_not_forward_to_remote_alias(monkeypatch, write):
     for extra in [{'remote_model': 'a'}, {'remote_host': 'https://example.org'}, {'details': {}}]:
         entry = {'name': api.MODEL, 'details': {'format': 'gguf'}, **extra}
         with pytest.raises(ValueError):
-            api.select_model({'models': [entry]}, write=write)
+            local_model.select_model({'models': [entry]}, write=write)
 
 
 def test_no_transfer_of_others_or_uncertain_restrictions():
