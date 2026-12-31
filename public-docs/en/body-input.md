@@ -2,14 +2,25 @@
 
 [Project overview](../../README.en.md) · [한국어](../ko/body-input.md)
 
-Body composition input is optional. Confirm the person’s consent and your right to use the material before entering it. Plans can be composed without it. Confirmed measurements are used only as references for goal discussions and later measurement comparisons. They do not determine strength, pain causes, rehabilitation stages, or exercise clearance.
+Body composition input is optional. Confirm the person’s consent and your right to use the material before entering it. Plans can be composed without it. Confirmed measurements are used as references for explanations, goal discussions and later measurement comparisons. They do not determine strength, pain causes, rehabilitation stages, or exercise clearance.
+
+## Read your results and ask questions
+
+1. Choose **체성분 상담** (body composition Q&A) on the initial screen. Try a sample question without a report, or open **결과지 입력** and enter the measurement date and relevant items. For an image or PDF, compare the readings with the original as described below. Use your own data only.
+2. Confirm the comparison and select **확인하고 설명 보기**. Try synthetic values of 72 kg body weight, 18 kg body fat mass and 25% body fat. Ask “18이랑 25가 왜 달라요?” (Why are 18 and 25 different?) followed by “어떻게 계산해요?” (How is it calculated?). Use **결과지 입력 수정** for corrections. Numbers typed into chat do not overwrite measurements.
+3. Stop after the explanation or select **운동 상담 이어가기** to outline your goal, usual activity, location and available time. Some phrases such as “집에서 20분씩 운동하고 싶어요” (I want to exercise at home for 20 minutes) can also fill choices. Review and edit them as needed. If exercise restrictions arise, the screen suggests points to check with a professional.
+4. **여기까지 들을게요** pauses the conversation. Closing the dialog clears the data and conversation. This screen has no transfer to the professional workspace, saving or printing.
+
+The browser combines prepared explanations based on [InBody’s description of the metrics](https://inbodyusa.com/blogs/inbodyblog/genetics-and-body-composition/) with values you confirm. Topics include fat mass, body fat percentage, skeletal muscle mass, weight and measurement comparisons. It does not assess individual reference ranges, diagnose conditions, clear exercise or issue prescriptions.
+
+After [local AI setup](getting-started.md#local-ai-setup), enable **로컬 AI로 질문 분류** to send one typed Korean question to the API on the same computer for topic selection. Omit names and identifiers. The model receives no report, separate measurement fields or chat history. The browser handles example buttons, questions with digits and some sensitive expressions directly. On failure, resend the question or turn off the option for basic explanations.
 
 ## Input and confirmation
 
 1. Enter values without a file or use **결과지 선택** (select report) to open a PNG, JPEG or single-page PDF up to 10 MB.
 2. If you attached a file and the local server is running on the same Mac, choose **결과지에서 값 읽기** (read values from report), or enter values manually while viewing the original. Phones and tablets currently use manual comparison.
 3. Compare metric names, decimal points, units, measurement date, and locations with the original. With a file attached, check or fill **원본 위치** (source location) for each measurement you keep. Correct errors and clear unused values.
-4. Enter the reviewer, acknowledge the comparison, and choose **확인값 사용 · 원본 제거** (use confirmed values and remove the original).
+4. In the professional workspace, enter the reviewer, acknowledge the comparison, and choose **확인값 사용 · 원본 제거** (use confirmed values and remove the original).
 
 ## Recovering from a failed read or an edit
 

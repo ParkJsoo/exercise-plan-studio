@@ -70,7 +70,8 @@ function localMacReaderAvailable(): boolean {
   return loopback && /Mac/i.test(navigator.platform) && !mobile;
 }
 
-export function BodyInput({ value, onChange, onInvalidate, onDraftChange, onReturn }: {
+export function BodyInput({ value, onChange, onInvalidate, onDraftChange, onReturn, self = false }: {
+  self?: boolean;
   value: BodyMeasurement | null;
   onChange: (value: BodyMeasurement | null) => void;
   onInvalidate: () => void;
@@ -101,6 +102,19 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange, onRetu
   const [message, setMessage] = useState("");
   const [previous, setPrevious] = useState<BodyMeasurement | null>(null);
   const request = useRef<AbortController | null>(null);
+  // A conversational correction can revoke a confirmed report outside this editor.
+  const lastConfirmed = useRef(value);
+  useEffect(() => {
+    if (self && lastConfirmed.current && !value && !draftDirty && rowsHaveInput()) {
+      setChecked(false);
+      setDraftDirty(true);
+      setMessage("상담에서 확인을 취소했어요. 원본과 다시 대조한 뒤 확인해 주세요.");
+    }
+    lastConfirmed.current = value;
+    function rowsHaveInput() {
+      return metrics.some(({ id }) => rows[id].value !== "");
+    }
+  }, [self, value, draftDirty, rows]);
   const currentPreview = useRef("");
   const fileControl = useRef<HTMLInputElement>(null);
   useEffect(() => () => {
@@ -213,19 +227,19 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange, onRetu
   });
   const today=seoulDate();
   const future=validDate(measuredOn) && measuredOn>today;
-  const canConfirm = draftDirty && checked && !future && validDate(measuredOn) && validValues && Boolean(confirmedBy.trim()) && !busy;
+  const canConfirm = draftDirty && checked && !future && validDate(measuredOn) && validValues && (self || Boolean(confirmedBy.trim())) && !busy;
   function confirm() {
     if (!canConfirm) return;
-    onChange({ measuredOn, device: device.trim(), conditions: conditions.trim(), confirmedBy: confirmedBy.trim(),
+    onChange({ measuredOn, device: device.trim(), conditions: conditions.trim(), confirmedBy: self ? "본인" : confirmedBy.trim(),
       confirmedAt: new Date().toISOString(), source: file ? file.type === "application/pdf" ? "pdf" : "image" : "manual",
       values: filled.map(({ id }) => ({ metric: id, value: Number(rows[id].value), unit: rows[id].unit,
         page: file ? rows[id].page : null, region: file ? rows[id].region.trim() : "직접 확인한 수기 입력" })),
     });
     clearPreview(); setReading(null); setChecked(false); setPrevious(null); setDraftDirty(false);
-    setMessage("확인값만 계획 참고에 반영했습니다. 원본 미리보기는 제거했습니다. 원본 재대조에는 다시 첨부해야 합니다.");
+    setMessage(self ? "" : "확인값만 계획 참고에 반영했습니다. 원본 미리보기는 제거했습니다. 원본 재대조에는 다시 첨부해야 합니다.");
   }
   return <section className="body-input" aria-labelledby={headingId}>
-    <h3 id={headingId}>선택 · 체성분 자료</h3>
+    <h3 id={headingId}>{self ? "결과지 입력" : "선택 · 체성분 자료"}</h3>
     <p>측정 대상자의 동의와 사용 권한을 확인한 자료만 입력하세요. 자료 없이도 진행할 수 있습니다.</p>
     <details><summary>지원 형식과 자료 처리</summary>
       <p>확인값은 목표 상담과 재평가에 참고합니다. 근력·통증 원인·재활 단계·운동 허가를 추정하지 않습니다.</p>
@@ -292,10 +306,10 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange, onRetu
           })}
         </div>
         <label>측정 조건 / 다음 비교 때 확인할 점 (선택)<textarea value={conditions} placeholder="측정 시점·수분 상태 등 확인한 조건. 변화의 원인을 운동 효과로 단정하지 않습니다." onChange={(event) => { edit(); setConditions(event.target.value); }} /></label>
-        <label>체성분 확인자<input value={confirmedBy} onChange={(event) => { edit(); setConfirmedBy(event.target.value); }} /></label>
+        {!self && <label>체성분 확인자<input value={confirmedBy} onChange={(event) => { edit(); setConfirmedBy(event.target.value); }} /></label>}
         <label><input type="checkbox" checked={checked} onChange={(event) => setChecked(event.target.checked)} disabled={!draftDirty || busy} />한 측정일의 지표명·수치·소수점·단위를 원본 또는 직접 확인한 기록과 대조했습니다.</label>
-        <div className="button-row body-confirm-actions"><button type="button" disabled={!canConfirm} onClick={confirm}>확인값 사용 · 원본 제거</button>
-          <button type="button" onClick={() => { edit(); clearPreview(); setRows(emptyRows()); setDateInput({ value: "", edited: false }); setDevice(""); setConditions(""); setReading(null); setPrevious(null); setConfirmedBy(""); setDraftDirty(false); onChange(null); setMessage("체성분 자료를 제외했습니다. 자료 없이 계획을 계속 작성할 수 있습니다."); }}>체성분 없이 계속</button></div>
+        <div className="button-row body-confirm-actions"><button type="button" disabled={!canConfirm} onClick={confirm}>{self ? "확인하고 설명 보기" : "확인값 사용 · 원본 제거"}</button>
+          <button type="button" onClick={() => { edit(); clearPreview(); setRows(emptyRows()); setDateInput({ value: "", edited: false }); setDevice(""); setConditions(""); setReading(null); setPrevious(null); setConfirmedBy(""); setDraftDirty(false); onChange(null); setMessage(self ? "체성분 자료를 제외했어요. 질문으로 돌아가세요." : "체성분 자료를 제외했습니다. 자료 없이 계획을 계속 작성할 수 있습니다."); }}>체성분 없이 계속</button></div>
         {onReturn && <div className="body-return" data-pending={draftDirty}>
           {draftDirty && <span>확인 전 입력은 계획에 반영되거나 저장되지 않습니다.</span>}
           <button type="button" onClick={onReturn}>계획 준비로 돌아가기</button>

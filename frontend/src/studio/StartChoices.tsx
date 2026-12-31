@@ -1,3 +1,5 @@
+import { useState, type ComponentType } from 'react';
+import { ScanLine } from 'lucide-react';
 import { ArrowRight, CalendarPlus, ClipboardCheck, MessagesSquare, NotebookPen, UserPlus } from 'lucide-react';
 import type { VisitMode } from './StudioFrame';
 import './startChoices.css';
@@ -44,12 +46,34 @@ export function StartChoices({ begin, chooseVisit, progress }: {
   chooseVisit: (button: HTMLButtonElement, mode: VisitMode) => void;
   progress?:Progress;
 }) {
+  const [Chat,setChat] = useState<ComponentType<{close:()=>void}>>();
+  const [loading,setLoading] = useState(false);
+  const [failed,setFailed] = useState(false);
+  async function openChat() {
+    setLoading(true);
+    setFailed(false);
+    try {
+      const {BodyChat} = await import('./BodyChat');
+      setChat(()=>BodyChat);
+    } catch { setFailed(true); }
+    finally { setLoading(false); }
+  }
   return (
     <section className="start-choices" aria-labelledby="task-heading">
       <div className="start-heading">
         <h1 id="task-heading" tabIndex={-1}>{progress?'작업 이어가기':'작업 선택'}</h1>
         {progress && <button type="button" onClick={progress.newMember}><UserPlus size={18} aria-hidden="true"/>새 회원 시작</button>}
       </div>
+      {!progress && <>
+        <button type="button" className="body-entry" onClick={openChat} disabled={loading} aria-haspopup="dialog">
+          <ScanLine aria-hidden="true" size={28}/>
+          <span><strong>체성분 상담</strong>인바디 결과를 함께 읽고 궁금한 점을 물어보세요.</span>
+          <ArrowRight aria-hidden="true" size={21}/>
+        </button>
+        {loading && <p role="status">상담 화면을 여는 중입니다.</p>}
+        {failed && <p role="alert">상담 화면을 열지 못했어요. 연결을 확인하고 다시 시도하세요.</p>}
+        {Chat && <Chat close={()=>setChat(undefined)}/>}
+      </>}
       {progress && <>
         <ResumePlan progress={progress}/>
         <h2 className="other-tasks">같은 회원으로 다른 작업</h2>

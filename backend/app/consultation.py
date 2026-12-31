@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from starlette.requests import ClientDisconnect
 
 from .body_input import local
+from . import body_question
 from . import consultation_agent as agent
 from . import consultation_next as followup
 from . import consultation_wording as writing
@@ -187,6 +188,31 @@ async def local_body(request: Request, media_type: str) -> bytes | JSONResponse:
     except ClientDisconnect:
         return reply(400)
     return bytes(raw)
+
+
+@router.post("/api/v1/consultation/body-topic", include_in_schema=False)
+async def body_topic(request: Request):
+    raw = await local_body(request, "text/plain")
+    if isinstance(raw, JSONResponse):
+        return raw
+    try:
+        question = raw.decode().strip()
+    except UnicodeError:
+        return reply(400)
+    if not body_question.permitted(question):
+        return reply(422)
+    if not slot.acquire(blocking=False):
+        return reply(429)
+    try:
+        async with asyncio.timeout(10):
+            content, model = await connected_generate(
+                request, question, body_question.PROMPT, body_question.SCHEMA,
+                write=True, verify_completion=True)
+        return reply(200, topic=body_question.parse(content), model=model)
+    except (httpx.HTTPError, OSError, ValueError, RecursionError):
+        return reply(503)
+    finally:
+        slot.release()
 
 
 @router.post("/api/v1/consultation/agent", include_in_schema=False)

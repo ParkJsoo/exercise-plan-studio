@@ -142,3 +142,12 @@
     .studio .other-tasks + .start-paths .visit-start h2 { font-size:18px; }
   }
 }
+
+.studio button.body-entry {
+  width:100%; display:flex; align-items:center; gap:16px; margin-bottom:16px;
+  padding:18px clamp(16px,3vw,32px); border-radius:16px; text-align:left;
+  background:#114a48; border-color:#114a48; color:#d6efea; font-size:15px;
+}
+.studio button.body-entry:hover { background:#103e3c; color:white; }
+.studio .body-entry span { flex:1; }
+.studio .body-entry strong { display:block; color:white; font-size:21px; margin-bottom:4px; }
