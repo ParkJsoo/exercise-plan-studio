@@ -3,7 +3,7 @@ import { isRecord } from '../jsonValue';
 import type { Proposal } from '../visit/interview/types';
 import { askNext, maySendAnswer, type RequestBody } from '../visit/interview/client';
 import { scheduleFirst } from '../visit/interview/policy';
-import { thirdParty } from '../visit/transcriptSignals';
+import { aboutSomeoneElse, historyEvidence } from './history';
 import { isConcern } from './concerns';
 import { fields, projected, remaining } from './interview';
 import type { Assistance, Plan, Session } from './session';
@@ -23,19 +23,24 @@ async function askLocal(text: string, signal: AbortSignal): Promise<ExplanationT
 // the latest eligible answer cross the boundary, never the report or history.
 export function followupRequest(state:Session, plan:Plan):RequestBody|null {
   const {question,topic,schedule,asked,proposals}=plan;
-  if(topic!=='exercise' || schedule || plan.correction || state.pending || state.phase==='held' ||
+  if(state.done || aboutSomeoneElse(question) || plan.revoke || topic!=='exercise' || schedule || plan.correction || state.pending || state.phase==='held' ||
     !canAskLocal(question,'unknown') || !maySendAnswer(question)) return null;
+  if(/^(?:네|예|아뇨|아니요|맞아요|잠시만요|잠깐만요|음+|글쎄요|모르겠어요)[.!]*$/.test(question.replace(/\s/g,'')))return null;
   const known=fields.filter(k=>state.answers[k] || proposals[k]);
   const deferred=state.skipped.filter(k=>!known.includes(k));
   const open=remaining(projected(state,proposals,plan.cues));
   const priority=open.filter(isConcern);
-  if(!priority.length && open.includes('goal'))return null;
-  const allowed=priority.length ? priority : open.filter(k=>k!=='goal');
+  const allowed=priority.length ? priority : open.includes('goal') ? [] : open.filter(k=>k!=='goal');
+  const evidence=historyEvidence(question);
+  const history=open.some(field=>(field==='activity' || field==='experience') && evidence[field]);
+  const barrier=asked==='barrier' && open.includes('barrier') && /야근|교대|시간.*부족|바빠|막막|부담/.test(question);
+  // One choice cannot be re-ranked. Still ask when an answer can fill a field.
+  if(allowed.length<2 && !history && !barrier)return null;
   const cues:string[]=[];
+  if(history)cues.push('personalHistory');
   if(priority.includes('barrier'))cues.push('repeatStop');
   if(priority.includes('support'))cues.push('unfamiliar');
   if(priority.includes('availability'))cues.push(scheduleFirst(question)?'scheduleFirst':'scheduleBarrier');
-  if(!allowed.length)return null;
   const id=(field:typeof fields[number])=>field==='goal'?'purpose':field;
   return {version:1,latest:{kind:'answer',asked:asked?id(asked):null,text:question},
     context:{purpose:'practice',known:known.map(id),deferred:deferred.map(id),cues},allowed};
@@ -51,13 +56,14 @@ export function followupHint(proposal: Proposal): Assistance {
 }
 
 export function assistanceRequest(state: Session, plan: Plan) {
-  if (thirdParty.test(plan.question.replace(/\s/g,''))) return null;
+  if (state.done || aboutSomeoneElse(plan.question)) return null;
   const body = followupRequest(state, plan);
   if (body) return {
     kind: 'followup' as const,
     run: async (signal: AbortSignal) => followupHint(await askNext(body, signal)),
   };
-  if (!canAskLocal(plan.question, plan.topic)) return null;
+  // A known glossary topic cannot be changed by an AI response.
+  if (plan.topic!=='unknown' || !canAskLocal(plan.question, plan.topic)) return null;
   return {
     kind: 'explanation' as const,
     run: async (signal: AbortSignal): Promise<Assistance> =>

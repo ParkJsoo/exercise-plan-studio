@@ -3,6 +3,7 @@ import json
 import re
 import unicodedata
 
+from . import consultation_history as history
 from . import consultation_location as location
 from . import consultation_text as signals
 from .consultation_json import exact_keys, unique_object
@@ -14,7 +15,7 @@ REASONS = {
 }
 HEALTH = {"currentDiscomfort", "restriction"}
 TOPICS = set(REASONS) | HEALTH | {"purpose", "priority"}
-CUES = {"repeatStop", "scheduleBarrier", "unfamiliar", "limitedWindow", "home", "requestedHelp", "scheduleFirst"}
+CUES = {history.CUE, "repeatStop", "scheduleBarrier", "unfamiliar", "limitedWindow", "home", "requestedHelp", "scheduleFirst"}
 # The browser can only use a time/place excerpt if it matched its own parser.
 # Do not ask the model to copy those numbers and units a second time.
 MODEL_FIELDS = {
@@ -77,6 +78,8 @@ def permitted(turn: dict) -> bool:
     compact = signals.compact(text)
     without_time_words = signals.compact(re.sub(
         r"(?:궁금|(?:^|\s)(?:지금|조금|요금|방금))(?=\s*[함하한합])", "", unicodedata.normalize("NFKC", text)))
+    if history.CUE in context["cues"] and history.OTHER_PERSON.search(compact):
+        return False
     return not (turn["latest"]["asked"] in HEALTH or HEALTH.intersection(context["known"] + context["deferred"])
                 or re.search(r"금(?:함|하|한|합)", without_time_words)
                 or not location.permitted(text) or signals.CLINICAL.search(compact)
@@ -106,7 +109,13 @@ def quote_fields(turn: dict) -> list[str]:
     return [key for key, cue in MODEL_FIELDS.items() if key not in known and re.search(cue, text)]
 
 
+def selects_history(turn: dict) -> bool:
+    return history.CUE in turn["context"]["cues"]
+
+
 def request_format(turn: dict) -> tuple[str, str, dict]:
+    if selects_history(turn):
+        return history.request_format(turn)
     allowed = turn["allowed"]
     fields = quote_fields(turn)
     properties = {"questionId": {"enum": [*allowed, None]}}
@@ -155,6 +164,14 @@ def turn_has_ambiguous_duration(text: str) -> bool:
 
 def proposal(turn: dict, content: str) -> dict:
     result = json.loads(content, object_pairs_hook=unique_object)
+    if selects_history(turn):
+        quotes = history.quotes(turn, result)
+        topic = result["questionId"]
+        if topic is not None and topic not in turn["allowed"]:
+            raise ValueError
+        if any(item["field"] == topic for item in quotes):
+            topic = None
+        return {"questionId": topic, "quotes": quotes, "reasonCode": REASONS.get(topic, "abstain")}
     fields = quote_fields(turn)
     exact_keys(result, "questionId", *(["quotes"] if fields else []))
     topic, quotes = result["questionId"], result.get("quotes", [])

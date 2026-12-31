@@ -23,6 +23,7 @@ from tools.check_answer import library
 
 router = APIRouter()
 NEXT_TIMEOUT_SECONDS = 2
+HISTORY_TIMEOUT_SECONDS = 5
 AGENT_TIMEOUT_SECONDS = 12
 slot = BoundedSemaphore(1)
 FIELDS = {
@@ -178,7 +179,10 @@ async def next_question(request: Request) -> JSONResponse:
         content, model = await while_connected(request, lambda: generate(*followup.request_format(turn), write=True))
         return reply(200, version=1, model=model, **followup.proposal(turn, content))
 
-    return await run_inference(NEXT_TIMEOUT_SECONDS, propose)
+    # Cold model startup can exceed the ranking budget. Allow it once for
+    # evidence extraction rather than issuing a second request.
+    timeout = HISTORY_TIMEOUT_SECONDS if followup.selects_history(turn) else NEXT_TIMEOUT_SECONDS
+    return await run_inference(timeout, propose)
 
 
 async def assist(request: Request, task: Literal["wording", "locate", "excerpts"]) -> JSONResponse:

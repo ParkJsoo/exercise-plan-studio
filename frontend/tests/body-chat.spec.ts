@@ -70,7 +70,7 @@ test('모델은 질문만 받고 실패와 중단 후 같은 질문을 다시 �
     if(requests.length===2) return;
     return route.fulfill({json:{topic:'ratio',model:'local'}});
   });
-  const text='몸에서 지방이 차지하는 비중은 어떻게 구해요?';
+  const text='몸에서 기름이 차지하는 몫은 어떻게 구해요?';
   await ask('골격근량은 뭔가요?');
   await panel.getByLabel('로컬 AI로 질문 분류').check();
   await ask('18이랑 25요');

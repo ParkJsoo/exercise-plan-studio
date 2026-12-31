@@ -286,3 +286,94 @@ def test_invalid_output_and_disconnect_do_not_keep_slot(monkeypatch):
             assert failed.status_code == 503 and failed.json() == {}
 
     asyncio.run(check())
+
+
+def history_turn(text="주말마다 배드민턴을 쳐요. 한동안 클라이밍을 했어요."):
+    return {**latest(text=text, asked="activity"), "allowed": ["activity", "experience", "place"],
+            "context": {"purpose": "practice", "known": ["purpose"], "deferred": [], "cues": ["personalHistory"]}}
+
+
+def test_personal_history_selects_sentences_by_id_in_one_request(monkeypatch):
+    turn = history_turn()
+    calls = []
+
+    async def generate(message, prompt, schema, *, write):
+        data = json.loads(message)
+        assert data["sentences"] == {"1": "주말마다 배드민턴을 쳐요", "2": "한동안 클라이밍을 했어요"}
+        assert "latest" not in data and write
+        assert schema["properties"]["activity"]["enum"] == [1, 2, None]
+        calls.append(message)
+        return json.dumps({"activity": 1, "experience": 2, "questionId": "place"}), "gemma4:e4b"
+
+    monkeypatch.setattr(api, "generate", generate)
+
+    async def check():
+        async with client() as c:
+            unsafe = history_turn("무릎이 아파요. 주말마다 배드민턴을 쳐요.")
+            assert (await c.post(PATH, json=unsafe)).status_code == 422
+            response = await c.post(PATH, json=turn)
+            assert response.status_code == 200 and len(calls) == 1
+            assert response.json()["quotes"] == [
+                {"field": "activity", "quote": "주말마다 배드민턴을 쳐요"},
+                {"field": "experience", "quote": "한동안 클라이밍을 했어요"}]
+    asyncio.run(check())
+
+
+@pytest.mark.parametrize("bad", [True, 0, -1, "1", 1.0, 2, 3, {"quote": "배드민턴"}])
+def test_history_rejects_wrong_role_type_or_index(bad):
+    with pytest.raises(ValueError):
+        followup.proposal(history_turn(), json.dumps({"activity": bad, "experience": None, "questionId": None}))
+
+
+def test_history_rejects_extra_keys_repeated_or_unavailable_answers():
+    turn = history_turn()
+    for candidate in ['{"activity":1,"activity":1,"experience":2,"questionId":null}',
+                      '{"activity":1,"experience":2,"questionId":"barrier"}',
+                      '{"activity":1,"experience":2,"questionId":null,"advice":"ok"}']:
+        with pytest.raises(ValueError):
+            followup.proposal(turn, candidate)
+    assert followup.proposal(turn, '{"activity":1,"experience":null,"questionId":"activity"}') == {
+        "questionId": None, "reasonCode": "abstain", "quotes": [{"field": "activity", "quote": "주말마다 배드민턴을 쳐요"}]}
+    turn["context"].update(known=["activity"], deferred=["experience"])
+    turn["allowed"] = ["place"]
+    assert set(followup.request_format(turn)[2]["properties"]) == {"questionId"}
+
+
+@pytest.mark.parametrize("text", ["요즘 테니스를 안 쳐요", "예전에 배드민턴을 쳐요", "테니스를 치고 싶어요",
+                                  "형이 배드민턴을 쳐요", "다음 달부터 배드민턴을 쳐요",
+                                  "배드민턴 라켓을 구매했어요", "배드민턴 레슨을 예약했어요",
+                                  "테니스 레슨을 결제했어요",
+                                  "배드민턴을 쳐요. 지금은 관뒀어요.", "배드민턴을 쳐요. 지금은 쉬는 중이에요.",
+                                  "주말에 축구를 해요. 요즘 농구를 해요.", "테니스를 쳐요. 아니에요.",
+                                  "농구를 했어요. 농구를 했어요.", "수영을 해요. 확실하지 않아요."])
+def test_history_abstains_on_ambiguous_sentences(text):
+    turn = history_turn(text)
+    assert set(followup.request_format(turn)[2]["properties"]) == {"questionId"}
+    with pytest.raises(ValueError):
+        followup.proposal(turn, '{"activity":1,"questionId":null}')
+
+
+def test_history_separates_current_and_past_sport_and_filters_other_people():
+    assert not followup.permitted(history_turn("형이 배드민턴을 쳐요"))
+    turn = history_turn("주말마다 배드민턴을 쳐요. 자전거를 탔어요.")
+    assert followup.proposal(turn, '{"activity":1,"experience":2,"questionId":"place"}')["quotes"] == [
+        {"field": "activity", "quote": "주말마다 배드민턴을 쳐요"},
+        {"field": "experience", "quote": "자전거를 탔어요"}]
+
+
+def test_history_uses_a_separate_bounded_inference_budget(monkeypatch):
+    limits = []
+
+    async def record(timeout, operation):
+        limits.append(timeout)
+        return api.reply(503)
+
+    monkeypatch.setattr(api, "run_inference", record)
+
+    async def check():
+        async with client() as c:
+            for turn in (TURN, history_turn()):
+                assert (await c.post(PATH, json=turn)).status_code == 503
+        assert limits == [2, 5]
+
+    asyncio.run(check())

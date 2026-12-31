@@ -50,9 +50,9 @@ test('두 가지 어려움 중 모델이 우선순위를 고르고 다음 요청
   const s=reply(start,plan,followupHint({questionId:'support',reasonCode:'unfamiliar',quotes:[]}));
   expect(nextField(s)).toBe('support');
   const next=followupRequest(s,prepare(s,'운동 선택'));
-  expect(next?.allowed).toEqual(['availability']);
-  expect(next?.context.known).toContain('support');
-  expect(JSON.stringify(next)).not.toContain(text);
+  expect(next).toBeNull();
+  const confirmed=resolve(send(s,'운동 선택'),true);
+  expect(nextField(confirmed)).toBe('availability');
   expect(nextField(reply(start,plan))).toBe('availability');
 });
 
@@ -78,9 +78,7 @@ test('운동을 이어가기 어려운 이유를 묻고 기본 질문으로 복�
   const calls:string[][]=[];
   await page.route('**/consultation/next',route=>{
     calls.push(route.request().postDataJSON().allowed);
-    if(calls.length>1)return route.fulfill({status:503});
-    return route.fulfill({json:{version:1,model:'qwen3:4b-instruct-2507-q4_K_M',
-      questionId:'barrier',reasonCode:'repeatStop',quotes:[]}});
+    return route.fulfill({status:503});
   });
   await page.goto('/');
   await page.getByRole('button',{name:/체성분 상담/}).click();
@@ -94,12 +92,13 @@ test('운동을 이어가기 어려운 이유를 묻고 기본 질문으로 복�
   await box.getByLabel(/로컬 AI로 질문 분류/).check();
   await submit('체력을 키우고 싶어요. 운동을 매번 그만둬요.');
   await click('맞아요');
-  await expect(box.getByText('로컬 AI가 고른 다음 질문')).toBeVisible();
-  await submit('기구 사용이 막막했어요');
+  expect(calls).toEqual([]);
+  await submit('사람이 많은 곳은 부담돼요');
   await expect(box.getByRole('status')).toContainText('기본 질문');
+  await submit('기구 사용이 막막했어요');
   await click('맞아요');
   await click('운동 선택');
-  expect(calls).toEqual([['barrier'],['support']]);
+  expect(calls).toEqual([['barrier']]);
   await expect(box.getByText('도움이 필요한 부분 · 운동 선택')).toBeVisible();
   await expect(box.getByText('요즘 평소에 하는 활동이 있나요?')).toBeVisible();
   await click('여기까지 들을게요');

@@ -1,6 +1,7 @@
 import type { BodyMeasurement } from '../bodyMeasurement';
 import { classify, correctsMeasurement, explain, setting, type ExplanationTopic, type Topic } from '../bodyAdvice';
 import { remaining, projected, nextField, propose, expressesGoal, needsHealthReview, negativeHistory, editAnswer, type Field, type InterviewQuote, type Interview } from './interview';
+import { historyEvidence } from './history';
 import { concerns, describesRepeatedStop, endsConversation } from './concerns';
 import { minutesValue } from '../visit/interview/extract';
 
@@ -75,7 +76,8 @@ export function prepare(state: Session, question: string) {
   const schedule=settingAnswer && (active || q.includes('운동')) && (!settingAnswer.time || minutesValue(settingAnswer.time))
     ? settingAnswer : undefined;
   const absence=negativeHistory(question,asked);
-  const history=active && /배웠|해봤|다녔|경험/.test(q) && !metric && !/[?？]/.test(q);
+  const history=active && !metric && !/[?？]/.test(q) &&
+    (/배웠|해봤|다녔|경험/.test(q) || !!historyEvidence(question).experience);
   const confirms=!!state.pending && /^(?:네|예|맞아요|맞습니다)[.!]*$/.test(q);
   const declines=!!state.pending && (/^(?:아니요|아뇨|아니에요|취소|틀렸어요|다시답하기|다시답할게요|다시답하고싶어요)[.!]*$/.test(q)
     || (!metric && !/[?？]|않|말아|지마/.test(q) && /(?:지워|빼|삭제해|제외해|철회해)(?:줘요?|주세요)[.!]*$|^(?:전부|모두)?(?:삭제|철회|취소)[.!]*$/.test(q)));
@@ -102,7 +104,9 @@ function exerciseReply(state:Session,plan:Plan,hint?:Followup):[Session,string] 
   let next:Session={...state,phase:'exercise'};
   if(confirms)return [resolve(next,true),'확인한 내용을 반영했어요.'];
   if(declines)return [resolve(next,false),'앞서 제안한 내용을 지웠어요. 다시 알려 주세요.'];
-  const proposed=hint?.history.length ? propose(question,asked,hint.history) : {...plan.proposals};
+  const quotes=hint?.history.filter(({field})=>!state.answers[field] && !state.skipped.includes(field));
+  const proposed=quotes?.length ? propose(question,asked,quotes) : {...plan.proposals};
+  const usedQuote=quotes?.some(({field,quote})=>!plan.proposals[field] && proposed[field]===quote);
   if(schedule){
     const {place,time}=schedule;
     const conflict=(place && state.answers.place && state.answers.place!==place)
@@ -133,6 +137,7 @@ function exerciseReply(state:Session,plan:Plan,hint?:Followup):[Session,string] 
   next={...next,pending,suggested,concerns:pending ? state.concerns : preview.concerns,
     pendingConcerns:pending ? preview.concerns : undefined};
   if(pending && !hasProposal)return [next,'말씀하신 여건도 다음 질문에 반영할게요. 앞선 답변을 먼저 확인해 주세요.'];
+  if(usedQuote)return [next,'로컬 AI가 답변에서 찾은 내용을 확인해 주세요.'];
   if(pending)return [next,'답변에서 운동 상담에 필요한 내용을 찾았어요.'];
   if(plan.cues.length)return [next,'운동을 이어가는 데 어떤 점을 고려하면 좋을지 함께 살펴볼게요.'];
   if(state.phase==='exercise')return [next,'아직 기록하지 않았어요. 아래 질문에 짧게 답하거나 선택지를 눌러 주세요.'];

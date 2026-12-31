@@ -16,6 +16,8 @@ The browser combines prepared explanations based on [InBody’s description of t
 
 After [local AI setup](getting-started.md#local-ai-setup), enable **로컬 AI로 질문 분류·다음 질문 선택**. The API on the same computer can select an explanation topic or suggest excerpts and the next topic. The browser checks suggestions against the original answer and remaining topics, then displays a prepared question. If question selection fails, the interview continues in the default order. For an explanation topic failure, resend the question or turn off the option.
 
+You can describe a current routine and past experience together. For example, with “주말마다 배드민턴을 쳐요. 한동안 클라이밍을 했어요.” (I play badminton on weekends. I used to climb.), local AI can select the source sentence for each item. For this step, the server waits up to five seconds for a model response. The browser skips AI for recognized body composition topics and when there is only one next question and no further answer to extract.
+
 The API receives one typed Korean message and, when needed, interview field names, completion status, scheduling cues and cues about difficulties with exercise. Omit names and identifiers. The model receives no report, separate measurement fields or earlier messages. The browser handles example buttons, messages with digits and some sensitive expressions directly.
 
 ## Input and confirmation

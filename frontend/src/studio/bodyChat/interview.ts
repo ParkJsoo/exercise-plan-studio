@@ -2,7 +2,8 @@ import { allowedQuote, extract, minutesValue, signals } from '../visit/interview
 import type { Turn } from '../visit/interview/types';
 import { scheduleBarrier } from '../visit/interview/policy';
 import { concernAnswer, conditional, concerns, type Concern } from './concerns';
-import { hasVisitLimit, thirdParty } from '../visit/transcriptSignals';
+import { hasVisitLimit } from '../visit/transcriptSignals';
+import { aboutSomeoneElse, historyEvidence, interrupted, nonActivity, pastAction } from './history';
 import { setting } from '../bodyAdvice';
 
 const core = ['goal','activity','place','minutes','experience'] as const;
@@ -88,10 +89,11 @@ export function propose(text:string, asked?:Field, quotes:readonly InterviewQuot
   const flags=signals(text);
   const absence=negativeHistory(text,asked);
   if(absence)return absence;
-  if(flags.privateNote || flags.hold || thirdParty.test(text.replace(/\s/g,'')) || needsHealthReview(text))return result;
+  if(flags.privateNote || flags.hold || aboutSomeoneElse(text) || needsHealthReview(text))return result;
   const response=concernAnswer(text,asked);
   if(response && !flags.caution)return {[response]:text};
   if(/않|아니|말고|잘못|없|못|안\s*(?:하|해|가|걸)|모르|몰라|취소|정정|[~∼～–—-]|\d[.,]\d/.test(text) || /[?？]|(?:어떻게|뭔가요|무엇|왜|궁금)|(?:[가-힣]+씨의)/.test(text))return result;
+  const paused=interrupted.test(text.replace(/\s/g,''));
   const ambiguous=new Set<Field>();
   function add(field:Field, value:string) {
     if(ambiguous.has(field))return;
@@ -123,20 +125,25 @@ export function propose(text:string, asked?:Field, quotes:readonly InterviewQuot
       if(item.field==='minutes' && minutesValue(item.quote)) add('minutes',item.quote);
       if(item.field==='place' && /가능|여유/.test(q) && item.quote!==clause)add('place',item.quote);
     }
-    if(goalStatement ||
+    if(goalStatement || nonActivity.test(q) ||
       /가능|여유|싶|예정|앞으로|려고|할래|계획|할수있|하면|좋겠|시작하/.test(q))continue;
     if(/운동[은이]?처음|초보|배웠|경험|해봤|해본|다녔/.test(q)){
       add('experience',clause);
-    }else if(!/예전|작년|전에|했었|했어요|어제|과거|지난/.test(q)
+    }else if(!paused && !pastAction.test(q) && !/예전|작년|전에|했었|했어요|어제|과거|지난/.test(q)
       && /걸어|걷|산책|달리|러닝|자전거|조깅|요가|수영|헬스|운동/.test(q)
       && (/평소|요즘|매일|출퇴근|걸어요|해요|합니다|다녀|다니/.test(q) || (asked==='activity' && !/시간|야근|근무/.test(q)))){
       add('activity',clause);
     }
   }
+  const evidence:ReturnType<typeof historyEvidence>=quotes.length ? historyEvidence(text) : {};
   for(const {field,quote} of quotes) {
     if(field==='barrier'){
       if(asked!=='barrier' || /[.!。].+|[?？]|아마|같아요|혹은|거나|또는/.test(text))continue;
-    }else if(concerns(text).length)continue;
+    }else{
+      if(!result[field] && evidence[field]===quote && !concerns(quote).length &&
+         !Object.values(result).includes(quote))add(field,quote);
+      continue;
+    }
     if(!result[field] &&
        quote===text && allowedQuote(answerTurn(text,asked),field,quote)) add(field,quote);
   }

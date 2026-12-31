@@ -114,7 +114,7 @@ test('현재 활동 없음, 과거 경험, 상담 종료와 건강 제한을 구
 test('야근으로 시간이 부족한 경우에만 일정 질문을 열고 건너뛴 일정은 반복하지 않는다',()=>{
   const first=choose(start,'goal','체력 키우기');
   const plan=prepare(first,'야근이 잦아서 운동할 시간이 부족해요');
-  expect(followupRequest(first,plan)?.context.cues).toContain('scheduleBarrier');
+  expect(followupRequest(first,plan)).toBeNull();
   const next=reply(first,plan);
   expect(next.pending).toBeUndefined();
   expect(nextField(next)).toBe('availability');
