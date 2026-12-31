@@ -6,7 +6,7 @@ A local web app for trainers and exercise professionals to **turn a short consul
 
 The core features run in the browser. For a single visit, an optional local model on the same computer can help draft the client’s question, a summary and a follow-up. The professional checks these against the note and confirms what the client agreed to.
 
-[**LLM experiment · Selecting the current request in Korean notes**](public-docs/en/selector.md) — LoRA fine-tuning on 84 synthetic notes improved Qwen3 4B from 30 to 35 correct decisions on 40 separate test notes. The rules scored 37. The experiment runs separately from the app. Rescore predictions with Python alone.
+[**LLM experiment · Selecting the current request in Korean notes**](public-docs/en/selector.md) — LoRA fine-tuning on 84 synthetic notes improved Qwen3 4B from 30 to 35 correct decisions on 40 separate test notes. The rules scored 37. Rescore predictions with Python alone or run [weekly training and model comparisons](public-docs/en/selector.md#recurring-training-on-synthetic-notes) separately from the app.
 
 ## From a note to a client guide
 

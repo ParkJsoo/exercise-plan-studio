@@ -69,3 +69,33 @@ python -m evals.selector.extend "$MODEL" "$RUN"
 python -m evals.selector.compare "$MODEL" "$RUN"
 python -m evals.selector.replay "$RUN/comparison/result.json"
 ```
+
+## Recurring training on synthetic notes
+
+[Daily entry point](../../evals/selector/pipeline.py) · [Training and registration policy](../../evals/selector/weekly.py) · [Synthetic generator](../../evals/selector/synthetic.py) · [24 additional cases](../../evals/selector/challenge.json)
+
+Start from the step 126 checkpoint above. Run the following command once daily on the Seoul calendar. For scheduled runs, set the working directory to the repository root, use the virtual environment’s Python and keep the same store.
+
+```sh
+python -m evals.selector.pipeline "$MODEL" "$RUN/comparison" --store .local/selector-pipeline
+```
+
+1. **Daily**, generate four synthetic notes contrasting a single request with withdrawal and two independent requests with a change of question. Date-based template combinations give the same output on the same date. No app history is read.
+2. **On Sundays**, train for one epoch on 112 notes from the 28 days ending that Sunday plus the original 84 training notes. Resume weights with fresh Adam state, batch size 2, learning rate 0.00002 and 98 steps. The first invocation generates the window ending on the latest Sunday and trains immediately. After a long interruption, only the latest Sunday runs.
+3. **After training**, compare rules, the base model, the previous adapter and the candidate on the 40 original and 24 additional cases. The candidate must beat the previous adapter on total correct decisions. Neither group may see more false selections, missed requests or wrong sentences. An invalid output from either adapter blocks registration. Rules and the base model are baselines, with malformed base outputs counted as errors. Timing is reported for context. Registration only selects the starting weights for subsequent training.
+4. **After a failure**, rerun the command. A lock prevents concurrent training. Only complete runs enter the registry. Check the originals if inputs or weights changed. A completed week is never trained twice in the same store.
+
+Check `latest.md` for results and `status.json` for execution status. Each `runs/YYYY-MM-DD/` contains predicted labels, training settings, file hashes and candidate weights. These repeated comparisons measure regressions on fixed cases. Generalization requires a separate evaluation.
+
+### Example of a rejected candidate
+
+Training used 196 synthetic notes with a cutoff of December 27, 2026. Each method received the same 64 evaluation notes.
+
+| Method | Original correct / 40 | Additional correct / 24 | False selections / 26 | Missed requests / 38 | Invalid outputs |
+|---|---:|---:|---:|---:|---:|
+| Rules | 37 | 21 | 3 | 3 | 0 |
+| Base model | 30 | 13 | 20 | 0 | 1 |
+| Previous adapter | 35 | 17 | 10 | 2 | 0 |
+| Candidate | 30 | 19 | 4 | 11 | 0 |
+
+The candidate made six fewer false selections but missed nine more requests. Total correct decisions fell from 52 to 49, so the registry retained the step 126 adapter.
