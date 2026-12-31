@@ -1,6 +1,7 @@
+import { visitChoices } from '../src/studio/workspaceArchive';
 import { test,expect } from '@playwright/test';
 import { newVisit,finalizeVisit,reviewVisit } from '../src/studio/visitModel';
-import { writeVisit,readVisit,listVisits,type VisitRecord } from '../src/studio/visitStorage';
+import { writeVisit,readVisit,listVisits,visitPrefix,serializeVisit,type VisitRecord } from '../src/studio/visitStorage';
 import { WORKSPACE_STORAGE_KEY } from '../src/studio/storage';
 const local=():Storage=>{ const m=new Map<string,string>();return {get length(){return m.size;},key:i=>Array.from(m.keys())[i]??null,getItem:k=>m.get(k)??null,setItem:(k,v)=>{m.set(k,v);},clear:()=>m.clear(),removeItem:k=>{m.delete(k);}}; };
 function example():VisitRecord{const d={...newVisit('2026-12-12'),reason:'결과 설명',question:'다음 확인 사항은?',nextCheck:'같은 조건인지 확인',summary:'함께 확인한 내용',professional:'합성',teachBack:'질문을 들음'};return {version:1,draft:d,entries:[{final:finalizeVisit(d,reviewVisit(d)),receipt:null}],handoffAt:null};}
@@ -53,4 +54,22 @@ test('현장 균형 · 패드 규격과 콘 동선, 장소별 입회 확인을 �
     allocation:{primary:requirement(cones,2),conditions:{cardId:'cone-walk',site:{id:place.id,name:place.name,date:record.draft.date},checks:['yes','no','unknown','yes']}}});
   writeVisit(db,record,null);
   expect(readVisit(db,record.draft.id).value).toEqual(record);
+});
+
+test('상담 목록은 기간 계획을 읽지 않고 실패한 건 옆에 전달 상태와 저장 토큰을 유지한다',async()=>{
+  const record=example();
+  const key=visitPrefix+record.draft.id;
+  const failed=visitPrefix+example().draft.id;
+  const reads:string[]=[];
+  const choices=await visitChoices({
+    allKeys:()=>[WORKSPACE_STORAGE_KEY,failed,key],
+    read:async id=>{
+      reads.push(id);
+      if(id===failed)throw new Error();
+      return {raw:serializeVisit(record),token:'stored'};
+    },
+  });
+  expect(reads).toEqual([failed,key]);
+  expect(choices).toContainEqual({key:failed,raw:'',invalid:true,title:'읽기 실패 · 저장 자료 확인 필요'});
+  expect(choices).toContainEqual({key,raw:'stored',invalid:false,title:'2026-12-12 · 미전달 1건 · 결과 설명'});
 });

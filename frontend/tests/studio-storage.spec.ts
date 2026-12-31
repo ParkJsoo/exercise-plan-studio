@@ -1,3 +1,4 @@
+import { savedChoices } from '../src/studio/workspaceArchive';
 import { expect, test } from "@playwright/test";
 import { blankMember, emptyPlan, finalizePlan, generatePlan, makeExercise, reviewPlan, type Fact, type Member } from "../src/studio/model";
 import { loadWorkspace, MAX_WORKSPACE_BYTES, saveWorkspace, WORKSPACE_STORAGE_KEY, type SavedWorkspace } from "../src/studio/storage";
@@ -288,4 +289,19 @@ test('수행 반응 · 마지막 세트 0회 여유와 미확인 목표를 구�
   expect(loadWorkspace(storage)?.member.trainingProfile?.resistanceRecords?.[0].response).toEqual(response);
   storage.setItem(WORKSPACE_STORAGE_KEY,JSON.stringify(w).replace('"pain":"new"','"pain":"other"'));
   expect(()=>loadWorkspace(storage)).toThrow();
+});
+
+test('계획 목록은 사라진 항목을 건너뛰고 손상된 항목과 정상 항목을 구분한다',async()=>{
+  const storage=new MemoryStorage();
+  saveWorkspace(storage,blank());
+  const raw=storage.getItem(WORKSPACE_STORAGE_KEY);
+  const choices=await savedChoices({
+    planKeys:()=>['removed','broken',WORKSPACE_STORAGE_KEY],
+    read:async key=>key==='removed'?{raw:null,token:null}:
+      key==='broken'?{raw:'{',token:'invalid'}:{raw,token:'stored'},
+  });
+  expect(choices).toHaveLength(2);
+  expect(choices).toContainEqual({key:'broken',invalid:true,raw:'',title:'읽기 실패 · 저장 자료 확인 필요'});
+  expect(choices).toContainEqual({key:WORKSPACE_STORAGE_KEY,invalid:false,raw:'stored',
+    title:expect.stringContaining('2026-12-11 시작 · 확정 0건')});
 });

@@ -1,49 +1,8 @@
-import type { VaultAccess } from './vault';
+import { workNumber, type WorkChoice } from './workspaceArchive';
 import { useVault } from './VaultProvider';
-import { GOAL_LABELS } from './model';
-import { readVisit,visitPrefix } from './visitStorage';
+import { visitPrefix } from './visitStorage';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { createEntryId } from './entryId';
-import { loadWorkspace, WORKSPACE_STORAGE_KEY as legacy } from './storage';
 import './workspacePicker.css';
-
-export const newKey=()=>legacy+'.'+createEntryId();
-export const workNumber=(key:string)=>key===legacy?'이전 저장본':key.slice(-8).toUpperCase();
-export type WorkChoice={key:string; title:string; raw:string; invalid:boolean};
-
-export async function savedChoices(db:VaultAccess) {
-  const choices:WorkChoice[]=[];
-  for(const key of db.planKeys()) {
-    try {
-      const {raw,token}=await db.read(key);
-      const saved=loadWorkspace({getItem:()=>raw},key);
-      if(saved&&token)choices.push({key,raw:token,invalid:false,title:(saved.plan?.startDate??saved.setup.startDate)+
-        ' 시작 · '+(saved.plan?'확정 '+saved.finals.length+'건':'준비 중 · 확정 '+saved.finals.length+'건')+' · '+GOAL_LABELS[saved.plan?.goal??saved.member.goal]});
-    } catch {
-      choices.push({key,raw:'',invalid:true,title:'읽기 실패 · 저장 자료 확인 필요'});
-    }
-  }
-  return choices.sort((a,b)=>b.title.localeCompare(a.title));
-}
-
-export async function visitChoices(db:VaultAccess) {
-  const choices:WorkChoice[]=[];
-  for(const key of db.allKeys().filter(k=>k.startsWith(visitPrefix))) {
-    try {
-      const {raw,token}=await db.read(key);
-      const {value}=readVisit({getItem:()=>raw},key.slice(visitPrefix.length));
-      const pending=value.entries.filter(entry=>!entry.receipt).length;
-      const latest=value.entries.at(-1)?.final;
-      const history=pending?'미전달 '+pending+'건':'전달 확인';
-      const status=value.handoffAt?'중단·인계':value.draft.handoff.active?'현장 대응 중 · 인계 대기':
-        !latest?'작성 중':latest.revision===value.draft.revision?history:'작성 중 · 이전 판 '+history;
-      choices.push({key,raw:token!,invalid:false,title:value.draft.date+' · '+status+' · '+value.draft.reason.slice(0,60)});
-    } catch {
-      choices.push({key,raw:'',invalid:true,title:'읽기 실패 · 저장 자료 확인 필요'});
-    }
-  }
-  return choices.sort((a,b)=>b.title.localeCompare(a.title));
-}
 
 export function RecordList({choices,current,visit=false,open,refresh,discard=false}:{
   choices:WorkChoice[]; current:string; visit?:boolean; open:(choice:WorkChoice, button:HTMLButtonElement)=>void;

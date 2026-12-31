@@ -1,7 +1,7 @@
 import { useVault } from './VaultProvider';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { checkTarget, createBackup, inspectFile, exportAll, type BackupSource } from './backup';
-import { workNumber } from './WorkspacePicker';
+import { workNumber } from './workspaceArchive';
 import { visitPrefix } from './visitStorage';
 
 type Props={initialOpen?:boolean;source:BackupSource; canExport:boolean; restored?:()=>void};

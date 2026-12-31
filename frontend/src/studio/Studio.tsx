@@ -12,10 +12,12 @@ import { useTransitionFocus } from './useTransitionFocus';
 import { createEntryId } from './entryId';
 import { useAutosave } from './useAutosave';
 import { VaultProvider, useVault } from './VaultProvider';
-import { vaultInfo, type VaultAccess } from './vault';
+import type { VaultAccess } from './vault';
 import { BackupButton } from './BackupDialog';
 import {doseText as observedDoseText} from './resistanceDose';
-import { WorkspacePicker, savedChoices, newKey, workNumber, type WorkChoice } from './WorkspacePicker';
+import { WorkspacePicker } from './WorkspacePicker';
+import { newKey, workNumber, type WorkChoice } from './workspaceArchive';
+import { usePlanArchive } from './useWorkspaceArchive';
 import { choiceProblem } from './exerciseChoicesModel';
 import { memoChecks } from './memoDose';
 import { AlternativeUndo } from './AlternativeImpact';
@@ -46,7 +48,6 @@ import './reviewFlow.css';
 import './planTasks.css';
 import { factComplete, MemberReviewPrompt, StrengthHistory } from './Intake';
 
-const emptyArchive='이 브라우저에 저장한 운동계획이 없습니다.';
 
 type SavedPlan = { snapshot: FinalizedPlan; body: BodyMeasurement | null };
 
@@ -85,7 +86,6 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
   const [origin,setOrigin]=useState(initial?.origin);
   const [workKey,setWorkKey]=useState(newKey);
   const baseline=useRef<string|null>(null);
-  const [picker,setPicker]=useState<WorkChoice[]|null>(null);
   const [switching, setSwitching] = useState<VisitMode|'archive'|null>(null);
   const transition = useTransitionFocus(!!switching, () => setSwitching(null));
   const [step, setStep] = useState<'start' | 'setup' | 'work' | 'output'>(initial?'work':entry==='new'||entry==='import'?'setup':'start');
@@ -506,27 +506,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
       window.scrollTo(0,0);
     },setError);
   }
-  function restoreLocal(manage=false) {
-    setError('');setMessage('');
-    try {
-      const {header,legacy}=vaultInfo(localStorage);
-      if(header===null && !legacy.length){
-        setMessage(emptyArchive);
-        return;
-      }
-    } catch { /* Delegate storage errors to the common vault handler. */ }
-    void vault.run(async db=>{
-      const choices=await savedChoices(db);
-      if(!choices.length){setMessage(emptyArchive);return;}
-      const [only]=choices;
-      if(!manage && choices.length===1 && !dirty && !only.invalid)await loadChoice(db,only);
-      else setPicker(choices);
-    },setError);
-  }
-  function openWork(choice:WorkChoice) {
-    setError('');setMessage('');
-    void vault.run(db=>loadChoice(db,choice),setError);
-  }
+  const {picker,setPicker,restoreLocal,openWork}=usePlanArchive({dirty,loadChoice,setMessage,setError});
   async function loadChoice(db:VaultAccess,choice:WorkChoice) {
       const {key,raw}=choice;
       const stored=await db.read(key);

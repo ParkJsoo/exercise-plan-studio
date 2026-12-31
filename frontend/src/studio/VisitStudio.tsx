@@ -6,9 +6,9 @@ import { VisitReviewContext } from './ReviewContext';
 import { choiceProblem } from './exerciseChoicesModel';
 import { useTransitionFocus } from './useTransitionFocus';
 import { useAutosave } from './useAutosave';
-import { RecordList, visitChoices, type WorkChoice } from './WorkspacePicker';
+import { RecordList } from './WorkspacePicker';
 import { useVault } from './VaultProvider';
-import { vaultInfo } from './vault';
+import { useVisitArchive } from './useWorkspaceArchive';
 import { BackupButton } from './BackupDialog';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight } from 'lucide-react';
@@ -113,46 +113,8 @@ export function VisitStudio({ initialContext,onExit,onPlan,suspended=false,start
   const [pending,setPending] = useState<Transition|null>(null);
   const activeLoad = useRef<Transition|null>(null);
   const confirmation = useTransitionFocus(!!pending, () => {activeLoad.current=null;setPending(null);});
-  const [archive,setArchive] = useState<WorkChoice[]|null>(null);
-  const [browsing,setBrowsing]=useState(startArchive);
-  const [reading,setReading]=useState(false);
-  const archiveRequest=useRef(0);
-  const archiveHeading=useRef<HTMLHeadingElement>(null);
-  const retryArchive=useRef<HTMLButtonElement>(null);
-  const firstArchive=useRef(startArchive);
-  function closeArchive() {
-    archiveRequest.current++;
-    setArchive(null);
-    setBrowsing(false);
-  }
-  function readArchive() {
-    if(reading)return;
-    const request=++archiveRequest.current;
-    try {
-      const {header,legacy}=vaultInfo(localStorage);
-      if(header===null && !legacy.length){setArchive([]);return;}
-    } catch { /* Delegate storage errors to the common vault handler. */ }
-    setReading(true);
-    void vault.run(async db=>{
-      const choices=await visitChoices(db);
-      if(request===archiveRequest.current)setArchive(choices);
-    },setError).finally(()=>setReading(false));
-  }
-  useEffect(()=>{
-    if(!firstArchive.current)return;
-    firstArchive.current=false;
-    readArchive();
-  },[]);
-  const archiveOpen=archive!==null;
-  useLayoutEffect(()=>{
-    if(reading)return;
-    if(!archiveOpen){
-      if(browsing)retryArchive.current?.focus();
-      return;
-    }
-    archiveHeading.current?.focus({preventScroll:true});
-    archiveHeading.current?.scrollIntoView({block:browsing?'nearest':'start'});
-  },[archiveOpen,reading,browsing]);
+  const {archive,browsing,reading,archiveHeading,retryArchive,closeArchive,readArchive,refreshArchive}=
+    useVisitArchive(startArchive,setError);
   const token=useRef<string|null>(null);
   const [saved,setSaved] = useState(()=>{
     const transferred=draft.body || draft.bodyRevision || canonicalVisit(draft.member)!==canonicalVisit(blankMember());
@@ -460,7 +422,7 @@ export function VisitStudio({ initialContext,onExit,onPlan,suspended=false,start
     <h3 tabIndex={-1} ref={archiveHeading}>이 브라우저에 보관한 상담</h3>
     {archive.length ? <>
       <p>보관 번호로 대상을 확인하세요.{!browsing && ` 다른 방문자를 열면 현재 자료와 합치지 않습니다. 현재 번호 ${draft.id.slice(0,8)}`}</p>
-      <RecordList choices={archive} current={visitPrefix+draft.id} visit refresh={items=>setArchive(current=>current && items)}
+      <RecordList choices={archive} current={visitPrefix+draft.id} visit refresh={refreshArchive}
         open={(item,button)=>transition({kind:'load',id:item.key.slice(visitPrefix.length),token:item.raw},button)}/>
     </> : <p>보관한 상담이 없습니다.</p>}
   </section>;
