@@ -1,7 +1,7 @@
 body:has(.body-chat[open]) { overflow:hidden }
 .studio .body-chat[open] {
   display:flex; flex-direction:column; width:min(760px,96vw); height:min(830px,94dvh);
-  max-width:none; max-height:none; margin:auto; color:var(--ink); background:white;
+  max-width:none; max-height:none; margin:auto; color:var(--ink); background:var(--paper);
   padding:0; border:0; border-radius:20px; box-shadow:0 28px 100px #0d25394a;
   --pad:clamp(16px,3vw,30px); font-size:16px; text-align:left;
 }
@@ -13,23 +13,23 @@ body:has(.body-chat[open]) { overflow:hidden }
 .bc-head,.bc-foot,.bc-measure,.body-chat form { padding:10px var(--pad) }
 .studio .body-chat h2 { margin:0; font-size:22px }
 .bc-head button,.bc-measure button,.bc-compose button { display:inline-flex; align-items:center; justify-content:center; gap:8px }
-.bc-head button { background:transparent; border:0; width:44px }
+.bc-head button { background:transparent; border:0; width:var(--target) }
 .bc-measure { flex-wrap:wrap; justify-content:flex-start; background:var(--accent-soft); color:var(--accent-hover); font-size:14px }
-.bc-measure button { color:var(--accent-hover); border:1px solid; background:white; font-size:15px }
+.bc-measure button { color:var(--accent-hover); border:1px solid; background:var(--paper); font-size:15px }
 .bc-scroll,.bc-editor { flex:1; overflow:auto; overscroll-behavior:contain; padding:22px var(--pad); background:var(--subtle) }
 .bc-editor .body-input { margin-top:16px }
-.bc-answer { max-width:94%; width:fit-content; border:1px solid var(--line); background:white; padding:14px 18px; border-radius:4px 18px 18px; margin-bottom:14px }
+.bc-answer { max-width:94%; width:fit-content; border:1px solid var(--line); background:var(--paper); padding:14px 18px; border-radius:4px 18px 18px; margin-bottom:14px }
 .studio .body-chat .bc-answer p { margin:0; white-space:pre-line; line-height:1.7 }
 .bc-answer strong { display:block; margin-bottom:5px }
 .bc-answer small { display:block; color:var(--accent); margin-bottom:5px }
-.studio .body-chat .bc-question { margin:18px 0 12px auto; max-width:88%; width:fit-content; border-radius:18px 4px 18px 18px; padding:10px 16px; background:#175c57; color:white }
+.studio .body-chat .bc-question { margin:18px 0 12px auto; max-width:88%; width:fit-content; border-radius:18px 4px 18px 18px; padding:10px 16px; background:var(--accent-hover); color:var(--paper) }
 .bc-choices { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px }
-.studio .bc-choices button,.bc-line button { font-size:14px; color:var(--accent-hover); background:white; border:1px solid #9bc4ba; padding:8px 14px; border-radius:20px }
+.studio .bc-choices button,.bc-line button { font-size:14px; color:var(--accent-hover); background:var(--paper); border:1px solid var(--control); padding:8px 14px; border-radius:20px }
 .bc-line { padding:4px 0; border-bottom:1px solid var(--line); margin-bottom:10px }
 .studio .bc-compose input { min-width:0; flex:1; font-size:16px; padding:10px 12px; min-height:46px }
 .studio .bc-compose button { min-width:46px; min-height:46px }
 .body-chat form { border-top:1px solid var(--line); padding-bottom:0 }
-.body-chat form label { display:flex; width:fit-content; align-items:center; gap:6px; min-height:42px; font-size:14px }
+.body-chat form label { display:flex; width:fit-content; align-items:center; gap:6px; min-height:var(--target); font-size:14px }
 .body-chat form small { display:block; color:var(--muted) }
 .bc-foot { font-size:13px; flex-wrap:wrap; color:var(--muted); padding-bottom:max(14px,env(safe-area-inset-bottom)) }
 .bc-foot a { color:var(--accent) }

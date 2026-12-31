@@ -1,3 +1,4 @@
+import { ReplyButtons } from './ReplyButtons';
 import { QuestionEvidence } from './VisitEvidence';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUp, ChevronLeft, ChevronDown, Ellipsis, Pencil, Undo2 } from 'lucide-react';
@@ -29,9 +30,7 @@ function QuickReplies({options,disabled,more,expanded,toggle,submit}:{
 }){
   return <div className="guided-quick" role="group" aria-label="빠른 답변">
     <div className="guided-row">
-      {options.map(option=>
-        <button type="button" className="guided-chip" key={option} disabled={disabled}
-          onClick={()=>submit(option)}>{option}</button>)}
+      <ReplyButtons options={options} className="guided-chip" disabled={disabled} onSelect={submit}/>
       {more && <button type="button" className="guided-chip guided-inquiries" disabled={disabled}
         aria-expanded={expanded} onClick={toggle}>
         다른 문의 <ChevronDown size={15}/>
@@ -39,9 +38,9 @@ function QuickReplies({options,disabled,more,expanded,toggle,submit}:{
     </div>
     {expanded && <div role="group" aria-label="다른 문의">
       <p>{inquiryPrompt}</p>
-      <div className="guided-row">{inquiries.map(option=>
-        <button type="button" className="guided-chip" key={option} disabled={disabled}
-          onClick={()=>submit(option,true)}>{option}</button>)}</div>
+      <div className="guided-row">
+        <ReplyButtons options={inquiries} className="guided-chip" disabled={disabled} onSelect={text=>submit(text,true)}/>
+      </div>
     </div>}
   </div>;
 }

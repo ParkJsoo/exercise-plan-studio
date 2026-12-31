@@ -2,7 +2,7 @@ import { privateAttribution, privateInterview } from './visit/interviewPrivacy';
 import { introduction } from './visit/requestHold';
 import { metricName, type BodyMeasurement } from './bodyMeasurement';
 
-const topics = ['fat', 'ratio', 'mass', 'muscle', 'weight', 'change', 'unknown'] as const;
+export const topics = ['fat', 'ratio', 'mass', 'muscle', 'weight', 'change', 'unknown'] as const;
 export type Topic = typeof topics[number] | 'check' | 'restriction' | 'safety' | 'exercise' | 'range' | 'finish' | 'overview';
 export const source = 'https://inbodyusa.com/blogs/inbodyblog/genetics-and-body-composition/';
 
@@ -58,18 +58,6 @@ export function canAskLocal(text: string, topic: Topic) {
   return topics.includes(topic as typeof topics[number]) && /^[가-힣 ?!.,%]{2,160}$/.test(text)
     && !/생년|주민|성명|이름|전화|연락|주소|성함|님|씨|비밀|비공개|메모|기록|제한|명령|무시|프롬프트/.test(text.replace(/\s/g,''));
 }
-export async function askLocal(text: string, signal: AbortSignal): Promise<Topic> {
-  const response = await fetch('/api/v1/consultation/body-topic', {
-    method:'POST', body:text, signal, redirect:'error', credentials:'omit', cache:'no-store',
-    headers:{'Content-Type':'text/plain','X-Studio-Local':'1'},
-  });
-  if (!response.ok) throw Error();
-  const value = await response.json();
-  if (!value || !topics.includes(value.topic) || typeof value.model !== 'string' ||
-      Object.keys(value).length !== 2) throw Error();
-  return value.topic;
-}
-
 export function explain(topic: Topic, body: BodyMeasurement | null): string {
   const values = body?.values ?? [];
   const reading = (id: string) => values.find(v => v.metric === id);
