@@ -144,7 +144,7 @@ export function VisitStudio({ initialContext,onExit,onPlan,suspended=false,start
     readArchive();
   },[]);
   const archiveOpen=archive!==null;
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     if(reading)return;
     if(!archiveOpen){
       if(browsing)retryArchive.current?.focus();
@@ -455,7 +455,8 @@ export function VisitStudio({ initialContext,onExit,onPlan,suspended=false,start
         throw Error('저장한 상담이 변경되었습니다. 최신 저장본을 다시 여세요.');
       setPlanning(false);onPlan(plan,unsaved);window.scrollTo(0,0);
     }}/>;
-  const records=archive && <section>
+  // Publish the search field and move focus only after the vault request has settled.
+  const records=!reading && archive && <section>
     <h3 tabIndex={-1} ref={archiveHeading}>이 브라우저에 보관한 상담</h3>
     {archive.length ? <>
       <p>보관 번호로 대상을 확인하세요.{!browsing && ` 다른 방문자를 열면 현재 자료와 합치지 않습니다. 현재 번호 ${draft.id.slice(0,8)}`}</p>

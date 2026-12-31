@@ -93,7 +93,9 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await expect(guide).toHaveCount(0);
     await openStorage(page);
     await hit('보관한 상담 열기');
+    await expect(page.locator('.record-line')).toContainText('전달 확인');
     await fill('저장본 검색','미전달');
+    await expect(field('저장본 검색')).toHaveValue('미전달');
     await expect(page.getByText('일치하는 저장본이 없습니다.')).toBeVisible();
     await fill('저장본 검색','실천할 여건');
     await field('저장본 검색').dispatchEvent('keydown',{key:'Escape',isComposing:true});
@@ -171,4 +173,38 @@ test('상담 메모에서 시간 정정 후 재관찰과 답변, 서명 변경 �
   await expect(page.getByText('개방 시간을 묻겠다고 답함',{exact:true})).toHaveCount(1);
   await button(/안내문 1판/).click();
   await expect(guide).toContainText('총 7분');
+});
+
+test('보관함 읽기가 끝나기 전에는 검색을 노출하지 않고 첫 검색어를 유지한다',async({page})=>{
+  const {hit,field,fill}=actions(page);
+  await page.goto('/');
+  await hit('항목별로 입력');
+  await fill('방문 이유','보관함 합성 상담');
+  await storageAction(page,'이 상담 저장');
+  await openStorage(page);
+  // Separate the completion of the read from the completion of the lock request.
+  const gate=await page.evaluateHandle(()=>{
+    const request=navigator.locks.request.bind(navigator.locks);
+    let release!:()=>void, ready!:()=>void;
+    const wait=new Promise<void>(resolve=>{release=resolve;});
+    const read=new Promise<void>(resolve=>{ready=resolve;});
+    Object.defineProperty(navigator.locks,'request',{configurable:true,value:async(...args:Parameters<LockManager['request']>)=>{
+      const result=await request(...args);
+      if(args[0]==='studio-backup'){
+        Reflect.deleteProperty(navigator.locks,'request');
+        requestAnimationFrame(()=>requestAnimationFrame(()=>ready()));
+        await wait;
+      }
+      return result;
+    }});
+    return {read,release};
+  });
+  await hit('보관한 상담 열기');
+  await gate.evaluate(g=>g.read);
+  await expect(field('저장본 검색')).toHaveCount(0);
+  await gate.evaluate(g=>g.release());
+  await expect(page.getByRole('heading',{name:'이 브라우저에 보관한 상담'})).toBeFocused();
+  await fill('저장본 검색','일치하지 않는 이유');
+  await expect(field('저장본 검색')).toHaveValue('일치하지 않는 이유');
+  await expect(page.getByText('일치하는 저장본이 없습니다.')).toBeVisible();
 });
