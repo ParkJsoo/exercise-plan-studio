@@ -82,9 +82,10 @@ export function VisitEvidence({question,context,preview,inline=false,age=null}:{
     },10000);
     try {
       // The only request is for the same catalogue for every question.
-      const [response,engine]=await Promise.all([
+      const [response,reviewQuestion]=await Promise.all([
         fetch('/api/v1/consultation/library',{signal:controller.signal,redirect:'error',cache:'no-store',credentials:'omit'}),
-        import('../../../tools/retrieval.mjs'),
+        inline ? import('../../../tools/retrieval.mjs').then(engine=>engine.reviewQuestion)
+          : import('../../../tools/groundedReview.mjs').then(engine=>engine.reviewMemo),
       ]);
       if(!response.ok) throw Error();
       const library=await response.json();
@@ -95,7 +96,7 @@ export function VisitEvidence({question,context,preview,inline=false,age=null}:{
         setMessage('자료가 등록된 판본과 일치하지 않습니다. 출처를 직접 확인하세요.');
         return;
       }
-      const review=engine.reviewQuestion(library,question.trim(),context,undefined,age);
+      const review=reviewQuestion(library,question.trim(),context,undefined,age);
       if(editionState()!=='active' && review.status==='answer')throw Error();
       setResult(review);
     } catch {

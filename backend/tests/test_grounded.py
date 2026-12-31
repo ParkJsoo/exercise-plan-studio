@@ -125,5 +125,7 @@ def test_agent_does_not_drop_unit_or_intensity_in_another_sentence():
     broad = "성인 유산소 권고 시간은?"
     cases = [(moderate, ["하루 기준으로 볼게요. " + moderate]),
              (broad, [broad + " 고강도만 보고 싶어요."]),
+             (moderate, ["센 세기로만 봅니다. " + moderate]),
+             (broad, ["중등도 활동만 볼게요. " + broad]),
              (broad, ["한 번에 30분으로요."]), (moderate, ["격렬한 활동만 봐주세요."])]
     assert all(r["status"] != "answer" and not r["hits"] for r in browser_reviews(cases))

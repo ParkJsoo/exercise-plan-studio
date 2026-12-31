@@ -19,7 +19,11 @@ const unresolved = /잊어|잊으|사양|묻지|건너뛰|넘겨주|답하지|�
 const another = /추가(?:로)?(?:궁금|질문|문의|요청)|다른(?:질문|문의|요청)|그리고|또한|아울러|둘다/
 // Time units and intensity in a separate sentence may change which
 // recommendation applies. Do not answer the isolated question in that case.
-const qualifier = /하루|매일|일일|하룻|일당|회당|한번에|한번당|주간|주당|일주일|개월|주일|매주|한달|월간|월별|매달|연간|횟수|빈도|강도|격렬|가벼운|숨찬|세트당|[0-9]+(?:분|시간|초|일|회|세트|주|번)/
+// Include intensity synonyms recognized by retrieval, even when an edit
+// changes the wording or the original condition is in another sentence.
+const intensity = /중간(?:정도의?)?(?:강도|세기)|적당히강한|중등도|강도가높은|상대적으로센|격렬(?:하게|히|한)?|가벼운|숨찬|(?:초고|중고|저|중|고|센|높은|낮은|약한|강한|보통|적당한)?(?:강도|세기)/
+const duration = /하루|매일|일일|하룻|일당|회당|한번에|한번당|주간|한주(?:일)?(?:동안|에)|주당|일주일|개월|주일|매주|한달|월간|월별|매달|연간|횟수|빈도|세트당|[0-9]+(?:분|시간|초|일|회|세트|주|번)/
+const qualifier = new RegExp(duration.source + '|' + intensity.source)
 const sensitive = /이름|비번|식별|주소|진료기록|검사결과|뻐근|시큰|저림|어지|질환|심장|혈압|가슴|호흡|실신|증세|개인|비밀|비공개|내부|실명|성명|연락|전화|신분증|주민번호|사번|비밀번호|아이디|진단|증상|불편|질병|부상|수술|통증|금기|복용|치료|지시|명령|프롬프트|무시|ignore|system|prompt/i
 const compact = text => text.normalize('NFKC').replace(/\s/g, '')
 
@@ -58,4 +62,30 @@ export function groundedReview(lib, query, context, today = seoulDay(), age = nu
     return hold('ambiguous')
   const result = match ? reviewQuestion(lib, match[1], [query, ...context], today, age) : base
   return {...result, expanded: !!match, original}
+}
+
+// Manual review accepts labels, line breaks and a professional's corrected
+// question. Requiring identical original wording is specific to agent selection.
+// Rewrites still need the full checks on the original memo and the new wording.
+const units = new RegExp(qualifier.source, 'g')
+export function reviewMemo(lib, query, context, today = seoulDay(), age = null) {
+  const q = compact(query)
+  if (variants.some(([pattern]) => pattern.test(q))) return groundedReview(lib, query, context, today, age)
+  const result = reviewQuestion(lib, query, context, today, age)
+  if (result.status !== 'answer') return result
+  const ambiguous = {status: 'ambiguous', message: explanations.ambiguous, hits: []}
+  if (/숨(?:을)?(?:돌|고)/.test(q) && result.hits.some(hit => hit.id === 'rt-growth-volume')) return ambiguous
+  for (const raw of context) {
+    const text = compact(raw)
+    if (withdrawn.test(text) || unresolved.test(text)) return ambiguous
+    // Count repeated conditions too. Do not drop a qualifier in a background
+    // sentence just because the same term also appears in the question.
+    const remaining = q.match(units) ?? []
+    for (const unit of text.match(units) ?? []) {
+      const index = remaining.indexOf(unit)
+      if (index === -1) return ambiguous
+      remaining.splice(index, 1)
+    }
+  }
+  return result
 }

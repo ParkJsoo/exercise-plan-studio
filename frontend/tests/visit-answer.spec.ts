@@ -80,7 +80,10 @@ for(const width of [1366,820,390]){
       await memo.fill(background+' '+question);
       const panel=d.getByLabel('문헌 검토');
       await panel.getByText('이 질문의 근거 찾기').click();
-      await expect(panel.getByRole('status')).toContainText(/관련 근거|원문이나 담당자/);
+      if(background.startsWith('한 달간')){
+        await expect(panel.getByRole('status')).toContainText('조건이 여러');
+        await expect(panel.locator('article')).toHaveCount(0);
+      }else await expect(panel.getByRole('status')).toContainText(/관련 근거|원문이나 담당자/);
       await expect(d.getByText(button)).toHaveCount(0);
       await expect(memo).toHaveValue(background+' '+question);
     }
@@ -168,4 +171,44 @@ test('저장 후에 배경을 보완해도 확정 시 지침의 기한과 대상
   const manual=editVisit(child,d=>{d.summary='평일에는 걷고 있어요.';});
   expect(manual.guideline).toBeUndefined();
   expect(finalizeVisit(manual,reviewVisit(manual,later),later).kind).toBe('explanation');
+});
+
+test('메모 직접 검색도 앞 문장의 단위를 보존하고 세트 사이 휴식을 주간 세트 수와 구분한다',async({page})=>{
+  const dialog=page.getByRole('dialog');
+  const memo=dialog.getByLabel('회원이 한 말',{exact:true});
+  const panel=dialog.getByLabel('문헌 검토');
+  const posts:string[]=[];
+  page.on('request',request=>{if(request.method()==='POST')posts.push(request.url());});
+  for(const prefix of ['하루 기준으로 볼게요. ','고강도 기준이에요. ','센 세기로만 봅니다. ']){
+    await memo.fill(prefix+question);
+    await panel.getByText('이 질문의 근거 찾기').click();
+    await expect(panel.getByRole('status')).toContainText('조건이 여러');
+    await expect(panel.locator('article')).toHaveCount(0);
+    await expect(dialog.getByText(button)).toHaveCount(0);
+  }
+  await memo.fill('근육을 키울 때 세트 사이 숨 돌릴 시간을 어떻게 보나요?');
+  await panel.getByText('이 질문의 근거 찾기').click();
+  await expect(panel.locator('article')).toHaveCount(1);
+  await expect(panel.locator('article')).toContainText('rt-rest-growth@v1');
+  expect(posts).toEqual([]);
+});
+
+test('메모 직접 검색은 입력 구분자와 오타 수정 뒤에도 원문의 별도 조건을 검사한다',async({page})=>{
+  const dialog=page.getByRole('dialog');
+  const memo=dialog.getByLabel('회원이 한 말',{exact:true});
+  const panel=dialog.getByLabel('문헌 검토');
+  for(const prefix of ['평소에 걷고 있어요.\n','평소에 걷고 있어요, ','평소에 걷고 있어요 / ','질문: ']){
+    await memo.fill(prefix+question+'\n');
+    await panel.getByText('이 질문의 근거 찾기').click();
+    await expect(panel.locator('article')).toContainText(['who-moderate@v1']);
+  }
+  const typo=question.replace('활동','활둥').replace('중강도','보통 세기');
+  await memo.fill(typo);
+  await dialog.getByLabel('회원용 질문',{exact:true}).fill(question.replace('중강도','보통 세기'));
+  await panel.getByText('이 질문의 근거 찾기').click();
+  await expect(panel.locator('article')).toContainText(['who-moderate@v1']);
+  await dialog.getByLabel('회원용 질문',{exact:true}).fill(question.replace('중강도','고강도'));
+  await panel.getByText('이 질문의 근거 찾기').click();
+  await expect(panel.getByRole('status')).toContainText('조건이 여러');
+  await expect(panel.locator('article')).toHaveCount(0);
 });
