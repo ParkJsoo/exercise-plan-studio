@@ -1098,3 +1098,22 @@ test('면담 장소에서 운동을 고른 뒤 합의 시간이 바뀌면 현장
   await notes(page);await finish(page);
   await expectRevisedWalk(f('방문자용 확정 안내문'),10,7);
 });
+
+test('비운동 확인 행동은 안내 유형을 골라야 선택 가능하며 보류 이유를 유지한다', async ({page})=>{
+  await begin(page);
+  await intro(page);
+  await pane(page,'행동 선택');
+  await by(page,'비운동 확인 행동 추가').click();
+  const status=field(page,'선택 상태');
+  const selected=status.locator('option[value="selected"]');
+  await expect(selected).toBeDisabled();
+  await field(page,'안내 유형').selectOption('measurement');
+  await expect(selected).toBeEnabled();
+  await status.selectOption('held');
+  const reason=field(page,'보류 이유와 필요한 확인');
+  await reason.fill('측정 조건 확인 필요');
+  await status.selectOption('candidate');
+  await expect(reason).toHaveCount(0);
+  await status.selectOption('held');
+  await expect(reason).toHaveValue('측정 조건 확인 필요');
+});

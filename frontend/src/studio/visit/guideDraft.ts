@@ -28,7 +28,7 @@ export function guideSummary(draft:VisitDraft) {
     return '오늘은 구체적인 실천을 정하지 않았습니다. 아래 확인 사항을 먼저 살펴보세요.';
   }
   const [a]=draft.actions;
-  if (draft.actions.length!==1 || a.kind!=='exercise' || a.status!=='selected' ||
+  if (draft.actions.length!==1 || !a || a.kind!=='exercise' || a.status!=='selected' ||
       !a.fieldCheck.trim() || !a.where.trim() || !a.when.trim() || !a.title.trim()) return '';
   const where=a.where.trim();
   if(a.cardId==='walk' && a.title==='걷기' && a.minutes && a.minutes>0 && !/에서$/.test(where)){
@@ -49,7 +49,7 @@ export function guideWording(draft:VisitDraft,action:VisitAction){
 
 export function memoWalk(draft:VisitDraft, id:string|undefined) {
   const [a]=draft.actions;
-  if(!id || draft.actions.length!==1 || a.id!==id || a.cardId!=='walk' || a.title!=='걷기' ||
+  if(!id || draft.actions.length!==1 || !a || a.id!==id || a.cardId!=='walk' || a.title!=='걷기' ||
       !a.when.trim() || !a.where.trim() || !a.minutes || a.minutes<=0 ||
       !draft.member.minutes || a.minutes>draft.member.minutes || visitAerobicLimit(draft,a)?.problem) return null;
   return guideWording(draft,a);
