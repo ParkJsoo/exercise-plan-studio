@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { parseReading } from '../src/studio/bodyReader';
 
 const phoneUA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1';
 
@@ -296,4 +297,37 @@ test('그래프의 현재 측정값을 대조하고 재시도에서 구분되지
   await expect(page.getByLabel('골격근량 값')).toHaveValue('');
   await expect(page.getByLabel('골격근량 원본 위치')).toHaveValue('그래프 행');
   await expect(page.getByText(/그래프 막대 끝에서 확인/)).toHaveCount(0);
+});
+
+test('잘못된 읽기 응답 전체를 거절하고 같은 원본으로 재시도할 때 수기 입력을 보존한다', async ({ page }) => {
+  const good = readingCandidate('weight', 72, 'kg');
+  let attempt = 0;
+  await page.route('**/api/v1/body-input/read', route => route.fulfill({ json: {
+    dates: ['2026-01-01'], confirmed: false,
+    candidates: ++attempt === 1 ? [good, { ...good, region: null }] : [good],
+  } }));
+  await localReaderInput(page);
+  const height = page.getByLabel('키 값', { exact: true });
+  const weight = page.getByLabel('체중 값', { exact: true });
+  await height.fill('170');
+  const read = page.getByRole('button', { name: '결과지에서 값 읽기', exact: true });
+  await read.click();
+  await expect(page.getByText(/읽은 결과의 형식을/)).toBeVisible();
+  await expect(weight).toHaveValue('');
+  await expect(height).toHaveValue('170');
+  await read.click();
+  await expect(weight).toHaveValue('72');
+  await expect(height).toHaveValue('170');
+});
+
+test('결과지 응답을 미확인 자료로 검사하고 수치·단위·날짜·원본 위치 오류를 걸러낸다', () => {
+  const candidate = readingCandidate('fatPercent', 25, '%');
+  const input = { dates: ['2024-02-29'], candidates: [candidate], confirmed: false };
+  expect(parseReading(input).candidates).toEqual([candidate]);
+  for (const invalid of [null, [], { ...input, confirmed: true }, { ...input, layout: 'other' },
+    { ...input, dates: ['2025-02-29'] }, { ...input, candidates: {} }])
+    expect(() => parseReading(invalid)).toThrow();
+  for (const invalid of [{ page: 2 }, { metric: 'other' }, { unit: 'kg' }, { value: Infinity }, { value: 101 },
+    { reading: {} }, { region: [0, 0] }, { region: [0, 0, 0, 2] }])
+    expect(() => parseReading({ ...input, candidates: [{ ...candidate, ...invalid }] })).toThrow();
 });

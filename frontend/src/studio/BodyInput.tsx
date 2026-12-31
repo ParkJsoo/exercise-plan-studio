@@ -1,65 +1,12 @@
-import { seoulDate } from './model';
+import { seoulDate, validDate } from './dates';
 import { useEffect, useId, useRef, useState } from "react";
 import "./body-input.css";
 
 import { metrics, metricName, validReading, type Metric, type BodyMeasurement } from './bodyMeasurement';
 export type { BodyMeasurement } from './bodyMeasurement';
-type Candidate = { metric: Metric; label: string; value: number; unit: string; page: number; region: number[]; reading: string };
-type Reading = { layout?: "line" | "graph"; candidates: Candidate[]; dates: string[]; detail: string; confirmed: false };
-type Row = {
-  value: string; unit: string; page: number | null; region: string;
-  selected?: boolean; typedValue?: boolean; typedUnit?: boolean; typedRegion?: boolean;
-};
-function emptyRows(value?: BodyMeasurement | null): Record<Metric, Row> {
-  return Object.fromEntries(metrics.map(({ id, units }) => {
-    const old = value?.values.find((item) => item.metric === id);
-    return [id, old ? { ...old, value: String(old.value), typedValue: true, typedUnit: true, typedRegion: true } :
-      { value: "", unit: units[0], page: null, region: "" }];
-  })) as Record<Metric, Row>;
-}
-function candidateRow(candidate: Candidate): Row {
-  return { value: String(candidate.value), unit: candidate.unit, page: candidate.page, region: location(candidate),
-    typedValue: false, typedUnit: false, typedRegion: false };
-}
-function readingSummary(reading: Reading): string {
-  if (reading.layout === "graph" && !reading.candidates.length) {
-    return "현재 검사 수치를 구분하지 못했습니다. 검사일시와 그래프의 측정값을 원본에서 확인해 직접 입력하세요.";
-  }
-  if (!reading.candidates.length) return "명시된 지표·값·단위를 읽지 못했습니다. 원본을 보며 직접 입력하세요.";
-  const found = new Set(reading.candidates.map(candidate => candidate.metric));
-  const missing = metrics.filter(metric => !found.has(metric.id)).map(metric => metric.label);
-  const parts = ["읽은 값은 아직 미확인입니다. 원본과 대조해 사용할 값만 확인하세요."];
-  if (reading.layout === "graph") parts.push("키는 상단에서, 나머지 값은 그래프 막대 끝에서 확인하세요. 눈금과 과거 기록에 주의하세요.");
-  if (!reading.dates.length) parts.push("측정일을 읽지 못했습니다. 원본에서 날짜를 확인하세요.");
-  if (missing.length) parts.push("자동 읽기로 찾지 못한 지표 · " + missing.join(", ") + ". 원본에 있는 항목 중 필요한 값만 직접 입력하세요.");
-  return parts.join(" ");
-}
-function candidateDateConflict(reading: Reading, enteredDate: string): boolean {
-  return reading.dates.length > 1 ||
-    Boolean(enteredDate && reading.dates.length === 1 && enteredDate !== reading.dates[0]);
-}
-function keepTypedRows(rows: Record<Metric, Row>): Record<Metric, Row> {
-  const result = emptyRows();
-  for (const { id } of metrics) {
-    const previous = rows[id];
-    if (previous.typedValue) result[id].value = previous.value;
-    if (previous.typedValue || previous.typedUnit) result[id].unit = previous.unit;
-    if (previous.typedRegion) result[id].region = previous.region;
-    if (previous.typedValue || previous.typedUnit || previous.typedRegion) {
-      Object.assign(result[id], {
-        typedValue: previous.typedValue, typedUnit: previous.typedUnit, typedRegion: previous.typedRegion,
-      });
-    }
-  }
-  return result;
-}
-function location(candidate: Candidate): string {
-  const [x, y, w, h] = candidate.region;
-  return candidate.region.length === 4 ? `왼쪽 ${Math.round(x * 100)}%, 위 ${Math.round(y * 100)}%, 너비 ${Math.round(w * 100)}%, 높이 ${Math.round(h * 100)}%` : "지표가 표시된 행";
-}
-function validDate(value: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
-}
+import { readSheet, type Reading } from './bodyReader';
+import { candidateDateConflict, candidateLocation, candidateRow, emptyRows, keepTypedRows,
+  mergeReading, readingSummary, type Row } from './bodyRows';
 
 function localMacReaderAvailable(): boolean {
   const host = window.location.hostname;
@@ -182,34 +129,11 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange, onRetu
     edit(); setMessage("");
     const controller = new AbortController(); request.current = controller; setBusy(true);
     try {
-      const response = await fetch("/api/v1/body-input/read", {
-        method: "POST", headers: { "Content-Type": file.type }, body: file, signal: controller.signal, cache: "no-store",
-      });
-      const next = await response.json() as Reading;
+      const next = await readSheet(file, controller.signal);
       if (request.current !== controller) return;
-      if (!response.ok) throw new Error(next.detail || "결과지 읽기에 실패했습니다.");
       const blocked = candidateDateConflict(next, dateInput.edited ? measuredOn : "");
       setReading(next); setComparePane("values");
-      setRows(current => {
-        if (blocked) return keepTypedRows(current);
-        const refreshed = emptyRows();
-        for (const { id } of metrics) {
-          // Restore operator input, including explicitly discarded fields.
-          const previous = current[id];
-          if (previous.typedValue || previous.typedUnit || previous.selected) {
-            refreshed[id] = previous;
-            continue;
-          }
-          const matches = next.candidates.filter(item => item.metric === id);
-          if (matches.length === 1) refreshed[id] = candidateRow(matches[0]);
-          // Editing the source description alone does not confirm the old OCR value.
-          if (previous.typedRegion) {
-            refreshed[id].region = previous.region;
-            refreshed[id].typedRegion = true;
-          }
-        }
-        return refreshed;
-      });
+      setRows(current => mergeReading(current, next, blocked));
       setDateInput(current => current.edited ? current : { value: next.dates.length === 1 ? next.dates[0] : "", edited: false });
       setMessage(readingSummary(next));
     } catch (error) {
@@ -301,7 +225,7 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange, onRetu
               </div>
               {file && <label>원본 위치<input aria-label={`${label} 원본 위치`} value={rows[id].region} placeholder="예: 1페이지 체성분 분석의 체중 행" onChange={(event) => editRow(id, { region: event.target.value, typedRegion: true })} /></label>}
               {candidates.length > 1 && !blockedCandidates && <p>자료 간 상충 또는 반복 값입니다. 사용할 항목을 원본과 대조해 선택하세요.</p>}
-              {candidates.map((item, index) => <div key={index}><small>읽힌 후보: {item.reading} · {item.page}페이지 · {location(item)}</small>{candidates.length > 1 && !blockedCandidates && <button type="button" onClick={() => editRow(id, { ...candidateRow(item), selected: true })}>이 후보 선택 ({item.value} {item.unit})</button>}</div>)}
+              {candidates.map((item, index) => <div key={index}><small>읽힌 후보: {item.reading} · {item.page}페이지 · {candidateLocation(item)}</small>{candidates.length > 1 && !blockedCandidates && <button type="button" onClick={() => editRow(id, { ...candidateRow(item), selected: true })}>이 후보 선택 ({item.value} {item.unit})</button>}</div>)}
             </fieldset>;
           })}
         </div>
