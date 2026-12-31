@@ -1,3 +1,4 @@
+import { fetchCatalogue } from './consultationHttp';
 import { BookOpen } from 'lucide-react';
 import type { VisitDraft } from './visit/types';
 import { generalQuestion, lookupContext } from './visit/questionLookup';
@@ -82,13 +83,11 @@ export function VisitEvidence({question,context,preview,inline=false,age=null}:{
     },10000);
     try {
       // The only request is for the same catalogue for every question.
-      const [response,reviewQuestion]=await Promise.all([
-        fetch('/api/v1/consultation/library',{signal:controller.signal,redirect:'error',cache:'no-store',credentials:'omit'}),
+      const [library,reviewQuestion]=await Promise.all([
+        fetchCatalogue(controller.signal),
         inline ? import('../../../tools/retrieval.mjs').then(engine=>engine.reviewQuestion)
           : import('../../../tools/groundedReview.mjs').then(engine=>engine.reviewMemo),
       ]);
-      if(!response.ok) throw Error();
-      const library=await response.json();
       if(active.current!==controller || controller.signal.aborted) throw Error();
       const valid=await currentCatalogue(library);
       if(active.current!==controller || controller.signal.aborted)return;

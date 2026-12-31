@@ -1,7 +1,9 @@
+import { modelNames } from '../../consultationModels';
+import { postConsultation, type ConsultationResponse } from '../../consultationHttp';
 import { introduction } from '../requestHold';
 import { excerpt, minutesValue, signals, suggestedMinutes } from './extract';
 import { currentTurns, questionContext, has, ranked, scheduleBarrier, scheduleFirst } from './policy';
-import { modelReasons, quoteFields, topics, type InterviewSession, type ModelTopic, type Proposal, type QuoteField } from './types';
+import { modelReasons, quoteFields, topics, type InterviewSession, type Proposal } from './types';
 
 const identity=/개인|별명|별칭|생년|신상|기록지|관찰|공유|공개|기재|전송|전달|저장|알리지|비고|관리자|주민|직원|기록용|메모|지인|타인|다른사람|친구|가족|엄마|아빠|어머니|아버지/;
 const clinical=/환자|병력|진단|진료|의료|건강|증상|부상|검사|투약|복약|약국|질병|부어|척추|관절|두근|두통|답답|흉부|흉통|심장|천식|당뇨|임신|어지|실신|현기증|숨참|울렁|금물|보류|거절|거부|피하|중지|불허|혈압|혈당|혈관|질환|복용|약물|호흡|치료|골절/;
@@ -55,7 +57,6 @@ export function nextRequest(s:InterviewSession) {
 }
 
 export type RequestBody=NonNullable<ReturnType<typeof nextRequest>>;
-const models=['gemma4:e4b','qwen3:4b-instruct-2507-q4_K_M','qwen3.5:9b','qwen3:8b-q4_K_M','qwen3:14b-q4_K_M'];
 const exact=(obj:unknown,...keys:string[]):obj is Record<string,unknown> =>
   !!obj && typeof obj==='object' && !Array.isArray(obj) && Object.keys(obj).length===keys.length &&
   keys.every(key=>Object.hasOwn(obj,key));
@@ -63,19 +64,19 @@ const bad=()=>new Error('AI 결과를 대조할 수 없어 기본 질문을 사�
 
 export function parseProposal(request:RequestBody,raw:unknown):Proposal{
   if(!exact(raw,'version','model','quotes','questionId','reasonCode') || raw.version!==1 ||
-      typeof raw.model!=='string' || !models.includes(raw.model) ||
+      typeof raw.model!=='string' || !modelNames.has(raw.model) ||
       !Array.isArray(raw.quotes) || raw.quotes.length>12)throw bad();
-  const id=raw.questionId as ModelTopic|null;
-  if(id!==null && !request.allowed.includes(id))throw bad();
+  const id=raw.questionId===null ? null : request.allowed.find(topic=>topic===raw.questionId);
+  if(id===undefined)throw bad();
   const reasonCode=id===null?'abstain':modelReasons[id];
   if(raw.reasonCode!==reasonCode)throw bad();
   const quotes:Proposal['quotes']=[];
   const turn={...request.latest,id:1};
   for(const item of raw.quotes){
     if(!exact(item,'field','quote'))throw bad();
-    const field=item.field as QuoteField;
+    const field=quoteFields.find(key=>key===item.field);
     const quote=item.quote;
-    if(!quoteFields.includes(field) || typeof quote!=='string' ||
+    if(!field || typeof quote!=='string' ||
         quotes.some(q=>q.field===field && q.quote===quote))throw bad();
     const match=excerpt(turn,field,quote,'model');
     if(!match || (field==='minutes' && !minutesValue(quote)))throw bad();
@@ -94,18 +95,10 @@ export function mentionsAlias(text:string,alias:string){
   return !!name && compact(text).includes(name);
 }
 
-export function localDevice(){
-  return ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
-}
-
 export async function askNext(body:RequestBody,signal:AbortSignal):Promise<Proposal>{
-  if(!localDevice())throw bad();
-  let response:Response;
+  let response:ConsultationResponse;
   try{
-    response=await fetch('/api/v1/consultation/next',{
-      method:'POST',signal,cache:'no-store',redirect:'error',credentials:'omit',
-      headers:{'Content-Type':'application/json','X-Studio-Local':'1'},body:JSON.stringify(body),
-    });
+    response=await postConsultation({task:'next',json:body},signal);
   }catch{throw new Error('연결할 수 없어 기본 질문을 사용합니다.');}
   if([400,413,415,422].includes(response.status))throw new Error('형식이나 민감한 정보 때문에 AI 요청을 보류했습니다.');
   if(response.status===429)throw new Error('다른 요청을 처리 중이라 기본 질문을 사용합니다.');

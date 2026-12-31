@@ -1,3 +1,4 @@
+import { localDevice } from './consultationHttp';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, ClipboardList, NotebookPen } from 'lucide-react';
 import { VisitFieldNotes } from './VisitFieldNotes';
@@ -181,7 +182,7 @@ function TranscriptDialog({draft,ageBand='',apply,close}:Props & {close:(cancell
     !walk && !values.check && answerEligible(draft,text,evidenceQuestion);
   const agentContext=canWrite && !pending && !corrections && !edited && !prose && !located && !ai &&
     !draft.question && !draft.reason && !draft.actions.length && !walk && !values.check && wording===undefined &&
-    ['localhost','127.0.0.1','[::1]'].includes(location.hostname) && agentEligible(text)
+    localDevice() && agentEligible(text)
     ? lookupContext(draft,ageBand,values.age?[values.age+'세']:[]) : undefined;
   function choose({summary,check,reference}:Answer,selected?:string){
     if(request.current || (reference && editionState()!=='active'))return;

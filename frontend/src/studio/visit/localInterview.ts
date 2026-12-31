@@ -1,3 +1,6 @@
+import { fixedModel, modelNames } from '../consultationModels';
+import { postConsultation } from '../consultationHttp';
+import { isRecord } from '../jsonValue';
 import { interviewQuotes, parseTranscript, privateAttribution, privateInterview } from './transcript';
 import {holdMessage, requestHold, separateQuestion} from './requestHold';
 
@@ -21,16 +24,13 @@ async function send(text:string, signal:AbortSignal, task:'excerpts'|'wording'|'
     const hold=requestHold(text);
     if(hold) throw new RequestHeld(holdMessage[hold]);
   }
-  if(!['localhost','127.0.0.1','[::1]'].includes(location.hostname)) throw new Error('로컬 전용');
-  const response=await fetch('/api/v1/consultation/'+task,{
-    method:'POST',signal,cache:'no-store',redirect:'error',credentials:'omit',
-    headers:{'Content-Type':'text/plain','X-Studio-Local':'1'},body:text,
-  });
+  const response=await postConsultation({task,text},signal);
   if(response.status===422) throw new Error('이름, 연락처, 내부 기록을 빼고 다시 시도하세요.');
   if(response.status===429) throw new Error('다른 메모를 처리 중입니다. 잠시 후 다시 시도하세요.');
   if(!response.ok) throw new Error('연결 실패');
   const result=await response.json();
-  if(result?.hold==='multiple' || result?.hold==='unclear'){
+  if(!isRecord(result))throw new Error('연결 실패');
+  if(result.hold==='multiple' || result.hold==='unclear'){
     const hold:'multiple'|'unclear'=result.hold;
     throw new RequestHeld(holdMessage[hold]);
   }
@@ -48,13 +48,15 @@ export async function askLocation(text:string,signal:AbortSignal):Promise<Locate
   const isolated=separateQuestion(text);
   if(isolated) return {before:text.trim().slice(0,-isolated.length),question:isolated,after:'',questionOnly:true};
   const {note,model}=await send(text,signal,'locate');
-  if(model!=='qwen3:4b-instruct-2507-q4_K_M') throw Error();
+  if(model!==fixedModel) throw Error();
   if(note===null) return null;
+  if(!isRecord(note))throw Error();
   const {before,question,after}=note;
-  if(![before,question,after].every(s=>typeof s==='string' && !privateInterview(s) && !/[<>@]/.test(s))
+  if(typeof before!=='string' || typeof question!=='string' || typeof after!=='string')throw Error();
+  if(![before,question,after].every(s=>!privateInterview(s) && !/[<>@]/.test(s))
       || before+question+after!==text.trim() || !question.trim() || question.length>140
       || (/\d$/.test(before) && /^\d/.test(question)) || (/\d$/.test(question) && /^\d/.test(after))
-      || ![before,after].join('').trim() || quoteContext(note).length>140) throw Error();
+      || ![before,after].join('').trim() || quoteContext({before,question,after}).length>140) throw Error();
   return {before,question,after};
 }
 
@@ -87,19 +89,18 @@ export async function askWording(text:string, signal:AbortSignal):Promise<Propos
   const question=separateQuestion(text);
   if(question) return {question,summary:'',check:'',evidence:'',sourceQuote:true,fallback:['question']};
   const {draft,model}=await send(text,signal,'wording');
-  if(!draft || typeof draft.evidence!=='string' || !text.includes(draft.evidence) ||
-      !Array.isArray(draft.fallback) || !draft.fallback.every((k:unknown)=>k==='question'||k==='summary'||k==='check') ||
-      !['question','summary','check'].every(k=>typeof draft[k]==='string' && draft[k].length<=140 &&
-        !privateInterview(draft[k]) && !/[<>@]/.test(draft[k])) ||
-      (draft.sourceQuote!==undefined && (draft.sourceQuote!==true || !exactAccount(text,draft))) ||
-      ['question','summary','check'].some(k=>(k==='check' || !draft.sourceQuote) &&
-        /[0-9]|합의|확정|승인|시연|처방|권장/.test(draft[k])))
+  if(!isRecord(draft)) throw new Error('invalid wording');
+  const {summary,check,evidence,fallback,sourceQuote}=draft;
+  const validPhrase=(v:unknown):v is string=>typeof v==='string' && v.length<=140 && !privateInterview(v) && !/[<>@]/.test(v);
+  if(typeof evidence!=='string' || !text.includes(evidence) ||
+      !Array.isArray(fallback) || !fallback.every((k:unknown)=>k==='question'||k==='summary'||k==='check') ||
+      !validPhrase(draft.question) || !validPhrase(summary) || !validPhrase(check) ||
+      (sourceQuote!==undefined && sourceQuote!==true)) throw new Error('invalid wording');
+  const parsed:ProposedWording={question:draft.question,summary,check,evidence,fallback,...(sourceQuote && {sourceQuote})};
+  const guarded=sourceQuote ? [check] : [check,summary,draft.question];
+  if((sourceQuote && !exactAccount(text,parsed)) || guarded.some(s=>/[0-9]|합의|확정|승인|시연|처방|권장/.test(s)))
     throw new Error('invalid wording');
-  const names=new Map([
-    ['qwen3:4b-instruct-2507-q4_K_M','Qwen3 4B'],['qwen3:8b-q4_K_M','Qwen3 8B'],
-    ['qwen3:14b-q4_K_M','Qwen3 14B'],['qwen3.5:9b','Qwen3.5 9B'],['gemma4:e4b','Gemma 4 E4B'],
-  ]);
-  return {...draft,model:names.get(model)};
+  return {...parsed,model:typeof model==='string'?modelNames.get(model):undefined};
 }
 
 // Lexical reminders only. A matching phrase does not establish that its

@@ -1,3 +1,5 @@
+import { postConsultation } from '../consultationHttp';
+import { isRecord } from '../jsonValue';
 import { maySendAnswer, type RequestBody } from '../visit/interview/client';
 import { scheduleFirst } from '../visit/interview/policy';
 import { fields, remaining } from './interview';
@@ -5,15 +7,13 @@ import type { Plan, Session } from './session';
 import { canAskLocal, topics, type Topic } from '../bodyAdvice';
 
 export async function askLocal(text: string, signal: AbortSignal): Promise<Topic> {
-  const response = await fetch('/api/v1/consultation/body-topic', {
-    method:'POST', body:text, signal, redirect:'error', credentials:'omit', cache:'no-store',
-    headers:{'Content-Type':'text/plain','X-Studio-Local':'1'},
-  });
+  const response = await postConsultation({ task: 'body-topic', text }, signal);
   if (!response.ok) throw Error();
   const value = await response.json();
-  if (!value || !topics.includes(value.topic) || typeof value.model !== 'string' ||
-      Object.keys(value).length !== 2) throw Error();
-  return value.topic;
+  if (!isRecord(value) || typeof value.model !== 'string' || Object.keys(value).length !== 2) throw Error();
+  const topic = topics.find(item => item === value.topic);
+  if (!topic) throw Error();
+  return topic;
 }
 
 // The server knows 'purpose' as the interview goal. Only field IDs and

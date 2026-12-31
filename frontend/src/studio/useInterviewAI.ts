@@ -1,6 +1,7 @@
+import { localDevice } from './consultationHttp';
 import { suggestedMinutes } from './visit/interview/extract';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { askNext, localDevice, mentionsAlias, nextRequest, resolvedSetting } from './visit/interview/client';
+import { askNext, mentionsAlias, nextRequest, resolvedSetting } from './visit/interview/client';
 import { matchesToken, reduceInterview, type InterviewEvent } from './visit/interview/session';
 import { decideNext } from './visit/interview/policy';
 import type { InterviewSession, Proposal } from './visit/interview/types';

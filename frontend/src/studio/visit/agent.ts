@@ -1,3 +1,5 @@
+import { fixedModel } from '../consultationModels';
+import { fetchCatalogue, localDevice, postConsultation } from '../consultationHttp';
 import type {Review} from '../../../../tools/retrieval.mjs';
 import {editionState} from '../plan/evidence';
 import {catalogueDigest} from '../plan/references';
@@ -5,7 +7,6 @@ import {signals} from './interview/extract';
 import {introduction,requestHold,separateQuestion} from './requestHold';
 
 const sentences=(note:string)=>note.trim().split(/(?<=[.!?。！？])\s+/u);
-const model='qwen3:4b-instruct-2507-q4_K_M';
 
 export function agentEligible(text:string) {
   if(!text.trim() || text.length>280 || /[\p{Cc}\p{Cf}\p{Cs}]/u.test(text) ||
@@ -29,16 +30,12 @@ export type AgentResult={message:string;question?:string;review?:Review};
 
 async function decision(payload:{note:string}|{question:string;ids:string[]},signal:AbortSignal) {
   signal.throwIfAborted();
-  const response=await fetch('/api/v1/consultation/agent',{
-    method:'POST',signal,redirect:'error',credentials:'omit',cache:'no-store',
-    headers:{'Content-Type':'application/json','X-Studio-Local':'1'},
-    body:JSON.stringify({version:1,...payload}),
-  });
+  const response=await postConsultation({task:'agent',json:{version:1,...payload}},signal);
   if(response.status===422)return {action:'hold',index:0} as const;
   if(!response.ok)throw Error();
   const raw:unknown=await response.json();
   if(!raw || typeof raw!=='object' || Object.keys(raw).length!==4 ||
-      !('model' in raw) || raw.model!==model || !('version' in raw) || raw.version!==1 ||
+      !('model' in raw) || raw.model!==fixedModel || !('version' in raw) || raw.version!==1 ||
       !('action' in raw) || !('index' in raw) || typeof raw.index!=='number' || !Number.isInteger(raw.index))throw Error();
   const {action,index}=raw;
   if(index===0 && (action==='hold' || (action==='clarify' && 'note' in payload)))return {action,index};
@@ -52,7 +49,7 @@ async function decision(payload:{note:string}|{question:string;ids:string[]},sig
 // Never include the draft, age or other interview fields in model requests.
 export async function runAgent(note:string,context:string[],age:number|null,signal:AbortSignal,
                                progress:(message:string)=>void):Promise<AgentResult>{
-  if(!['localhost','127.0.0.1','[::1]'].includes(location.hostname) || !agentEligible(note))return {message:held};
+  if(!localDevice() || !agentEligible(note))return {message:held};
   if(editionState()!=='active')return {message:'문헌 판본과 확인 기한을 다시 확인하세요.'};
   const step=await decision({note},signal);
   signal.throwIfAborted();
@@ -61,12 +58,10 @@ export async function runAgent(note:string,context:string[],age:number|null,sign
   const question=sentences(note)[step.index-1];
   if(!question || !/^[^?？]+[?？]$/.test(question) || requestHold(question))return {message:held};
   progress('원문 질문과 맞는 문헌을 찾고 있습니다…');
-  const [response,engine]=await Promise.all([
-    fetch('/api/v1/consultation/library',{signal,redirect:'error',cache:'no-store',credentials:'omit'}),
+  const [lib,engine]=await Promise.all([
+    fetchCatalogue(signal),
     import('../../../../tools/groundedReview.mjs'),
   ]);
-  if(!response.ok)throw Error();
-  const lib=await response.json();
   if(!await currentCatalogue(lib))return {message:'문헌 판본이 일치하지 않습니다. 출처를 직접 확인하세요.'};
   signal.throwIfAborted();
   const review=engine.groundedReview(lib,question,[note,...context],undefined,age);

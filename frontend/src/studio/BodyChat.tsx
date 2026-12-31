@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, FilePlus2, X } from 'lucide-react';
 import { BodyInput } from './BodyInput';
 import { ReplyButtons } from './ReplyButtons';
-import { localDevice } from './visit/interview/client';
+import { localDevice } from './consultationHttp';
 import { source } from './bodyAdvice';
 import { ExercisePanel } from './bodyChat/ExercisePanel';
 import { useBodyChat } from './bodyChat/useBodyChat';
