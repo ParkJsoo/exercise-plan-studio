@@ -1,25 +1,42 @@
 import type { BodyMeasurement } from '../bodyMeasurement';
 import { classify, correctsMeasurement, explain, setting, type Topic } from '../bodyAdvice';
+import { fields, nextField, propose, expressesGoal, needsHealthReview, negativeHistory, editAnswer, type Field, type Interview } from './interview';
+import type { Proposal } from '../visit/interview/types';
+import { scheduleBarrier, scheduleFirst } from '../visit/interview/policy';
+import { minutesValue } from '../visit/interview/extract';
 
-export const fields = ['goal', 'activity', 'place', 'minutes'] as const;
-export type Field = typeof fields[number];
 type Turn = { question: string; topic: Topic; method: string; answer: string };
-export type Session = {
+export type Session = Interview & {
   body: BodyMeasurement | null;
   turns: Turn[];
-  answers: Partial<Record<Field, string>>;
   phase: 'questions' | 'exercise' | 'held';
   done: boolean;
 };
-export const initial: Session = {body:null, turns:[], answers:{}, phase:'questions', done:false};
+export const initial: Session = {body:null, turns:[], answers:{}, skipped:[], phase:'questions', done:false};
 
 export function choose(state: Session, field: Field, value: string): Session {
-  if (state.done || state.phase !== 'exercise') return state;
-  return {...state, answers:{...state.answers, [field]:value}};
+  if (state.done || state.pending || state.phase !== 'exercise') return state;
+  if(!value) return {...state,editing:field,suggested:undefined};
+  return {...state, editing:undefined, suggested:undefined, skipped:state.skipped.filter(k=>k!==field),
+    answers:{...state.answers, [field]:value}};
+}
+
+export function skip(state:Session):Session {
+  const field=nextField(state);
+  if(state.done || state.pending || state.phase!=='exercise' || !field)return state;
+  if(state.editing)return {...state,editing:undefined};
+  return {...state,skipped:[...state.skipped,field],suggested:undefined};
+}
+
+export function resolve(state:Session, accept:boolean):Session {
+  if(state.done || state.phase!=='exercise' || !state.pending)return state;
+  const {pending,...rest}=state;
+  if(!accept)return {...rest,suggested:undefined};
+  return {...rest, answers:{...state.answers,...pending}, skipped:state.skipped.filter(k=>!pending[k]),
+    editing:state.editing && !pending[state.editing] ? state.editing : undefined};
 }
 
 export function measurement(state: Session, body: BodyMeasurement | null): Session {
-  // Keep questions and the safety state, retire interpretations of the old report.
   const turns = state.turns.filter(t=>t.question).map(t=>
     ['mass','fat','ratio','muscle','weight','overview'].includes(t.topic)
       ? {...t,method:'이전 질문',answer:'측정 자료가 바뀌어 이전 설명을 지웠어요.'}
@@ -30,28 +47,78 @@ export function measurement(state: Session, body: BodyMeasurement | null): Sessi
 
 export function prepare(state: Session, question: string) {
   let topic = classify(question,state.body,state.turns.at(-1)?.topic);
-  const revoke = correctsMeasurement(question);
-  const schedule = topic!=='safety' && !revoke && (state.phase==='exercise' || question.includes('운동'))
-    && setting(question,state.answers.minutes);
-  if (schedule) topic='exercise';
-  if ((topic==='restriction' || topic==='exercise') && state.phase==='held') topic='safety';
-  return {question,topic,schedule,revoke};
+  const active=state.phase==='exercise';
+  const asked=active ? nextField(state) : undefined;
+  const q=question.normalize('NFKC').replace(/\s/g,'');
+  const correction=/아니라|아니고|정정|수정|바꿔|잘못|틀렸|취소/.test(q);
+  const metric=/수치|측정|인바디|체성분|체중|몸무게|골격근|근육|지방|결과지|신장|키(?:를|가|는|값)|%|kg|cm/i.test(q);
+  const exerciseContext=/목표|경험|장소|일정|시간|운동|활동|체력|근력|수영|걷기|집|공원|헬스장|야외|거실|퇴근|아침|저녁|점심|주말|오전|오후|\d+분/.test(q);
+  const goalEdit=/목표/.test(q) && !/[\d%]|측정|결과지|수치/.test(q);
+  const exerciseEdit=active && correction && (goalEdit || (!metric && (exerciseContext ||
+    !!state.pending && /^(?:취소|틀렸어요|잘못답했어요)[.!]*$/.test(q))));
+  const revoke=correctsMeasurement(question) && !exerciseEdit;
+  const scheduling=scheduleFirst(question) || scheduleBarrier(question);
+  const current=state.pending?.minutes || state.answers.minutes;
+  const settingAnswer=setting(question,current);
+  const schedule=settingAnswer && (active || q.includes('운동')) && (!settingAnswer.time || minutesValue(settingAnswer.time))
+    ? settingAnswer : undefined;
+  const absence=negativeHistory(question,asked);
+  const history=active && /배웠|해봤|다녔|경험/.test(q) && !metric && !/[?？]/.test(q);
+  const confirms=!!state.pending && /^(?:네|예|맞아요|맞습니다)[.!]*$/.test(q);
+  const declines=!!state.pending && /^(?:아니요|아뇨|아니에요|취소|틀렸어요)[.!]*$/.test(q);
+
+  if(topic!=='restriction' && topic!=='safety' && !revoke && (topic!=='finish' || absence)){
+    if(schedule || absence || history || exerciseEdit || expressesGoal(question) ||
+      (active && (scheduling && !metric || topic==='unknown' || topic==='check' && /\d+분/.test(q))
+        && !/[?？]|궁금/.test(q)))topic='exercise';
+  }
+  const safety=topic==='safety' || (topic!=='restriction' && (active || topic==='exercise' || topic==='finish')
+    && needsHealthReview(question));
+  if((safety && topic!=='finish') || (state.phase==='held' && (topic==='restriction' || topic==='exercise')))topic='safety';
+
+  const proposals=topic==='exercise' ? propose(exerciseEdit ? editAnswer(question) : question,asked) : {};
+  return {question,topic,schedule,revoke,asked,proposals,scheduling,safety,correction,confirms,declines};
+}
+export type Plan=ReturnType<typeof prepare>;
+
+function exerciseReply(state:Session,plan:Plan,model?:Proposal):[Session,string] {
+  const {question,schedule,asked,correction,confirms,declines}=plan;
+  let next:Session={...state,phase:'exercise'};
+  if(confirms)return [resolve(next,true),'확인한 내용을 반영했어요.'];
+  if(declines)return [resolve(next,false),'앞서 제안한 내용을 지웠어요. 다시 알려 주세요.'];
+  const proposed=model ? propose(question,asked,model) : {...plan.proposals};
+  if(schedule){
+    const {place,time}=schedule;
+    const conflict=(place && state.answers.place && state.answers.place!==place)
+      || (state.answers.minutes && state.answers.minutes!==time);
+    if(!state.pending && (!conflict || correction)){
+      if(place)next=choose(next,'place',place);
+      next=choose(next,'minutes',time);
+      if(!time)next={...next,answers:{...next.answers,minutes:''}};
+      return [next,time ? '말씀하신 운동 여건을 반영했어요. 다르면 해당 항목을 수정해 주세요.'
+        : '기존 시간은 제외했어요. 가능한 시간을 다시 알려 주세요.'];
+    }
+    if(time)proposed.minutes=time;
+    if(place)proposed.place=place;
+  }
+  const pending=Object.keys(proposed).length ? {...state.pending,...proposed} : undefined;
+  const suggested=fields.find(k=>k===model?.questionId && !next.answers[k] && !pending?.[k] && !next.skipped.includes(k));
+  next={...next,pending,suggested,scheduling:state.scheduling || plan.scheduling};
+  if(pending)return [next,'답변에서 운동 상담에 필요한 내용을 찾았어요.'];
+  if(plan.scheduling)return [next,'일정에 맞춰 운동할 수 있는 때를 살펴볼게요.'];
+  if(state.pending)return [next,'앞서 제안한 내용은 반영하지 않았어요. 다시 알려 주세요.'];
+  if(state.phase==='exercise')return [next,'아직 기록하지 않았어요. 아래 질문에 짧게 답하거나 선택지를 눌러 주세요.'];
+  return [next,explain('exercise',state.body)];
 }
 
-export function reply(state: Session, plan: ReturnType<typeof prepare>, choice?: Topic): Session {
-  const {question,schedule,revoke} = plan;
+export function reply(state:Session, plan:Plan, choice?:Topic, model?:Proposal):Session {
+  const {question,revoke}=plan;
   const accepted = choice && choice!=='unknown' && (plan.topic==='unknown' || plan.topic===choice);
   const topic = accepted ? choice : plan.topic;
   const method = accepted ? '로컬 AI가 고른 설명' : '기본 안내';
-  const next = state.body && revoke ? measurement(state,null) : state;
-  const phase = topic==='safety' ? 'held' : topic==='exercise' ? 'exercise' : next.phase;
-  let answers = next.answers;
-  let answer = explain(topic,next.body);
-  if (topic==='exercise' && schedule) {
-    answers = {...answers, minutes:schedule.time};
-    if (schedule.place) answers.place=schedule.place;
-    answer = schedule.time ? '말씀하신 운동 여건을 아래에 반영했어요. 다르면 해당 항목을 수정해 주세요.'
-      : '기존 시간은 제외했어요. 가능한 시간을 다시 알려 주세요.';
-  }
-  return {...next,phase,answers,done:topic==='finish',turns:[...next.turns,{question,topic,method,answer}]};
+  let next=state.body && revoke ? measurement(state,null) : state;
+  let answer=explain(topic,next.body);
+  if(plan.safety || topic==='safety')next={...next,phase:'held',editing:undefined,pending:undefined,suggested:undefined};
+  if(topic==='exercise') [next,answer]=exerciseReply(next,plan,model);
+  return {...next,done:topic==='finish',turns:[...next.turns,{question,topic,method,answer}]};
 }

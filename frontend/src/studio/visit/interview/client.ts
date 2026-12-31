@@ -1,6 +1,6 @@
 import { introduction } from '../requestHold';
 import { excerpt, minutesValue, signals, suggestedMinutes } from './extract';
-import { currentTurns, questionContext, has, ranked, scheduleFirst } from './policy';
+import { currentTurns, questionContext, has, ranked, scheduleBarrier, scheduleFirst } from './policy';
 import { modelReasons, quoteFields, topics, type InterviewSession, type ModelTopic, type Proposal, type QuoteField } from './types';
 
 const identity=/개인|별명|별칭|생년|신상|기록지|관찰|공유|공개|기재|전송|전달|저장|알리지|비고|관리자|주민|직원|기록용|메모|지인|타인|다른사람|친구|가족|엄마|아빠|어머니|아버지/;
@@ -17,6 +17,16 @@ export function resolvedSetting(s:InterviewSession){
     ['place','minutes'].every(field=>s.candidates.some(c=>c.turnId===t.id && c.field===field && c.state==='proposed'));
 }
 
+export function maySendAnswer(text:string) {
+  const compact=text.normalize('NFKC').toLowerCase().replace(/\s/g,'');
+  const flags=signals(text);
+  if(!compact || [...text].length>1000 || /[\p{Cc}\p{Cf}\p{Cs}]/u.test(text) ||
+      /아이(?!디|스|들과|랑)/.test(compact) ||
+      flags.caution || flags.privateNote || flags.hold || flags.safety || introduction.test(text) ||
+      [identity,clinical,metrics,instruction].some(pattern=>pattern.test(compact)))return false;
+  return true;
+}
+
 // Never serialize the interview itself. The latest answer is the only free text.
 export function nextRequest(s:InterviewSession) {
   const t=s.turns.at(-1);
@@ -25,12 +35,7 @@ export function nextRequest(s:InterviewSession) {
       t.correction || t.asked==='currentDiscomfort' || t.asked==='restriction')return null;
   if((s.next.topic==='minutes' && suggestedMinutes(t)) || resolvedSetting(s))return null;
   const {kind,asked,text}=t;
-  const compact=text.normalize('NFKC').toLowerCase().replace(/\s/g,'');
-  const flags=signals(text);
-  if(!compact || [...text].length>1000 || /[\p{Cc}\p{Cf}\p{Cs}]/u.test(text) ||
-      /아이(?!디|스|들과|랑)/.test(compact) ||
-      flags.caution || flags.privateNote || flags.hold || flags.safety || introduction.test(text) ||
-      [identity,clinical,metrics,instruction].some(pattern=>pattern.test(compact)))return null;
+  if(!maySendAnswer(text))return null;
   const safe=topics.filter(k=>k!=='currentDiscomfort' && k!=='restriction');
   const known=safe.filter(k=>has(s,k));
   const deferred=safe.filter(k=>!known.includes(k) && (s.skipped[k] || s.shown.includes(k)));
@@ -41,7 +46,7 @@ export function nextRequest(s:InterviewSession) {
   const cues:string[]=[];
   if(/꾸준|그만|한 달|번.*등록|지속|매번|포기/.test(history))cues.push('repeatStop');
   if(currentTurns(s).some(t=>scheduleFirst(t.text)))cues.push('scheduleFirst');
-  if(/야근|교대|근무|바빠|바쁜|시간.*부족/.test(history))cues.push('scheduleBarrier');
+  if(scheduleBarrier(history))cues.push('scheduleBarrier');
   if(/막막|몰랐|모르겠|낯설|사용법/.test(history))cues.push('unfamiliar');
   if(has(s,'minutes'))cues.push('limitedWindow');
   if(s.known.place==='집' || s.candidates.some(c=>c.field==='place' && c.state==='proposed' && c.quote==='집'))cues.push('home');
@@ -49,7 +54,7 @@ export function nextRequest(s:InterviewSession) {
   return new TextEncoder().encode(JSON.stringify(body)).length<=8000?body:null;
 }
 
-type RequestBody=NonNullable<ReturnType<typeof nextRequest>>;
+export type RequestBody=NonNullable<ReturnType<typeof nextRequest>>;
 const models=['gemma4:e4b','qwen3:4b-instruct-2507-q4_K_M','qwen3.5:9b','qwen3:8b-q4_K_M','qwen3:14b-q4_K_M'];
 const exact=(obj:unknown,...keys:string[]):obj is Record<string,unknown> =>
   !!obj && typeof obj==='object' && !Array.isArray(obj) && Object.keys(obj).length===keys.length &&

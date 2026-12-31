@@ -44,3 +44,10 @@ body:has(.body-chat[open]) { overflow:hidden }
   .bc-scroll { overflow:visible }
 }
 @media print { .body-chat[open] { display:none!important } }
+.studio .bc-interview { width:100%; max-width:100%; border-radius:14px; }
+.bc-record { margin-bottom:var(--gap); }
+.bc-record .bc-line { margin:0; gap:var(--gap); font-size:15px; }
+.bc-record button { flex:none; }
+.studio .bc-choices button.primary { background:var(--accent); color:var(--paper); }
+.studio .bc-interview strong { font-size:18px; line-height:1.45; }
+.studio .bc-interview strong + p { color:var(--muted); font-size:15px; }

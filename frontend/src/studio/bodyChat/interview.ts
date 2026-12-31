@@ -1,0 +1,123 @@
+import { allowedQuote, extract, minutesValue, signals } from '../visit/interview/extract';
+import type { Proposal, Turn } from '../visit/interview/types';
+import { scheduleBarrier, scheduleFirst } from '../visit/interview/policy';
+import { hasVisitLimit } from '../visit/transcript';
+import { setting } from '../bodyAdvice';
+
+export const fields = ['goal','availability','activity','place','minutes','experience'] as const;
+export type Field = typeof fields[number];
+export type Answers = Partial<Record<Field,string>>;
+export type Interview = {
+  answers: Answers;
+  pending?: Answers;
+  skipped: Field[];
+  editing?: Field;
+  suggested?: Field;
+  scheduling?: boolean;
+};
+
+export function remaining(s: Interview) {
+  return fields.filter(key=>(key!=='availability' || s.scheduling) && !s.answers[key] && !s.skipped.includes(key));
+}
+
+export function nextField(s: Interview) {
+  const open=remaining(s);
+  if(s.editing) return s.editing;
+  if(s.suggested && open.includes(s.suggested)) return s.suggested;
+  return open[0];
+}
+
+export const labels = {goal:'목표',availability:'가능한 때',activity:'평소 활동',place:'장소',minutes:'가능 시간',experience:'운동 경험'};
+const goal=/건강(?:관리|을?위해)|체력|근력|근육|감량|다이어트|체지방|살을?빼|지구력|체중관리|유연성|근비대/;
+const intention=/키우|기르|늘리|올리|줄이|빼|관리|빼고|싶|목표|향상|증가|감량|개선|강화|증진/;
+
+export function expressesGoal(text:string) {
+  const compact=text.replace(/\s/g,'');
+  return goal.test(compact) && intention.test(compact) && !/[?？]|인가요|일까요|뭔가요/.test(compact);
+}
+
+// In the professional workflow, declining an action and scheduling limits
+// also trigger review. Neither is a clinical hold in a personal interview.
+export function needsHealthReview(text:string) {
+  const contextual=text.replace(/건강/g,'')
+    .replace(/한\s*번\s*만|일회|오늘만|단발|거절|거부|원치|원하지|하지\s*않|안\s*할/g,'')
+    .replace(/최대\s*(?=\d+\s*분)|(\d+\s*분)\s*(?:이내|이하|미만)/g,'$1');
+  return hasVisitLimit(scheduleBarrier(text) ? contextual.replace(/못\s*해/g,'') : contextual);
+}
+
+// Only an unambiguous replacement can propose a new value. Do not discard
+// the report because the user is changing a free-text exercise answer.
+export function editAnswer(text:string) {
+  const change=text.match(/^(?:집|공원|헬스장|야외|퇴근\s*후|아침|점심|저녁|주말\s*오전)(?:이|가)?\s*아니(?:라|고)\s*(.+)$/);
+  const request=text.match(/^(.+?)(?:으)?로\s*바꿔\s*주세요[.!]?$/);
+  return change?.[1] ?? request?.[1] ?? text;
+}
+
+export function negativeHistory(text:string, asked?:Field):Answers|undefined {
+  const q=text.replace(/\s/g,'').replace(/[.!]+$/,'');
+  if(/^(?:요즘|평소에?는?|현재는?|지금은?)?(?:운동[은을]?)?(?:거의)?(?:하지않아요|하지않습니다|안해요|안합니다)$/.test(q)
+      && (asked==='activity' || q.includes('운동')))return {activity:text};
+  if(/^(?:운동)?경험[은이]?없(?:어요|습니다)$/.test(q) ||
+      (asked==='experience' && /^없(?:어요|습니다)$/.test(q)))return {experience:text};
+}
+
+function answerTurn(text:string, asked?:Field):Turn {
+  return {id:1,kind:'answer',text,asked:asked==='goal'?'purpose':asked??null};
+}
+
+// Suggestions must be attributable to whole clauses. A proposed field is never
+// an accepted answer until the user has checked it against the original text.
+export function propose(text:string, asked?:Field, model?:Proposal):Answers {
+  const result:Answers={};
+  const flags=signals(text);
+  const absence=negativeHistory(text,asked);
+  if(absence)return absence;
+  if(flags.privateNote || flags.hold || needsHealthReview(text) ||
+    /않|아니|말고|잘못|없|못|안\s*(?:하|해|가|걸)|모르|몰라|취소|정정|[~∼～–—-]|\d[.,]\d/.test(text) || /[?？]|(?:어떻게|뭔가요|무엇|왜|궁금)|(?:[가-힣]+씨의)/.test(text))return result;
+  const ambiguous=new Set<Field>();
+  function add(field:Field, value:string) {
+    if(ambiguous.has(field))return;
+    if(result[field] && result[field]!==value) {
+      delete result[field];
+      ambiguous.add(field);
+    } else result[field]=value;
+  }
+  for(const raw of text.split(/[.!。,]|(?<=싶고)\s+/)) {
+    const clause=raw.trim();
+    const q=clause.replace(/\s/g,'');
+    if(!q)continue;
+    if(/^(?:아침|점심식후|퇴근후|저녁|주말오전|주말|오전|오후)(?:에|이요|요|이에요|가능해요|에가능해요)?$/.test(q)){
+      add('availability',clause);
+      continue;
+    }
+    const goalStatement=expressesGoal(clause) || (asked==='goal' && /^(체력|근력|감량|다이어트|근비대|체지방관리)$/.test(q));
+    if(goalStatement && !/예전|작년|했었|싶었|원했/.test(q)) add('goal',clause);
+    const turn=answerTurn(clause,asked);
+    const schedule=setting(clause);
+    if(schedule?.time && minutesValue(schedule.time)){
+      add('minutes',schedule.time);
+      if(schedule.place)add('place',schedule.place);
+      continue;
+    }
+    if(/^(집|공원|거실|헬스장|야외|운동시설)(에서|이요|입니다|이에요|예요|요)?$/.test(q))add('place',clause);
+    for(const item of extract(turn)){
+      if(item.field==='minutes' && minutesValue(item.quote)) add('minutes',item.quote);
+      if(item.field==='place' && /가능|여유/.test(q) && item.quote!==clause)add('place',item.quote);
+    }
+    if(goalStatement || scheduleBarrier(clause) || scheduleFirst(clause) ||
+      /가능|여유|싶|예정|앞으로|려고|할래|계획|할수있|하면|좋겠|시작하/.test(q))continue;
+    if(/운동[은이]?처음|초보|배웠|경험|해봤|해본|다녔/.test(q)){
+      add('experience',clause);
+    }else if(!/예전|작년|전에|했었|했어요|어제|과거|지난/.test(q)
+      && /걸어|걷|산책|달리|러닝|자전거|조깅|요가|수영|헬스|운동/.test(q)
+      && (/평소|요즘|매일|출퇴근|걸어요|해요|합니다|다녀|다니/.test(q) || (asked==='activity' && !/시간|야근|근무/.test(q)))){
+      add('activity',clause);
+    }
+  }
+  for(const {field,quote} of model?.quotes??[]) {
+    if(field==='activity' && (scheduleBarrier(text) || scheduleFirst(text)))continue;
+    if((field==='activity'||field==='experience') && !result[field] &&
+       quote===text && allowedQuote(answerTurn(text,asked),field,quote)) add(field,quote);
+  }
+  return result;
+}

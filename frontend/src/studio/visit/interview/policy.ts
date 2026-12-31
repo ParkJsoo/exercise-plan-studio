@@ -38,6 +38,10 @@ export function questionContext(s:InterviewSession){
     !/^(?:잘\s*)?(?:모르겠어요|모르겠습니다|몰라요)[.!]?$/.test(t.text)).map(t=>t.text).join(' ');
 }
 
+export function scheduleBarrier(text:string){
+  return /야근|교대|근무|바빠|바쁜|시간.*부족/.test(text);
+}
+
 export function scheduleFirst(text:string){
   return /(?:^|[.!?。]\s*)(?:이번엔\s*|오늘은\s*)?(?:일정|시간대)\s*(?:을|를)?\s*(?:부터|먼저)\s*정하고\s*싶(?:어요|습니다)[.!。]?$/.test(text.trim());
 }
@@ -49,7 +53,7 @@ export function ranked(s:InterviewSession):ModelTopic[][] {
   const first=currentTurns(s).some(t=>scheduleFirst(t.text));
   if(first)groups[0].push('availability');
   if(/막막|몰랐|모르겠|낯설|사용법/.test(text))groups[0].push('support');
-  if(!first && /야근|교대|바빠|바쁜|시간.*부족|근무/.test(text))groups[0].push('availability');
+  if(!first && scheduleBarrier(text))groups[0].push('availability');
   // After a concrete technique question, check familiarity before scheduling.
   const technique=currentTurns(s).some(t=>t.asked==='support' &&
     /사용법|자세|높이|조절법|조작법|사용 방법/.test(t.text));

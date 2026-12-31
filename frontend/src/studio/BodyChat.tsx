@@ -2,20 +2,20 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, FilePlus2, X } from 'lucide-react';
 import { BodyInput } from './BodyInput';
 import { ReplyButtons } from './ReplyButtons';
+import { localDevice } from './visit/interview/client';
 import { source } from './bodyAdvice';
 import { ExercisePanel } from './bodyChat/ExercisePanel';
 import { useBodyChat } from './bodyChat/useBodyChat';
 import './bodyChat.css';
 
 const suggestions = ['체지방량과 체지방률의 차이는?', '골격근량이 뭔가요?', '지난 검사와 비교하려면?'];
-const loopback = ['127.0.0.1','localhost','[::1]'].includes(location.hostname);
 
 export function BodyChat({close}: {close:()=>void}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const chat = useRef<HTMLDivElement>(null);
   const [editing,setEditing] = useState(false);
   const [dirty,setDirty] = useState(false);
-  const {session,busy,ai,setAI,input,status,cancel,changeBody,type,send,quick,select,resume}=useBodyChat();
+  const {session,busy,ai,setAI,input,status,cancel,changeBody,type,send,quick,select,resume,confirm,skip}=useBodyChat();
   const {body,turns,done}=session;
   const held=session.phase==='held';
   const exercise=session.phase==='exercise';
@@ -65,7 +65,7 @@ export function BodyChat({close}: {close:()=>void}) {
             {turn.method==='이전 질문' && <button type="button" disabled={busy} onClick={()=>{if(!input || window.confirm('작성 중인 질문을 바꿀까요?'))type(turn.question);}}>질문 불러오기</button>}
           </div>
         </div>)}
-        <ExercisePanel session={session} busy={busy} select={select}/>
+        <ExercisePanel session={session} busy={busy} select={select} confirm={confirm} skip={skip}/>
         {busy && <p role="status">로컬 AI가 질문을 읽고 있어요…</p>}
         {status && <p role="status">{status}</p>}
         <div className="bc-choices">
@@ -78,13 +78,14 @@ export function BodyChat({close}: {close:()=>void}) {
       {!done && <form onSubmit={event=>{event.preventDefault();void send();}}>
         <div className="bc-compose">
           <input aria-label="체성분 질문" maxLength={160} readOnly={busy} value={input} autoComplete="off"
-            placeholder="체성분에 대해 물어보세요" onChange={event=>{type(event.target.value);}}/>
+            onKeyDown={e=>{if(e.key==='Enter' && e.nativeEvent.isComposing)e.preventDefault();}}
+            placeholder={exercise?'답변을 적거나 체성분을 물어보세요':'체성분에 대해 물어보세요'} onChange={event=>{type(event.target.value);}}/>
           {busy ? <button type="button" key="cancel" onClick={cancel}>중단</button> :
             <button className="primary" type="submit" key="send" disabled={!input.trim()} aria-label="질문 보내기"><ArrowUp size={20}/></button>}
         </div>
-        {loopback && <label><input type="checkbox" checked={ai} disabled={busy} onChange={event=>setAI(event.target.checked)}/>
-          로컬 AI로 질문 분류</label>}
-        {ai && <small>한글 질문만 이 기기의 서버에 보냅니다. 이름 등 개인정보는 빼주세요. 숫자가 든 질문은 기본 안내를 사용해요.</small>}
+        {localDevice() && <label><input type="checkbox" checked={ai} disabled={busy} onChange={event=>setAI(event.target.checked)}/>
+          로컬 AI로 질문 분류·다음 질문 선택</label>}
+        {ai && <small>현재 한글 문장과 질문 항목, 응답 여부, 일정 단서를 이 기기의 서버로 보내요. 이름과 연락처는 빼주세요.</small>}
       </form>}
       <div className="bc-foot"><span>닫으면 대화와 입력 자료가 지워져요.</span>
         <a href={source} target="_blank" rel="noopener noreferrer">인바디 지표 설명 근거 ↗</a></div>

@@ -31,7 +31,8 @@ export function classify(text: string, body: BodyMeasurement | null, previous?: 
   if (/정상|비만|심각|높|낮|많|적은|건강|괜찮|평균|표준|위험|부족/.test(q)) return 'range';
   if (/지난|변화|늘었|줄었|달라졌|어제|이전|빠졌|쪘|전보다|측정조건|언제재/.test(q)) return 'change';
   if (/운동.{0,8}(싫|말고|안할|않|원하지|필요없|됐어)|운동안|안하|안할/.test(q)) return 'finish';
-  if (/운동|실천|살빼|감량/.test(q)) return 'exercise';
+  const asksMetric = /체지방|골격근|체중|체성분|근육량/.test(q) && /의미|설명|뭐|무엇|차이|뜻|계산/.test(q);
+  if (!asksMetric && /운동|실천|살빼|감량/.test(q)) return 'exercise';
   const numbers = q.match(/\d+(?:\.\d+)?/g)?.map(Number) ?? [];
   const mass = /지방량|지방무게|지방의무게|bfm/.test(q);
   const ratio = /지방률|지방율|퍼센트|비율|비중|pbf|%/.test(q);
