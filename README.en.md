@@ -8,6 +8,8 @@ The core features run in the browser. For a single visit, an optional local mode
 
 [**LLM experiment · Selecting the current request in Korean notes**](public-docs/en/selector.md) — LoRA fine-tuning on 84 synthetic notes improved Qwen3 4B from 30 to 35 correct decisions on 40 separate test notes. The rules scored 37. Rescore predictions with Python alone or run [weekly training and model comparisons](public-docs/en/selector.md#recurring-training-on-synthetic-notes) separately from the app.
 
+[Local RAG experiment](public-docs/en/lab.md) shows retrieval results and citations for conversational questions.
+
 ## From a note to a client guide
 
 > I said I did eight push-ups, but watching the video, I only went all the way down five times. Do the others count?
