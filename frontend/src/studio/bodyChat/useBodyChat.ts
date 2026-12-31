@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { BodyMeasurement } from '../bodyMeasurement';
 import type { Field } from './interview';
 import { assistanceRequest } from './client';
-import { type Assistance, choose, initial, measurement, prepare, reply, resolve, skip } from './session';
+import { type Assistance, choose, exclude, initial, measurement, prepare, reply, resolve, skip } from './session';
 
 export function useBodyChat() {
   const [session,setSession] = useState(initial);
@@ -61,6 +61,7 @@ export function useBodyChat() {
     type:(value:string)=>{setInput(value);setStatus('');},
     send:()=>submit(input),quick:(text:string)=>submit(text,true),
     select:(field:Field,value:string)=>setSession(old=>choose(old,field,value)),
+    exclude:(field:Field)=>setSession(old=>exclude(old,field)),
     confirm:(accept:boolean)=>setSession(old=>resolve(old,accept)),
     skip:()=>setSession(skip),
     resume:()=>setSession(old=>({...old,done:false})),

@@ -35,6 +35,15 @@ export function resolve(state:Session, accept:boolean):Session {
     editing:state.editing && !pending[state.editing] ? state.editing : undefined};
 }
 
+// Removing a suggestion never erases an earlier confirmed value or skip.
+export function exclude(state: Session, field: Field): Session {
+  if(state.done || state.phase!=='exercise' || !state.pending?.[field])return state;
+  const pending={...state.pending};
+  delete pending[field];
+  if(!Object.keys(pending).length)return resolve(state,false);
+  return {...state,pending,suggested:undefined};
+}
+
 export function measurement(state: Session, body: BodyMeasurement | null): Session {
   const turns = state.turns.filter(t=>t.question).map(t=>
     ['mass','fat','ratio','muscle','weight','overview'].includes(t.topic)
@@ -68,10 +77,11 @@ export function prepare(state: Session, question: string) {
   const absence=negativeHistory(question,asked);
   const history=active && /배웠|해봤|다녔|경험/.test(q) && !metric && !/[?？]/.test(q);
   const confirms=!!state.pending && /^(?:네|예|맞아요|맞습니다)[.!]*$/.test(q);
-  const declines=!!state.pending && /^(?:아니요|아뇨|아니에요|취소|틀렸어요)[.!]*$/.test(q);
+  const declines=!!state.pending && (/^(?:아니요|아뇨|아니에요|취소|틀렸어요|다시답하기|다시답할게요|다시답하고싶어요)[.!]*$/.test(q)
+    || (!metric && !/[?？]|않|말아|지마/.test(q) && /(?:지워|빼|삭제해|제외해|철회해)(?:줘요?|주세요)[.!]*$|^(?:전부|모두)?(?:삭제|철회|취소)[.!]*$/.test(q)));
 
   if(topic!=='restriction' && topic!=='safety' && !revoke && (topic!=='finish' || absence)){
-    if(difficulty || schedule || absence || history || exerciseEdit || expressesGoal(question) ||
+    if(confirms || declines || difficulty || schedule || absence || history || exerciseEdit || expressesGoal(question) ||
       (active && (topic==='unknown' || topic==='check' && /\d+분/.test(q))
         && !/[?？]|궁금/.test(q)))topic='exercise';
   }
@@ -107,20 +117,30 @@ function exerciseReply(state:Session,plan:Plan,hint?:Followup):[Session,string] 
     if(time)proposed.minutes=time;
     if(place)proposed.place=place;
   }
-  const pending=Object.keys(proposed).length ? {...state.pending,...proposed} : undefined;
+  const hasProposal=Object.keys(proposed).length>0;
+  if(state.pending && !hasProposal){
+    const compact=question.replace(/\s/g,'');
+    const waiting=/^(?:음+|잠깐|잠시|조금만|생각|확인|기다려|제안)/.test(compact);
+    const disputed=/아니|아닌|아뇨|않|말고|취소|틀려|다시답|지워|삭제|철회|(?:안|못)(?:걸|가요|다녀|배워|해봤)|안(?:해|하)/.test(compact);
+    if(correction || disputed || (!waiting && !plan.cues.length))
+      return [resolve(state,false),'앞서 제안한 내용은 반영하지 않았어요. 다시 알려 주세요.'];
+    if(!plan.cues.length)return [next,'새로 기록한 내용은 없어요. 확인 중인 답변을 살펴봐 주세요.'];
+  }
+  const pending=hasProposal ? {...state.pending,...proposed} : state.pending;
   const base=pending && state.pendingConcerns ? {...state,concerns:state.pendingConcerns} : state;
-  const preview=projected(base,pending ?? {},plan.cues);
-  const suggested=remaining(preview).find(k=>k===hint?.next);
+  const preview=projected(base,proposed,plan.cues);
+  const suggested=remaining({...preview,answers:{...preview.answers,...pending}}).find(k=>k===hint?.next);
   next={...next,pending,suggested,concerns:pending ? state.concerns : preview.concerns,
     pendingConcerns:pending ? preview.concerns : undefined};
+  if(pending && !hasProposal)return [next,'말씀하신 여건도 다음 질문에 반영할게요. 앞선 답변을 먼저 확인해 주세요.'];
   if(pending)return [next,'답변에서 운동 상담에 필요한 내용을 찾았어요.'];
   if(plan.cues.length)return [next,'운동을 이어가는 데 어떤 점을 고려하면 좋을지 함께 살펴볼게요.'];
-  if(state.pending)return [next,'앞서 제안한 내용은 반영하지 않았어요. 다시 알려 주세요.'];
   if(state.phase==='exercise')return [next,'아직 기록하지 않았어요. 아래 질문에 짧게 답하거나 선택지를 눌러 주세요.'];
   return [next,explain('exercise',state.body)];
 }
 
 export function reply(state:Session, plan:Plan, assistance?:Assistance):Session {
+  if(state.done)return state;
   const {question,revoke}=plan;
   const choice = assistance?.kind==='explanation' ? assistance.topic : undefined;
   const accepted = choice && choice!=='unknown' && (plan.topic==='unknown' || plan.topic===choice);

@@ -15,7 +15,7 @@ export function BodyChat({close}: {close:()=>void}) {
   const chat = useRef<HTMLDivElement>(null);
   const [editing,setEditing] = useState(false);
   const [dirty,setDirty] = useState(false);
-  const {session,busy,ai,setAI,input,status,cancel,changeBody,type,send,quick,select,resume,confirm,skip}=useBodyChat();
+  const {session,busy,ai,setAI,input,status,cancel,changeBody,type,send,quick,select,resume,confirm,exclude,skip}=useBodyChat();
   const {body,turns,done}=session;
   const held=session.phase==='held';
   const exercise=session.phase==='exercise';
@@ -65,7 +65,7 @@ export function BodyChat({close}: {close:()=>void}) {
             {turn.method==='이전 질문' && <button type="button" disabled={busy} onClick={()=>{if(!input || window.confirm('작성 중인 질문을 바꿀까요?'))type(turn.question);}}>질문 불러오기</button>}
           </div>
         </div>)}
-        <ExercisePanel session={session} busy={busy} select={select} confirm={confirm} skip={skip}/>
+        <ExercisePanel session={session} busy={busy} select={select} confirm={confirm} exclude={exclude} skip={skip}/>
         {busy && <p role="status">로컬 AI가 질문을 읽고 있어요…</p>}
         {status && <p role="status">{status}</p>}
         <div className="bc-choices">

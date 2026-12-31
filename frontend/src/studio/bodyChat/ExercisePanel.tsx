@@ -14,27 +14,33 @@ const options:Record<Field,string[]>={
   experience:questions.experience[2].slice(0,3),
 };
 
-export function ExercisePanel({session,busy,select,confirm,skip}:
-  Pick<Chat,'session'|'busy'|'select'|'confirm'|'skip'>) {
+export function ExercisePanel({session,busy,select,confirm,exclude,skip}:
+  Pick<Chat,'session'|'busy'|'select'|'confirm'|'exclude'|'skip'>) {
   const {answers,phase,done,pending,skipped,editing,suggested}=session;
   const held=phase==='held';
   if (phase==='questions' || (held && !Object.values(answers).some(Boolean))) return null;
   const next = nextField(session);
-  const review = pending && !done;
+  const reviewing = fields.filter(field=>pending?.[field]);
   const prompt = next==='goal' ? '운동으로 가장 바라는 변화가 뭔가요?' : next && questions[next][0];
   const filled = fields.filter(field=>answers[field] || skipped.includes(field));
   return <section className="bc-answer bc-interview" aria-label="운동 상담 내용">
     {filled.length>0 && <div className="bc-record">
       {filled.map(field=><div key={field} className="bc-line">
         <span>{answers[field] ? labels[field]+' · '+answers[field] : '나중에 확인 · '+labels[field]}</span>
-        {!done && !held && !review && <button type="button" disabled={busy} aria-label={labels[field]+' 수정'}
+        {!done && !held && !pending && <button type="button" disabled={busy} aria-label={labels[field]+' 수정'}
           onClick={()=>select(field,'')}>수정</button>}
       </div>)}
     </div>}
     {held ? <p>기존에 선택한 여건이에요. 제한을 먼저 확인해야 하므로 운동 상담은 보류했어요.</p>
-      : review ? <>
+      : pending && !done ? <>
         <strong>이렇게 이해했는데 맞나요?</strong>
-        {fields.map(k=>pending[k] && <p key={k}>{labels[k]} · {pending[k]}</p>)}
+        <div className="bc-record">
+          {reviewing.map(k=><div className="bc-line" key={k}>
+            <span>{labels[k]} · {pending[k]}</span>
+            {reviewing.length>1 && <button type="button" disabled={busy} aria-label={labels[k]+' 제안 제외'}
+              onClick={()=>exclude(k)}>제외</button>}
+          </div>)}
+        </div>
         {fields.some(k=>pending[k] && answers[k] && answers[k]!==pending[k]) &&
           <p>확인하면 기존 답변 중 위 항목만 바뀌어요.</p>}
         <div className="bc-choices">
