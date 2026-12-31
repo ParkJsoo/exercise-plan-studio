@@ -1,4 +1,4 @@
-import { useState, useRef, type ComponentProps } from 'react';
+import { useLayoutEffect, useState, useRef, type ComponentProps } from 'react';
 import { Activity, ArrowRight, BriefcaseBusiness, ChevronRight, Dumbbell, FileScan, Footprints, History, MessageCircle, Scale, ShieldCheck } from 'lucide-react';
 import type { BodyChat } from '../BodyChat';
 import { Library, type Collection } from './Library';
@@ -21,6 +21,18 @@ export function PersonalHome() {
   const [failed,setFailed]=useState(false);
   const heading=useRef<HTMLHeadingElement>(null);
   const opener=useRef<HTMLElement|null>(null);
+  const previousScreen=useRef(screen);
+  const returning=useRef(false);
+  // Restore focus at commit time, before the user's next input can take focus.
+  useLayoutEffect(()=>{
+    if(returning.current && !chat) {
+      returning.current=false;
+      if(opener.current?.isConnected)opener.current.focus({preventScroll:true});
+      else heading.current?.focus();
+    } else if(previousScreen.current!==screen)heading.current?.focus();
+    previousScreen.current=screen;
+  },[screen,chat]);
+
   async function open(props:Destination) {
     if(loading)return;
     opener.current=document.activeElement as HTMLElement;
@@ -33,11 +45,8 @@ export function PersonalHome() {
     finally { setLoading(false); }
   }
   function close() {
+    returning.current=true;
     setChat(undefined);
-    requestAnimationFrame(()=>{
-      if(opener.current?.isConnected)opener.current.focus({preventScroll:true});
-      else heading.current?.focus();
-    });
   }
   return <main className="studio personal">
     <div inert={!!chat || loading}>
@@ -46,7 +55,7 @@ export function PersonalHome() {
           <span className="ph-brand"><Activity size={29} strokeWidth={2.8} aria-hidden="true"/>운동상담 스튜디오</span>
           <nav aria-label="개인 상담">
             {screens.map(name=><button key={name} aria-current={name===screen?'page':undefined}
-              onClick={()=>{setFailed(false);setScreen(name);requestAnimationFrame(()=>heading.current?.focus());}}>{name}</button>)}
+              onClick={()=>{setFailed(false);setScreen(name);}}>{name}</button>)}
           </nav>
           <a href="?studio=1"><BriefcaseBusiness size={17} aria-hidden="true"/>전문가 작업실</a>
         </div>

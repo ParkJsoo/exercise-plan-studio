@@ -161,3 +161,19 @@ test('직접 고른 측정일을 비교하고 다른 단위와 다른 창에서 
   await expect(page.getByRole('table')).toHaveCount(0);
   await expect(page.getByRole('article')).toHaveCount(0);
 });
+
+test('메뉴 전환 직후 비밀번호 입력으로 이동한 초점을 다음 프레임에 빼앗지 않는다',async({page})=>{
+  await page.goto('/');
+  // A locked record is sufficient. No decryption or credentials are needed.
+  await page.evaluate(()=>localStorage.setItem('exercise-plan-studio.personal.v1','locked'));
+  await page.getByRole('button',{name:'내 체성분'}).click();
+  const target=page.getByRole('button',{name:'내 운동',exact:true});
+  await target.evaluate(async button=>{
+    if(!(button instanceof HTMLButtonElement))throw Error("메뉴 버튼이 필요합니다.");
+    button.click();
+    await Promise.resolve();
+    document.querySelector<HTMLInputElement>('input[type=password]')!.focus();
+    await new Promise<void>(done=>requestAnimationFrame(()=>done()));
+  });
+  await expect(page.getByLabel('개인 상담 비밀번호')).toBeFocused({timeout:1000});
+});
