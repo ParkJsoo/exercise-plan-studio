@@ -99,3 +99,39 @@ Training used 196 synthetic notes with a cutoff of December 27, 2026. Each metho
 | Candidate | 30 | 19 | 4 | 11 | 0 |
 
 The candidate made six fewer false selections but missed nine more requests. Total correct decisions fell from 52 to 49, so the registry retained the step 126 adapter.
+
+## What happens with more requests in the middle?
+
+All nine additional misses by the weekly candidate were the middle sentence of three. Both runs started at step 126 and used 196 notes, the same abstention share, training settings and 98 steps. Training examples with a request in position two of three rose from 13 to 24. Three-sentence abstentions fell from 52 to 38.
+
+We kept the first 84 notes, cycled four new endings on single requests only and removed some context from withdrawals. Wording, length and batch composition can change too, so this comparison cannot isolate position. The original 64 notes informed the change. Another 32 synthetic notes, including eight middle requests, were kept out of training.
+
+| Method | Original / 64 | Middle / 9 | New / 32 | Middle / 8 | New misses / 20 | New false selections / 12 |
+|---|---:|---:|---:|---:|---:|---:|
+| Rules | 58 | 8 | 31 | 8 | 0 | 1 |
+| Base | 43 | 9 | 21 | 8 | 0 | 9 |
+| Previous step 126 | 52 | 9 | 25 | 8 | 2 | 5 |
+| Weekly candidate | 49 | 0 | 18 | 0 | 10 | 3 |
+| Changed mix | 52 | 8 | 25 | 7 | 4 | 2 |
+
+On the 32 new notes the changed mix also selected one wrong sentence. Middle requests recovered against the weekly candidate. Total correct tied step 126 while misses on the original set rose from two to nine. Rules led on both sets. This single synthetic run changed neither the app nor the weekly registry.
+
+Rescore [saved predictions](../../evals/selector/balanced-result.json) from the repository root. The scorer checks training and inference fingerprints. Its own file was later updated to accept a path and is excluded from that check.
+
+```sh
+python3.12 -m evals.selector.analysis
+```
+
+After the comparison above, reuse MODEL and RUN in that MLX environment. Use two new output directories. The first command rebuilds the weekly control for December 27, 2026.
+
+```sh
+HF_HUB_OFFLINE=1 python - "$MODEL" "$RUN/comparison" <<'PY'
+from datetime import date
+from pathlib import Path
+import sys
+from evals.selector.pipeline import tick
+tick(Path(".local/control-1227"), Path(sys.argv[1]).resolve(), Path(sys.argv[2]), date(2026,12,27))
+PY
+python -m evals.selector.balance "$MODEL" "$RUN/comparison" .local/control-1227/runs/2026-12-27 .local/balance-01
+python -m evals.selector.analysis .local/balance-01/balanced-result.json
+```
