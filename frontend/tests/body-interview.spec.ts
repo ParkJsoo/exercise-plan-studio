@@ -64,7 +64,7 @@ test('상담 도중 AI가 남은 질문을 골라 확인 후 이어가고, 거�
   await box.getByLabel(/로컬 AI로 질문 분류/).check();
   await box.getByRole('textbox').fill('체력을 키우고 싶어요. 평소에 산책해요.');
   await click('질문 보내기');
-  await click('맞아요');
+  await click('모두 맞아요');
   await expect(box.getByText('로컬 AI가 고른 다음 질문')).toBeVisible();
   expect(requests).toHaveLength(1);
   expect(requests[0].allowed).toEqual(['place','minutes','experience']);

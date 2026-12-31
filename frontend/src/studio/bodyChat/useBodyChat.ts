@@ -62,7 +62,7 @@ export function useBodyChat() {
     send:()=>submit(input),quick:(text:string)=>submit(text,true),
     select:(field:Field,value:string)=>setSession(old=>choose(old,field,value)),
     exclude:(field:Field)=>setSession(old=>exclude(old,field)),
-    confirm:(accept:boolean)=>setSession(old=>resolve(old,accept)),
+    confirm:(accept:boolean,field?:Field)=>setSession(old=>resolve(old,accept,field)),
     skip:()=>setSession(skip),
     resume:()=>setSession(old=>({...old,done:false})),
   };

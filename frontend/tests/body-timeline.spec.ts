@@ -87,7 +87,7 @@ test('일정 때문에 운동이 줄었다는 답변은 추가 호출이나 같�
   const panel=dialog.locator('.bc-interview');
   await expect(panel).toContainText('평소 활동 · 거의 못 하고 있어요');
   await expect(panel).toContainText('이어가기 어려운 이유 · 야근 때문에');
-  await click('맞아요');
+  await click('모두 맞아요');
   await click('퇴근 후');
   await click('집');
   await click('20분');

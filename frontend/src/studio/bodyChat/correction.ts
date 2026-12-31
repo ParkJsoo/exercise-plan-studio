@@ -1,12 +1,18 @@
 import rules from '../../../../data/consultation-history.json' with {type:'json'};
 import { minutesValue, signals } from '../visit/interview/extract';
 import { aboutSomeoneElse } from './history';
-import { fields, type Field, type Interview } from './interview';
+import { fields, type Answers, type Field, type Interview } from './interview';
 
-export type Correction =
+type Single =
   | {kind:'replace'; field:Field; value:string}
   | {kind:'ask'; field:Field}
   | {kind:'unclear'};
+
+type Decision = {field:Field; accept:boolean};
+
+export type Correction = Single
+  | {kind:'batch'; changes:Answers; retry:Field[]}
+  | {kind:'review'; decisions:Decision[]};
 
 // Field names and complete answers are separate. A label never authorizes
 // extracting a fragment of a longer, uncertain or negative answer.
@@ -50,8 +56,7 @@ const again=/^(?:다시\s*(?:답할게요|알려드릴게요|말할게요)|(?:�
 
 // Compare against the proposal currently on screen first. Never use a stale
 // reference to replace a more recent proposal or a different confirmed field.
-export function correctionFor(s:Interview,text:string):Correction|undefined {
-  if(text.length>160)return;
+function single(s:Interview,text:string,grouped=false):Single|undefined {
   const line=text.trim().replace(/[.!。?？]+$/,'').trim()
     .replace(/^(?:아까|방금|앞에서)(?:\s*말한|\s*말했던)?\s*/,'');
   const label=fields.find(key=>names[key].test(line));
@@ -59,8 +64,9 @@ export function correctionFor(s:Interview,text:string):Correction|undefined {
   const againOnly=!!label && again.test(rest);
   const change=rest.match(/^(.+?)\s*(?:아니라|아니고|말고)\s*(.*)$/);
   const replacement=(change?.[2] ?? rest).trim();
-  if(!change && !againOnly && !request.test(replacement))return;
-  const value=replacement.replace(request,'').trim();
+  if(!grouped && !change && !againOnly && !request.test(replacement))return;
+  const suffix=grouped && !request.test(replacement) ? groupedRequest : request;
+  const value=grouped && identify(replacement) ? replacement : replacement.replace(suffix,'').trim();
   // A final 가 can be part of the word (요가). Compare the literal
   // before attempting a reading with a subject particle removed.
   const old=change?.[1]?.trim();
@@ -73,7 +79,7 @@ export function correctionFor(s:Interview,text:string):Correction|undefined {
   const target=label || known || (previous ? previous.map(identify).find(Boolean) : identify(value));
   if(!target)return;
   if(aboutSomeoneElse(text) || signals(text).privateNote || /[?？]/.test(text))return {kind:'unclear'};
-  const ask:Correction={kind:'ask',field:target};
+  const ask:Single={kind:'ask',field:target};
   if(againOnly || (old && known!==target) || identify(value)!==target)return ask;
   if(target==='minutes'){
     const minutes=value.match(/^([1-9]\d{0,2}\s*분)/)?.[1];
@@ -81,4 +87,71 @@ export function correctionFor(s:Interview,text:string):Correction|undefined {
     return {kind:'replace',field:target,value:minutes};
   }
   return {kind:'replace',field:target,value};
+}
+
+// Require complete item-level decisions. In particular, a partial refusal
+// must not reach the general "discard all" command.
+function decision(text:string):Decision|undefined {
+  const field=fields.find(key=>names[key].test(text));
+  if(!field)return;
+  const action=compact(text.replace(names[field],''))
+    .replace(/^(?:의?제안|항목)?(?:만|은|는|을|를|이|가)?/,'');
+  const accept=/^(?:맞아요|맞습니다|확인(?:할게요|해줘요?|해주세요|합니다)|반영해(?:줘요?|주세요))$/.test(action);
+  const reject=/^(?:그대로(?:둘게요|요|유지할게요|두세요)?|(?:제외|취소)(?:할게요|해줘요?|해주세요)?|빼(?:줘요?|주세요)|틀렸어요|아니에요)$/.test(action);
+  if(accept || reject)return {field,accept};
+}
+
+function review(text:string):Correction|undefined {
+  const field=fields.find(key=>names[key].test(text));
+  if(!field)return;
+  const rest=compact(text.replace(names[field],''));
+  if(!/^(?:의?제안|항목)?(?:만|은|는|을|를|이|가)?(?:맞|확인|반영|그대로|제외|취소|빼|틀렸|아니에요)/.test(rest))return;
+  const parts=text.split(/\s*[,，]\s*|(?<=맞고|확인하고|그대로 두고|그대로두고)\s+/);
+  const decisions:Decision[]=[];
+  for(const [index,part] of parts.entries()){
+    const clause=index===parts.length-1 ? part : part.replace(/맞고$/,'맞아요')
+      .replace(/확인하고$/,'확인할게요').replace(/그대로\s*두고$/,'그대로');
+    const item=decision(clause);
+    if(!item || decisions.some(d=>d.field===item.field))return {kind:'unclear'};
+    decisions.push(item);
+  }
+  return {kind:'review',decisions};
+}
+
+const groupedRequest=/(?:으)?로(?:\s*(?:바꾸고|하고|변경하고|수정하고|정정하고|해\s*(?:줘요?|주세요)))?$/;
+const boundary=/\s*[,，]\s*(?:그리고\s*)?|(?<=바꾸고|변경하고|수정하고|정정하고|로\s하고|로하고)\s+|\s+그리고\s+/;
+
+// An uncertain ending can govern every preceding clause. Only a complete
+// request, an explicit contrast, or a bare value may close the group.
+function completeEnding(part:string) {
+  if(request.test(part) || groupedRequest.test(part))return true;
+  const key=fields.find(k=>names[k].test(part));
+  const value=key ? part.replace(names[key],'').replace(/^\s*(?:은|는|을|를|만)?\s*/,'') : part;
+  return !!identify(value.split(/아니라|아니고|말고/).at(-1) ?? '');
+}
+
+function batch(s:Interview,line:string):Correction|undefined {
+  const parts=line.split(boundary);
+  if(parts.length<2 || !parts.some(p=>request.test(p) || groupedRequest.test(p) || /아니라|아니고|말고/.test(p)))return;
+  if(aboutSomeoneElse(line) || signals(line).privateNote || !completeEnding(parts.at(-1) ?? '') ||
+    /[?？]|\d[.,，]\d|취소|철회|아니에요|지마|지않|말아|말았|할까요|될까요|바꿀까요/.test(compact(line)))return {kind:'unclear'};
+  const changes:Answers={};
+  const retry=new Set<Field>();
+  for(const part of parts){
+    const item=single(s,part,true);
+    // Never split away an unrecognized subject, qualification or condition.
+    if(!item || item.kind==='unclear')return {kind:'unclear'};
+    const key=item.field;
+    if(item.kind==='ask' || changes[key] || retry.has(key)){
+      delete changes[key];
+      retry.add(key);
+    }else changes[key]=item.value;
+  }
+  return {kind:'batch',changes,retry:[...retry]};
+}
+
+export function correctionFor(s:Interview,text:string):Correction|undefined {
+  if(text.length>160)return;
+  const line=text.trim().replace(/[.!。]+$/,'').trim();
+  return (s.pending && review(line)) || batch(s,line) || single(s,line);
 }

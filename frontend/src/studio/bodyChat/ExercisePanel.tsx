@@ -20,10 +20,9 @@ export function ExercisePanel({session,busy,select,confirm,exclude,skip}:
   const held=phase==='held';
   if (phase==='questions' || (held && !Object.values(answers).some(Boolean))) return null;
   const next = nextField(session);
-  const reviewing = fields.filter(field=>pending?.[field]);
   const prompt = next==='goal' ? '운동으로 가장 바라는 변화가 뭔가요?' : next && questions[next][0];
   const activeEdit=!pending && !done && !held ? editing : undefined;
-  const filled = fields.filter(field=>field!==activeEdit && (answers[field] || skipped.includes(field)));
+  const filled = fields.filter(field=>field!==activeEdit && (done || !pending?.[field]) && (answers[field] || skipped.includes(field)));
   return <section className="bc-answer bc-interview" aria-label="운동 상담 내용">
     {filled.length>0 && <div className="bc-record">
       {filled.map(field=><div key={field} className="bc-line">
@@ -33,22 +32,7 @@ export function ExercisePanel({session,busy,select,confirm,exclude,skip}:
       </div>)}
     </div>}
     {held ? <p>기존에 선택한 여건이에요. 제한을 먼저 확인해야 하므로 운동 상담은 보류했어요.</p>
-      : pending && !done ? <>
-        <strong>이렇게 이해했는데 맞나요?</strong>
-        <div className="bc-record">
-          {reviewing.map(k=><div className="bc-line" key={k}>
-            <span>{labels[k]} · {pending[k]}</span>
-            {reviewing.length>1 && <button type="button" disabled={busy} aria-label={labels[k]+' 제안 제외'}
-              onClick={()=>exclude(k)}>제외</button>}
-          </div>)}
-        </div>
-        {fields.some(k=>pending[k] && answers[k] && answers[k]!==pending[k]) &&
-          <p>확인하면 기존 답변 중 위 항목만 바뀌어요.</p>}
-        <div className="bc-choices">
-          <button type="button" className="primary" disabled={busy} onClick={()=>confirm(true)}>맞아요</button>
-          <button type="button" disabled={busy} onClick={()=>confirm(false)}>다시 답하기</button>
-        </div>
-      </> : !done && next ? <>
+      : pending && !done ? <ProposalReview session={session} busy={busy} confirm={confirm} exclude={exclude}/> : !done && next ? <>
         <small>{editing
           ? labels[next]+' 수정 중'+(answers[next] ? ' · 기존 답변 '+answers[next] : '')
           : suggested===next ? '로컬 AI가 고른 다음 질문' : '운동 상담'}</small>
@@ -60,4 +44,33 @@ export function ExercisePanel({session,busy,select,confirm,exclude,skip}:
         </div>
       </> : <p>전문가와 상의할 내용이에요. 현재 불편한 증상과 운동 제한을 함께 확인한 뒤 종목과 분량을 정하세요.</p>}
   </section>;
+}
+
+function ProposalReview({session,busy,confirm,exclude}:Pick<Chat,'session'|'busy'|'confirm'|'exclude'>) {
+  const {answers,pending}=session;
+  const reviewing=fields.filter(key=>pending?.[key]);
+  const multiple=reviewing.length>1;
+  return <>
+    <strong>{multiple ? '항목별로 확인해 주세요' : '이렇게 이해했는데 맞나요?'}</strong>
+    <div className="bc-record">
+      {reviewing.map(key=><div className="bc-line bc-proposal" key={key}>
+        <div>
+          <span>{labels[key]} · {pending?.[key]}</span>
+          {answers[key] && answers[key]!==pending?.[key] && <small>기존 답변 · {answers[key]}</small>}
+        </div>
+        {multiple && <div className="bc-actions">
+          <button type="button" disabled={busy} aria-label={labels[key]+' 제안 확인'}
+            onClick={()=>confirm(true,key)}>확인</button>
+          <button type="button" disabled={busy} aria-label={labels[key]+' 제안 제외'}
+            onClick={()=>exclude(key)}>제외</button>
+        </div>}
+      </div>)}
+    </div>
+    <div className="bc-choices">
+      <button type="button" className="primary" disabled={busy} onClick={()=>confirm(true)}>
+        {multiple ? '모두 맞아요' : '맞아요'}
+      </button>
+      <button type="button" disabled={busy} onClick={()=>confirm(false)}>다시 답하기</button>
+    </div>
+  </>;
 }

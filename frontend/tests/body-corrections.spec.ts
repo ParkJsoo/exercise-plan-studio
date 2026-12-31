@@ -70,7 +70,7 @@ test('기존 값 불일치·불확실한 표현은 강제로 덮어쓰지 않고
 
 test('정정과 측정값 변경, 보류·종료·타인·질문을 구분한다',()=>{
   for(const q of ['친구 장소를 야외로 바꿔 주세요','장소를 야외로 바꿔도 되나요?', '장소를 야외로 바꾸지 마세요',
-    '장소는 야외로, 운동 시간은 30분으로 바꿔 주세요','장소를 야외로 바꿔 주세요. 기록하지 마세요']){
+    '장소는 야외로, 운동 시간은 30분으로 바꾸지 마세요','장소를 야외로 바꿔 주세요. 기록하지 마세요']){
     const s=send(complete,q);
     expect(s.pending,q).toBeUndefined();
     expect(s.answers,q).toEqual(complete.answers);
@@ -100,7 +100,7 @@ test('확인된 답을 한 항목씩 바꾸고 후속 질문과 최종 요약을
   await dialog.getByLabel(/로컬 AI로 질문 분류/).check();
   await click('체력 키우기');
   await ask('예전에는 수영했는데 요즘은 야근 때문에 거의 못 하고 있어요.');
-  for(const item of ['맞아요','퇴근 후','집','20분'])await click(item);
+  for(const item of ['모두 맞아요','퇴근 후','집','20분'])await click(item);
   await ask(reason);
   await expect(panel).not.toContainText('어떤 부분에서');
   await click('맞아요');

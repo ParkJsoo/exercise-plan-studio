@@ -52,7 +52,7 @@ test('한 항목만 빼고 확인하면 해당 항목부터 다시 물어본다'
   await dialog.getByRole('textbox').fill(message);
   await click('질문 보내기');
   await click('평소 활동 제안 제외');
-  await click('맞아요');
+  await click('모두 맞아요');
   const panel=dialog.locator('.bc-interview');
   await expect(panel).toContainText('운동 경험 · 수영을 배웠어요');
   await expect(panel).not.toContainText('산책');

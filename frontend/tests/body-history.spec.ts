@@ -78,7 +78,7 @@ test('두 문장에 모델 요청 한 번으로 답하고 단일 질문과 용�
   await dialog.getByLabel(/로컬 AI로 질문 분류/).check();
   await send(message);
   await expect(dialog.getByText(/로컬 AI가 답변에서 찾은/)).toBeVisible();
-  await click('맞아요');
+  await click('모두 맞아요');
   await send('골격근량이 뭔가요?');
   await send('야근이 잦아요');
   await click('퇴근 후');

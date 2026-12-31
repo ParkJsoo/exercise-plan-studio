@@ -51,3 +51,8 @@ body:has(.body-chat[open]) { overflow:hidden }
 .studio .bc-choices button.primary { background:var(--accent); color:var(--paper); }
 .studio .bc-interview strong { font-size:18px; line-height:1.45; }
 .studio .bc-interview strong + p { color:var(--muted); font-size:15px; }
+.bc-proposal > div:first-child { min-width:0; overflow-wrap:anywhere; }
+.studio .bc-proposal small { margin:3px 0 0; color:var(--muted); }
+.bc-actions { display:flex; flex:none; gap:6px; }
+.studio .bc-actions button { padding-inline:10px; min-width:var(--target); }
+.studio .bc-actions button:first-child { background:var(--accent-soft); border-color:var(--accent); }
