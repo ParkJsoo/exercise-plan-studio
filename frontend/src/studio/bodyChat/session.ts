@@ -1,7 +1,7 @@
 import type { BodyMeasurement } from '../bodyMeasurement';
 import { classify, correctsMeasurement, explain, setting, type ExplanationTopic, type Topic } from '../bodyAdvice';
-import { fields, nextField, propose, expressesGoal, needsHealthReview, negativeHistory, editAnswer, type Field, type HistoryQuote, type Interview } from './interview';
-import { scheduleBarrier, scheduleFirst } from '../visit/interview/policy';
+import { remaining, projected, nextField, propose, expressesGoal, needsHealthReview, negativeHistory, editAnswer, type Field, type InterviewQuote, type Interview } from './interview';
+import { concerns, describesRepeatedStop, endsConversation } from './concerns';
 import { minutesValue } from '../visit/interview/extract';
 
 type Turn = { question: string; topic: Topic; method: string; answer: string };
@@ -29,9 +29,9 @@ export function skip(state:Session):Session {
 
 export function resolve(state:Session, accept:boolean):Session {
   if(state.done || state.phase!=='exercise' || !state.pending)return state;
-  const {pending,...rest}=state;
+  const {pending,pendingConcerns,...rest}=state;
   if(!accept)return {...rest,suggested:undefined};
-  return {...rest, answers:{...state.answers,...pending}, skipped:state.skipped.filter(k=>!pending[k]),
+  return {...rest, concerns:pendingConcerns ?? state.concerns, answers:{...state.answers,...pending}, skipped:state.skipped.filter(k=>!pending[k]),
     editing:state.editing && !pending[state.editing] ? state.editing : undefined};
 }
 
@@ -49,14 +49,18 @@ export function prepare(state: Session, question: string) {
   const active=state.phase==='exercise';
   const asked=active ? nextField(state) : undefined;
   const q=question.normalize('NFKC').replace(/\s/g,'');
+  if(endsConversation(q))topic='finish';
+  else if(topic==='finish' && describesRepeatedStop(q))topic='unknown';
   const correction=/아니라|아니고|정정|수정|바꿔|잘못|틀렸|취소/.test(q);
   const metric=/수치|측정|인바디|체성분|체중|몸무게|골격근|근육|지방|결과지|신장|키(?:를|가|는|값)|%|kg|cm/i.test(q);
-  const exerciseContext=/목표|경험|장소|일정|시간|운동|활동|체력|근력|수영|걷기|집|공원|헬스장|야외|거실|퇴근|아침|저녁|점심|주말|오전|오후|\d+분/.test(q);
+  const exerciseContext=/목표|경험|장소|일정|시간|운동|활동|체력|근력|수영|걷기|야근|근무|기구|자세|집|공원|헬스장|야외|거실|퇴근|아침|저녁|점심|주말|오전|오후|\d+분/.test(q);
   const goalEdit=/목표/.test(q) && !/[\d%]|측정|결과지|수치/.test(q);
   const exerciseEdit=active && correction && (goalEdit || (!metric && (exerciseContext ||
     !!state.pending && /^(?:취소|틀렸어요|잘못답했어요)[.!]*$/.test(q))));
   const revoke=correctsMeasurement(question) && !exerciseEdit;
-  const scheduling=scheduleFirst(question) || scheduleBarrier(question);
+  const cues=metric && !expressesGoal(question) ? [] : concerns(question);
+  const difficulty=!metric && ((cues.length>0 && (active || q.includes('운동'))) ||
+    (asked==='barrier' && q.includes('부담') && !/[?？]|궁금/.test(q)));
   const current=state.pending?.minutes || state.answers.minutes;
   const settingAnswer=setting(question,current);
   const schedule=settingAnswer && (active || q.includes('운동')) && (!settingAnswer.time || minutesValue(settingAnswer.time))
@@ -67,8 +71,8 @@ export function prepare(state: Session, question: string) {
   const declines=!!state.pending && /^(?:아니요|아뇨|아니에요|취소|틀렸어요)[.!]*$/.test(q);
 
   if(topic!=='restriction' && topic!=='safety' && !revoke && (topic!=='finish' || absence)){
-    if(schedule || absence || history || exerciseEdit || expressesGoal(question) ||
-      (active && (scheduling && !metric || topic==='unknown' || topic==='check' && /\d+분/.test(q))
+    if(difficulty || schedule || absence || history || exerciseEdit || expressesGoal(question) ||
+      (active && (topic==='unknown' || topic==='check' && /\d+분/.test(q))
         && !/[?？]|궁금/.test(q)))topic='exercise';
   }
   const safety=topic==='safety' || (topic!=='restriction' && (active || topic==='exercise' || topic==='finish')
@@ -76,11 +80,11 @@ export function prepare(state: Session, question: string) {
   if((safety && topic!=='finish') || (state.phase==='held' && (topic==='restriction' || topic==='exercise')))topic='safety';
 
   const proposals=topic==='exercise' ? propose(exerciseEdit ? editAnswer(question) : question,asked) : {};
-  return {question,topic,schedule,revoke,asked,proposals,scheduling,safety,correction,confirms,declines};
+  return {question,topic,schedule,revoke,asked,proposals,cues,safety,correction,confirms,declines};
 }
 export type Plan=ReturnType<typeof prepare>;
 
-type Followup = { kind:'followup'; next?:Field; history:HistoryQuote[] };
+type Followup = { kind:'followup'; next?:Field; history:InterviewQuote[] };
 export type Assistance = {kind:'explanation'; topic:ExplanationTopic} | Followup;
 
 function exerciseReply(state:Session,plan:Plan,hint?:Followup):[Session,string] {
@@ -104,10 +108,13 @@ function exerciseReply(state:Session,plan:Plan,hint?:Followup):[Session,string] 
     if(place)proposed.place=place;
   }
   const pending=Object.keys(proposed).length ? {...state.pending,...proposed} : undefined;
-  const suggested=fields.find(k=>k===hint?.next && !next.answers[k] && !pending?.[k] && !next.skipped.includes(k));
-  next={...next,pending,suggested,scheduling:state.scheduling || plan.scheduling};
+  const base=pending && state.pendingConcerns ? {...state,concerns:state.pendingConcerns} : state;
+  const preview=projected(base,pending ?? {},plan.cues);
+  const suggested=remaining(preview).find(k=>k===hint?.next);
+  next={...next,pending,suggested,concerns:pending ? state.concerns : preview.concerns,
+    pendingConcerns:pending ? preview.concerns : undefined};
   if(pending)return [next,'답변에서 운동 상담에 필요한 내용을 찾았어요.'];
-  if(plan.scheduling)return [next,'일정에 맞춰 운동할 수 있는 때를 살펴볼게요.'];
+  if(plan.cues.length)return [next,'운동을 이어가는 데 어떤 점을 고려하면 좋을지 함께 살펴볼게요.'];
   if(state.pending)return [next,'앞서 제안한 내용은 반영하지 않았어요. 다시 알려 주세요.'];
   if(state.phase==='exercise')return [next,'아직 기록하지 않았어요. 아래 질문에 짧게 답하거나 선택지를 눌러 주세요.'];
   return [next,explain('exercise',state.body)];
@@ -121,7 +128,7 @@ export function reply(state:Session, plan:Plan, assistance?:Assistance):Session 
   const method = accepted ? '로컬 AI가 고른 설명' : '기본 안내';
   let next=state.body && revoke ? measurement(state,null) : state;
   let answer=explain(topic,next.body);
-  if(plan.safety || topic==='safety')next={...next,phase:'held',editing:undefined,pending:undefined,suggested:undefined};
+  if(plan.safety || topic==='safety')next={...next,phase:'held',editing:undefined,pending:undefined,pendingConcerns:undefined,suggested:undefined};
   if(topic==='exercise') [next,answer]=exerciseReply(next,plan,assistance?.kind==='followup' ? assistance : undefined);
   return {...next,done:topic==='finish',turns:[...next.turns,{question,topic,method,answer}]};
 }

@@ -8,7 +8,7 @@ Body composition input is optional. Confirm the person’s consent and your righ
 
 1. Choose **체성분 상담** (body composition Q&A) on the initial screen. Try a sample question without a report, or open **결과지 입력** and enter the measurement date and relevant items. For an image or PDF, compare the readings with the original as described below. Use your own data only.
 2. Confirm the comparison and select **확인하고 설명 보기**. Try synthetic values of 72 kg body weight, 18 kg body fat mass and 25% body fat. Ask “18이랑 25가 왜 달라요?” (Why are 18 and 25 different?) followed by “어떻게 계산해요?” (How is it calculated?). Use **결과지 입력 수정** for corrections. Numbers typed into chat do not overwrite measurements.
-3. Stop after the explanation or select **운동 상담 이어가기**. Try “체력을 키우고 싶어요. 평소에 산책해요.” (I want to build stamina. I usually take walks.) Select **맞아요** if the proposed answers are correct. Follow-ups cover the remaining topics among goals, activity, location, time available and experience. Scheduling constraints such as overtime can prompt a question about suitable times of day.
+3. Stop after the explanation or select **운동 상담 이어가기**. Try “체력을 키우고 싶어요. 평소에 산책해요.” (I want to build stamina. I usually take walks.) Select **맞아요** if the proposed answers are correct. Follow-ups cover the remaining topics among goals, activity, location, time available and experience. Try “운동을 매번 그만둬요” (I keep giving up on exercise). The chat asks what made it difficult to continue. Frequent overtime prompts a question about when you have time. If equipment feels unfamiliar, the chat asks what you need help with.
 4. Use a quick reply, skip a question or edit earlier answers. Explicit settings such as “집에서 20분씩 운동하고 싶어요” (I want to exercise at home for 20 minutes) may appear immediately. Check proposed changes to existing answers. You can ask about measurements without losing the interview. Detected symptoms or restrictions put exercise questions on hold.
 5. **여기까지 들을게요** pauses the conversation. Closing the dialog clears the data and conversation. This screen has no transfer to the professional workspace, saving or printing.
 
@@ -16,7 +16,7 @@ The browser combines prepared explanations based on [InBody’s description of t
 
 After [local AI setup](getting-started.md#local-ai-setup), enable **로컬 AI로 질문 분류·다음 질문 선택**. The API on the same computer can select an explanation topic or suggest excerpts and the next topic. The browser checks suggestions against the original answer and remaining topics, then displays a prepared question. If question selection fails, the interview continues in the default order. For an explanation topic failure, resend the question or turn off the option.
 
-The API receives one typed Korean message and, when needed, interview field names, completion status and scheduling cues. Omit names and identifiers. The model receives no report, separate measurement fields or earlier messages. The browser handles example buttons, messages with digits and some sensitive expressions directly.
+The API receives one typed Korean message and, when needed, interview field names, completion status, scheduling cues and cues about difficulties with exercise. Omit names and identifiers. The model receives no report, separate measurement fields or earlier messages. The browser handles example buttons, messages with digits and some sensitive expressions directly.
 
 ## Input and confirmation
 

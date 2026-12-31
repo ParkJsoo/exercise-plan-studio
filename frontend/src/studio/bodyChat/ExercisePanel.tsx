@@ -5,6 +5,8 @@ import type { Chat } from './useBodyChat';
 
 const options:Record<Field,string[]>={
   goal:['체력 키우기','체지방 관리','근력 키우기'],
+  barrier:[...questions.barrier[2],'혼자 하니 재미가 없어요'],
+  support:questions.support[2],
   availability:questions.availability[2],
   activity:['거의 하지 않아요','생활 속 걷기','규칙적인 운동'],
   place:['집','야외','운동 시설'],

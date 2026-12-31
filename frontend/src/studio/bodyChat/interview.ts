@@ -1,10 +1,13 @@
 import { allowedQuote, extract, minutesValue, signals } from '../visit/interview/extract';
 import type { Turn } from '../visit/interview/types';
-import { scheduleBarrier, scheduleFirst } from '../visit/interview/policy';
-import { hasVisitLimit } from '../visit/transcript';
+import { scheduleBarrier } from '../visit/interview/policy';
+import { concernAnswer, conditional, concerns, type Concern } from './concerns';
+import { hasVisitLimit, thirdParty } from '../visit/transcriptSignals';
 import { setting } from '../bodyAdvice';
 
-export const fields = ['goal','availability','activity','place','minutes','experience'] as const;
+const core = ['goal','activity','place','minutes','experience'] as const;
+export const fields = [...core,...conditional] as const;
+
 export type Field = typeof fields[number];
 export type Answers = Partial<Record<Field,string>>;
 export type Interview = {
@@ -13,11 +16,22 @@ export type Interview = {
   skipped: Field[];
   editing?: Field;
   suggested?: Field;
-  scheduling?: boolean;
+  concerns?: Concern[];
+  pendingConcerns?: Concern[];
 };
 
+// A follow-up linked to a confirmed reason is recalculated on every edit.
 export function remaining(s: Interview) {
-  return fields.filter(key=>(key!=='availability' || s.scheduling) && !s.answers[key] && !s.skipped.includes(key));
+  const active=new Set([...(s.concerns ?? []), ...concerns(s.answers.barrier ?? '')]);
+  const priority=conditional.filter(key=>active.has(key));
+  return [...priority,...core].filter(key=>!s.answers[key] && !s.skipped.includes(key));
+}
+
+// Use the same projected answers for ranking and the eventual confirmation.
+export function projected(state:Interview, proposals:Answers, cues:Concern[]):Interview {
+  const active=new Set(state.concerns);
+  if(!proposals.barrier)for(const cue of cues)active.add(cue);
+  return {...state,answers:{...state.answers,...proposals},concerns:[...active]};
 }
 
 export function nextField(s: Interview): Field | undefined {
@@ -27,7 +41,7 @@ export function nextField(s: Interview): Field | undefined {
   return open.at(0);
 }
 
-export const labels = {goal:'목표',availability:'가능한 때',activity:'평소 활동',place:'장소',minutes:'가능 시간',experience:'운동 경험'};
+export const labels = {goal:'목표',barrier:'이어가기 어려운 이유',support:'도움이 필요한 부분',availability:'가능한 때',activity:'평소 활동',place:'장소',minutes:'가능 시간',experience:'운동 경험'};
 const goal=/건강(?:관리|을?위해)|체력|근력|근육|감량|다이어트|체지방|살을?빼|지구력|체중관리|유연성|근비대/;
 const intention=/키우|기르|늘리|올리|줄이|빼|관리|빼고|싶|목표|향상|증가|감량|개선|강화|증진/;
 
@@ -68,14 +82,16 @@ function answerTurn(text:string, asked?:Field):Turn {
 
 // Suggestions must be attributable to whole clauses. A proposed field is never
 // an accepted answer until the user has checked it against the original text.
-export type HistoryQuote = { field: 'activity' | 'experience'; quote: string };
-export function propose(text:string, asked?:Field, history:readonly HistoryQuote[]=[]):Answers {
+export type InterviewQuote = { field: 'activity' | 'experience' | 'barrier'; quote: string };
+export function propose(text:string, asked?:Field, quotes:readonly InterviewQuote[]=[]):Answers {
   const result:Answers={};
   const flags=signals(text);
   const absence=negativeHistory(text,asked);
   if(absence)return absence;
-  if(flags.privateNote || flags.hold || needsHealthReview(text) ||
-    /않|아니|말고|잘못|없|못|안\s*(?:하|해|가|걸)|모르|몰라|취소|정정|[~∼～–—-]|\d[.,]\d/.test(text) || /[?？]|(?:어떻게|뭔가요|무엇|왜|궁금)|(?:[가-힣]+씨의)/.test(text))return result;
+  if(flags.privateNote || flags.hold || thirdParty.test(text.replace(/\s/g,'')) || needsHealthReview(text))return result;
+  const response=concernAnswer(text,asked);
+  if(response && !flags.caution)return {[response]:text};
+  if(/않|아니|말고|잘못|없|못|안\s*(?:하|해|가|걸)|모르|몰라|취소|정정|[~∼～–—-]|\d[.,]\d/.test(text) || /[?？]|(?:어떻게|뭔가요|무엇|왜|궁금)|(?:[가-힣]+씨의)/.test(text))return result;
   const ambiguous=new Set<Field>();
   function add(field:Field, value:string) {
     if(ambiguous.has(field))return;
@@ -94,6 +110,7 @@ export function propose(text:string, asked?:Field, history:readonly HistoryQuote
     }
     const goalStatement=expressesGoal(clause) || (asked==='goal' && /^(체력|근력|감량|다이어트|근비대|체지방관리)$/.test(q));
     if(goalStatement && !/예전|작년|했었|싶었|원했/.test(q)) add('goal',clause);
+    if(concerns(clause).length)continue;
     const turn=answerTurn(clause,asked);
     const schedule=setting(clause);
     if(schedule?.time && minutesValue(schedule.time)){
@@ -106,7 +123,7 @@ export function propose(text:string, asked?:Field, history:readonly HistoryQuote
       if(item.field==='minutes' && minutesValue(item.quote)) add('minutes',item.quote);
       if(item.field==='place' && /가능|여유/.test(q) && item.quote!==clause)add('place',item.quote);
     }
-    if(goalStatement || scheduleBarrier(clause) || scheduleFirst(clause) ||
+    if(goalStatement ||
       /가능|여유|싶|예정|앞으로|려고|할래|계획|할수있|하면|좋겠|시작하/.test(q))continue;
     if(/운동[은이]?처음|초보|배웠|경험|해봤|해본|다녔/.test(q)){
       add('experience',clause);
@@ -116,8 +133,10 @@ export function propose(text:string, asked?:Field, history:readonly HistoryQuote
       add('activity',clause);
     }
   }
-  for(const {field,quote} of history) {
-    if(field==='activity' && (scheduleBarrier(text) || scheduleFirst(text)))continue;
+  for(const {field,quote} of quotes) {
+    if(field==='barrier'){
+      if(asked!=='barrier' || /[.!。].+|[?？]|아마|같아요|혹은|거나|또는/.test(text))continue;
+    }else if(concerns(text).length)continue;
     if(!result[field] &&
        quote===text && allowedQuote(answerTurn(text,asked),field,quote)) add(field,quote);
   }

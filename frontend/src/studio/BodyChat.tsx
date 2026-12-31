@@ -85,7 +85,7 @@ export function BodyChat({close}: {close:()=>void}) {
         </div>
         {localDevice() && <label><input type="checkbox" checked={ai} disabled={busy} onChange={event=>setAI(event.target.checked)}/>
           로컬 AI로 질문 분류·다음 질문 선택</label>}
-        {ai && <small>현재 한글 문장과 질문 항목, 응답 여부, 일정 단서를 이 기기의 서버로 보내요. 이름과 연락처는 빼주세요.</small>}
+        {ai && <small>현재 한글 문장과 질문 항목, 응답 여부, 일정과 운동을 이어가기 어려운 점에 관한 단서를 이 기기의 서버로 보내요. 이름과 연락처는 빼주세요.</small>}
       </form>}
       <div className="bc-foot"><span>닫으면 대화와 입력 자료가 지워져요.</span>
         <a href={source} target="_blank" rel="noopener noreferrer">인바디 지표 설명 근거 ↗</a></div>
