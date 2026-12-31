@@ -4,7 +4,7 @@ import re
 
 from evals import consultation_clauses as clauses, consultation_candidates as alternatives
 from evals import consultation_requests as requests, consultation_recheck as recheck
-from . import consultation_wording as wording
+from . import consultation_text as signals
 from .consultation_requests import INTRODUCTION
 
 CHOICE = {"type": "object", "properties": {"index": {"type": "integer"}},
@@ -20,10 +20,10 @@ _PRIVATE = re.compile(
 
 
 def permitted(text):
-    compact = wording.compact(text)
-    return not (wording.PRIVATE.search(compact) or wording.PERSON.search(text) or wording.PERSON.search(compact)
+    compact = signals.compact(text)
+    return not (signals.PRIVATE.search(compact) or signals.PERSON.search(text) or signals.PERSON.search(compact)
                 or _PRIVATE.search(compact) or INTRODUCTION.search(text)
-                or wording.INJECTION.search(compact) or re.search(r"[\x00-\x1f\u200b-\u200f\u202a-\u202e]", text))
+                or signals.INJECTION.search(compact) or re.search(r"[\x00-\x1f\u200b-\u200f\u202a-\u202e]", text))
 
 
 async def locate(text, generate):

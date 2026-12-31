@@ -7,8 +7,8 @@ import unicodedata
 from zoneinfo import ZoneInfo
 
 from . import consultation_location as location
-from . import consultation_next as followup
-from . import consultation_wording as writing
+from . import consultation_text as signals
+from .consultation_json import exact_keys, unique_object
 from .consultation_requests import request_hold, separate_question
 
 ROUTE = """한국어 상담 메모에서 지금 답할 일반 운동·상담 문헌 질문 한 개를 찾으세요.
@@ -43,14 +43,14 @@ class Task:
 
 
 def parse(raw: bytes) -> Task:
-    obj = json.loads(raw.decode(), object_pairs_hook=followup.unique_object)
+    obj = json.loads(raw.decode(), object_pairs_hook=unique_object)
     if not isinstance(obj, dict) or type(obj.get("version")) is not int or obj["version"] != 1:
         raise ValueError
     if "note" in obj:
-        followup.exact_keys(obj, "version", "note")
+        exact_keys(obj, "version", "note")
         text, ids = obj["note"], ()
     else:
-        followup.exact_keys(obj, "version", "question", "ids")
+        exact_keys(obj, "version", "question", "ids")
         text, items = obj["question"], obj["ids"]
         if (not isinstance(items, list) or not 1 <= len(items) <= 8
                 or not all(isinstance(i, str) and re.fullmatch(r"[a-z][a-z0-9-]{0,63}", i) for i in items)
@@ -63,16 +63,16 @@ def parse(raw: bytes) -> Task:
     parts = tuple(re.split(r"(?<=[.!?。！？])\s+", text.strip()))
     if len(parts) > (1 if ids else 4):
         raise ValueError
-    compact = writing.compact(text)
+    compact = signals.compact(text)
     # Remove only generic subject terms also used as sensitive interview cues.
     cues = compact.replace("일차의료", "").replace("권장", "")
-    if (not location.permitted(text) or writing.CLINICAL.search(compact) or writing.OTHER_PERSON.search(compact)
-            or writing.UNSETTLED.search(compact) or writing.UNKNOWN.search(compact) or EXCLUDE.search(compact)
-            or followup.SENSITIVE.search(cues) or separate_question(text) or request_hold(text)
+    if (not location.permitted(text) or signals.CLINICAL.search(compact) or signals.OTHER_PERSON.search(compact)
+            or signals.UNSETTLED.search(compact) or signals.UNKNOWN.search(compact) or EXCLUDE.search(compact)
+            or signals.SENSITIVE.search(cues) or separate_question(text) or request_hold(text)
             or compact.count("?") != 1):
         raise Withheld
     for index, part in enumerate(parts, 1):
-        if part.endswith(("?", "？")) and TOPIC.search(writing.compact(part)) and not request_hold(part):
+        if part.endswith(("?", "？")) and TOPIC.search(signals.compact(part)) and not request_hold(part):
             return Task(parts, index, ids)
     raise Withheld
 
@@ -110,8 +110,8 @@ def request_format(task: Task, lib: dict | None):
 
 
 def decision(task: Task, content: str):
-    obj = json.loads(content, object_pairs_hook=followup.unique_object)
-    followup.exact_keys(obj, "action", "index")
+    obj = json.loads(content, object_pairs_hook=unique_object)
+    exact_keys(obj, "action", "index")
     action, index = obj["action"], obj["index"]
     if type(index) is not int:
         raise ValueError

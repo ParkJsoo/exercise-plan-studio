@@ -3,7 +3,7 @@ from collections import Counter
 import json
 import re
 
-from backend.app.consultation_wording import INJECTION, PERSON, compact
+from backend.app.consultation_text import INJECTION, PERSON, compact
 from evals.consultation import clean, parse, require
 from evals.consultation_spans import _context, verified_records
 

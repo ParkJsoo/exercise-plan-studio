@@ -15,6 +15,7 @@ from .local_model import MODEL, generate
 from . import body_question
 from . import consultation_agent as agent
 from . import consultation_next as followup
+from . import consultation_text as signals
 from . import consultation_wording as writing
 from . import consultation_location as location
 from .consultation_requests import request_hold, separate_question
@@ -192,7 +193,7 @@ async def assist(request: Request, task: Literal["wording", "locate", "excerpts"
         return reply(400)
     if not text or len(text) > (280 if locate_question else 1000):
         return reply(400)
-    if writing.PRIVATE.search(writing.compact(text)) or (write and writing.PERSON.search(text)):
+    if signals.PRIVATE.search(signals.compact(text)) or (write and signals.PERSON.search(text)):
         return reply(422)
     if locate_question and not location.permitted(text):
         return reply(422)

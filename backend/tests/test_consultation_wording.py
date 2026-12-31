@@ -5,7 +5,7 @@ import httpx
 import pytest
 
 from backend.app import consultation as api
-from backend.app import local_model
+from backend.app import local_model, wording_model
 from backend.app import consultation_wording as phrases
 from backend.app.consultation_wording import wording
 from backend.app.main import app
@@ -34,6 +34,21 @@ def test_recalled_correction_preserves_a_displayable_follow_up():
     assert not draft["question"]
     assert "달라졌는지" in draft["check"]
     assert not phrases.PRIVATE.search(phrases.compact(draft["check"]))
+
+
+def test_model_fields_are_named_and_parsing_does_not_authorize_display():
+    raw = json.dumps({key: f"  {value}  " for key, value in reversed(DATA.items())})
+    assert wording_model.decode(raw) == wording_model.WordingDraft(**DATA)
+    assert wording(NOTE, raw) == result()
+    # The very same quote can be present but attributed to another speaker.
+    withheld = wording("친구가 말했어요. " + NOTE, raw)
+    assert not any(withheld[field] for field in DATA)
+
+
+def test_wording_contract_is_checked_even_when_source_is_withheld():
+    with pytest.raises(ValueError):
+        wording("비공개 메모", json.dumps({"check": "시간"}))
+    assert result("비공개 메모") == dict(evidence="", question="", summary="", check="", fallback=[])
 
 
 def test_fields_and_evidence():

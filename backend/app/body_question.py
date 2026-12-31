@@ -2,8 +2,8 @@
 import json
 import re
 
-from . import consultation_wording as writing
-from .consultation_next import unique_object
+from . import consultation_text as signals
+from .consultation_json import unique_object
 from .consultation_requests import INTRODUCTION
 
 TOPICS = ("fat", "ratio", "mass", "muscle", "weight", "change", "unknown")
@@ -21,11 +21,11 @@ SCHEMA = {"type": "object", "additionalProperties": False, "required": ["topic"]
 
 
 def permitted(question: str) -> bool:
-    compact = writing.compact(question)
+    compact = signals.compact(question)
     return bool(re.fullmatch(r"[가-힣 ?!.,%]{2,160}", question) and re.search("[가-힣]", compact)
                 and not INTRODUCTION.search(question)
                 and not any(rule.search(compact) for rule in (
-                    writing.PRIVATE, writing.PERSON, writing.DIRECTIVE, writing.CLINICAL))
+                    signals.PRIVATE, signals.PERSON, signals.DIRECTIVE, signals.CLINICAL))
                 and not re.search("씨|담당|작성자|내담자|방문자|신청자|차트|아이디|코치|트레이너|보호자|생년|주민|연락|전화|거주|성함|제한|금지|병력|질병|질환|의료", compact))
 
 

@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import unicodedata
 
-from backend.app.consultation_wording import PERSON, PRIVATE, compact
+from backend.app.consultation_text import PERSON, PRIVATE, compact
 
 SPLITS = ("train", "valid", "test")
 TAGS = {"fact", "intent", "past", "denied", "withdrawn", "corrected",

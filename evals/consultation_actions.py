@@ -2,7 +2,7 @@
 import re
 
 from backend.app.consultation_source import EXCLUDE
-from backend.app.consultation_wording import UNSETTLED, compact
+from backend.app.consultation_text import UNSETTLED, compact
 from evals import consultation_boundaries as boundaries, consultation_requests as requests
 from evals.consultation_context import _veto
 from evals.consultation_location import sentence_ranges

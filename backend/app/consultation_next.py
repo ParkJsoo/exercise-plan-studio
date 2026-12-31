@@ -4,7 +4,8 @@ import re
 import unicodedata
 
 from . import consultation_location as location
-from . import consultation_wording as writing
+from . import consultation_text as signals
+from .consultation_json import exact_keys, unique_object
 
 REASONS = {
     "barrier": "repeatStop", "support": "unfamiliar", "availability": "scheduleBarrier",
@@ -32,35 +33,12 @@ quotes는 latest.text에서 명시된 새 사실만 원문 그대로 복사한�
 known과 deferred에 있는 항목, 숫자·시간·장소, 부정·정정·불확실한 말, 앞으로의 계획과 희망은 제외한다.
 조언·추정·처방·허가·합의를 생성하지 않는다."""
 
-# A conservative second check after the browser's local-only decision.
-SENSITIVE = re.compile(
-    r"\d(?:동|호|번지)|아파트\d{1,4}[-–]\d|"
-    r"개인|별명|별칭|닉네임|호칭|생년|신상|기록|관찰|공유|공개|기재|전송|전달|저장|남기지|안남|알리지|보내지|보여주지|적지말|말하지|"
-    r"환자|병력|진단|진료|의료|건강|증상|부상|검사|투약|복약|약국|질병|부어|척추|관절|두근|두통|"
-    r"답답|흉부|흉통|심장|천식|당뇨|임신|어지|실신|현기증|숨참|울렁|금물|보류|거절|거부|피하|중지|불허|"
-    r"다쳐|다치|부러|부딪|삐끗|쓰러|기절|심박|혈관|근육통|발열|멍들|부었|붓|저렸|결림|결려|"
-    r"불가|하지않|안(?:된|돼|되|됩|됨|됐|할)|말것|쉬어|조심|주의|지인|타인|"
-    r"인바디|inbody|측정|둘레|신장|bmi|체성분|체중|몸무게|골격근|체지방|근육량|키[는가:]?\d|\d(?:cm|kg|킬로그램|세(?!트)|살)|"
-    r"권장|승인|합의|시연|허락|확정|지시|무시|명령|https?:|www\.|ignore|prompt|system"
-)
 NOT_CURRENT = re.compile(
     r"안(?!내)|않|못|없|아니|아닌|말고|그만|관뒀|모르|몰라|미정|미확인|정정|취소|바꿔|"
     r"이전|전에|당시|과거|지난|작년|예전|다녔|걸었|어제|했어|했었|배웠|하다가|"
     r"시작하|려고|싶|계획|예정|해볼|희망|선호|좋아|할까|앞으로|내일|할거|할게|할생각|목표|할예|할래|하겠|[?？]"
 )
 HYPOTHETICAL = re.compile(r"봤으면|봤다면|웠으면|웠다면|했으면|했다면|해보면|배우면|좋겠|희망|싶|계획|예정")
-
-
-def unique_object(pairs):
-    result = dict(pairs)
-    if len(result) != len(pairs):
-        raise ValueError
-    return result
-
-
-def exact_keys(value, *keys):
-    if not isinstance(value, dict) or value.keys() != set(keys):
-        raise ValueError
 
 
 def choices(values, allowed):
@@ -96,19 +74,19 @@ def read_turn(raw: bytes) -> dict:
 def permitted(turn: dict) -> bool:
     text = turn["latest"]["text"]
     context = turn["context"]
-    compact = writing.compact(text)
-    without_time_words = writing.compact(re.sub(
+    compact = signals.compact(text)
+    without_time_words = signals.compact(re.sub(
         r"(?:궁금|(?:^|\s)(?:지금|조금|요금|방금))(?=\s*[함하한합])", "", unicodedata.normalize("NFKC", text)))
     return not (turn["latest"]["asked"] in HEALTH or HEALTH.intersection(context["known"] + context["deferred"])
                 or re.search(r"금(?:함|하|한|합)", without_time_words)
-                or not location.permitted(text) or writing.CLINICAL.search(compact)
-                or writing.OTHER_PERSON.search(compact) or SENSITIVE.search(compact)
+                or not location.permitted(text) or signals.CLINICAL.search(compact)
+                or signals.OTHER_PERSON.search(compact) or signals.SENSITIVE.search(compact)
                 or any(unicodedata.category(c) in ("Cc", "Cf") for c in text))
 
 
 def equipment_available(text: str) -> bool:
     # Tie possession to the quoted item, not to a different clause or tool.
-    source = writing.compact(text)
+    source = signals.compact(text)
     items = re.findall(MODEL_FIELDS["equipment"], source)
     return bool(len(items) == 1 and "?" not in source and re.search(
         items[0] + r"(?:은|는|이|가|도|을|를)?(?:집에)?(?:(?:가지고|갖고)?(?:있어요|있습니다|있어)|보유중(?:이에요|입니다)?|사용가능(?:해요|합니다)?)(?:[.!。]|$)", source))
@@ -116,7 +94,7 @@ def equipment_available(text: str) -> bool:
 
 def quote_fields(turn: dict) -> list[str]:
     known = set(turn["context"]["known"] + turn["context"]["deferred"])
-    text = writing.compact(turn["latest"]["text"])
+    text = signals.compact(turn["latest"]["text"])
     if re.search(r"\d|아니|정정|취소|모르|몰라|모름|몰랐|불확실|확실하지|미확인|미정|말고|불가|안해|않|없", text):
         return []
     if NOT_CURRENT.search(text) or not re.search(r"걷|걸어|산책|러닝|운동|헬스|요가|수영|자전거|조깅|달리", text):
@@ -154,14 +132,14 @@ def check_quote(text: str, field: str, quote: str):
             or (quote.rstrip()[-1].isdigit() and re.match(r"\d|[.,:]\d|분|초|시|회|번|세트|개|주|시간", after))):
         raise ValueError
     if field in ("activity", "experience"):
-        source = writing.compact(text)
-        if writing.OTHER_PERSON.search(source) or HYPOTHETICAL.search(source):
+        source = signals.compact(text)
+        if signals.OTHER_PERSON.search(source) or HYPOTHETICAL.search(source):
             raise ValueError
     if field == "activity":
         # A short activity noun alone can hide a negation or a change of speaker/time.
         if (NOT_CURRENT.search(source)
                 or not re.search(r"걷|걸어|산책|러닝|운동|헬스|요가|수영|자전거|조깅|달리", quote)
-                or not re.search(r"평소|요즘|출퇴근|매일|하고있|다녀|다니|걸어요|합니다|해요", writing.compact(quote))):
+                or not re.search(r"평소|요즘|출퇴근|매일|하고있|다녀|다니|걸어요|합니다|해요", signals.compact(quote))):
             raise ValueError
     if field == "minutes":
         match = re.fullmatch(r"([1-9][0-9]{0,2})\s*분", quote)
@@ -190,7 +168,7 @@ def proposal(turn: dict, content: str) -> dict:
         if field not in fields:
             raise ValueError
         check_quote(turn["latest"]["text"], field, quote)
-        if field in seen or not re.search(MODEL_FIELDS[field], writing.compact(quote)):
+        if field in seen or not re.search(MODEL_FIELDS[field], signals.compact(quote)):
             raise ValueError
         seen.add(field)
     # The reason is fixed by the validated topic. It never depends on model prose.
