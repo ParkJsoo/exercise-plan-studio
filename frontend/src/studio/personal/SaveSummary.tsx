@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { PlanHandoff } from './PlanHandoff';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { X, Bookmark } from 'lucide-react';
 import type { Session } from '../bodyChat/session';
 import { fields, labels, type Field } from '../bodyChat/fields';
@@ -57,7 +58,8 @@ export function PasswordForm({action,submit,create=false,busy=false}:{
   </form>;
 }
 
-export function SaveSummary({session}:{session:Session}) {
+export function SaveSummary({session,enter}:{session:Session;enter:(screen:ReactElement)=>void}) {
+  const [includeBody,setIncludeBody]=useState(false);
   const dialog=useRef<HTMLDialogElement>(null);
   const [opened,setOpened]=useState(false);
   const [review,setReview]=useState(false);
@@ -87,7 +89,7 @@ export function SaveSummary({session}:{session:Session}) {
   for(const field of hidden)delete shared[field];
   const question=session.turns.filter(turn=>turn.question && turn.topic!=='finish' && turn.topic!=='exercise').at(-1);
   return <>
-    <button type="button" onClick={()=>{setReview(false);setHidden([]);setExternal(false);setOpened(true);}} aria-haspopup="dialog"><Bookmark size={17} aria-hidden="true"/>요약·저장</button>
+    <button type="button" onClick={()=>{setReview(false);setIncludeBody(false);setHidden([]);setExternal(false);setOpened(true);}} aria-haspopup="dialog"><Bookmark size={17} aria-hidden="true"/>요약·저장</button>
     {opened && <dialog className="ph-summary" ref={dialog} aria-label={review?'전문가와 함께 보기':'상담 요약'} data-review={review}
       onCancel={event=>{event.preventDefault();if(!saving)setOpened(false);}}>
       <div className="ph-row"><h2>{review?'운동 상담 검토용':'상담 요약'}</h2>
@@ -95,7 +97,10 @@ export function SaveSummary({session}:{session:Session}) {
       </div>
       {review ? <>
         <Summary session={{...session,answers:shared,skipped:[]}} view="exercise"/>
+        {includeBody && session.body && <p>{session.body.measuredOn} 측정 · {session.body.values.map(row=>
+          metricName(row.metric)+' '+row.value+row.unit).join(' · ')}</p>}
         <p>본인이 공유한 항목만 표시합니다. 증상과 제한 사항은 별도로 확인해 주세요. 종목·강도·분량은 아직 정하지 않았습니다.</p>
+        <PlanHandoff session={session} hidden={hidden} includeBody={includeBody} enter={enter}/>
         <button type="button" onClick={()=>setReview(false)}>내 요약으로 돌아가기</button>
       </> : <>
       {question && <><h3>최근 질문</h3><p>{question.question}</p><p>{question.answer}</p></>}
@@ -103,7 +108,10 @@ export function SaveSummary({session}:{session:Session}) {
       <Summary session={session} selection={canReview ? {hidden,toggle:field=>setHidden(old=>
         old.includes(field)?old.filter(item=>item!==field):[...old,field])} : undefined}/>
       {canReview && <>
-        <p>선택한 답변과 운동 보류 여부만 따로 열어요. 이 선택은 개인 기록 저장에 영향을 주지 않아요.</p>
+        {session.body && !measurementWarning(session.body) && <label className="ph-share-values">
+          <input type="checkbox" checked={includeBody} onChange={e=>setIncludeBody(e.target.checked)}/>
+          측정일과 확인한 수치도 함께 보기</label>}
+        <p>선택한 항목과 운동 보류 여부만 따로 열어요. 이 선택은 개인 기록 저장에 영향을 주지 않아요.</p>
         <button type="button" disabled={saving || !Object.keys(shared).length} onClick={()=>{setReview(true);dialog.current?.scrollTo(0,0);}}>전문가와 함께 보기</button>
       </>}
       <hr/>

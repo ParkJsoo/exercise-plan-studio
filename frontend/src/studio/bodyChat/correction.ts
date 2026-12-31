@@ -101,6 +101,15 @@ function decision(text:string):Decision|undefined {
   if(accept || reject)return {field,accept};
 }
 
+// General dismissals may also mention an excluded exercise. Only exempt
+// complete decisions with no free text from the plan handoff's safety check.
+export function isProposalDecision(text:string) {
+  if(text.length>160)return false;
+  const line=text.trim().replace(/[.!。]+$/,'').trim();
+  return review(line)?.kind==='review' ||
+    /^(?:(?:이|그)?제안(?:은|을)?(?:전부|모두)?|전부|모두)(?:제외해|빼)(?:줘요?|주세요)$/.test(compact(line));
+}
+
 function review(text:string):Correction|undefined {
   const field=fields.find(key=>names[key].test(text));
   if(!field)return;

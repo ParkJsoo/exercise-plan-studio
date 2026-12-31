@@ -6,6 +6,8 @@
 
 Use [**체성분 상담 시작** (body composition Q&A)](public-docs/en/body-input.md) to check measurements from an InBody report and ask about topics such as the difference between fat mass and body fat percentage. You can describe your goals and usual activity in Korean without a report. Review the extracted answers and continue with the remaining questions. An optional local model can select the next question. This screen does not provide individual prescriptions or exercise clearance.
 
+Choose **요약·저장 → 전문가와 함께 보기 → 전문가와 운동계획 준비** (Summary and save → View with a professional → Prepare a plan together) to use selected answers in a draft with a professional. Measurements are opt-in. Opening the draft clears unsaved personal chat data.
+
 The core features run in the browser. For a single visit, an optional local model on the same computer can help draft the client’s question, a summary and a follow-up. The professional checks these against the note and confirms what the client agreed to.
 
 [**LLM experiment · Selecting the current request in Korean notes**](public-docs/en/selector.md) — LoRA fine-tuning on 84 synthetic notes improved Qwen3 4B from 30 to 35 correct decisions on 40 separate test notes. The rules scored 37. Rescore predictions with Python alone or run [weekly training and model comparisons](public-docs/en/selector.md#recurring-training-on-synthetic-notes) separately from the app.

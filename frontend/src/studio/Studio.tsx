@@ -52,10 +52,14 @@ import { factComplete, MemberReviewPrompt, StrengthHistory } from './Intake';
 type SavedPlan = { snapshot: FinalizedPlan; body: BodyMeasurement | null };
 
 type VisitContext = { member: Member; body: BodyMeasurement | null; bodyRevision: number };
-export function Studio({entry}:{entry?:Entry}) {
-  return <VaultProvider>{initial=><StudioSession entry={initial?entry:undefined}/>}</VaultProvider>;
+export { PersonalPlanSetup } from './personal/PersonalPlanSetup';
+export type PersonalDraft=Omit<VisitPlan,'origin'> & {origin?:never};
+type StudioStart={entry?:Entry;personalDraft?:PersonalDraft};
+
+export function Studio(props:StudioStart) {
+  return <VaultProvider>{initial=><StudioSession {...(initial?props:{})}/>}</VaultProvider>;
 }
-function StudioSession({entry}:{entry?:Entry}) {
+function StudioSession({entry,personalDraft}:StudioStart) {
   const [generation,reset]=useState(0);
   const seed = useRef<VisitContext | null>(null);
   const [visiting, setVisiting] = useState(entry==='visit' || entry==='memo' || entry==='guided' || entry==='archive' ? entry : null);
@@ -72,7 +76,7 @@ function StudioSession({entry}:{entry?:Entry}) {
         suspended={!!linked} onPlan={(initial,unsaved)=>setLinked({initial,unsaved})}
         onExit={()=>{reset(v=>v+1);setVisiting(null);}} />}
     {(!visiting || linked) && <PlanStudio entry={generation===0 && !linked?entry:undefined} key={'plan'+generation}
-      initial={linked?.initial} unsavedVisit={!!linked?.unsaved} back={()=>setLinked(null)}
+      initial={linked?.initial ?? (generation===0 ? personalDraft : undefined)} unsavedVisit={!!linked?.unsaved} back={()=>setLinked(null)}
       releaseVisit={releaseVisit} onNew={()=>{if(releaseVisit())reset(v=>v+1);}}
       onArchive={()=>{if(releaseVisit()){reset(v=>v+1);setVisiting('archive');}}}
       onVisit={(context,mode)=>{if(!releaseVisit())return;seed.current=context;reset(v=>v+1);setVisiting(mode);}} />}
@@ -80,7 +84,7 @@ function StudioSession({entry}:{entry?:Entry}) {
 }
 function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,releaseVisit }: {
   entry?:Entry; onArchive:()=>void; onNew:()=>void; onVisit:(context:VisitContext|null,mode:VisitMode)=>void;
-  initial?:VisitPlan;unsavedVisit:boolean;back:()=>void;releaseVisit:()=>boolean;
+  initial?:VisitPlan|PersonalDraft;unsavedVisit:boolean;back:()=>void;releaseVisit:()=>boolean;
 }) {
   const vault=useVault();
   const [origin,setOrigin]=useState(initial?.origin);
@@ -514,7 +518,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
       const saved = loadWorkspace({getItem:()=>stored.raw},key);
       if (!saved) throw new Error('이 브라우저에 저장된 작업이 없습니다.');
       const {restoredFinals,continuation:restoredLink,reopen,draft}=restoreDraft(saved,key===workKey ? finals : []);
-      if(initial && !releaseVisit())return;
+      if(initial?.origin && !releaseVisit())return;
       setOrigin(saved.setup.visitOrigin);
       setWorkKey(key);baseline.current=raw;
       setSwitching(null);setConfirmedBy('');setPendingSource(null);setFocusTarget(null);
@@ -660,9 +664,9 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
     setStep(stage);
     setError('');
   };
-  const planOrigin=(initial || (origin && step!=='start' && step!=='output')) && <div className="visit-plan-origin no-print">
+  const planOrigin=(initial?.origin || (origin && step!=='start' && step!=='output')) && <div className="visit-plan-origin no-print">
     {origin && <span>{origin.date} 상담 · 안내문 {origin.edition}판 기준{unsavedVisit?' · 상담 미저장':''}</span>}
-    {initial && <button type="button" disabled={vault.busy || !!picker || !!switching} onClick={()=>{
+    {initial?.origin && <button type="button" disabled={vault.busy || !!picker || !!switching} onClick={()=>{
       if(pendingChoice())return;
       if(!dirty || window.confirm('저장하지 않은 계획 변경을 닫고 상담으로 돌아갈까요?'))back();
     }}>상담으로 돌아가기</button>}

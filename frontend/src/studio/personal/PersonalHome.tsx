@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, useRef, type ComponentProps } from 'react';
+import { useLayoutEffect, useState, useRef, type ReactElement, type ComponentProps } from 'react';
 import { Activity, ArrowRight, BriefcaseBusiness, ChevronRight, Dumbbell, FileScan, Footprints, History, MessageCircle, Scale, ShieldCheck } from 'lucide-react';
 import type { BodyChat } from '../BodyChat';
 import { Library, type Collection } from './Library';
@@ -15,6 +15,7 @@ type Screen='홈' | Collection;
 const screens:Screen[]=['홈','내 체성분','내 운동','상담 기록'];
 
 export function PersonalHome() {
+  const [studio,setStudio]=useState<ReactElement>();
   const [screen,setScreen]=useState<Screen>('홈');
   const [chat,setChat]=useState<{View:typeof BodyChat;props:Destination}>();
   const [loading,setLoading]=useState(false);
@@ -48,6 +49,15 @@ export function PersonalHome() {
     returning.current=true;
     setChat(undefined);
   }
+  function enter(view:ReactElement) {
+    window.history.replaceState(null,'','?studio=1');
+    document.title='전문가 작업실 · 운동계획 스튜디오';
+    setChat(undefined);
+    opener.current=null;
+    setStudio(view);
+    window.scrollTo(0,0);
+  }
+  if(studio)return studio;
   return <main className="studio personal">
     <div inert={!!chat || loading}>
       <header className="ph-header">
@@ -92,6 +102,6 @@ export function PersonalHome() {
     </div>
     {loading && <p role="status" className="ph-banner">상담 화면을 열고 있어요.</p>}
     {failed && <p role="alert" className="ph-banner">상담을 열지 못했어요. 연결을 확인한 뒤 다시 시도하세요.<button onClick={()=>setFailed(false)}>닫기</button></p>}
-    {chat && <chat.View {...chat.props} close={close} renderActions={session=><SaveSummary session={session}/>}/>}
+    {chat && <chat.View {...chat.props} close={close} renderActions={session=><SaveSummary session={session} enter={enter}/>}/>}
   </main>;
 }

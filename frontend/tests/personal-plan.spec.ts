@@ -1,0 +1,187 @@
+import {expect,test,type Page} from '@playwright/test';
+import {initial, measurement, prepare, reply, resolve, type Session} from '../src/studio/bodyChat/session';
+import {personalSeed,composePersonalPlan} from '../src/studio/personal/planBridge';
+import {seoulDate} from '../src/studio/dates';
+import {generatePlan} from '../src/studio/plan/generate';
+import {reviewPlan} from '../src/studio/plan/review';
+
+const example:Session={...initial,phase:'exercise',answers:{
+  goal:'체력 키우기',activity:'생활 속 걷기',place:'집',experience:'운동 처음',minutes:'20분',
+}};
+const day=seoulDate();
+const checks={health:day,restrictions:day,current:day};
+const ask=(s:Session,text:string)=>reply(s,prepare(s,text));
+
+test('선택한 답변만 옮기고 확인되지 않은 목표와 시간, 건강 상태는 채우지 않는다',()=>{
+  const seed=personalSeed({...example,answers:{...example.answers,goal:'열심히 운동',minutes:'10~30분'}},['activity','place'],false);
+  expect(seed.goal).toBe('');
+  expect(seed.member.minutes).toBeNull();
+  expect(seed.member.activity).toBe('');
+  expect(seed.member.information.status).toBe('unknown');
+  expect(seed.member.restrictions.status).toBe('unknown');
+  expect(seed.member.health.status).toBe('unknown');
+  expect(seed.member.age).toBeNull();
+  expect(seed.member.daysPerWeek).toBeNull();
+  expect(JSON.stringify(seed)).not.toMatch(/생활 속 걷기|집/);
+});
+
+test('일부만 정정한 답변은 나머지 확인 후에만 실제 생성기에 전달한다',()=>{
+  const pair=ask(example,'장소는 야외로 바꾸고 시간은 30분으로 해줘');
+  const partial=resolve(pair,true,'place');
+  expect(()=>personalSeed(partial,[],false)).toThrow();
+  const seed=personalSeed(resolve(partial,false),[],false);
+  expect(seed.member.minutes).toBe(20);
+  const inputs={...seed.member,age:43,daysPerWeek:2,equipment:['맨몸']};
+  const draft=composePersonalPlan(seed,inputs,seed.goal,day,1,checks);
+  const schedule=(plan:typeof draft.plan)=>plan.sessions.map(({date,exercises})=>({
+    date,exercises:exercises.map(({id,...details})=>details),
+  }));
+  expect(schedule(draft.plan)).toEqual(schedule(generatePlan(draft.member,day,1)));
+  expect(draft.plan.origin).toBe('generated');
+  expect(draft.plan.sessions).toHaveLength(2);
+  expect(draft.member.information.value).toContain('야외');
+  expect(JSON.stringify(draft)).not.toContain('바꾸고');
+  expect(reviewPlan(draft.member,draft.plan).findings.filter(row=>row.blocking)).toEqual([]);
+  for(const key of ['health','restrictions','current'])
+    expect(()=>composePersonalPlan(seed,inputs,seed.goal,day,1,{...checks,[key]:'2020-01-01'})).toThrow();
+  for(const patch of [{health:{...inputs.health,status:'conflict' as const}},{activity:'아직 몰라요'},{age:17},{minutes:30},{age:121},{equipment:[]},{activity:'무릎 통증'}])
+    expect(()=>composePersonalPlan(seed,{...inputs,...patch},seed.goal,day,1,checks)).toThrow();
+});
+
+test('공유 해제로 제한을 무시하거나 보류·개인정보·정정 중인 기록을 계획에 넘길 수 없다',()=>{
+  for(const s of [
+    ...['걷기는 5분까지만 가능해요','걷기 최대 5분','걷기는 5분 이내','회당 5분 이하','최대 5분'].map(q=>ask(example,q)),
+    ask(example,'걷기는 하지 마세요'),ask(example,'스쿼트 빼 주세요'),
+    ask(example,'의료진이 운동을 제한했어요'), {...example,editing:'minutes'} as Session,
+    {...example,answers:{...example.answers,place:'집에서만 운동, 가슴 통증'}},
+    {...example,turns:ask(example,'운동은 안 할래요').turns},
+    {...example,answers:{...example.answers,experience:'비공개 메모'}},
+  ])expect(()=>personalSeed(s,['place'],false)).toThrow();
+});
+
+test('활동 부재와 제한 없음 답변은 전문가 확인 전까지 미확인으로 남긴다',()=>{
+  for(const text of ['운동을 거의 하지 않아요','운동 제한은 없어요']){
+    const s=resolve(ask({...example,editing:'activity'},text),true);
+    const seed=personalSeed({...s,editing:undefined},[],false);
+    expect(seed.member.restrictions.status).toBe('unknown');
+    expect(seed.member.health.status).toBe('unknown');
+    const inputs={...seed.member,age:43,daysPerWeek:2,equipment:['맨몸']};
+    expect(composePersonalPlan(seed,inputs,seed.goal,day,1,checks).plan.sessions).toHaveLength(2);
+  }
+});
+
+test('장소 제안 제외와 운동 선호를 운동 금지로 처리하지 않는다',()=>{
+  const pair=ask(example,'장소는 야외로 바꾸고 시간은 30분으로 해줘');
+  for(const text of ['이 제안은 제외해 주세요','전부 제외해줘'])
+    expect(personalSeed(ask(pair,text),[],false).member.minutes).toBe(20);
+  expect(()=>personalSeed(ask(pair,'스쿼트를 제외해 주세요'),[],false)).toThrow(/제한/);
+  const result=resolve(ask(pair,'장소만 제외해줘'),true);
+  expect(personalSeed(result,[],false).member.minutes).toBe(30);
+  for(const text of ['걷기 좋아해요','운동하고 싶어요']){
+    expect(personalSeed(resolve(ask(example,text),false),[],false).member.activity).toBe('생활 속 걷기');
+    expect(personalSeed({...example,answers:{...example.answers,activity:text}},[],false).member.activity).toBe('');
+  }
+});
+
+test('별도 동의한 체성분은 원문 메모를 제외하고 수치와 단위만 계획에 참고한다',()=>{
+  const measured=measurement(example,{
+    measuredOn:'2025-01-01',confirmedAt:'2025-01-02T00:00:00.000Z',confirmedBy:'본인',source:'manual',
+    conditions:'개인 측정 메모',device:'별도 기기명',values:[{metric:'fatPercent',unit:'%',value:24,page:null,region:'개인 위치 메모'}],
+  });
+  const held={...measured,body:{...measured.body!,conditions:'의료진이 운동을 금지했어요'}};
+  for(const share of [false,true])expect(()=>personalSeed(held,[],share)).toThrow(/보류/);
+  expect(personalSeed(measured,[],false).body).toBeNull();
+  const seed=personalSeed(measured,[],true);
+  expect(seed.body?.values[0]).toMatchObject({metric:'fatPercent',unit:'%',value:24});
+  expect(JSON.stringify(seed)).not.toMatch(/위치 메모|측정 메모|기기명/);
+  expect(()=>personalSeed(measurement(measured,null),[],true)).toThrow();
+});
+
+async function openReview(page:Page) {
+  const click=(name:string|RegExp)=>page.getByRole('button',{name,exact:typeof name==='string'}).click();
+  await page.goto('/');
+  await click(/운동 목표부터/);
+  for(const label of ['체력 키우기','생활 속 걷기','집','20분','운동 처음','여기까지 들을게요','요약·저장'])await click(label);
+  await page.getByLabel('장소 함께 보기').uncheck();
+  await click('전문가와 함께 보기');
+  return click;
+}
+
+for(const width of [390,834,1366])test(width+'px · 선택 공유에서 실제 편집과 전체 계획 검토까지',async({page})=>{
+  await page.setViewportSize({width,height:875});
+  const click=await openReview(page);
+  await click('전문가와 운동계획 준비');
+  const form=page.getByRole('dialog',{name:'전문가용 운동계획 준비'});
+  await expect(form).not.toContainText('장소 · 집');
+  await expect(form.getByLabel('기간 계획 목표')).toHaveValue('fitness');
+  await expect(form).toContainText('20분');
+  const create=form.getByRole('button',{name:'계획 초안 만들기'});
+  await expect(create).toBeDisabled();
+  await form.getByLabel('만 나이').fill('43');
+  await form.getByLabel('주당 가능 횟수').selectOption('2');
+  await form.getByLabel('사용 장비').selectOption('none');
+  const confirm=async()=>{
+    for(const name of [/현재 불편 없음/,/운동 제한 없음/,/같은 사람의/])await form.getByRole('checkbox',{name}).check();
+  };
+  await confirm();
+  await form.getByLabel('계획 기간').selectOption('1');
+  await expect(create).toBeDisabled();
+  await confirm();
+  page.once('dialog',d=>d.dismiss());
+  await create.click();
+  await expect(form.getByLabel('만 나이')).toHaveValue('43');
+  page.once('dialog',d=>d.accept());
+  await create.click();
+  await expect(page.getByLabel(/^\d+번 걷기 시간 \(분\)$/)).toBeVisible();
+  await expect(page).toHaveURL(/\?studio=1$/);
+  await expect(page.getByRole('dialog',{name:'체성분 상담'})).toHaveCount(0);
+  if(await page.getByRole('button',{name:'검토·확정',exact:true}).isVisible())await click('검토·확정');
+  await click('전체 계획 검토');
+  await expect(page.locator('#work-review .review-status')).toHaveText('현재 버전 검토 완료');
+  await expect(page.getByRole('button',{name:'회원용 계획 확정'})).toBeDisabled();
+});
+
+test('보류 상태는 검토용으로 볼 수 있지만 계획 준비를 열 수 없다',async({page})=>{
+  const click=await openReview(page);
+  await click('요약 닫기');
+  await click('대화 이어가기');
+  await page.getByLabel('체성분 질문').fill('무릎이 아파요');
+  await click('질문 보내기');
+  await click('요약·저장');
+  await click('전문가와 함께 보기');
+  await expect(page.getByRole('dialog',{name:'전문가와 함께 보기'})).toContainText('운동 상담 보류');
+  await expect(page.getByRole('button',{name:'전문가와 운동계획 준비'})).toHaveCount(0);
+});
+
+test('서울 자정이 지나면 이전 확인을 지우고 조건은 보존한다',async({page})=>{
+  await page.clock.install({time:new Date('2027-01-01T23:55:00+09:00')});
+  const click=await openReview(page);
+  await click('전문가와 운동계획 준비');
+  const form=page.getByRole('dialog',{name:'전문가용 운동계획 준비'});
+  await form.getByLabel('시작일').fill('2027-01-02');
+  await form.getByLabel('만 나이').fill('43');
+  for(const name of [/현재 불편 없음/,/운동 제한 없음/,/같은 사람의/])await form.getByRole('checkbox',{name}).check();
+  const create=form.getByRole('button',{name:'계획 초안 만들기'});
+  await expect(create).toBeEnabled();
+  await page.clock.fastForward(301000);
+  await expect(create).toBeDisabled();
+  await expect(form.locator('input:checked')).toHaveCount(0);
+  await expect(form.getByLabel('만 나이')).toHaveValue('43');
+});
+
+test('도구가 늦게 열려도 돌아간 뒤에는 이전 공유 선택을 사용하지 않는다',async({page})=>{
+  const click=await openReview(page);
+  let release!:()=>void;
+  const wait=new Promise<void>(resolve=>{release=resolve;});
+  await page.route(/\/planBridge-.*\.js$/,async route=>{await wait;await route.continue();});
+  await click('전문가와 운동계획 준비');
+  await click('내 요약으로 돌아가기');
+  await page.getByLabel('장소 함께 보기').check();
+  await page.getByLabel('목표 함께 보기').uncheck();
+  await click('전문가와 함께 보기');
+  release();
+  await click('전문가와 운동계획 준비');
+  const form=page.getByRole('dialog',{name:'전문가용 운동계획 준비'});
+  await expect(form).toContainText('장소 · 집');
+  await expect(form.getByLabel('기간 계획 목표')).toHaveValue('');
+});

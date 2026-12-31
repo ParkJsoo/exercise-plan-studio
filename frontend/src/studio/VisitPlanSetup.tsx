@@ -2,11 +2,11 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { CARDS, factReady, generatePlan, seoulDate, validDate, type Member, type Plan } from './model';
 import { type BodyMeasurement, metricName } from './bodyMeasurement';
-import { EquipmentEditor, FactEditor, goals } from './MemberEditor';
+import { FactEditor } from './MemberEditor';
 import { exerciseGate } from './visit/restrictions';
 import { unresolved } from './tools';
 import { planSeed, pendingPlanFacts } from './visit/planSeed';
-import { weekdayNames } from './weekdays';
+import { PlanFields } from './PlanFields';
 import { interviewAnswers } from './visit/memo';
 import { type VisitDraft, type VisitFinal } from './visit/types';
 import type { VisitOrigin } from './storage';
@@ -18,9 +18,7 @@ export type VisitPlan = {
 
 const facts=['information','health','restrictions'] as const;
 const names={information:'활동·실천 여건',health:'불편·건강 상태',restrictions:'담당자 운동 제한'};
-const range=(n:number)=>Array.from({length:n},(_,i)=>i+1);
 const choiceNames={prefer:'선호',avoid:'가급적 제외',exclude:'제외',unable:'수행 불가'};
-const asNumber=(value:string)=>value?Number(value):null;
 
 export function VisitPlanSetup({final,edition,draft,stale,back,open}:{
   stale:boolean;final:VisitFinal;edition:number;draft:VisitDraft;back:()=>void;open:(value:VisitPlan)=>void;
@@ -46,7 +44,6 @@ export function VisitPlanSetup({final,edition,draft,stale,back,open}:{
     setChecked(false);setError('');
     setMember(m=>({...m,...patch}));
   };
-  const days=member.availableWeekdays;
   const choices=member.exerciseChoices?.map(c=>{
     const name=CARDS.find(card=>card.id===c.cardId)?.name;
     return name+' '+choiceNames[c.kind]+(c.from?' · '+(c.from===c.to?c.from+' 하루':c.from+' ~ '+c.to):'');
@@ -98,48 +95,9 @@ export function VisitPlanSetup({final,edition,draft,stale,back,open}:{
           <strong>상담에서 먼저 확인해 주세요</strong>
           {seed.holds.map(line=><p key={line}>{line}</p>)}
         </div> : <>
-          <div className="visit-plan-fields">
-            <label>계획 목표<select aria-label="기간 계획 목표" value={goal}
-              onChange={e=>setGoal(e.target.value as Member['goal'])}>
-              <option value="">목표 선택</option>
-              {Object.entries(goals).filter(([key])=>key!=='rehab').map(([key,name])=><option value={key} key={key}>{name}</option>)}
-            </select></label>
-            <label>주당 가능 횟수<select value={days?'days':member.daysPerWeek??''} aria-label="주당 가능 횟수"
-              onChange={e=>change(e.target.value==='days'?{daysPerWeek:null,availableWeekdays:[]}:
-                {daysPerWeek:asNumber(e.target.value),availableWeekdays:null})}>
-              <option value="">횟수 선택</option>
-              <option value="days">{days?.length?'요일 지정 · 주 '+days.length+'회':'요일로 선택'}</option>
-              {range(7).map(i=><option key={i} value={i}>주 {i}회</option>)}
-            </select></label>
-            {days && <div role="group" aria-label="운동 가능한 요일" className="visit-plan-week">
-              {weekdayNames.map((name,i)=><button type="button" key={name} aria-pressed={days.includes(i+1)}
-                onClick={()=>{
-                  const selected=days.includes(i+1)?days.filter(d=>d!==i+1):[...days,i+1].sort();
-                  change({availableWeekdays:selected,daysPerWeek:selected.length||null});
-                }}>{name}</button>)}
-            </div>}
-            {seed.member.age==null && <label>만 나이<input type="number" min="18" max="120" value={member.age??''}
-              onChange={e=>change({age:asNumber(e.target.value)})}/></label>}
-            {seed.member.minutes==null && <label>회당 가능 시간 (분)<input type="number" min="1" max="240" value={member.minutes??''}
-              onChange={e=>change({minutes:asNumber(e.target.value)})}/></label>}
-            {unresolved(seed.member.activity) && <label>현재 활동<input value={member.activity} onChange={e=>change({activity:e.target.value})}/></label>}
-            {unresolved(seed.member.experience) && <label>운동 경험<input value={member.experience} onChange={e=>change({experience:e.target.value})}/></label>}
-            <label>시작일<input type="date" aria-label="계획 시작일" min={seed.date} value={start} onChange={e=>setStart(e.target.value)}/></label>
-            <label>계획 기간<select aria-label="계획 기간" value={weeks} onChange={e=>setWeeks(+e.target.value)}>
-              {range(8).map(i=><option key={i} value={i}>{i}주</option>)}
-            </select></label>
-          </div>
-          <label>사용 장비<select aria-label="사용 장비" value={equipment} onChange={e=>{
-            const kind=e.target.value;
-            setEquipment(kind);
-            change({equipment:kind==='none'?['맨몸']:seed.member.equipment,tools:kind==='none'?undefined:seed.member.tools,inventory:undefined});
-          }}>
-            <option value="">장비 선택</option>
-            {!!seed.member.equipment.length && <option value="existing">{seed.member.equipment.join(' · ')}</option>}
-            <option value="none">장비 없음 · 맨몸</option>
-            <option value="custom">장비 직접 선택</option>
-          </select></label>
-          {equipment==='custom' && <EquipmentEditor member={member} onChange={change}/>}
+          <PlanFields original={seed.member} member={member} change={change} goal={goal} setGoal={setGoal}
+            equipment={equipment} setEquipment={setEquipment} start={start} setStart={setStart}
+            weeks={weeks} setWeeks={setWeeks} minDate={seed.date}/>
           <div className="visit-plan-check">
             {facts.map(key=>confirmed(key)? key==='information' && repeats?null:
               <p key={key}><b>{names[key]}</b> {original[key].status==='not_applicable'?'해당 없음':original[key].value}</p>:

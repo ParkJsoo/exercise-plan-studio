@@ -14,10 +14,13 @@ export function needsIndividualReview({member:{health,restrictions,rehab}}:Visit
 }
 
 export function exerciseGate(draft: VisitDraft, today=seoulDate()): Issue | null {
-  const m = draft.member;
   if (/설명만|운동(?:은|을)?(?:없이|보류|제외|안함|원하지않)|결과만/.test([draft.reason,draft.question,draft.preference].join(' ').replace(/\s/g,'')))
     return issue('unknown','설명만 원하거나 운동을 보류한 기록이 있습니다. 방문자의 현재 의사를 확인하세요.');
   if (draft.handoff.active) return issue('conflict', '현장 담당자가 인계 상태를 기록했습니다. 일반 운동 실행을 확정하지 않습니다.');
+  return memberExerciseGate(draft.member,today);
+}
+
+export function memberExerciseGate(m:VisitDraft['member'],today=seoulDate()):Issue|null {
   if (m.rehab?.status === 'conflict') return issue('conflict', '재활 정보가 상충합니다. 담당자 지시를 확인할 행동으로 보류하세요.');
   if (m.rehab !== null || m.goal === 'rehab') return issue('unsupported', '재활 허용표·단계의 적용 판단은 이 상담의 운동 제안 범위 밖입니다. 담당자 지시를 확인할 행동으로 보류하세요.');
   if (!Number.isInteger(m.age) || m.age === null || m.age < 0 || m.age > 120) return issue('unknown', '일반 성인 적용 범위를 확인하세요.');
