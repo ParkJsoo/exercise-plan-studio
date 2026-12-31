@@ -1,6 +1,7 @@
 import type { BodyMeasurement } from '../bodyMeasurement';
 import { classify, correctsMeasurement, explain, setting, type ExplanationTopic, type Topic } from '../bodyAdvice';
 import { remaining, projected, nextField, propose, expressesGoal, needsHealthReview, negativeHistory, editAnswer, type Field, type InterviewQuote, type Interview } from './interview';
+import { exerciseTimeline } from './timeline';
 import { historyEvidence } from './history';
 import { concerns, describesRepeatedStop, endsConversation } from './concerns';
 import { minutesValue } from '../visit/interview/extract';
@@ -68,7 +69,10 @@ export function prepare(state: Session, question: string) {
   const exerciseEdit=active && correction && (goalEdit || (!metric && (exerciseContext ||
     !!state.pending && /^(?:취소|틀렸어요|잘못답했어요)[.!]*$/.test(q))));
   const revoke=correctsMeasurement(question) && !exerciseEdit;
-  const cues=metric && !expressesGoal(question) ? [] : concerns(question);
+  const timeline=active && !metric ? exerciseTimeline(question) : undefined;
+  // A schedule mentioned in a contrast belongs to its proposed barrier.
+  // Derive the follow-up only if that item survives review.
+  const cues=timeline || (metric && !expressesGoal(question)) ? [] : concerns(question);
   const difficulty=!metric && ((cues.length>0 && (active || q.includes('운동'))) ||
     (asked==='barrier' && q.includes('부담') && !/[?？]|궁금/.test(q)));
   const current=state.pending?.minutes || state.answers.minutes;
@@ -76,14 +80,15 @@ export function prepare(state: Session, question: string) {
   const schedule=settingAnswer && (active || q.includes('운동')) && (!settingAnswer.time || minutesValue(settingAnswer.time))
     ? settingAnswer : undefined;
   const absence=negativeHistory(question,asked);
+  const specific=timeline?.kind==='clear';
   const history=active && !metric && !/[?？]/.test(q) &&
     (/배웠|해봤|다녔|경험/.test(q) || !!historyEvidence(question).experience);
   const confirms=!!state.pending && /^(?:네|예|맞아요|맞습니다)[.!]*$/.test(q);
   const declines=!!state.pending && (/^(?:아니요|아뇨|아니에요|취소|틀렸어요|다시답하기|다시답할게요|다시답하고싶어요)[.!]*$/.test(q)
     || (!metric && !/[?？]|않|말아|지마/.test(q) && /(?:지워|빼|삭제해|제외해|철회해)(?:줘요?|주세요)[.!]*$|^(?:전부|모두)?(?:삭제|철회|취소)[.!]*$/.test(q)));
 
-  if(topic!=='restriction' && topic!=='safety' && !revoke && (topic!=='finish' || absence)){
-    if(confirms || declines || difficulty || schedule || absence || history || exerciseEdit || expressesGoal(question) ||
+  if(topic!=='restriction' && topic!=='safety' && !revoke && (topic!=='finish' || absence || specific)){
+    if(timeline || confirms || declines || difficulty || schedule || absence || history || exerciseEdit || expressesGoal(question) ||
       (active && (topic==='unknown' || topic==='check' && /\d+분/.test(q))
         && !/[?？]|궁금/.test(q)))topic='exercise';
   }
@@ -91,8 +96,16 @@ export function prepare(state: Session, question: string) {
     && needsHealthReview(question));
   if((safety && topic!=='finish') || (state.phase==='held' && (topic==='restriction' || topic==='exercise')))topic='safety';
 
-  const proposals=topic==='exercise' ? propose(exerciseEdit ? editAnswer(question) : question,asked) : {};
-  return {question,topic,schedule,revoke,asked,proposals,cues,safety,correction,confirms,declines};
+  const proposals:Interview['answers']={};
+  if(topic==='exercise'){
+    if(specific){
+      for(const field of ['activity','experience','barrier','place','minutes','availability'] as const){
+        const value=timeline.answers[field];
+        if(value && (!state.skipped.includes(field) || state.editing===field))proposals[field]=value;
+      }
+    }else if(!timeline)Object.assign(proposals,propose(exerciseEdit ? editAnswer(question) : question,asked));
+  }
+  return {question,topic,schedule,revoke,asked,proposals,cues,safety,correction,confirms,declines,timeline};
 }
 export type Plan=ReturnType<typeof prepare>;
 
@@ -104,7 +117,20 @@ function exerciseReply(state:Session,plan:Plan,hint?:Followup):[Session,string] 
   let next:Session={...state,phase:'exercise'};
   if(confirms)return [resolve(next,true),'확인한 내용을 반영했어요.'];
   if(declines)return [resolve(next,false),'앞서 제안한 내용을 지웠어요. 다시 알려 주세요.'];
-  const quotes=hint?.history.filter(({field})=>!state.answers[field] && !state.skipped.includes(field));
+  if(plan.timeline?.kind==='unclear'){
+    if(correction || /아니|취소|철회|틀려|잘못/.test(question))next=resolve(next,false);
+    else {
+      // Do not confirm a stale setting when its replacement was ambiguous.
+      for(const field of ['activity','experience','barrier'] as const)next=exclude(next,field);
+      if(/분|시간/.test(question))next=exclude(next,'minutes');
+      if(/장소|집|공원|거실|헬스장|야외|운동시설|에서/.test(question))next=exclude(next,'place');
+      if(/시간대|아침|오전|오후|점심|저녁|퇴근|출근|주말|평일|요일/.test(question))next=exclude(next,'availability');
+      if(/목표/.test(question) || expressesGoal(question))next=exclude(next,'goal');
+      if(/기구|동작|자세|운동\s*(?:선택|순서)/.test(question))next=exclude(next,'support');
+    }
+    return [next,'예전 경험과 요즘 활동을 구분하기 어려워요. 각각 한 문장씩 다시 알려 주세요.'];
+  }
+  const quotes=plan.timeline ? undefined : hint?.history.filter(({field})=>!state.answers[field] && !state.skipped.includes(field));
   const proposed=quotes?.length ? propose(question,asked,quotes) : {...plan.proposals};
   const usedQuote=quotes?.some(({field,quote})=>!plan.proposals[field] && proposed[field]===quote);
   if(schedule){

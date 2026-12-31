@@ -20,6 +20,8 @@ You can describe a current routine and past experience together. For example, wi
 
 The API receives one typed Korean message and, when needed, interview field names, completion status, scheduling cues and cues about difficulties with exercise. Omit names and identifiers. The model receives no report, separate measurement fields or earlier messages. The browser handles example buttons, messages with digits and some sensitive expressions directly.
 
+During the exercise interview, you can combine past and present in one answer, such as “예전에는 수영했는데 요즘은 야근 때문에 거의 못 하고 있어요” (I used to swim, but lately I rarely manage to because I work late). When the time periods and reason are clear, the browser separates past experience, current activity and the obstacle for review. After confirmation it asks when exercise fits your schedule. If the periods are unclear, describe each in a separate sentence.
+
 ## Input and confirmation
 
 1. Enter values without a file or use **결과지 선택** (select report) to open a PNG, JPEG or single-page PDF up to 10 MB.

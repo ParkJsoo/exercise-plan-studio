@@ -4,6 +4,7 @@ import { scheduleBarrier } from '../visit/interview/policy';
 import { concernAnswer, conditional, concerns, type Concern } from './concerns';
 import { hasVisitLimit } from '../visit/transcriptSignals';
 import { aboutSomeoneElse, historyEvidence, interrupted, nonActivity, pastAction } from './history';
+import { pausedAfterExperience } from './timeline';
 import { setting } from '../bodyAdvice';
 
 const core = ['goal','activity','place','minutes','experience'] as const;
@@ -24,6 +25,7 @@ export type Interview = {
 // A follow-up linked to a confirmed reason is recalculated on every edit.
 export function remaining(s: Interview) {
   const active=new Set([...(s.concerns ?? []), ...concerns(s.answers.barrier ?? '')]);
+  if(!active.has('availability') && pausedAfterExperience(s.answers.experience ?? '',s.answers.activity ?? ''))active.add('barrier');
   const priority=conditional.filter(key=>active.has(key));
   return [...priority,...core].filter(key=>!s.answers[key] && !s.skipped.includes(key));
 }

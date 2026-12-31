@@ -23,7 +23,7 @@ async function askLocal(text: string, signal: AbortSignal): Promise<ExplanationT
 // the latest eligible answer cross the boundary, never the report or history.
 export function followupRequest(state:Session, plan:Plan):RequestBody|null {
   const {question,topic,schedule,asked,proposals}=plan;
-  if(state.done || aboutSomeoneElse(question) || plan.revoke || topic!=='exercise' || schedule || plan.correction || state.pending || state.phase==='held' ||
+  if(state.done || plan.timeline?.kind==='unclear' || aboutSomeoneElse(question) || plan.revoke || topic!=='exercise' || schedule || plan.correction || state.pending || state.phase==='held' ||
     !canAskLocal(question,'unknown') || !maySendAnswer(question)) return null;
   if(/^(?:네|예|아뇨|아니요|맞아요|잠시만요|잠깐만요|음+|글쎄요|모르겠어요)[.!]*$/.test(question.replace(/\s/g,'')))return null;
   const known=fields.filter(k=>state.answers[k] || proposals[k]);
@@ -32,7 +32,7 @@ export function followupRequest(state:Session, plan:Plan):RequestBody|null {
   const priority=open.filter(isConcern);
   const allowed=priority.length ? priority : open.includes('goal') ? [] : open.filter(k=>k!=='goal');
   const evidence=historyEvidence(question);
-  const history=open.some(field=>(field==='activity' || field==='experience') && evidence[field]);
+  const history=!plan.timeline && open.some(field=>(field==='activity' || field==='experience') && evidence[field]);
   const barrier=asked==='barrier' && open.includes('barrier') && /야근|교대|시간.*부족|바빠|막막|부담/.test(question);
   // One choice cannot be re-ranked. Still ask when an answer can fill a field.
   if(allowed.length<2 && !history && !barrier)return null;

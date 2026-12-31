@@ -36,7 +36,7 @@ test('부정·정정·불확실·같은 항목의 복수 문장·잘린 인용�
   const compound='배드민턴을 배웠고 지금은 수영을 해요';
   const ambiguous=followupHint({questionId:null,reasonCode:'abstain',quotes:[{field:'activity',quote:compound}]});
   const mixed=reply(start,prepare(start,compound),ambiguous);
-  expect(mixed.pending).toEqual({experience:compound});
+  expect(mixed.pending).toEqual({experience:'배드민턴을 배웠고',activity:'지금은 수영을 해요'});
   const forged=followupHint({questionId:null,reasonCode:'abstain',
     quotes:[{field:'activity',quote:'배드민턴을 쳐요'},{field:'experience',quote:activity}]});
   expect(reply(start,prepare(start,message),forged).pending).toBeUndefined();
