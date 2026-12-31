@@ -63,6 +63,14 @@ When **원문 인용** appears, keep only what the visitor should see. Check amo
 
 Choose **기본 정리로 돌아가기** to change the original note. If you edited the draft, the app asks whether to discard your edits. **정리 중단** cancels a pending request. Editing the note during processing discards the previous response.
 
+### Find a question and its evidence together
+
+Follow [local AI setup](getting-started.md#local-ai-setup) for `qwen3:4b-instruct-2507-q4_K_M` and open the combined workspace on the same computer. Choose **메모로 상담 시작**, enter “평소에 걷고 있어요. WHO 성인 중강도 유산소 활동 시간은 몇 분인가요?” and select a visit reason.
+
+- **AI로 질문과 근거 찾기** explicitly sends the full single-line note to the local API and Ollama. Omit names and personal data. Use up to 280 characters, four sentences and one general question ending in a question mark. Check restrictions, withdrawals and multiple requests manually.
+- The model chooses a source sentence number and selects search, clarification or abstention. The browser checks the original, population, source and review date. For multiple hits, it sends the question and claim IDs to the local API for lead selection. Review the other outcomes too.
+- For selected guidelines, use **질문과 일반 지침을 초안으로** to copy the question and general guidance. Context sentences and links stay out. Edit the summary and follow-up as needed and confirm the source comparison before applying. Individual clearance or agreement is never recorded automatically. Cancellation and connection failure preserve the note. Manual lookup and editing remain available.
+
 ## Enter the interview in one pass
 
 Choose **메모로 상담 시작** (Start with a note) on the start screen, or **회원의 말로 한 번에 입력** in a blank visit. The browser organizes short Korean sentences as you type. You can separate phrases with periods, commas, line breaks or `/`.

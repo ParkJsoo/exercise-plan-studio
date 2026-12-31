@@ -1,7 +1,8 @@
 import { BookOpen } from 'lucide-react';
 import type { VisitDraft } from './visit/types';
 import { generalQuestion, lookupContext } from './visit/questionLookup';
-import { catalogueDigest, edition } from './plan/references';
+import { currentCatalogue } from './visit/agent';
+import { edition } from './plan/references';
 import { editionState } from './plan/evidence';
 import './visitChecks.css';
 import {useEffect, useRef, useState} from 'react';
@@ -9,7 +10,7 @@ import {privateInterview} from './visit/transcript';
 import {practicalAnswer, referenceAnswer, type Answer} from './visit/answer';
 import type {Review} from '../../../tools/retrieval.mjs';
 
-function Source({url,label}:{url:string;label:string}){
+export function Source({url,label}:{url:string;label:string}){
   return /^https:\/\//i.test(url)
     ? <a href={url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">{label} ↗</a>
     : null;
@@ -39,14 +40,6 @@ export function QuestionEvidence({draft,question,ageBand,notes}:{
   const context=lookupContext(draft,ageBand,notes);
   if(!context)return generalQuestion(query)?<p className="visit-check-note">개인 조건과 제한을 먼저 직접 확인하세요.</p>:null;
   return <VisitEvidence key={JSON.stringify([query,context])} question={query} context={context} inline age={draft.member.age}/>;
-}
-
-// The engine consults the full source table, including population bounds and
-// URLs. Compare its contents as well as the claimed registry version.
-async function currentCatalogue(data:unknown){
-  const bytes=new TextEncoder().encode(JSON.stringify(data));
-  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
-  return Array.from(hash,v=>v.toString(16).padStart(2,'0')).join('')===catalogueDigest;
 }
 
 // Remount on any edit. Only an explicit choice can leave this panel.

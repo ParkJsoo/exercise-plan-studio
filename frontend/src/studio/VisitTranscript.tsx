@@ -4,6 +4,9 @@ import { VisitFieldNotes } from './VisitFieldNotes';
 import { guideSummary } from './visit/guideDraft';
 import { answerEligible, type Answer } from './visit/answer';
 import { editionState } from './plan/evidence';
+import { MemoAgent } from './MemoAgent';
+import { agentEligible } from './visit/agent';
+import { lookupContext } from './visit/questionLookup';
 import { VisitEvidence } from './VisitEvidence';
 import { askLocation, quoteContext, type Located } from './visit/localInterview';
 import type { VisitDraft } from './visitModel';
@@ -176,11 +179,17 @@ function TranscriptDialog({draft,ageBand='',apply,close}:Props & {close:(cancell
   const contextLine=written?.summary || (pair && pair.question===evidenceQuestion ? pair.summary : '');
   const offer=canWrite && !pending && !corrections && !edited && !answer && !located && !ai &&
     !walk && !values.check && answerEligible(draft,text,evidenceQuestion);
-  function choose({summary,check,reference}:Answer){
-    if(!offer || request.current || (reference && editionState()!=='active')) return;
+  const agentContext=canWrite && !pending && !corrections && !edited && !prose && !located && !ai &&
+    !draft.question && !draft.reason && !draft.actions.length && !walk && !values.check && wording===undefined &&
+    ['localhost','127.0.0.1','[::1]'].includes(location.hostname) && agentEligible(text)
+    ? lookupContext(draft,ageBand,values.age?[values.age+'세']:[]) : undefined;
+  function choose({summary,check,reference}:Answer,selected?:string){
+    if(request.current || (reference && editionState()!=='active'))return;
+    if(selected ? !agentContext || !reference || !answerEligible(draft,text,selected) : !offer)return;
+    const background=selected?'':contextLine;
     setQuoteChecked(false);
-    setAnswer({reference,previous:prose,contextLine});
-    setProse({question:evidenceQuestion,summary:[contextLine,summary].filter(Boolean).join(' '),check,
+    setAnswer({reference,previous:prose,contextLine:background});
+    setProse({question:selected??evidenceQuestion,summary:[background,summary].filter(Boolean).join(' '),check,
       evidence:'',fallback:['question','summary','check']});
   }
   // Remove only untouched suggestions when the basis of the reply changes.
@@ -328,6 +337,9 @@ function TranscriptDialog({draft,ageBand='',apply,close}:Props & {close:(cancell
           {caution && <p role="alert" className="memo-warning">{caution}</p>}
           <b>방문 이유{!manualReason && suggested && ' · 질문에서 제안'}</b>
           <div className="transcript-reasons" ref={reasons} role="group" aria-label="방문 이유">{memoReasons.map(r=><button key={r} type="button" aria-pressed={reason===r} onClick={()=>{if(reason && reason!==r) retireAnswer();setReason(r);}}>{r}</button>)}</div>
+          {agentContext && <MemoAgent key={JSON.stringify([text,reason,agentContext,draft.revision])}
+            note={text} context={agentContext} draft={draft}
+            choose={(q,a)=>choose(a,q)}/>}
           {hasText && <button className="transcript-jump" type="button" onClick={()=>{
             heading.current?.focus({preventScroll:true});
             heading.current?.scrollIntoView({block:'start'});

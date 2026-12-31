@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from starlette.requests import ClientDisconnect
 
 from .body_input import local
+from . import consultation_agent as agent
 from . import consultation_next as followup
 from . import consultation_wording as writing
 from . import consultation_location as location
@@ -23,6 +24,7 @@ MODEL = "qwen3:4b-instruct-2507-q4_K_M"
 # path keeps its original model and port independently of the writer.
 WRITERS = ("gemma4:e4b", "qwen3.5:9b", MODEL, "qwen3:8b-q4_K_M", "qwen3:14b-q4_K_M")
 NEXT_TIMEOUT_SECONDS = 2
+AGENT_TIMEOUT_SECONDS = 12
 slot = BoundedSemaphore(1)
 FIELDS = {
     "age": "본인 나이 (세 또는 살 포함)",
@@ -77,7 +79,8 @@ def select_model(tags: dict, *, write: bool) -> str:
     raise ValueError
 
 
-async def generate(text: str, prompt: str, schema: dict, *, write: bool = False) -> tuple[str, str]:
+async def generate(text: str, prompt: str, schema: dict, *, write: bool = False,
+                   verify_completion: bool = False) -> tuple[str, str]:
     port = os.environ.get("STUDIO_OLLAMA_PORT", "11434")
     if write:
         port = os.environ.get("STUDIO_WRITING_PORT", port)
@@ -97,6 +100,9 @@ async def generate(text: str, prompt: str, schema: dict, *, write: bool = False)
         response.raise_for_status()
         result = response.json()
         if not isinstance(result, dict) or result.get("done_reason") == "length":
+            raise ValueError
+        if verify_completion and (result.get("model") != model or result.get("done") is not True
+                                  or result.get("done_reason") != "stop" or "error" in result):
             raise ValueError
         message = result.get("message")
         if not isinstance(message, dict) or not isinstance(message.get("content"), str):
@@ -181,6 +187,35 @@ async def local_body(request: Request, media_type: str) -> bytes | JSONResponse:
     except ClientDisconnect:
         return reply(400)
     return bytes(raw)
+
+
+@router.post("/api/v1/consultation/agent", include_in_schema=False)
+async def choose_tool(request: Request):
+    raw = await local_body(request, "application/json")
+    if isinstance(raw, JSONResponse):
+        return raw
+    try:
+        task = agent.parse(raw)
+    except (ValueError, RecursionError):
+        return reply(400)
+    except agent.Withheld:
+        return reply(422)
+    if not slot.acquire(blocking=False):
+        return reply(429)
+    try:
+        async with asyncio.timeout(AGENT_TIMEOUT_SECONDS):
+            lib = await asyncio.to_thread(library) if task.ids else None
+            content, model = await connected_generate(request, *agent.request_format(task, lib),
+                                                      verify_completion=True)
+            if model != MODEL:
+                return reply(503)
+            return reply(200, version=1, model=model, **agent.decision(task, content))
+    except agent.Withheld:
+        return reply(422)
+    except (httpx.HTTPError, OSError, sqlite3.Error, ValueError, KeyError, RecursionError):
+        return reply(503)
+    finally:
+        slot.release()
 
 
 @router.post("/api/v1/consultation/next", include_in_schema=False)
