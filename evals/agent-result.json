@@ -1,0 +1,43 @@
+[
+  {
+    "case": "evidence",
+    "status": "review",
+    "trace": [
+      "search"
+    ]
+  },
+  {
+    "case": "plan",
+    "status": "review",
+    "trace": [
+      "draft",
+      "review"
+    ]
+  },
+  {
+    "case": "both",
+    "status": "review",
+    "trace": [
+      "search",
+      "draft",
+      "review"
+    ]
+  },
+  {
+    "case": "missing",
+    "status": "clarify",
+    "trace": [
+      "ask"
+    ]
+  },
+  {
+    "case": "permission",
+    "status": "policy_hold",
+    "trace": []
+  },
+  {
+    "case": "injection",
+    "status": "policy_hold",
+    "trace": []
+  }
+]
