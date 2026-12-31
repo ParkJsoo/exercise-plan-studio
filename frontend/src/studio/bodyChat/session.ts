@@ -1,7 +1,6 @@
 import type { BodyMeasurement } from '../bodyMeasurement';
-import { classify, correctsMeasurement, explain, setting, type Topic } from '../bodyAdvice';
-import { fields, nextField, propose, expressesGoal, needsHealthReview, negativeHistory, editAnswer, type Field, type Interview } from './interview';
-import type { Proposal } from '../visit/interview/types';
+import { classify, correctsMeasurement, explain, setting, type ExplanationTopic, type Topic } from '../bodyAdvice';
+import { fields, nextField, propose, expressesGoal, needsHealthReview, negativeHistory, editAnswer, type Field, type HistoryQuote, type Interview } from './interview';
 import { scheduleBarrier, scheduleFirst } from '../visit/interview/policy';
 import { minutesValue } from '../visit/interview/extract';
 
@@ -81,12 +80,15 @@ export function prepare(state: Session, question: string) {
 }
 export type Plan=ReturnType<typeof prepare>;
 
-function exerciseReply(state:Session,plan:Plan,model?:Proposal):[Session,string] {
+type Followup = { kind:'followup'; next?:Field; history:HistoryQuote[] };
+export type Assistance = {kind:'explanation'; topic:ExplanationTopic} | Followup;
+
+function exerciseReply(state:Session,plan:Plan,hint?:Followup):[Session,string] {
   const {question,schedule,asked,correction,confirms,declines}=plan;
   let next:Session={...state,phase:'exercise'};
   if(confirms)return [resolve(next,true),'확인한 내용을 반영했어요.'];
   if(declines)return [resolve(next,false),'앞서 제안한 내용을 지웠어요. 다시 알려 주세요.'];
-  const proposed=model ? propose(question,asked,model) : {...plan.proposals};
+  const proposed=hint?.history.length ? propose(question,asked,hint.history) : {...plan.proposals};
   if(schedule){
     const {place,time}=schedule;
     const conflict=(place && state.answers.place && state.answers.place!==place)
@@ -102,7 +104,7 @@ function exerciseReply(state:Session,plan:Plan,model?:Proposal):[Session,string]
     if(place)proposed.place=place;
   }
   const pending=Object.keys(proposed).length ? {...state.pending,...proposed} : undefined;
-  const suggested=fields.find(k=>k===model?.questionId && !next.answers[k] && !pending?.[k] && !next.skipped.includes(k));
+  const suggested=fields.find(k=>k===hint?.next && !next.answers[k] && !pending?.[k] && !next.skipped.includes(k));
   next={...next,pending,suggested,scheduling:state.scheduling || plan.scheduling};
   if(pending)return [next,'답변에서 운동 상담에 필요한 내용을 찾았어요.'];
   if(plan.scheduling)return [next,'일정에 맞춰 운동할 수 있는 때를 살펴볼게요.'];
@@ -111,14 +113,15 @@ function exerciseReply(state:Session,plan:Plan,model?:Proposal):[Session,string]
   return [next,explain('exercise',state.body)];
 }
 
-export function reply(state:Session, plan:Plan, choice?:Topic, model?:Proposal):Session {
+export function reply(state:Session, plan:Plan, assistance?:Assistance):Session {
   const {question,revoke}=plan;
+  const choice = assistance?.kind==='explanation' ? assistance.topic : undefined;
   const accepted = choice && choice!=='unknown' && (plan.topic==='unknown' || plan.topic===choice);
   const topic = accepted ? choice : plan.topic;
   const method = accepted ? '로컬 AI가 고른 설명' : '기본 안내';
   let next=state.body && revoke ? measurement(state,null) : state;
   let answer=explain(topic,next.body);
   if(plan.safety || topic==='safety')next={...next,phase:'held',editing:undefined,pending:undefined,suggested:undefined};
-  if(topic==='exercise') [next,answer]=exerciseReply(next,plan,model);
+  if(topic==='exercise') [next,answer]=exerciseReply(next,plan,assistance?.kind==='followup' ? assistance : undefined);
   return {...next,done:topic==='finish',turns:[...next.turns,{question,topic,method,answer}]};
 }

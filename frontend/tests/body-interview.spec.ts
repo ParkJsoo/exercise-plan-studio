@@ -1,10 +1,17 @@
 import {expect,test} from '@playwright/test';
-import {choose, initial, prepare, reply, resolve, type Session} from '../src/studio/bodyChat/session';
+import {choose, initial, prepare, reply, resolve, skip, type Session} from '../src/studio/bodyChat/session';
 import {nextField} from '../src/studio/bodyChat/interview';
-import {followupRequest} from '../src/studio/bodyChat/client';
+import {followupHint,followupRequest} from '../src/studio/bodyChat/client';
 
 const send=(s:Session,q:string)=>reply(s,prepare(s,q));
 const start=send(initial,'운동 상담 이어가기');
+
+test('개인 상담은 공통 면담 응답 중 지원하는 질문과 활동·경험 인용만 받는다',()=>{
+  const activity={field:'activity',quote:'매일 걸어요'} as const;
+  const hint=followupHint({questionId:'equipment',reasonCode:'missingSetting',
+    quotes:[{field:'minutes',quote:'20분'},activity,{field:'place',quote:'집'}]});
+  expect(hint).toEqual({kind:'followup',next:undefined,history:[activity]});
+});
 
 test('한 문단에 담긴 목표·활동·경험·장소·시간은 확인 전 후보이고 확인 후 중복 질문이 없다',()=>{
   const q='체력을 키우고 싶어요. 평소에는 걸어요. 수영을 배웠어요. 집에서 20분 가능해요.';
@@ -14,6 +21,7 @@ test('한 문단에 담긴 목표·활동·경험·장소·시간은 확인 전 
     experience:'수영을 배웠어요',place:'집',minutes:'20분'});
   const accepted=resolve(proposed,true);
   expect(nextField(accepted)).toBeUndefined();
+  expect(skip(accepted)).toBe(accepted);
   expect(resolve(proposed,false).answers).toEqual({});
 });
 
@@ -110,8 +118,8 @@ test('야근으로 시간이 부족한 경우에만 일정 질문을 열고 건�
   const next=reply(first,plan);
   expect(next.pending).toBeUndefined();
   expect(nextField(next)).toBe('availability');
-  const ai=reply(first,plan,undefined,{questionId:'availability',reasonCode:'scheduleBarrier',
-    quotes:[{field:'activity',quote:plan.question}]});
+  const ai=reply(first,plan,followupHint({questionId:'availability',reasonCode:'scheduleBarrier',
+    quotes:[{field:'activity',quote:plan.question}]}));
   expect(ai.pending).toBeUndefined();
   expect(ai.suggested).toBe('availability');
   expect(resolve(send(next,'퇴근 후'),true).answers.availability).toBe('퇴근 후');
@@ -174,8 +182,8 @@ test('모델이 찾은 추가 활동은 원문 전체와 일치하고 사용자�
   const plan=prepare(first,text);
   expect(plan.proposals.activity).toBeUndefined();
   expect(followupRequest(first,plan)?.latest.asked).toBe('place');
-  const propose=(quote:string)=>reply(first,plan,undefined,{questionId:'minutes',reasonCode:'missingSetting',
-    quotes:[{field:'activity',quote}]});
+  const propose=(quote:string)=>reply(first,plan,followupHint({questionId:'minutes',reasonCode:'missingSetting',
+    quotes:[{field:'activity',quote}]}));
   expect(propose('매일 자전거로 운동하고 있어요').pending).toBeUndefined();
   expect(propose(text).answers.activity).toBeUndefined();
   expect(resolve(propose(text),true).answers.activity).toBe(text);

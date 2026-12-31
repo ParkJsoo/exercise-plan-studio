@@ -83,7 +83,7 @@ function explicitContext(text:string,asked?:Turn['asked']){
       if(line===novice[1])continue;
     }
     const match=line.replace(beginner,'가능').match(windowPattern);
-    if(!match || !minutesValue(match[2]) || facts.minutes)return;
+    if(!match?.[2] || !minutesValue(match[2]) || facts.minutes)return;
     facts.minutes=match[2];
     facts.approximate=!!(match[1] || match[3]);
   }
@@ -96,7 +96,7 @@ export function suggestedMinutes(turn?:Turn) {
   if(flag.privateNote || flag.safety || flag.hold || flag.caution)return;
   if(turn.asked==='minutes'){
     const short=/^(?:약\s*)?(\d+\s*분)\s*(?:정도|가량)(?:요|예요|입니다)?[.!]?$/.exec(turn.text);
-    if(short && minutesValue(short[1]))return short[1];
+    if(short?.[1] && minutesValue(short[1]))return short[1];
   }
   const facts=explicitContext(turn.text,turn.asked);
   if(facts?.approximate)return facts.minutes;
@@ -138,7 +138,7 @@ export function extract(turn:Turn):Candidate[] {
   // is not an available time.
   if((asked==='place' || asked==='minutes') && !correction){
     const pair=/^(집|회사 복도|공원|헬스장|체육관|사무실|거실|산책로)(?:에서)?[ ,，/]+(\d+\s*분)[.!]?$/.exec(text);
-    if(pair && minutesValue(pair[2])){
+    if(pair?.[2] && minutesValue(pair[2])){
       add('place',pair[1]);add('minutes',pair[2]);
       return list;
     }
@@ -154,7 +154,7 @@ export function extract(turn:Turn):Candidate[] {
        (directed && /^\d+\s*분(?:이에요|입니다|이요|요)?[.!]?$/.test(text))))
     add('minutes',durations[0]);
   const clauses=text.split(/[.。!?]/).filter(part=>/가능|여유|시간이?\s*나|비어|남아요/.test(part));
-  const setting=available ? (clauses.length===1 ? clauses[0] : '') : text;
+  const setting=available ? (clauses.length===1 ? clauses[0] ?? '' : '') : text;
   if((available || asked==='place' || asked==='availability' || correction) &&
       !/싶|했어요|걸었/.test(setting)){
     add('place',setting.match(placePattern)?.[1]);

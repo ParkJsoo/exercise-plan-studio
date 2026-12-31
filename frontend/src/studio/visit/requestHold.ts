@@ -24,10 +24,11 @@ export function hasRequestCue(text:string){
 
 function hold(text:string):RequestHold|undefined {
   const {parts,asks}=classify(text);
-  if(!asks.length) return 'unclear';
-  const tail=parts.slice(parts.indexOf(asks[0])).join('');
+  const [first] = asks;
+  if(first === undefined) return 'unclear';
+  const tail=parts.slice(parts.indexOf(first)).join('');
   if(withdrawn.test(tail) || reported.test(tail)) return 'unclear';
-  if(asks.length>1 || joined.test(asks[0])) return 'multiple';
+  if(asks.length>1 || joined.test(first)) return 'multiple';
 }
 
 export const introduction=new RegExp(rules.introduction);

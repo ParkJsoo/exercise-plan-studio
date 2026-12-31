@@ -48,22 +48,24 @@ export function scheduleFirst(text:string){
 
 export function ranked(s:InterviewSession):ModelTopic[][] {
   const text=questionContext(s);
-  const groups:ModelTopic[][]=[[],[],[]];
-  if(/꾸준|그만|한 달|번.*등록|지속|매번|포기/.test(text))groups[0].push('barrier');
+  const priority:ModelTopic[]=[];
+  const setting:ModelTopic[]=[];
+  const history:ModelTopic[]=[];
+  if(/꾸준|그만|한 달|번.*등록|지속|매번|포기/.test(text))priority.push('barrier');
   const first=currentTurns(s).some(t=>scheduleFirst(t.text));
-  if(first)groups[0].push('availability');
-  if(/막막|몰랐|모르겠|낯설|사용법/.test(text))groups[0].push('support');
-  if(!first && scheduleBarrier(text))groups[0].push('availability');
+  if(first)priority.push('availability');
+  if(/막막|몰랐|모르겠|낯설|사용법/.test(text))priority.push('support');
+  if(!first && scheduleBarrier(text))priority.push('availability');
   // After a concrete technique question, check familiarity before scheduling.
   const technique=currentTurns(s).some(t=>t.asked==='support' &&
     /사용법|자세|높이|조절법|조작법|사용 방법/.test(t.text));
-  if(technique)groups[0].push('experience');
-  groups[1].push('place','minutes','preference');
-  if(/장비|기구|도구|근력/.test(text))groups[1].push('equipment');
-  groups[2].push('activity');
-  if(!technique)groups[2].push('experience');
+  if(technique)priority.push('experience');
+  setting.push('place','minutes','preference');
+  if(/장비|기구|도구|근력/.test(text))setting.push('equipment');
+  history.push('activity');
+  if(!technique)history.push('experience');
   const allowed=availableTopics(s);
-  return groups.map(g=>g.filter(t=>allowed.includes(t)));
+  return [priority,setting,history].map(g=>g.filter(t=>allowed.includes(t)));
 }
 
 // Close the question loop only. An excerpt never confirms health, consent or a dose.
@@ -106,18 +108,20 @@ export function decideNext(s:InterviewSession,proposal?:Proposal):Next {
   }
   if(s.clarify || s.candidates.some(c=>c.state==='conflict'))
     return {kind:'clarify',why:'정정하거나 서로 다른 답이 있어요. 원문과 대조해 주세요.'};
-  if(s.turns.length===1 && s.turns[0].asked==='purpose' && generalQuestion(s.turns[0].text))
+  const [opening] = s.turns;
+  if(s.turns.length===1 && opening?.asked==='purpose' && generalQuestion(opening.text))
     return {kind:'review',why:'일반 지침에 관한 질문이에요. 근거를 확인하거나 설명을 정리하세요.'};
   if(!s.turns.length && !s.known.purpose && !s.skipped.purpose && !s.shown.includes('purpose'))return ask('purpose');
   if(!has(s,'minutes') && !s.skipped.minutes && !s.shown.includes('minutes') && suggestedMinutes(s.turns.at(-1)))
     return ask('minutes');
   const groups=ranked(s);
   const group=groups.find(g=>g.length);
-  if(!group || (!groups[0].length && enough(s)))
+  const first=group?.at(0);
+  if(!group || !first || (!groups[0]?.length && enough(s)))
     return {kind:'review',ready:true,why:'필요한 답변이 모였어요. 상담에 반영할 내용을 확인하세요.'};
   const id=proposal?.questionId;
   if(id && group.includes(id) && modelReasons[id]===proposal.reasonCode &&
      (id!=='preference' || has(s,'place') || has(s,'availability')))
     return {kind:'ask',topic:id,why:questions[id][1],model:true};
-  return ask(group[0]);
+  return ask(first);
 }

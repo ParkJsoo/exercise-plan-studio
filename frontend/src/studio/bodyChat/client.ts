@@ -1,12 +1,13 @@
 import { postConsultation } from '../consultationHttp';
 import { isRecord } from '../jsonValue';
-import { maySendAnswer, type RequestBody } from '../visit/interview/client';
+import type { Proposal } from '../visit/interview/types';
+import { askNext, maySendAnswer, type RequestBody } from '../visit/interview/client';
 import { scheduleFirst } from '../visit/interview/policy';
 import { fields, remaining } from './interview';
-import type { Plan, Session } from './session';
-import { canAskLocal, topics, type Topic } from '../bodyAdvice';
+import type { Assistance, Plan, Session } from './session';
+import { canAskLocal, topics, type ExplanationTopic } from '../bodyAdvice';
 
-export async function askLocal(text: string, signal: AbortSignal): Promise<Topic> {
+async function askLocal(text: string, signal: AbortSignal): Promise<ExplanationTopic> {
   const response = await postConsultation({ task: 'body-topic', text }, signal);
   if (!response.ok) throw Error();
   const value = await response.json();
@@ -33,4 +34,27 @@ export function followupRequest(state:Session, plan:Plan):RequestBody|null {
   const id=(field:typeof fields[number])=>field==='goal'?'purpose':field;
   return {version:1,latest:{kind:'answer',asked:asked?id(asked):null,text:question},
     context:{purpose:'practice',known:known.map(id),deferred:deferred.map(id),cues},allowed};
+}
+
+// Translate the shared interview protocol into the two suggestions supported
+// by personal counselling. The session still checks every quote against the turn.
+export function followupHint(proposal: Proposal): Assistance {
+  const next = fields.find(field => field === proposal.questionId);
+  const history = proposal.quotes.flatMap(({field, quote}) =>
+    field === 'activity' || field === 'experience' ? [{field, quote}] : []);
+  return {kind:'followup', next, history};
+}
+
+export function assistanceRequest(state: Session, plan: Plan) {
+  const body = followupRequest(state, plan);
+  if (body) return {
+    kind: 'followup' as const,
+    run: async (signal: AbortSignal) => followupHint(await askNext(body, signal)),
+  };
+  if (!canAskLocal(plan.question, plan.topic)) return null;
+  return {
+    kind: 'explanation' as const,
+    run: async (signal: AbortSignal): Promise<Assistance> =>
+      ({kind:'explanation', topic:await askLocal(plan.question, signal)}),
+  };
 }

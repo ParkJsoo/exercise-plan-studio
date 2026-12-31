@@ -134,7 +134,7 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange, onRetu
       const blocked = candidateDateConflict(next, dateInput.edited ? measuredOn : "");
       setReading(next); setComparePane("values");
       setRows(current => mergeReading(current, next, blocked));
-      setDateInput(current => current.edited ? current : { value: next.dates.length === 1 ? next.dates[0] : "", edited: false });
+      setDateInput(current => current.edited ? current : { value: next.dates.length === 1 ? next.dates[0] ?? "" : "", edited: false });
       setMessage(readingSummary(next));
     } catch (error) {
       if (request.current === controller) setMessage(error instanceof Error ? error.message : "읽기에 실패했습니다. 직접 입력으로 계속하세요.");

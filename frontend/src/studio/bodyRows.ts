@@ -65,7 +65,8 @@ export function mergeReading(current: Record<Metric, Row>, next: Reading, blocke
       continue;
     }
     const matches = next.candidates.filter(item => item.metric === id);
-    if (matches.length === 1) refreshed[id] = candidateRow(matches[0]);
+    const [match] = matches;
+    if (match && matches.length === 1) refreshed[id] = candidateRow(match);
     // Editing the source description alone does not confirm the old OCR value.
     if (previous.typedRegion) {
       refreshed[id].region = previous.region;

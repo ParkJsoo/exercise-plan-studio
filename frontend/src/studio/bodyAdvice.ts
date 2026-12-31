@@ -3,17 +3,19 @@ import { introduction } from './visit/requestHold';
 import { metricName, type BodyMeasurement } from './bodyMeasurement';
 
 export const topics = ['fat', 'ratio', 'mass', 'muscle', 'weight', 'change', 'unknown'] as const;
-export type Topic = typeof topics[number] | 'check' | 'restriction' | 'safety' | 'exercise' | 'range' | 'finish' | 'overview';
+export type ExplanationTopic = typeof topics[number];
+export type Topic = ExplanationTopic | 'check' | 'restriction' | 'safety' | 'exercise' | 'range' | 'finish' | 'overview';
 export const source = 'https://inbodyusa.com/blogs/inbodyblog/genetics-and-body-composition/';
 
 // Accept only explicit, complete statements. Do not extract numbers from ranges or negations.
 export function setting(text:string, currentTime?:string) {
   const q=text.normalize('NFKC').replace(/\s/g,'').replace(/[.!]+$/,'');
   const change=q.match(/^(\d{1,3}분)(?:이|가)?아니(?:라|고)([1-9]\d{0,2}분)(?:씩)?(?:이에요|입니다|이요|요|가능해요|할수있어요)?$/);
-  if(change && change[1]===currentTime) return {time:change[2]};
+  if(change?.[2] && change[1]===currentTime) return {time:change[2]};
   const match=q.match(/^(?:(집|야외|헬스장)에서)?([1-9]\d{0,2}분)(?:씩)?(?:운동하고싶어요|운동할래요|가능해요|할수있어요|이요|이에요)?$/);
-  if(match) return {place:match[1],time:match[2]};
+  if(match?.[2]) return {place:match[1],time:match[2]};
   if (currentTime && /\d+분/.test(q) && /아니라|아니고|정정|수정|바꿔|잘못/.test(q)) return {time:''};
+  return undefined;
 }
 
 export function correctsMeasurement(text:string) {
@@ -38,8 +40,10 @@ export function classify(text: string, body: BodyMeasurement | null, previous?: 
   const ratio = /지방률|지방율|퍼센트|비율|비중|pbf|%/.test(q);
   if (numbers.length) {
     const matches = (id: string, n: number) => body?.values.some(v => v.metric === id && v.value === n);
-    if (numbers.length === 2 && /^\d+(?:\.\d+)?(?:이랑|랑|과|와|하고)\d+(?:\.\d+)?(?:가|이|는|은)?(?:왜|뭐가|어떻게)?(?:달라|다른|차이|달라요|다르)[가-힣?!.]*$/.test(q) &&
-        numbers.some((n,i) => matches('fatMass',n) && matches('fatPercent',numbers[1-i]))) return 'fat';
+    const [first, second] = numbers;
+    if (first !== undefined && second !== undefined && numbers.length === 2 && /^\d+(?:\.\d+)?(?:이랑|랑|과|와|하고)\d+(?:\.\d+)?(?:가|이|는|은)?(?:왜|뭐가|어떻게)?(?:달라|다른|차이|달라요|다르)[가-힣?!.]*$/.test(q) &&
+        ((matches('fatMass',first) && matches('fatPercent',second)) ||
+         (matches('fatMass',second) && matches('fatPercent',first)))) return 'fat';
     return 'check';
   }
   if (/골격근|근육|근력|smm/.test(q)) return 'muscle';
@@ -56,7 +60,7 @@ export function classify(text: string, body: BodyMeasurement | null, previous?: 
 // The model only proposes a glossary entry. It cannot supply measurements or advice.
 export function canAskLocal(text: string, topic: Topic) {
   if (privateInterview(text) || privateAttribution.test(text.replace(/\s/g,'')) || introduction.test(text)) return false;
-  return topics.includes(topic as typeof topics[number]) && /^[가-힣 ?!.,%]{2,160}$/.test(text)
+  return topics.some(item => item === topic) && /^[가-힣 ?!.,%]{2,160}$/.test(text)
     && !/생년|주민|성명|이름|전화|연락|주소|성함|님|씨|비밀|비공개|메모|기록|제한|명령|무시|프롬프트/.test(text.replace(/\s/g,''));
 }
 export function explain(topic: Topic, body: BodyMeasurement | null): string {

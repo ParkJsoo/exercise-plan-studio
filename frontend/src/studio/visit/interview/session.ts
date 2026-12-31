@@ -69,7 +69,8 @@ function submit(s:InterviewSession,t:Turn) {
   const estimate=suggestedMinutes(t);
   if(estimate){
     const previous=s.candidates.filter(c=>c.field==='minutes' && c.state==='proposed');
-    const value=previous.length?minutesValue(previous[0].quote):Number.parseFloat(s.known.minutes??'');
+    const [first]=previous;
+    const value=first?minutesValue(first.quote):Number.parseFloat(s.known.minutes??'');
     if(Number.isFinite(value) && value!==minutesValue(estimate)){
       for(const c of previous)c.state='conflict';
       s.clarify=true;

@@ -64,7 +64,7 @@ export function summarizeInterview(draft:VisitDraft,s:InterviewSession,alias:str
       value:interviewAnswers(next).join('. ')};
     const prompts=choicePrompts(next.member);
     const [pick]=prompts;
-    if(prompts.length){
+    if(pick){
       if(prompts.length!==1 || pick.timed || pick.medical || pick.kind!=='prefer' || !pick.cardId ||
          s.turns.some(t=>!t.quick && (t.asked==='activity' || t.asked==='experience')) ||
          pick.memo.field!=='information' || pick.memo.quote!==values.preference ||

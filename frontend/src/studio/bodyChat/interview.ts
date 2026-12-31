@@ -1,5 +1,5 @@
 import { allowedQuote, extract, minutesValue, signals } from '../visit/interview/extract';
-import type { Proposal, Turn } from '../visit/interview/types';
+import type { Turn } from '../visit/interview/types';
 import { scheduleBarrier, scheduleFirst } from '../visit/interview/policy';
 import { hasVisitLimit } from '../visit/transcript';
 import { setting } from '../bodyAdvice';
@@ -20,11 +20,11 @@ export function remaining(s: Interview) {
   return fields.filter(key=>(key!=='availability' || s.scheduling) && !s.answers[key] && !s.skipped.includes(key));
 }
 
-export function nextField(s: Interview) {
+export function nextField(s: Interview): Field | undefined {
   const open=remaining(s);
   if(s.editing) return s.editing;
   if(s.suggested && open.includes(s.suggested)) return s.suggested;
-  return open[0];
+  return open.at(0);
 }
 
 export const labels = {goal:'목표',availability:'가능한 때',activity:'평소 활동',place:'장소',minutes:'가능 시간',experience:'운동 경험'};
@@ -59,6 +59,7 @@ export function negativeHistory(text:string, asked?:Field):Answers|undefined {
       && (asked==='activity' || q.includes('운동')))return {activity:text};
   if(/^(?:운동)?경험[은이]?없(?:어요|습니다)$/.test(q) ||
       (asked==='experience' && /^없(?:어요|습니다)$/.test(q)))return {experience:text};
+  return undefined;
 }
 
 function answerTurn(text:string, asked?:Field):Turn {
@@ -67,7 +68,8 @@ function answerTurn(text:string, asked?:Field):Turn {
 
 // Suggestions must be attributable to whole clauses. A proposed field is never
 // an accepted answer until the user has checked it against the original text.
-export function propose(text:string, asked?:Field, model?:Proposal):Answers {
+export type HistoryQuote = { field: 'activity' | 'experience'; quote: string };
+export function propose(text:string, asked?:Field, history:readonly HistoryQuote[]=[]):Answers {
   const result:Answers={};
   const flags=signals(text);
   const absence=negativeHistory(text,asked);
@@ -114,9 +116,9 @@ export function propose(text:string, asked?:Field, model?:Proposal):Answers {
       add('activity',clause);
     }
   }
-  for(const {field,quote} of model?.quotes??[]) {
+  for(const {field,quote} of history) {
     if(field==='activity' && (scheduleBarrier(text) || scheduleFirst(text)))continue;
-    if((field==='activity'||field==='experience') && !result[field] &&
+    if(!result[field] &&
        quote===text && allowedQuote(answerTurn(text,asked),field,quote)) add(field,quote);
   }
   return result;
