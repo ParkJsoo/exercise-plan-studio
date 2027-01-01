@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ArrowLeft, SlidersHorizontal } from 'lucide-react';
 import { AlternativeCard, briefMinutes } from './AlternativeImpact';
 import { sessionEnvironment } from './sessionEquipment';
@@ -12,6 +13,7 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
 }) {
   const {alternativeRequest,alternativeSession,alternatives,canCompareStart,confirmation,needsNewEquipment,manual,editedGoal,
     needsSessionTiming,ready,search,selectAlternativeObjective,showSpacing,spacing,updateAlternative}=comparison;
+  const [chatId,setChatId]=useState<string>();
   if(!alternativeRequest)return null;
   const exercise=alternativeSession?.exercises.find(ex=>ex.id===alternativeRequest.exerciseId);
   const weekly=alternativeRequest.scope==='week';
@@ -181,6 +183,7 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
         : <button type="button" onClick={edit}>{editLabel}</button>}
     </div>}
     {alternatives.map((option,i) => <AlternativeCard key={option.id} index={i} member={member} plan={plan} option={option}
+      chatOpen={chatId===option.id} onChat={()=>setChatId(id=>id===option.id?undefined:option.id)}
       editedGoal={editedGoal} onChoose={(goToReview,choice)=>attempt(()=>chooseAlternative(choice,goToReview))}/>)}
     </div>}
     </>}

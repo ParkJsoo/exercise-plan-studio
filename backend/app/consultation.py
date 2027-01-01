@@ -122,15 +122,20 @@ async def run_inference(timeout: float, operation: Callable[[], Awaitable[JSONRe
 
 @router.post("/api/v1/consultation/body-topic", include_in_schema=False)
 async def body_topic(request: Request) -> JSONResponse:
-    return await explain_topics(request, plan=False)
+    return await explain_topics(request, kind="body")
 
 
 @router.post("/api/v1/consultation/plan-topics", include_in_schema=False)
 async def plan_topics(request: Request) -> JSONResponse:
-    return await explain_topics(request, plan=True)
+    return await explain_topics(request, kind="plan")
 
 
-async def explain_topics(request: Request, *, plan: bool) -> JSONResponse:
+@router.post("/api/v1/consultation/comparison-topics", include_in_schema=False)
+async def comparison_topics(request: Request) -> JSONResponse:
+    return await explain_topics(request, kind="comparison")
+
+
+async def explain_topics(request: Request, *, kind: Literal["body", "plan", "comparison"]) -> JSONResponse:
     raw = await consultation_body(request, "text/plain")
     if isinstance(raw, JSONResponse):
         return raw
@@ -142,11 +147,15 @@ async def explain_topics(request: Request, *, plan: bool) -> JSONResponse:
         return reply(422)
 
     async def classify() -> JSONResponse:
-        spec = plan_question if plan else body_question
+        spec = body_question if kind == "body" else plan_question
+        prompt, schema = spec.PROMPT, spec.SCHEMA
+        if kind == "comparison":
+            prompt, schema = plan_question.COMPARISON_PROMPT, plan_question.COMPARISON_SCHEMA
         content, model = await while_connected(request, lambda: generate(
-            question, spec.PROMPT, spec.SCHEMA, write=True, verify_completion=True))
-        if plan:
-            return reply(200, topics=plan_question.parse(content), model=model)
+            question, prompt, schema, write=True, verify_completion=True))
+        if kind != "body":
+            allowed = plan_question.COMPARISON_TOPICS if kind == "comparison" else plan_question.TOPICS
+            return reply(200, topics=plan_question.parse(content, allowed), model=model)
         return reply(200, topic=body_question.parse(content), model=model)
 
     return await run_inference(10, classify)

@@ -35,14 +35,18 @@ export function holdReason(question:string) {
 }
 
 export async function askReasons(question:string,signal:AbortSignal):Promise<Topic[]> {
-  const response=await postConsultation({task:'plan-topics',text:question},signal);
+  return askTopics('plan-topics',topics,question,signal);
+}
+
+export async function askTopics<T extends string>(task:'plan-topics'|'comparison-topics',allowed:readonly T[],question:string,signal:AbortSignal):Promise<T[]> {
+  const response=await postConsultation({task,text:question},signal);
   if(!response.ok)throw Error();
   const data=await response.json();
   if(!data || typeof data!=='object' || Object.keys(data).length!==2 || !('topics' in data) ||
     !('model' in data) || typeof data.model!=='string' || !data.model || !Array.isArray(data.topics))throw Error();
   const order=data.topics;
   if(order.length===1 && order[0]==='unknown')return [];
-  if(!order.length || order.length>3 || new Set(order).size!==order.length || !order.every(t=>topics.includes(t)))throw Error();
+  if(!order.length || order.length>3 || new Set(order).size!==order.length || !order.every(t=>allowed.includes(t)))throw Error();
   return order;
 }
 

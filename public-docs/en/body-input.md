@@ -53,6 +53,14 @@ Make one request at a time. Try “15분으로 줄여 줘” (shorten this sessi
 
 The browser recognizes supported Korean phrases and prepares comparison criteria even when AI is off. Check the date and criteria, then select **대안 비교 열기**. You can adjust the criteria or close the comparison. The draft changes only when you apply a candidate. The usual review and confirmation steps still apply. To change a different session, select it first.
 
+### Ask about differences and trade-offs before applying a change
+
+In the results, select **차이와 장단점 묻기** on the candidate you want to inspect. The app first shows how it differs from the current plan. Try “장단점은?” (What are the trade-offs?), then “그럼 원래대로 하면?” (What if I keep the original?) or “주간 합계는?” (What about the weekly totals?). If a replacement leaves the dose incomplete, the time calculation stays pending.
+
+Enable **이 기기의 AI로 비교 설명 고르기** to let the local model select explanation topics from the current question alone. The browser compares the plan and candidate values. Leave out names and health information. Questions containing digits and failed AI requests use the built-in explanations.
+
+Chat cannot apply a change or grant exercise clearance. Opening another candidate, changing comparison criteria or closing the chat clears the conversation. Saved plans and client materials exclude the conversation.
+
 ## Input and confirmation
 
 1. Enter values without a file or use **결과지 선택** (select report) to open a PNG, JPEG or single-page PDF up to 10 MB.

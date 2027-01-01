@@ -53,7 +53,39 @@
 }
 .studio .change-request p {font-size:14px}
 .studio .change-request .button-row {margin-top:4px}
-.studio .reason-prompts button:last-child {color:#205746;background:#e3efea}
+.studio .plan-reasons .reason-prompts button:last-child {color:#205746;background:#e3efea}
 @container sheet (max-width:480px) {
-  .studio .reason-prompts button:last-child {grid-column:1/-1}
+  .studio .plan-reasons .reason-prompts button:last-child {grid-column:1/-1}
+}
+
+.studio .comparison-chat {
+  scroll-margin-block:90px;
+  margin:12px 0;
+  border:1px solid #c8ddd3;
+  border-radius:12px;
+  background:#f3f8f5;
+  font-size:15px;
+}
+.studio .comparison-chat .comparison-toggle {
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:8px;
+  width:100%;
+  min-height:46px;
+  border:0;
+  background:transparent;
+  color:#205746;
+  font-weight:700;
+  padding:8px 12px;
+}
+.comparison-toggle svg:last-child {margin-left:auto}
+.comparison-toggle[aria-expanded=true] svg:last-child {transform:rotate(180deg)}
+.studio .comparison-chat .reason-body small {color:var(--muted)}
+.studio .comparison-chat .reason-body input[type=text] {min-width:0;flex:1}
+@container (max-width:440px) {
+  .studio .comparison-chat .reason-prompts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .studio .comparison-chat .reason-prompts button {width:100%;padding:6px}
+  .studio .comparison-chat .reason-body form {display:grid;grid-template-columns:minmax(0,1fr)}
+  .studio .comparison-chat .reason-body form button {width:100%}
 }

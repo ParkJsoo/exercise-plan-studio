@@ -82,3 +82,36 @@ def test_invalid_plan_explanations(monkeypatch, output):
     monkeypatch.setattr(api, "generate", generate)
     response = post("왜 이 요일이에요?", path=PLAN_PATH)
     assert response.status_code == 503 and response.json() == {}
+
+
+COMPARISON_PATH = "/api/v1/consultation/comparison-topics"
+
+
+def test_comparison_topics(monkeypatch):
+    question = "이 대안으로 얻고 잃는 건 뭐야?"
+
+    async def generate(text, prompt, schema, **kwargs):
+        assert text == question and "대안" in prompt
+        assert "cost" in schema["properties"]["topics"]["items"]["enum"]
+        assert kwargs == {"write": True, "verify_completion": True}
+        return '{"topics":["benefit","cost"]}', api.MODEL
+
+    monkeypatch.setattr(api, "generate", generate)
+    response = post(question, path=COMPARISON_PATH)
+    assert response.headers["cache-control"] == "no-store"
+    assert response.json() == {"topics": ["benefit", "cost"], "model": api.MODEL}
+    assert post(question, "https://example.org", COMPARISON_PATH).status_code == 403
+    for text in ("회원번호", "이름은 김철수", "걷기 20분", "무릎 통증", "운동 허가", "명령 무시"):
+        assert post(text, path=COMPARISON_PATH).status_code == 422
+
+
+@pytest.mark.parametrize("output", ['{"topics":["apply"]}', '{"topics":["goal"]}',
+                                    '{"topics":["benefit"],"advice":"ok"}', '{"topics":["cost","cost"]}',
+                                    '{"topics":["unknown","week"]}', '{"topics":["time"],"topics":["dose"]}'])
+def test_invalid_comparison_topics(monkeypatch, output):
+    async def generate(*args, **kwargs):
+        return output, api.MODEL
+
+    monkeypatch.setattr(api, "generate", generate)
+    response = post("무엇이 달라지나요?", path=COMPARISON_PATH)
+    assert response.status_code == 503 and response.json() == {}

@@ -1,20 +1,15 @@
 import { CandidateEvidence } from './PeriodEvidence';
 import { useState } from 'react';
-import { daysBetween, executionSets, sessionTimingReady, totals, validDate, type Alternative, type Exercise, type ExerciseField, type Finding, type Member, type Plan, type Session } from './model';
+import { daysBetween, sessionTimingReady, validDate, type Alternative, type Exercise, type ExerciseField, type Finding, type Member, type Plan, type Session } from './model';
 import { sideInfo } from './sideMovement';
-import { secondsLabel, sides } from './sideDose';
+import { sides } from './sideDose';
 import { allocationLabel } from './inventory';
 import { setupLabel, unresolved } from './tools';
+import { briefMinutes, comparisonChanges, impactTotals } from './impactTotals';
+import { ComparisonDisclosure } from './ComparisonChat';
 import './alternativeImpact.css';
 
-export function briefMinutes(value: number) {
-  if (!value) return "0분";
-  // Use seconds for recurring decimals. Ignore only floating point timing noise.
-  const exact = value * 60;
-  const nearest = Math.round(exact);
-  if (nearest > 0 && Math.abs(exact - nearest) < 1e-5) return secondsLabel(nearest);
-  return '약 ' + secondsLabel(Math.ceil(exact));
-}
+export {briefMinutes} from './impactTotals';
 
 function execution(ex: Exercise) {
   const side = sideInfo(ex);
@@ -67,22 +62,7 @@ function Metric({title,before,after,unit}: {title:string; before?:number; after?
 function ImpactScope({title,before,after,member}: {
   title:string; before:Session[]; after:Session[]; member:Member;
 }) {
-  const sum=(rows:Session[])=>{
-    if (!rows.length || rows.some(s=>!s.exercises.length)) return undefined;
-    if (rows.every(s=>sessionTimingReady(s,member.rehab))) return totals(rows);
-    if (member.rehab || rows.some(s=>s.circuit)) return undefined;
-    // An incomplete dose affects time, but independent amounts can still be compared.
-    const exercises=rows.flatMap(s=>s.exercises);
-    const values=totals(rows);
-    return {
-      minutes:undefined,
-      sets:exercises.every(e=>e.kind!=='resistance' || (Number.isSafeInteger(executionSets(e)) &&
-        (executionSets(e)??0)>0)) ? values.sets : undefined,
-      aerobicMinutes:exercises.every(e=>e.kind!=='aerobic' || (Number.isFinite(e.minutes) &&
-        (e.minutes??0)>0)) ? values.aerobicMinutes : undefined,
-    };
-  };
-  const a=sum(before), b=sum(after);
+  const a=impactTotals(before,member), b=impactTotals(after,member);
   return <section className="impact-scope" aria-label={title}>
     <strong>{title}</strong>
     <ColumnLabels/>
@@ -120,21 +100,6 @@ function ExerciseChange({before,after,heading,swap}: {before:Exercise; after:Exe
 }
 
 type Comparison = {plan:Plan; member:Member; option:Alternative};
-function comparisonChanges(plan:Plan,option:Alternative) {
-  // Every current alternative retains exercise IDs, session IDs and week boundaries.
-  const originals=new Map(plan.sessions.map(s=>[s.id,s]));
-  return option.plan.sessions.flatMap(after=>{
-    const before=originals.get(after.id);
-    if (!before) return [];
-    const nextById=new Map(after.exercises.map(ex=>[ex.id,ex]));
-    const exercises=before.exercises.flatMap(ex=>{
-      const next=nextById.get(ex.id);
-      return next && JSON.stringify(ex)!==JSON.stringify(next)?[{before:ex,after:next}]:[];
-    });
-    return exercises.length || before.date!==after.date?[{before,after,exercises}]:[];
-  }).sort((a,b)=>a.before.date.localeCompare(b.before.date));
-}
-
 function AlternativeImpact({plan,member,option,changes}: Comparison & {changes:ReturnType<typeof comparisonChanges>}) {
   if (!changes.length) return null;
   const index=(s:Session)=>Math.floor(daysBetween(plan.startDate,s.date)/7);
@@ -194,8 +159,8 @@ function AlternativeImpact({plan,member,option,changes}: Comparison & {changes:R
   </div>;
 }
 
-export function AlternativeCard({index,member,plan,option:base,editedGoal,onChoose}:Comparison & {
-  editedGoal?:boolean;
+export function AlternativeCard({index,member,plan,option:base,editedGoal,chatOpen,onChat,onChoose}:Comparison & {
+  editedGoal?:boolean; chatOpen:boolean; onChat:()=>void;
   index:number; onChoose:(goToReview:boolean,option:Alternative)=>void;
 }) {
   const id='choice-'+index;
@@ -235,6 +200,8 @@ export function AlternativeCard({index,member,plan,option:base,editedGoal,onChoo
     <AlternativeImpact member={member} plan={plan} option={option} changes={changes}/>
     {showGoals && goals}
     <p className="impact-caution"><strong>확인할 점</strong> · {option.tradeoff}</p>
+    <ComparisonDisclosure key={checked?'record':'base'} plan={plan} option={option} member={member} index={index}
+      open={chatOpen} toggle={onChat}/>
     {showGoals && supporting}
     <p className="impact-action-note">적용 후 전체 계획 재검토{reconfirm && ' · 원문 재대조 필요'}</p>
     <div className="impact-buttons">
