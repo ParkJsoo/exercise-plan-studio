@@ -3,21 +3,17 @@ import { usePlanPanels } from './workspace/usePlanPanels';
 import { PlanDelivery } from './workspace/PlanDelivery';
 import { usePlanSetup } from './workspace/usePlanSetup';
 import { PlanSetup } from './workspace/PlanSetup';
-import { useUnsavedChanges } from './ui/useUnsavedChanges';
+import { useWorkspaceStorage } from './workspace/useWorkspaceStorage';
 import { type PerformanceEntry, performanceProblem } from './performance';
 import { ArrowRight, ClipboardCheck, ListChecks } from 'lucide-react';
 import { useSeoulDay } from './useSeoulDay';
 import { DraftPreview, ReviewEvidence } from './PeriodEvidence';
 import { ReviewFindings } from './ReviewFindings';
 import { useTransitionFocus } from './useTransitionFocus';
-import { createEntryId } from './entryId';
-import { useAutosave } from './useAutosave';
 import { VaultProvider, useVault } from './VaultProvider';
-import type { VaultAccess } from './vault';
 import { BackupButton } from './BackupDialog';
 import { WorkspacePicker } from './WorkspacePicker';
-import { newKey, workNumber, type WorkChoice } from './workspaceArchive';
-import { usePlanArchive } from './useWorkspaceArchive';
+import { workNumber } from './workspaceArchive';
 import { choiceProblem } from './exerciseChoicesModel';
 import { memoChecks } from './memoDose';
 import { repeatConditions } from './repeatConditions';
@@ -28,7 +24,7 @@ import { searchReport } from './searchReport';
 import { AlternativeUndo } from './AlternativeImpact';
 import { ComparisonPanel } from './ComparisonPanel';
 import { useComparison } from './useComparison';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CARDS, blankMember, emptyPlan, generatePlan, editPlan, reviewPlan, reviewIsCurrent, applyAlternative, restorePlan, seoulDate, type Finding, type Member, type Plan, type Review, type Alternative, type ExerciseField } from './model';
 import { MemberEditor, goals } from './MemberEditor';
 import { RehabChanges } from './RehabChanges';
@@ -36,8 +32,8 @@ import { PlanConversation, type PlanFocusTarget } from './PlanConversation';
 import type { BodyMeasurement } from './bodyMeasurement';
 import { PlanInputError } from './plan/edit';
 import { readPlanText } from './importer';
-import { canonical, reopenAfterCorrection, restoreDraft } from './restoreDraft';
-import { serializeWorkspace, loadWorkspace, type SavedWorkspace } from './storage';
+import { canonical, reopenAfterCorrection } from './restoreDraft';
+import { serializeWorkspace, type SavedWorkspace } from './storage';
 import type { VisitPlan } from './VisitPlanSetup';
 import { VisitStudio } from './VisitStudio';
 import { WorkMember, WorkSummary } from './WorkMember';
@@ -82,17 +78,6 @@ function StudioSession({entry,personalDraft}:StudioStart) {
       onVisit={(context,mode)=>{if(!releaseVisit())return;seed.current=context;reset(v=>v+1);setVisiting(mode);}} />}
   </>;
 }
-function watchStorage(notify:()=>void) {
-  window.addEventListener('storage',notify);
-  window.addEventListener('pageshow',notify);
-  document.addEventListener('visibilitychange',notify);
-  return ()=>{
-    window.removeEventListener('storage',notify);
-    window.removeEventListener('pageshow',notify);
-    document.removeEventListener('visibilitychange',notify);
-  };
-}
-
 function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,releaseVisit }: {
   entry?:Entry; onArchive:()=>void; onNew:()=>void; onVisit:(context:VisitContext|null,mode:VisitMode)=>void;
   initial?:VisitPlan|PersonalDraft;unsavedVisit:boolean;back:()=>void;releaseVisit:()=>boolean;
@@ -100,8 +85,6 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
   const vault=useVault();
   const [origin,setOrigin]=useState(initial?.origin);
   const [personal,setPersonal]=useState(!!initial && !initial.origin);
-  const [workKey,setWorkKey]=useState(newKey);
-  const baseline=useRef<string|null>(null);
   const [switching, setSwitching] = useState<VisitMode|'archive'|null>(null);
   const transition = useTransitionFocus(!!switching, () => setSwitching(null));
   const [step, setStep] = useState<'start' | 'setup' | 'work' | 'output'>(initial?'work':entry==='new'||entry==='import'?'setup':'start');
@@ -146,9 +129,18 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
   const guided=plan?.origin==='generated' && !member.rehab && member.goal!=='rehab' && plan.goal!=='rehab';
   const {setupPanel, setSetupPanel, workPanel, setWorkPanel, movePanel,
     returnFromMember, fromReview, memberChanged} = usePlanPanels(entry, member.revision);
-  const workspace: SavedWorkspace = { version: 1, setup: { ...setup.fields, ...(personal?{personal:true as const}:{}), ...(origin?{visitOrigin:origin}:{}) }, member, plan, body, bodyRevision, finals, ...(continuation?{continuation}:{}), ...(performances.length?{performances}:{}) };
-  const workspaceText = useMemo(()=>canonical(workspace),[origin,personal,mode,source,startDate,weeks,member,plan,body,bodyRevision,finals,performances,continuation]);
-  const [savedText, setSavedText] = useState(initial?'':workspaceText);
+  const workspace = useMemo<SavedWorkspace>(() => ({
+    version: 1, member, plan, body, bodyRevision, finals,
+    setup: {...setup.fields, ...(personal ? {personal:true as const} : {}), ...(origin ? {visitOrigin:origin} : {})},
+    ...(continuation ? {continuation} : {}),
+    ...(performances.length ? {performances} : {}),
+  }), [origin, personal, setup.fields, member, plan, body, bodyRevision, finals, performances, continuation]);
+  const {workKey, hasSaved, changed, dirty, automatic, saveLocal, staleOutput, assertCurrent,
+    duplicateDraft, picker, setPicker, restoreLocal, openWork} = useWorkspaceStorage({
+    workspace, initialDraft: !!initial, viewingOutput: step === 'output', choicePending, bodyDraftDirty,
+    pendingChoice, message, setMessage, setError, replaceWorkspace,
+    canRestore: () => !initial?.origin || releaseVisit(),
+  });
   useLayoutEffect(()=>{
     if(!unsavedVisit)return;
     const slot=vault.beforeClose;
@@ -162,17 +154,6 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
     setError('입력한 운동 조건을 적용하거나 취소하세요.');
     return true;
   }
-  const dirty = choicePending || workspaceText !== savedText || bodyDraftDirty;
-  // A matching in-memory draft does not guarantee the saved edition still exists.
-  const staleOutput=useSyncExternalStore(watchStorage,()=>{
-    if(step!=='output' || baseline.current===null)return false;
-    try {return localStorage.getItem(workKey)!==baseline.current;}
-    catch {return true;}
-  });
-  useEffect(()=>{
-    if (typeof message !== 'string' && (staleOutput || message.saved !== workspaceText || choicePending)) setMessage('');
-  },[message,workspaceText,choicePending,staleOutput]);
-  useUnsavedChanges(dirty);
   const returning = useRef(false);
   useEffect(() => {
     const visibility = () => {
@@ -246,7 +227,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
     )) { draft.sourceConfirmed=false; draft.sourceComparedWithOrders=false; }
   })); closeComparison(); setPrevious(null); approval.invalidate(); } }
   function enterVisit(mode:VisitMode) { onVisit(structuredClone({ member, body, bodyRevision }),mode); }
-  const hasWork=!!plan || dirty || !!baseline.current;
+  const hasWork=!!plan || dirty || hasSaved;
   function chooseArchive(button:HTMLButtonElement) {
     if(!hasWork)return onArchive();
     transition.remember(button);
@@ -400,24 +381,10 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
       setFinals(old => [...old, { snapshot, body: structuredClone(body) }]); setShownFinal(snapshot.id); setStep('output');
     });
   }
-  async function persist(db:VaultAccess) {
-    baseline.current=await db.write(workKey,serializeWorkspace(workspace),baseline.current);
-    setSavedText(workspaceText);
-  }
-  const automatic=useAutosave(workKey,workspaceText,workspaceText!==savedText,choicePending,persist,staleOutput);
-  function saveLocal() {
-    if(pendingChoice())return;
-    setError('');setMessage('');
-    void vault.run(async db=>{
-      await persist(db);
-      setMessage({saved:workspaceText});
-    },setError);
-  }
   function checkRecording() {
     if(!output || output!==finals.at(-1) || vault.busy || vault.covered || today!==seoulDate())
       throw Error('현재 날짜와 최신 확정본을 다시 확인하세요.');
-    if(baseline.current!==null && localStorage.getItem(workKey)!==baseline.current)
-      throw Error('다른 탭에서 저장본이 변경됐습니다. 현재 입력을 유지합니다. 최신 저장본을 확인하세요.');
+    assertCurrent();
   }
   function recordSession(sessionId:string,entry?:PerformanceEntry){
     if(!output)return;
@@ -459,54 +426,34 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
     openDraft(next,null,output.snapshot.id);
     setMessage('확정본 '+finals.length+' 기준 · '+next.startDate+' 시작 · '+(count?'수행량 '+count+'건 반영':'기존 분량 유지')+'. 일정과 운동별 조건을 검토하세요.');
   }
-  function duplicateDraft() {
-    if(!plan || dirty || !baseline.current)return;
-    if(!window.confirm('같은 회원의 계획을 새 작업으로 복사할까요? 확인한 건강 제한·측정값과 기존 날짜를 유지합니다. 확정 이력은 원본에만 남습니다.'))return;
-    const expected=baseline.current;
-    void vault.run(async db=>{
-      if((await db.read(workKey)).token!==expected)
-        throw new Error('다른 탭에서 원본이 바뀌거나 삭제되었습니다. 현재 화면을 유지합니다. 백업 후 저장본을 확인하세요.');
-      const copy=structuredClone(plan);
-      copy.id=createEntryId();
-      copy.revision=1;
-      if(copy.origin==='imported'){copy.sourceConfirmed=false;copy.sourceComparedWithOrders=false;}
-      setWorkKey(newKey());baseline.current=null;setSavedText('');
-      const copiedMember=structuredClone(member);
-      for (const row of copiedMember.trainingProfile?.resistanceRecords??[]) {
-        if (row.response?.priorMatch) delete row.response.priorMatch;
-      }
-      setMember(copiedMember);
-      setPlan(copy);setContinuation(undefined);setFinals([]);setPerformances([]);setShownFinal(null);approval.reset();
-      setReview(null);setPrevious(null);closeComparison();setNotices([]);setFocusTarget(null);
-      setStep('work');setWorkPanel('plan');setSelectedId('');setWorkspaceEpoch(v=>v+1);setError('');
-      setMessage('새 작업으로 복사했습니다. 기존 날짜와 회원 조건·제한을 다시 대조하고 검토한 뒤 별도로 저장하세요.');
-      window.scrollTo(0,0);
-    },setError);
-  }
-  const {picker,setPicker,restoreLocal,openWork}=usePlanArchive({dirty,loadChoice,setMessage,setError});
-  async function loadChoice(db:VaultAccess,choice:WorkChoice) {
-      const {key,raw}=choice;
-      const stored=await db.read(key);
-      if(stored.token!==raw)throw new Error('저장 자료가 변경되었습니다. 목록을 다시 열어 확인하세요.');
-      const saved = loadWorkspace({getItem:()=>stored.raw},key);
-      if (!saved) throw new Error('이 브라우저에 저장된 작업이 없습니다.');
-      const {restoredFinals,continuation:restoredLink,reopen,draft}=restoreDraft(saved,key===workKey ? finals : []);
-      if(initial?.origin && !releaseVisit())return;
-      setOrigin(saved.setup.visitOrigin);
-      setPersonal(saved.setup.personal===true && !saved.setup.visitOrigin);
-      setWorkKey(key);baseline.current=raw;
-      setSwitching(null);approval.reset();setPendingSource(null);setFocusTarget(null);
-      setup.restore(saved.setup);
-      window.scrollTo(0,0);
-      setContinuation(restoredLink);setPerformances(saved.performances??[]);
-      setMember(saved.member); setPlan(draft); setBody(saved.body); setBodyRevision(saved.bodyRevision); setFinals(restoredFinals);
-      setReview(null); comparison.close(); setPrevious(null); setSelectedId(''); setNotices([]);
-      setShownFinal(restoredFinals.at(-1)?.snapshot.id ?? null); setWorkspaceEpoch(v => v + 1);
-      setStep(saved.plan ? 'work' : 'setup'); setWorkPanel('plan'); setSetupPanel(saved.setup.mode==='import'?'prepare':'member');
-      setSavedText(canonical(saved));
-      setMessage(reopen?'이전 초안에 현재 재활 지시와의 대조 기록이 없습니다. 원문을 다시 대조하고 검토하세요.':
-        !saved.plan?'저장한 계획 조건을 불러왔습니다.':
-        restoredFinals.length?'저장한 초안을 불러왔습니다. 전달하려면 위의 ‘확정본 '+restoredFinals.length+'’을 선택하세요.':'저장한 초안을 불러왔습니다. 확정하기 전에 다시 검토하세요.');
+  function replaceWorkspace(next: SavedWorkspace) {
+    setOrigin(next.setup.visitOrigin);
+    setPersonal(next.setup.personal === true && !next.setup.visitOrigin);
+    setup.restore(next.setup);
+    setMember(next.member);
+    setPlan(next.plan);
+    setBody(next.body);
+    setBodyRevision(next.bodyRevision);
+    setContinuation(next.continuation);
+    setPerformances(next.performances ?? []);
+    setFinals(next.finals);
+    setShownFinal(next.finals.at(-1)?.snapshot.id ?? null);
+
+    // Neither a restored draft nor a copy inherits the active editor's decisions.
+    setReview(null);
+    approval.reset();
+    closeComparison();
+    setPrevious(null);
+    setSelectedId('');
+    setNotices([]);
+    setFocusTarget(null);
+    setSwitching(null);
+    setError('');
+    setStep(next.plan ? 'work' : 'setup');
+    setWorkPanel('plan');
+    setSetupPanel(next.setup.mode === 'import' ? 'prepare' : 'member');
+    setWorkspaceEpoch(v => v + 1);
+    window.scrollTo(0, 0);
   }
   useEffect(()=>{
     if(entry==='restore')restoreLocal();
@@ -583,7 +530,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
       save={step==='start'||staleOutput?undefined:saveLocal} dirty={dirty}
       title={step==='start'?undefined:<>
         <strong>{step==='output' ? '확정한 운동계획' : step==='work' ? '운동계획 상담' : mode==='new' ? '계획 만들기' : '계획 검토'}</strong>
-        {baseline.current && <small>작업 {workNumber(workKey)}</small>}
+        {hasSaved && <small>작업 {workNumber(workKey)}</small>}
         {inWorkspace && <small className="case-context">{step==='output'?output?.snapshot.plan.startDate:plan?.startDate} 시작</small>}
       </>}>
       {step==='setup' && finals.length>0 && output!==finals.at(-1) && <button onClick={openLatest}>확정본 {finals.length}</button>}
@@ -594,7 +541,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
     {step==='work'||step==='setup' ? <div className="plan-path no-print">{steps}{planOrigin}</div> : <>{planOrigin}{steps}</>}
     {vault.dialogs}
       {picker && <WorkspacePicker refresh={items=>setPicker(items.length?items:null)} choices={picker} current={workKey} dirty={dirty} close={()=>setPicker(null)}
-        save={workspaceText!==savedText ? ()=>{setPicker(null);saveLocal();} : undefined} bodyPending={bodyDraftDirty}
+        save={changed ? ()=>{setPicker(null);saveLocal();} : undefined} bodyPending={bodyDraftDirty}
         choose={item=>{setPicker(null);if(item)openWork(item);else {window.scrollTo(0,0);onNew();}}}/>}
       {typeof error === 'string' && error && <p id="setup-error" role="alert" className="studio-notice error">{error}</p>}
       {message && <p role="status" className="studio-notice">
@@ -606,7 +553,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
           progress={hasWork ? {
             stage:resumeStage, mode, dirty, hasDraft:!!plan, reviewing:resumeStage==='work' && workPanel==='review',
             date:resumeStage==='output'?output?.snapshot.plan.startDate??'':resumeStage==='work'?plan?.startDate??'':startDate,
-            edition:output?finals.indexOf(output)+1:0, savedId:baseline.current?workNumber(workKey):undefined,
+            edition:output?finals.indexOf(output)+1:0, savedId:hasSaved?workNumber(workKey):undefined,
             memberInfo:canonical(member)!==canonical(blankMember()) || !!body,
             open:openStage, newMember:()=>setPicker([]),
           } : undefined}/></div>
@@ -622,8 +569,8 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
             {bodyDraftDirty && <p>확인 전 체성분 입력은 저장해도 사라집니다. 계획에서 먼저 확인하세요.</p>}
           </div>
           <div className="button-row">
-            <button className={dirty && workspaceText===savedText?'primary':undefined} onClick={transition.cancel}>계획 화면 유지</button>
-            {workspaceText!==savedText && <button className="primary" onClick={saveLocal}>현재 계획 먼저 저장</button>}
+            <button className={dirty && !changed?'primary':undefined} onClick={transition.cancel}>계획 화면 유지</button>
+            {changed && <button className="primary" onClick={saveLocal}>현재 계획 먼저 저장</button>}
             <button className={dirty?'discard-action':'primary'} onClick={()=>switching==='archive'?onArchive():enterVisit(switching)}>
               {switching==='archive'?(dirty?'저장하지 않고 목록 열기':'상담 목록 열기'):(dirty?'저장하지 않고 상담 시작':'같은 방문자의 상담 시작')}
             </button>
@@ -745,19 +692,19 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
         back={()=>openStage(plan?'work':'setup')}
         performance={{entries:performances, today, pending:vault.busy || vault.covered, blocked:followUpBlock,
           record:recordSession, apply:beginNextPeriod}}
-        storage={{stale:staleOutput, changed:workspaceText!==savedText, bodyPending:bodyDraftDirty, save:saveLocal}}/>}
+        storage={{stale:staleOutput, changed:changed, bodyPending:bodyDraftDirty, save:saveLocal}}/>}
       <StudioFooter hidden={!!switching} start={step==='start'} lock={vault.lock}
-        status={step==='work' || (step==='setup' && (dirty || baseline.current || bodyDraftDirty))
+        status={step==='work' || (step==='setup' && (dirty || hasSaved || bodyDraftDirty))
           ? bodyDraftDirty ? '체성분 자료에 확인 전 입력이 있습니다. 체성분 원본·확인 전 입력은 작업 저장에 포함되지 않습니다.'
             : dirty ? '저장하지 않은 변경이 있습니다' : '현재 초안·확인값은 저장 이후 변경 없음'
           : undefined}
-        save={step==='work' || step==='setup' || (step==='start' && (plan || dirty || baseline.current)) ||
-          (step==='output' && !staleOutput && workspaceText===savedText) ? saveLocal : undefined}
+        save={step==='work' || step==='setup' || (step==='start' && (plan || dirty || hasSaved)) ||
+          (step==='output' && !staleOutput && !changed) ? saveLocal : undefined}
         archive={chooseArchive} restore={()=>restoreLocal()}
-        automatic={!staleOutput&&(step!=="start"||plan||dirty||baseline.current)&&automatic}
+        automatic={!staleOutput&&(step!=="start"||plan||dirty||hasSaved)&&automatic}
         backup={<>{(step!=='start' || vault.lock) && <button onClick={()=>restoreLocal(true)}>계획 저장본 관리</button>}
-          {plan && baseline.current && !dirty && step==='work' && <button onClick={duplicateDraft}>같은 회원의 초안 복사</button>}
-          {vault.manage}<BackupButton initialOpen={entry==='backup'} source={{kind:"plan",key:workKey,data:workspace}} canExport={!choicePending && (step!=="start" || !!plan || dirty || !!baseline.current)}/></>}/>
+          {plan && hasSaved && !dirty && step==='work' && <button onClick={duplicateDraft}>같은 회원의 초안 복사</button>}
+          {vault.manage}<BackupButton initialOpen={entry==='backup'} source={{kind:"plan",key:workKey,data:workspace}} canExport={!choicePending && (step!=="start" || !!plan || dirty || hasSaved)}/></>}/>
     </div>
   </main>;
 }

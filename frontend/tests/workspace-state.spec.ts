@@ -1,3 +1,4 @@
+import {copyWorkspace} from '../src/studio/workspace/copyWorkspace';
 import {test,expect} from '@playwright/test';
 import {comparisonReducer as reduce} from '../src/studio/comparisonState';
 import {restoreDraft} from '../src/studio/restoreDraft';
@@ -30,8 +31,32 @@ test('저장본 복원 · 새 확정본을 유지하고 판번호와 본문이 �
   const a=make(),b=make();
   const saved:SavedWorkspace={version:1,member,plan,setup:{mode:'new',weeks:2,startDate:plan.startDate,source:''},body:null,bodyRevision:0,finals:[a]};
   const before=structuredClone(saved);
+  expect(copyWorkspace(saved).finals).toEqual([]);
   expect(restoreDraft(saved,[a,b]).restoredFinals).toEqual([a,b]);
   expect(()=>restoreDraft(saved,[b])).toThrow(/판번호/);
   expect(()=>restoreDraft(saved,[{...a,snapshot:{...a.snapshot,confirmedBy:'다른 확인자'}}])).toThrow(/내용/);
   expect(saved).toEqual(before);
+});
+
+test('초안 복사 · 원본과 확인한 제한은 보존하고 대조 동의와 이력은 재사용하지 않는다', () => {
+  const member = {...blankMember(), age: 37, daysPerWeek: 2, minutes: 34, equipment: ['맨몸']};
+  const plan = generatePlan(member, '2026-12-17', 2);
+  const source: SavedWorkspace = {
+    version: 1, member, body: null, bodyRevision: 2, finals: [], performances: [],
+    plan: {...plan, origin:'imported', revision:7, sourceConfirmed:true, sourceComparedWithOrders:true},
+    setup: {mode:'import', weeks:2, startDate:plan.startDate, source:'합성 원문'},
+    continuation: {draftId:plan.id, finalId:'earlier'},
+  };
+  const before = structuredClone(source);
+  const copy = copyWorkspace(source);
+  expect(copy.member).toEqual(member);
+  expect(copy.member).not.toBe(member);
+  expect(copy.setup).toEqual(source.setup);
+  expect(copy.plan?.id).not.toBe(plan.id);
+  expect(copy.plan).toMatchObject({revision:1, sourceConfirmed:false, sourceComparedWithOrders:false});
+  expect(copy.continuation).toBeUndefined();
+  expect(copy.performances).toBeUndefined();
+  expect(copy.finals).toEqual([]);
+  expect(source).toEqual(before);
+  expect(() => copyWorkspace({...source, plan:null})).toThrow('초안');
 });
