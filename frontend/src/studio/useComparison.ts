@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useReducer } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useReducer } from 'react';
+import { matchingOptions, type SearchAgain } from './requiredSearch';
 import type { ChatChange } from './planChange';
 import { editionState } from './plan/evidence';
 import { comparisonGoal, comparisonReducer } from './comparisonState';
@@ -14,8 +15,11 @@ export function useComparison(member:Member,plan:Plan|null,bodyRevision:number,g
   useLayoutEffect(()=>dispatch({type:'invalidate'}),[edition,changedDay]);
   const alternativeRequest=state?.request;
   const manual=!!state?.manual;
-  const alternatives=state?.results?.options??null;
-  const spacing=state?.results?.spacing;
+  const raw=state?.results?.options??null;
+  const required=state?.required;
+  const alternatives=useMemo(()=>required && raw && plan?matchingOptions(member,plan,raw,required):raw,
+    [raw,required,member,plan]);
+  const spacing=required?undefined:state?.results?.spacing;
   const alternativeSession = plan?.sessions.find(session => session.id === alternativeRequest?.sessionId);
   const canCompareStart=plan?.sourceConfirmed && alternativeSession?.exercises.some(ex=>
     ex.id===alternativeRequest?.exerciseId && differentStart(member,alternativeSession,ex));
@@ -99,7 +103,13 @@ export function useComparison(member:Member,plan:Plan|null,bodyRevision:number,g
     if (!plan || !ready || !alternativeRequest || alternatives) return;
     dispatch({type:'results',request:alternativeRequest,results:compareAlternatives(member,plan,alternativeRequest,bodyRevision,spacingGoal)});
   }
-  return {start,search,manual,chatDay,changedDay,recheckDate:()=>dispatch({type:'invalidate',chatDay:today}),editedGoal:state?.editedGoal,close:()=>dispatch({type:'close'}),showSpacing:()=>dispatch({type:'spacing'}),
+  const searchAgain:SearchAgain=(conditions,change)=>{
+    if(!plan || !ready || !alternativeRequest || !state?.results)return;
+    const request={...alternativeRequest,...change};
+    const results=change?compareAlternatives(member,plan,request,bodyRevision,spacingGoal):state.results;
+    dispatch({type:'retry',previous:alternativeRequest,request,results,required:conditions});
+  };
+  return {start,search,searchAgain,required,manual,chatDay,changedDay,recheckDate:()=>dispatch({type:'invalidate',chatDay:today}),editedGoal:state?.editedGoal,close:()=>dispatch({type:'close'}),showSpacing:()=>dispatch({type:'spacing'}),
     alternativeRequest,alternatives,spacing,alternativeSession,needsNewEquipment,canCompareStart,
     needsSessionTiming,ready,confirmation,updateAlternative,selectAlternativeObjective};
 }

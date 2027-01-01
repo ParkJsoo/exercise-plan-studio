@@ -1,3 +1,5 @@
+import { matchingOptions, requiredSearch } from '../src/studio/requiredSearch';
+import { volumeRequest } from '../src/studio/priorityAnswers';
 import { expect, test, type Page } from '@playwright/test';
 import { blankMember, generatePlan, proposeAlternatives, type AlternativeRequest } from '../src/studio/model';
 import { retryAdvice, retryAnswer, retryWarning, type RetryContext } from '../src/studio/retryAdvice';
@@ -165,4 +167,58 @@ test('현재 질문만 보내고 실패와 취소 시 입력을 보존하며 조
   await expect(log).not.toContainText(q);
   await expect(chat.getByRole('checkbox')).not.toBeChecked();
   expect(sent).toEqual([q,q,q,q]);
+});
+
+test('처음부터 후보가 없어도 명시한 필수 유산소 시간을 지키고 직접 선택한 시간으로만 다시 찾는다',async({page})=>{
+  const {click,send,target,chat}=await open(page);
+  await expect(chat.getByRole('button',{name:'10분으로 다시 찾기'})).toBeVisible();
+  await send('유산소 7분은 유지해 주세요');
+  await expect(chat.getByRole('button',{name:/분으로 다시 찾기/})).toHaveCount(0);
+  await click('필수 조건 다시 묻기');
+  await send('세트는 필수가 아닙니다');
+  await expect(chat.getByRole('button',{name:/분으로 다시 찾기/})).toHaveCount(0);
+  await click('필수 조건 다시 묻기');
+  await send('유산소 시간은 유지해야 해요');
+  await click('어떻게 다시 비교해요?');
+  await click('운동량은?');
+  await expect(chat.getByRole('button',{name:'10분으로 다시 찾기'})).toHaveCount(0);
+  await expect(target).toHaveValue('5');
+  await click('16분으로 다시 찾기');
+  await expect(target).toHaveValue('16');
+  await expect(page.locator('.alternative-card')).toHaveCount(1);
+  await expect(page.locator('.alternative-card')).toContainText('유산소 시간 유지');
+  await expect(page.locator('.alternative-results')).toContainText('기존 유산소 7분 유지');
+  await expect(page.getByLabel(/^\d+번 걷기 시간 \(분\)$/)).toHaveValue('7');
+  await page.clock.setFixedTime(new Date('2027-01-04T15:01:00Z'));
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await click('날짜와 조건 확인 후 다시 비교');
+  await expect(page.locator('.alternative-card')).toHaveCount(1);
+  await expect(page.locator('.alternative-results')).toContainText('기존 유산소 7분 유지');
+  await page.getByLabel('자동 대안 기준').selectOption('extend_aerobic');
+  await expect(page.getByRole('group',{name:'검색에 유지하는 필수 조건'})).toHaveCount(0);
+});
+
+
+test('단정하지 않은 발화에서 필수 조건을 만들지 않고 다른 조건을 지키는 검색만 제안한다',()=>{
+  const {member,plan,request}=example();
+  const ask=(q:string)=>volumeRequest(q,{sets:6,aerobicMinutes:7});
+  for(const q of ['세트는 필수가 아닙니다','세트 수 유지가 필수인지 모르겠어','세트는 필수일까?','세트 수 필수?', '유산소는 필수 아님','세트 수는 3세트 유지'])
+    expect(ask(q),q).toEqual([]);
+  const required=ask('세트 수 유지가 필수야');
+  expect(ask('기존 유산소 시간 유지')).toEqual(ask('유산소 시간은 유지해야 해요'));
+  expect(ask('세트 수는 모두 유지')).toEqual(required);
+  expect(required).toEqual([{key:'sets',must:'기존 6세트 유지',required:6}]);
+  expect(requiredSearch(member,plan,request,ask('유산소 시간 유지')).changes).toEqual([{targetMinutes:16}]);
+  expect(requiredSearch(member,plan,request,ask('세트와 유산소 둘 다 필수')).changes).toEqual([]);
+  expect(requiredSearch(member,plan,{...request,minAerobicMinutes:5},required).changes).toEqual([{targetMinutes:18}]);
+  expect(requiredSearch({...member,minutes:17},plan,{...request,minAerobicMinutes:5},required).changes).toEqual([]);
+  expect(requiredSearch(member,{...plan,origin:'imported'},request,required).changes).toEqual([]);
+  const week:AlternativeRequest={scope:'week',week:0,objective:'reschedule_week',reason:'이동',goal:'유지',targetFirstDate:today};
+  const days={...member,availableWeekdays:[1,2,3,4,5,6,7]};
+  const cap=[{key:'distance' as const,must:'이동 합계 2일',required:-2}];
+  expect(requiredSearch(member,plan,week,cap).changes).toEqual([]);
+  expect(requiredSearch(days,plan,week,cap).changes).toEqual([{targetFirstDate:'2027-01-05'}]);
+  const moved=proposeAlternatives(days,plan,{...week,targetFirstDate:'2027-01-06'});
+  expect(moved).toHaveLength(1);
+  expect(matchingOptions(days,plan,moved,cap)).toEqual([]);
 });

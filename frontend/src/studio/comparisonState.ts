@@ -1,11 +1,13 @@
+import type { Requirement } from './priorityConflict';
 import type { AlternativeRequest, compareAlternatives } from './model';
 
 type Results=ReturnType<typeof compareAlternatives>;
-type Active={chatDay?:string; request:AlternativeRequest; editedGoal:boolean; results:Results|null; manual?:boolean};
+type Active={required?:Requirement[];chatDay?:string; request:AlternativeRequest; editedGoal:boolean; results:Results|null; manual?:boolean};
 type Action=
   | {type:'open'; chatDay?:string; request:AlternativeRequest; results?:Results}
   | {type:'edit'; patch:Partial<AlternativeRequest>; goalLabel:string}
   | {type:'results'; request:AlternativeRequest; results:Results}
+  | {type:'retry'; previous:AlternativeRequest; request:AlternativeRequest; results:Results; required:Requirement[]}
   | {type:'manual'; active:boolean}
   | {type:'invalidate'; chatDay?:string}
   | {type:'spacing'}
@@ -24,10 +26,13 @@ export function comparisonReducer(state:Active|null,action:Action):Active|null {
   if(action.type==='open')return {chatDay:action.chatDay,request:action.request,editedGoal:false,results:action.results??null};
   if(!state)return null;
   switch(action.type){
+    case 'retry':
+      if(state.manual || !state.results || state.request!==action.previous)return state;
+      return {...state,request:action.request,results:action.results,required:action.required.length?action.required:undefined};
     case 'manual':
       // Keep the last automatic settings for a return to that criterion, but
       // never revive its candidates, timers or exercise-specific approval.
-      return {...state,manual:action.active,request:{...state.request,aerobicConfirmationKey:undefined},results:null};
+      return {...state,required:undefined,manual:action.active,request:{...state.request,aerobicConfirmationKey:undefined},results:null};
     case 'invalidate':
       // Preserve user input, but detach old timers, proposals and approval.
       return {...state,chatDay:action.chatDay??state.chatDay,request:{...state.request,aerobicConfirmationKey:undefined},results:null};
@@ -35,7 +40,7 @@ export function comparisonReducer(state:Active|null,action:Action):Active|null {
       const editedGoal=state.editedGoal || action.patch.goal!==undefined;
       const request={...state.request,aerobicConfirmationKey:undefined,...action.patch};
       if(!editedGoal)request.goal=comparisonGoal(action.goalLabel,request.objective,request.keepVolume);
-      return {chatDay:state.chatDay,request,editedGoal,results:null};
+      return {chatDay:state.chatDay,request,editedGoal,results:null,required:action.patch.objective?undefined:state.required};
     }
     case 'results':
       // Timers refer to a specific immutable request, even if its text repeats.

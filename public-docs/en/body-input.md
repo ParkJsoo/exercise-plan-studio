@@ -81,6 +81,13 @@ For shorter sessions, check the time target and the amounts to keep. Before show
 
 Buttons such as **목표 시간 확인** move focus to the relevant field. Editing a condition clears the conversation and reruns the comparison. Respect agreed minimum amounts and exercise restrictions. Close the comparison to keep the current plan.
 
+If no candidate meets all requirements, you can search again with a different time target or first session date. For a generated general plan, the app suggests a value only after finding a candidate that meets the other conditions.
+
+- For example, with a 17-minute target, at least 5 minutes of aerobic exercise and all 6 original sets required, you may see **18분으로 다시 찾기**. Select it only if you have 18 minutes. This changes just the time target and shows new results. Select **목표 시간 직접 수정** to edit the time yourself.
+- If the first session date is flexible, select a suggested date. The search respects confirmed weekdays and the current scheduling rule. Check the actual times and the gaps to adjacent sessions.
+
+New results show only candidates that meet the requirements confirmed in chat. Choose **대화 조건 해제하고 전체 후보 보기** to see all results for the current field values. Running a search leaves the plan unchanged.
+
 ## Input and confirmation
 
 1. Enter values without a file or use **결과지 선택** (select report) to open a PNG, JPEG or single-page PDF up to 10 MB.

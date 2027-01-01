@@ -2,9 +2,10 @@ import { briefMinutes } from './impactTotals';
 import type { Priority, PriorityFacts } from './priorityAnswers';
 
 type Line={label:string;text:string};
-type Reply={focus:undefined;lines:Line[];matches:number[];followUp?:FollowUp};
+type Reply={unmet?:Requirement[];focus:undefined;lines:Line[];matches:number[];followUp?:FollowUp};
 export type FollowUp={prompts:string[];placeholder:string;respond:(input:string)=>Reply};
-type Rule={name:string;aliases:string[];must:string;prefer:string;values:number[];required:number};
+export type Requirement={key:Priority;must:string;required:number};
+type Rule=Requirement & {name:string;aliases:string[];prefer:string;values:number[]};
 type Decisions={required:Rule[];flexible:Rule[]};
 const epsilon=1e-9;
 const compact=(s:string)=>s.normalize('NFKC').replace(/\s/g,'').replace(/[.!。]+$/,'');
@@ -19,21 +20,31 @@ function rule(topic:Priority,facts:PriorityFacts):Rule{
   const values=(key:Priority)=>facts.rows.map(row=>row.score[key]!);
   const compare=(name:string,aliases:string[],must:string,prefer:string,key:Priority,required?:number)=>{
     const scores=values(key);
-    return {name,aliases:[name,...aliases].map(compact),must,prefer,values:scores,required:required??Math.max(...scores)};
+    return {key,name,aliases:[name,...aliases].map(compact),must,prefer,values:scores,required:required??Math.max(...scores)};
   };
   switch(topic){
     case 'sets':case 'keepSets':
-      return compare('세트 수',['세트','저항운동','근력운동'],`기존 ${facts.original!.sets}세트 유지`,'세트 수 최대한 유지','sets',facts.original!.sets);
+      return compare('세트 수',['세트','저항운동','근력운동'],requiredVolume('keepSets',facts.original!).must,'세트 수 최대한 유지','sets',facts.original!.sets);
     case 'aerobic':case 'keepAerobic':
-      return compare('유산소 시간',['유산소','유산소 운동'],`기존 유산소 ${briefMinutes(facts.original!.aerobicMinutes)} 유지`,'유산소 시간 최대한 유지','aerobic',facts.original!.aerobicMinutes);
-    case 'shortest':return compare('최단 시간',['회차 시간','전체 시간','가장 짧은 회차'],'가장 짧은 회차','가급적 짧은 회차',topic);
-    case 'moves':return compare('이동 회차 수',['옮길 회차 수','회차 수'],'날짜를 옮길 회차 수 최소','가급적 적은 회차 이동',topic);
-    case 'distance':return compare('이동 일수',['이동 일수 합','날짜 차이'],'이동 일수 합 최소','가급적 짧은 날짜 이동',topic);
+      return compare('유산소 시간',['유산소','유산소 운동'],requiredVolume('keepAerobic',facts.original!).must,'유산소 시간 최대한 유지','aerobic',facts.original!.aerobicMinutes);
+    case 'shortest':return compare('최단 시간',['회차 시간','전체 시간','가장 짧은 회차'],`회차 ${briefMinutes(-Math.max(...values(topic)))} 이내`,'가급적 짧은 회차',topic);
+    case 'moves':return compare('이동 회차 수',['옮길 회차 수','회차 수'],`최대 ${-Math.max(...values(topic))}회차 이동`,'가급적 적은 회차 이동',topic);
+    case 'distance':return compare('이동 일수',['이동 일수 합','날짜 차이'],`날짜 이동 합계 ${-Math.max(...values(topic))}일 이내`,'가급적 짧은 날짜 이동',topic);
     default:{
       const name=topic==='same'?'기존 장비':topic==='bodyweight'?'맨몸':topic.slice(5);
       return compare(name,topic==='same'?['같은 장비']:[],name+' 사용',name+' 선호',topic,1);
     }
   }
+}
+
+function requirement({key,must,required}:Requirement):Requirement{
+  return {key,must,required};
+}
+
+export function requiredVolume(topic:'keepSets'|'keepAerobic',original:NonNullable<PriorityFacts['original']>):Requirement{
+  return topic==='keepSets'
+    ?{key:'sets',required:original.sets,must:`기존 ${original.sets}세트 유지`}
+    :{key:'aerobic',required:original.aerobicMinutes,must:`기존 유산소 ${briefMinutes(original.aerobicMinutes)} 유지`};
 }
 
 function compareAgain(facts:PriorityFacts,{required,flexible}:Decisions):Reply{
@@ -45,7 +56,7 @@ function compareAgain(facts:PriorityFacts,{required,flexible}:Decisions):Reply{
     `현재 후보 ${facts.rows.length}개 중 ${eligible.length}개가 필수 조건을 지켜요. `+
     (matches.length<eligible.length?'그중 양보 가능한 조건도 더 잘 맞는 후보를 추렸어요. ':'')+
     (matches.length>1?'한 후보로 좁혀지지 않아 함께 보여 드려요.':''):
-    '필수 조건을 모두 지키는 후보가 없어요. 현재 계획은 그대로예요. 비교 조건을 직접 확인하거나 다시 질문해 주세요.'}];
+    '필수 조건을 모두 지키는 후보가 없어요. 현재 계획은 그대로예요.'}];
   lines.push({label:'필수 조건',text:list(required.map(r=>r.must))});
   for(const i of matches){
     const row=facts.rows[i];
@@ -54,7 +65,7 @@ function compareAgain(facts:PriorityFacts,{required,flexible}:Decisions):Reply{
       missed.length?'충족하지 못한 선호 · '+list(missed.map(r=>r.must)):''].filter(Boolean).join(' ')});
   }
   if(matches.length)lines.push({label:'적용 전 확인',text:facts.caution});
-  return {focus:undefined,lines,matches};
+  return {focus:undefined,lines,matches,unmet:matches.length?undefined:required.map(requirement)};
 }
 
 export function startConflict(facts:PriorityFacts,topics:Priority[]):Reply{

@@ -145,7 +145,14 @@ for (const width of [390,820,1320]) test(width+'px 주간 간격 조정 · 두 �
   await expect(field('유지할 목표')).toHaveValue('합성 직접 입력 목표');
   await field('옮길 첫 운동일').fill('2026-12-29');
   await expect(results).toContainText('이번 주의 운동 가능 요일');
-  await field('옮길 첫 운동일').fill('2026-12-28');
+  await click('후보가 없는 이유와 조정 방법 묻기');
+  await click('일정은?');
+  await expect(field('옮길 첫 운동일')).toHaveValue('2026-12-29');
+  await click('첫 운동일 2026-12-28 · 다시 찾기');
+  await expect(results).toBeFocused();
+  await expect(field('옮길 첫 운동일')).toHaveValue('2026-12-28');
+  await expect(field('유지할 목표')).toHaveValue('합성 직접 입력 목표');
+  await expect(field('자동 대안 기준')).toHaveValue('redistribute_week');
   await click('대안 찾기');
   const card=page.locator('.alternative-card');
   await expect(card.locator('.impact-dates dt')).toHaveText(['1회차','2회차']);

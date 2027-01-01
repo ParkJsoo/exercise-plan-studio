@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { SearchActions } from './SearchActions';
+import type { SearchAgain } from './requiredSearch';
 import { PriorityDisclosure, RetryDisclosure } from './ComparisonChat';
 import { ArrowLeft, SlidersHorizontal } from 'lucide-react';
 import { AlternativeCard, briefMinutes } from './AlternativeImpact';
@@ -13,11 +15,16 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
   chooseAlternative:(choice:Alternative,goToReview:boolean)=>void;
 }) {
   const {alternativeRequest,alternativeSession,alternatives,canCompareStart,confirmation,needsNewEquipment,manual,editedGoal,
-    needsSessionTiming,ready,search,selectAlternativeObjective,showSpacing,spacing,updateAlternative}=comparison;
+    needsSessionTiming,ready,search,searchAgain,required,selectAlternativeObjective,showSpacing,spacing,updateAlternative}=comparison;
   const [chatId,setChatId]=useState<string|AlternativeRequest|Alternative[]>();
   if(!alternativeRequest)return null;
   const exercise=alternativeSession?.exercises.find(ex=>ex.id===alternativeRequest.exerciseId);
   const weekly=alternativeRequest.scope==='week';
+  const again:SearchAgain=(conditions,change)=>attempt(()=>{
+    searchAgain(conditions,change);
+    setChatId(undefined);
+    focus(change?'.alternative-results':weekly?'#comparison-date':'#comparison-time');
+  });
   const target=exercise?'[data-exercise-id="'+CSS.escape(exercise.id)+'"]':'.session-editor';
   const editLabel=exercise?'운동 직접 편집':weekly?'운동일 직접 편집':'회차 직접 편집';
   function leave(editor=target) {
@@ -60,6 +67,12 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
       <p>현재 계획은 그대로 유지됩니다. {exercise?'선택한 운동의 상세에서':weekly?'선택한 회차의 날짜를':'선택한 회차의 운동과 분량을'} 직접 수정한 뒤 전체 계획을 다시 검토하세요.</p>
       <button type="button" className="primary" onClick={edit}>{editLabel}</button>
     </div> : <>
+    {required && <div className="required-search" role="group" aria-label="검색에 유지하는 필수 조건">
+      <strong>필수 조건 · {required.map(r=>r.must).join(' · ')}</strong>
+      <p>조건을 모두 지키는 후보만 표시합니다. 비교 기준을 바꾸면 이 선택은 해제됩니다.</p>
+      <button type="button" onClick={()=>{searchAgain([]);setChatId(undefined);focus('.alternative-results');}}
+        disabled={!alternatives}>대화 조건 해제하고 전체 후보 보기</button>
+    </div>}
     {alternativeRequest.objective === 'replace_exercise' && <label className="studio-field">
       <span>바꿀 장비 (선택)</span>
       <select id="comparison-equipment" aria-label="바꿀 장비 (선택)" value={alternativeRequest.targetEquipment ?? ''}
@@ -159,6 +172,7 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
           <button type="button" onClick={()=>leave()}><ArrowLeft size={16} aria-hidden="true"/>계획으로 복귀</button>
         </div>
       </div>
+      {required && <p role="status">필수 조건 · {required.map(r=>r.must).join(' · ')} · {alternatives.length?'충족 후보만 표시':'모두 지키는 후보가 없어요.'}</p>}
       {alternativeRequest.objective==='shorten_session' && alternatives.length>1 && <nav className="compare-jump" aria-label="단축 방식별 결과로 이동">
         {alternatives.map((option,i)=>{
           const target=option.plan.sessions.find(s=>s.id===alternativeRequest.sessionId)!;
@@ -176,18 +190,19 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
         focus('.alternative-results');
       }}>회차 간격 조정안 보기</button>
     </div>}
-    {alternatives.length === 0 && !spacing && <div className="studio-notice comparison-blocked">
+    {required && !alternatives.length && <SearchActions member={member} plan={plan} request={alternativeRequest} again={again} required={required}/>}
+    {!required && alternatives.length === 0 && !spacing && <div className="studio-notice comparison-blocked">
       <p>현재 조건에서 후보가 없습니다. {alternativeObstacle(member,plan,alternativeRequest) ||
         ((!member.rehab && member.goal!=='rehab' && member.trainingProfile?.familiarOnly && alternativeRequest.scope==='exercise' ? '저항운동은 확인 목록에서 같은 목적의 다른 동작을 찾습니다. ' : '')+'장비·허용 범위·시간 충돌을 확인하거나 해당 세션을 직접 편집하세요.')}</p>
       {exercise && !exercise.purpose.trim() && !member.rehab && member.goal!=='rehab'
         ? <button id="comparison-purpose" type="button" onClick={()=>leave(target+' input[id$="-purpose"]')}>운동 목적 입력</button>
         : <button type="button" onClick={edit}>{editLabel}</button>}
     </div>}
-    {alternatives.length>1 && <PriorityDisclosure plan={plan} member={member} options={alternatives}
+    {!required && alternatives.length>1 && <PriorityDisclosure request={alternativeRequest} again={again} plan={plan} member={member} options={alternatives}
       open={chatId===alternatives} toggle={()=>setChatId(id=>id===alternatives?undefined:alternatives)} focus={focus}/>}
-    <RetryDisclosure plan={plan} member={member} request={alternativeRequest} options={alternatives}
+    {!required && <RetryDisclosure again={again} plan={plan} member={member} request={alternativeRequest} options={alternatives}
       spacingCount={spacing?.options.length??0} needsConfirmation={!!confirmation && confirmation.key!==alternativeRequest.aerobicConfirmationKey}
-      focus={focus} open={chatId===alternativeRequest} toggle={()=>setChatId(id=>id===alternativeRequest?undefined:alternativeRequest)}/>
+      focus={focus} open={chatId===alternativeRequest} toggle={()=>setChatId(id=>id===alternativeRequest?undefined:alternativeRequest)}/>}
     {alternatives.map((option,i) => <AlternativeCard key={option.id} index={i} member={member} plan={plan} option={option}
       numbered={alternatives.length>1} onRecordChange={()=>setChatId(id=>id===alternatives?undefined:id)}
       chatOpen={chatId===option.id} onChat={()=>setChatId(id=>id===option.id?undefined:option.id)}

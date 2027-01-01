@@ -102,3 +102,6 @@
 .studio .priority-chat {background:#e8f5ef;border-color:#88bca9}
 .studio .candidate-number {display:block;color:var(--accent);font-size:14px;margin-bottom:4px}
 .studio .priority-chat .reason-prompts button {min-height:44px}
+.studio .required-search {display:grid;gap:8px;padding:12px;border-radius:10px;background:#f6faf8;line-height:1.55;word-break:keep-all}
+.studio .required-search .retry-actions {border:0;padding:0}
+.studio .required-search strong {color:#205746}

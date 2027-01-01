@@ -3,7 +3,7 @@ import { briefMinutes, comparisonChanges, impactTotals } from './impactTotals';
 import { CARDS } from './plan/catalog';
 import type { Alternative, Member, Plan } from './plan/types';
 import { askTopics, questionWarning } from './planReasons';
-import { startConflict, type FollowUp } from './priorityConflict';
+import { startConflict, requiredVolume, type Requirement, type FollowUp } from './priorityConflict';
 
 const topics=['sets','aerobic','shortest','moves','distance','same','bodyweight'] as const;
 export type Priority=typeof topics[number] | 'keepSets' | 'keepAerobic' | `gear:${string}`;
@@ -49,7 +49,7 @@ export function priorityFacts(plan:Plan,options:Alternative[],member:Member):Pri
       '교체할 운동의 장비 종류를 비교해요. 장비 설정이나 실행량은 따로 확인하세요.',
     caution:shorten?'줄어든 분량이 목표에 맞는지 확인하세요.':week?'앞뒤 회차의 간격과 실제 운동 시각도 확인하세요.':
       '새 동작의 설정과 강도, 실행량을 다시 확인하세요.'};
-  if(options.length<2)return facts;
+  if(!first)return facts;
   let id:string|undefined;
   const gearPrompts=new Set<string>();
   for(const option of options){
@@ -101,7 +101,7 @@ function criteria(q:string,model:Priority[],previous?:Priority){
   if(/^(?:그럼|그러면)?(?:왜|왜요|이유는|단점은|장단점은|포기하는건|뭘포기해야해|차이는)[.!?]*$/.test(q))return previous?[previous]:[];
   // Negations, corrections and opposite directions cannot be ranked as a positive preference.
   const direction=q.replace(/(?:장비|기구)없이/g,'맨몸').replace(/대안/g,'후보');
-  if(/말고|아니|아냐|아닌|아님|않|싫|빼|대신|정정|없|제외|포기|적게|늘리|긴회차|길게|많이옮|안|덜중요|상관|원치|별로/.test(direction))return [];
+  if(/말고|아니|아냐|아닌|아님|아닙|아닐|모르|일까|인지|않|싫|빼|대신|정정|없|제외|포기|적게|늘리|긴회차|길게|많이옮|안|덜중요|상관|원치|별로/.test(direction))return [];
   if(/걷기|스쿼트|자전거운동|반복|강도|무게|휴식|재활/.test(q))return [];
   const volume=/세트|저항운동|근력운동|유산소/.test(q);
   if(volume){
@@ -140,8 +140,22 @@ function criteria(q:string,model:Priority[],previous?:Priority){
   return model;
 }
 
+// Only a whole affirmative statement can create a new persistent filter.
+// Other questions about priorities can still be answered descriptively.
+export function volumeRequest(question:string,original:NonNullable<PriorityFacts['original']>){
+  if(priorityWarning(question))return [];
+  const q=compact(question).replace(/[.!。]+$/,'').replace(/^기존/,'');
+  const preference=/(?:둘다)?(?:은|는|를|을|이|가|도)?(?:꼭|반드시)?(?:그대로|전부|모두)?(?:유지(?:해야해요|해야해|할게요|하고싶어요|해주세요|해줘)?|지켜야해요|(?:유지가?)?필수(?:야|예요|에요|입니다)?)$/;
+  const suffix=q.match(preference);
+  if(!suffix)return [];
+  const metrics=q.slice(0,suffix.index).split(/와|과|랑|하고|,/);
+  if(metrics.length>2 || !metrics.every(m=>/^(세트수?|저항운동|근력운동|유산소(?:운동)?(?:시간)?)$/.test(m)))return [];
+  const topics=metrics.map(m=>m.startsWith('유산소')?'keepAerobic':'keepSets');
+  return [...new Set(topics)].map(topic=>requiredVolume(topic,original));
+}
+
 export function priorityAnswer(facts:PriorityFacts,question:string,model:Priority[]=[],previous?:Priority):{
-  focus:Priority|undefined;lines:{label:string;text:string}[];matches:number[];followUp?:FollowUp;
+  focus:Priority|undefined;lines:{label:string;text:string}[];matches:number[];followUp?:FollowUp;unmet?:Requirement[];
 }{
   const reply=(text:string)=>({focus:undefined,lines:[{label:'비교 기준 확인',text}],matches:[]});
   const {rows,prompts}=facts;
@@ -165,7 +179,7 @@ export function priorityAnswer(facts:PriorityFacts,question:string,model:Priorit
       leaders.length===rows.length?'모든 후보가 같아요. 이 기준만으로는 우열이 없어요.':
       (leaders.length>1?'공동으로 앞서는 대안은 ':'가장 잘 맞는 대안은 ')+names(leaders)+'입니다.';
     let advantage='';
-    if(leaders.length===1 && !exact){
+    if(rows.length>1 && leaders.length===1 && !exact){
       const runner=Math.max(...scores.filter((_,i)=>i!==leaders[0]));
       const gap=best-runner;
       const other=rows.length===2?number(1-leaders[0]):'다음 순위';
@@ -187,5 +201,7 @@ export function priorityAnswer(facts:PriorityFacts,question:string,model:Priorit
   rows.forEach((row,i)=>lines.push({label:number(i),text:row.text}));
   const cost=matches.length===1?rows[matches[0]].cost:undefined;
   lines.push({label:'확인할 점',text:(cost?'기존 회차보다 '+cost+' 감소. ':'')+facts.caution});
-  return {focus:selected.length===1?selected[0]:undefined,lines,matches};
+  const focus=selected.length===1?selected[0]:undefined;
+  const unmet=!matches.length && (focus==='keepSets'||focus==='keepAerobic')?volumeRequest(question,facts.original!):undefined;
+  return {focus,lines,matches,unmet:unmet?.length?unmet:undefined};
 }
