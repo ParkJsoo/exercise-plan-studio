@@ -42,7 +42,7 @@ test('두 요청의 일부 또는 단순 관찰을 인용·기본 정리로 되�
 
 for(const width of [1366,820,390]) test('자동 작성은 보류하고 확인한 두 질문만 함께 옮긴다 '+width,async({page})=>{
   await page.setViewportSize({width,height:900});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:'메모로 상담 시작'}).click();
   await page.getByRole('button',{name:'AI · 원문 인용 · 문헌 근거'}).click();
   const dialog=page.getByRole('dialog');
@@ -78,7 +78,7 @@ for(const width of [1366,820,390]) test('자동 작성은 보류하고 확인한
 });
 
 test('서버 보류도 연결 실패와 구분하고 직접 편집을 유지한다',async({page})=>{
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:'메모로 상담 시작'}).click();
   await page.getByRole('button',{name:'AI · 원문 인용 · 문헌 근거'}).click();
   await page.route('**/consultation/wording',r=>r.fulfill({json:{hold:'unclear',draft:null}}));
@@ -118,7 +118,7 @@ test('해결한 질문과 다른 사람의 질문을 현재 질문이나 활동�
 
 for(const width of [1366,820,390]) test('현재 질문만 따로 옮기고 원문 변경과 직접 수정을 보호한다 '+width,async({page})=>{
   await page.setViewportSize({width,height:900});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:'메모로 상담 시작'}).click();
   await page.getByRole('button',{name:'AI · 원문 인용 · 문헌 근거'}).click();
   const dialog=page.getByRole('dialog');

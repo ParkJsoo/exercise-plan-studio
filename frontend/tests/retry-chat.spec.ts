@@ -1,3 +1,4 @@
+import {walkTime} from './planTools';
 import { matchingOptions, requiredSearch } from '../src/studio/requiredSearch';
 import { volumeRequest } from '../src/studio/priorityAnswers';
 import { expect, test, type Page } from '@playwright/test';
@@ -83,14 +84,13 @@ async function open(page:Page){
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   const field=(name:string)=>page.getByLabel(name,{exact:true});
   await page.clock.setFixedTime(new Date(today+'T02:00:00Z'));
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await click('새 운동계획 만들기');
   await field('실제 나이').fill('43');
   for(const item of ['2회','20분','출퇴근 걷기','운동 처음','집','맨몸','기본 정보와 운동 여건 확인','현재 불편한 증상 없음 확인','운동 제한 없음 확인'])await click(item);
   if(await page.getByRole('button',{name:'계획 준비',exact:true}).isVisible())await click('계획 준비');
   await field('계획 기간 (주)').fill('1');
   await click('운동계획 초안 만들기');
-  await page.locator('.plan-reasons summary').first().click();
   await field('운동계획 질문').fill('오늘은 5분밖에 없어요');
   await click('묻기');
   await click('대안 비교 열기');
@@ -123,7 +123,7 @@ test('후보가 없을 때와 원하는 방식이 없을 때 조건으로 이동
   await click('유지할 분량 확인');
   await expect(field('단축할 때 유지할 분량')).toBeFocused();
   await expect(field('단축할 때 유지할 분량')).toHaveValue('');
-  await expect(page.getByLabel(/^\d+번 걷기 시간 \(분\)$/)).toHaveValue('7');
+  await expect(walkTime(page)).toHaveValue('7');
   await click('차이와 장단점 묻기');
   await expect(log).toHaveCount(0);
   await expect(field('대안 비교 질문')).toBeVisible();
@@ -188,7 +188,7 @@ test('처음부터 후보가 없어도 명시한 필수 유산소 시간을 지�
   await expect(page.locator('.alternative-card')).toHaveCount(1);
   await expect(page.locator('.alternative-card')).toContainText('유산소 시간 유지');
   await expect(page.locator('.alternative-results')).toContainText('기존 유산소 7분 유지');
-  await expect(page.getByLabel(/^\d+번 걷기 시간 \(분\)$/)).toHaveValue('7');
+  await expect(walkTime(page)).toHaveValue('7');
   await page.clock.setFixedTime(new Date('2027-01-04T15:01:00Z'));
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await click('날짜와 조건 확인 후 다시 비교');

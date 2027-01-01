@@ -8,7 +8,7 @@ for(const width of [390,820,1440])test.describe(width+'px 운동 교체',()=>{
     const button=(name:string)=>page.getByRole('button',{name,exact:true});
     const click=(name:string)=>button(name).click();
     const field=(name:string)=>page.getByLabel(name,{exact:true});
-    await page.goto('/?studio=1');
+    await page.goto('/?view=tools');
     await click('기존 계획 검토하기');
     const source='2027-01-04\n맨몸 스쿼트 2세트 8회; 휴식 75초';
     await field('기존 계획 원문').fill(source);
@@ -31,7 +31,7 @@ for(const width of [390,820,1440])test.describe(width+'px 운동 교체',()=>{
     await field('바꾸려는 이유').fill('의자 지지로 균형 보조');
     await click('대안 찾기');
     await page.locator('.alternative-card').filter({hasText:'의자 앉았다 일어나기'})
-      .getByRole('button',{name:'적용하고 계속 편집'}).click();
+      .getByRole('button',{name:'적용하고 상담 계속'}).click();
     await expect(compared).not.toBeChecked();
     const jump=button('세트·반복·휴식 입력');
     await expect(jump).toBeInViewport();

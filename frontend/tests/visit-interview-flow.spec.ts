@@ -11,7 +11,7 @@ test.describe('새 면담에서 상담 초안으로',()=>{
     test.use({viewport:{width,height},hasTouch:width<1000,isMobile:width<1000});
     test('면담 중 부분 정정과 선별 적용',async({page},info)=>{
       const {hit,fill,field,button,fits}=actions(page);
-      await page.goto('/?studio=1');
+      await page.goto('/?view=tools');
       await hit('상담 시작');
       await hit('면담 시작');
       const answer=async(text:string)=>{
@@ -64,7 +64,7 @@ test.describe('새 면담에서 상담 초안으로',()=>{
   });
   test('다듬은 질문과 뒤늦은 비공유 의사를 대조하고 진행 중 입력을 보존한다',async({page})=>{
     const {hit,fill,field,button}=actions(page);
-    await page.goto('/?studio=1');
+    await page.goto('/?view=tools');
     await hit('상담 시작');
     await hit('면담 시작');
     await fill('면담 답변','운동 시작');
@@ -91,7 +91,7 @@ test.describe('새 면담에서 상담 초안으로',()=>{
   });
   test('미확인 제한과 보류를 건너뛰지 않고 정리한다',async({page})=>{
     const {hit,fill,field,button}=actions(page);
-    await page.goto('/?studio=1');
+    await page.goto('/?view=tools');
     await hit('상담 시작');
     await hit('면담 시작');
     await fill('면담 답변','걷기 금지. 오늘은 운동을 정하지 않을래요.');
@@ -109,7 +109,7 @@ test.describe('새 면담에서 상담 초안으로',()=>{
 
 test('말한 시간은 한 번에 확인하거나 고치고 이미 답한 운동 경험은 건너뛴다',async({page})=>{
   const {hit,button,field,fill}=actions(page);
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await hit('상담 시작');
   await hit('면담 시작');
   await fill('면담 답변','운동을 시작하고 싶어요. 평일 퇴근 후 집에서 25분 정도 가능하고 운동은 처음이에요.');

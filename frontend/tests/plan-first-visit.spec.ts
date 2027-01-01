@@ -22,7 +22,7 @@ for(const width of [390,820,1440])test.describe(width+'px 계획 작성과 검�
 
   test('검토 목록 순서대로 경험과 활동을 먼저 보충한 뒤 기본 정보는 한 번만 확인한다',async({page})=>{
     const {click,field,schedule}=controls(page);
-    await page.goto('/?studio=1');
+    await page.goto('/?view=tools');
     await click('새 운동계획 만들기');
     await schedule();
     if(compact)await click('계획 준비');
@@ -57,7 +57,7 @@ for(const width of [390,820,1440])test.describe(width+'px 계획 작성과 검�
 
   test('면담을 접고 계획 기간으로 넘어가도 남은 회원 정보부터 이어서 입력한다',async({page})=>{
     const {click,field,remaining,schedule,confirm}=controls(page);
-    await page.goto('/?studio=1');
+    await page.goto('/?view=tools');
     await click('새 운동계획 만들기');
     await schedule();
     await page.locator('.interview-fold > summary').click();
@@ -88,7 +88,7 @@ for(const width of [390,820,1440])test.describe(width+'px 계획 작성과 검�
 
   test('면담으로 이동할 때 자동 확인하지 않고 상충 기록은 직접 편집하도록 연다',async({page})=>{
     const {button,click,field,remaining,schedule,confirm}=controls(page);
-    await page.goto('/?studio=1');
+    await page.goto('/?view=tools');
     await click('새 운동계획 만들기');
     await schedule();
     await click('산책');
@@ -119,7 +119,7 @@ for(const width of [390,820,1440])test.describe(width+'px 계획 작성과 검�
 
   test('기존 계획에서 회원 조건을 나중에 입력해도 원문을 유지한다',async({page})=>{
     const {click,field,remaining,schedule}=controls(page);
-    await page.goto('/?studio=1');
+    await page.goto('/?view=tools');
     await click('기존 계획 검토하기');
     const source='2027-01-04\n맨몸 스쿼트 2세트 8회; 휴식 75초';
     await field('기존 계획 원문').fill(source);

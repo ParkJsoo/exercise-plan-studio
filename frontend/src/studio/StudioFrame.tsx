@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type MouseEventHandler, type ReactNode } from 'react';
-import { ArrowLeft, ChartNoAxesColumnIncreasing, ChevronRight, FolderOpen, Save, UserPlus } from 'lucide-react';
+import { ArrowLeft, Activity, ChevronRight, FolderOpen, Save, UserPlus } from 'lucide-react';
 import './studioFrame.css';
 
 export type VisitMode='visit'|'memo'|'guided';
@@ -18,8 +18,8 @@ export function StudioHeader({home,newMember,title,visit=false,disabled=false,sa
         title={homeLabel} disabled={disabled}>
         <ArrowLeft size={20} aria-hidden="true"/><span>{homeLabel}</span>
       </button> : <>
-        <ChartNoAxesColumnIncreasing size={26} strokeWidth={3} aria-hidden="true"/>
-        <span className="brand-name">전문가 작업실</span>
+        <Activity size={26} strokeWidth={3} aria-hidden="true"/>
+        <span className="brand-name">운동상담 스튜디오</span>
       </>}
       {title && <div className="task-title">{title}</div>}
     </div>

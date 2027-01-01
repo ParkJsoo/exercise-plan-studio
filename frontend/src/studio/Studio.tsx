@@ -32,7 +32,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { repeatedObservations, CARDS, needsResistanceDays, resistanceDayQuestion, blankMember, emptyPlan, generatePlan, editPlan, reviewPlan, reviewIsCurrent, applyAlternative, restorePlan, finalizePlan, seoulDate, type Finding, type Member, type Plan, type Review, type Alternative, type FinalizedPlan, type ExerciseField } from './model';
 import { MemberEditor, Field, goals } from './MemberEditor';
 import { RehabChanges } from './RehabChanges';
-import { PlanEditor, type PlanFocusTarget } from './PlanEditor';
+import { PlanConversation, type PlanFocusTarget } from './PlanConversation';
 import { BodyInput, type BodyMeasurement } from './BodyInput';
 import { PlanInputError } from './plan/edit';
 import { readPlanText } from './importer';
@@ -93,6 +93,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
 }) {
   const vault=useVault();
   const [origin,setOrigin]=useState(initial?.origin);
+  const [personal,setPersonal]=useState(!!initial && !initial.origin);
   const [workKey,setWorkKey]=useState(newKey);
   const baseline=useRef<string|null>(null);
   const [switching, setSwitching] = useState<VisitMode|'archive'|null>(null);
@@ -142,9 +143,8 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
   const [shownFinal, setShownFinal] = useState<string | null>(null);
   const [workspaceEpoch, setWorkspaceEpoch] = useState(0);
   // Personal handoff opens the plan conversation, without carrying over text or AI consent.
-  const [guidedKey,setGuidedKey]=useState<string|undefined>(()=>initial && !initial.origin ? initial.plan.id+'-0':undefined);
-  const editorKey=plan && plan.id+'-'+workspaceEpoch;
-  const guided=!!editorKey && guidedKey===editorKey;
+  const conversationKey=plan && plan.id+'-'+workspaceEpoch;
+  const guided=plan?.origin==='generated' && !member.rehab && member.goal!=='rehab' && plan.goal!=='rehab';
   const [setupPanel, setSetupPanel] = useState(entry==='import'?'prepare':'member');
   const [showRequirements,setShowRequirements]=useState(false);
   const required = [
@@ -157,7 +157,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
   ].filter(field=>field.missing);
   const underage=member.age!=null && member.age<18;
   const draftError = showRequirements && required.length
-    ? underage ? '자동 초안은 만 18세 이상만 지원합니다. 계획 준비에서 다른 작성 방법을 열어 직접 계획 작성을 선택하세요.'
+    ? underage ? '자동 초안은 만 18세 이상만 지원합니다. 계획 준비에서 다른 작성 방법을 열어 회차별 기록 입력을 선택하세요.'
       : '초안을 만들려면 입력하세요 · '+required.map(field=>field.label).join(', ') : undefined;
   const [workPanel, setWorkPanel] = useState('plan');
   const memberOrigin = useRef<{panel:string; trigger:HTMLElement|null; revision:number} | null>(null);
@@ -173,8 +173,8 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
       target?.scrollIntoView({block:target===trigger?'nearest':'start'});
     });
   }
-  const workspace = { version: 1 as const, setup: { mode, source, startDate, weeks, ...(origin?{visitOrigin:origin}:{}) }, member, plan, body, bodyRevision, finals, ...(continuation?{continuation}:{}), ...(performances.length?{performances}:{}) };
-  const workspaceText = useMemo(()=>canonical(workspace),[origin,mode,source,startDate,weeks,member,plan,body,bodyRevision,finals,performances,continuation]);
+  const workspace = { version: 1 as const, setup: { mode, source, startDate, weeks, ...(personal?{personal:true as const}:{}), ...(origin?{visitOrigin:origin}:{}) }, member, plan, body, bodyRevision, finals, ...(continuation?{continuation}:{}), ...(performances.length?{performances}:{}) };
+  const workspaceText = useMemo(()=>canonical(workspace),[origin,personal,mode,source,startDate,weeks,member,plan,body,bodyRevision,finals,performances,continuation]);
   const [savedText, setSavedText] = useState(initial?'':workspaceText);
   useLayoutEffect(()=>{
     if(!unsavedVisit)return;
@@ -246,7 +246,8 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
   const blockers = review?.findings.filter(f => f.blocking) ?? [];
   const comparison=useComparison(member,plan,bodyRevision,goals[member.goal],setError,today);
   const {alternativeRequest}=comparison;
-  const guidedComparison=guided && !!comparison.chatDay;
+  const focused=personal && guided;
+  const guidedComparison=focused && !!comparison.chatDay;
   function resumeChat(sessionId?:string){
     if(sessionId)setSelectedId(sessionId);
     movePanel('work','plan','.plan-reasons .reason-body');
@@ -399,7 +400,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
       movePanel('work','member',control?'#work-member '+control:undefined);
     }
     else if (finding.planField === 'setup') { if(pendingChoice())return;setStep('setup'); movePanel('setup', 'prepare'); }
-    else movePanel('work', 'plan', finding.planField === 'source' ? '.source-review' : finding.planField === 'period' ? '.period-notes' : '.plan-editor');
+    else movePanel('work', 'plan', finding.planField === 'source' ? '.source-review' : finding.planField === 'period' ? '.period-notes' : '.plan-conversation');
   }
   function startAlternative(...args:Parameters<typeof comparison.start>) {
     if(typeof args[0]==='object' && pendingChoice())return false;
@@ -429,7 +430,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
         report:comparison.note && searchReport(member,plan,option,{
           note:comparison.note,request:alternativeRequest,required:comparison.required??[]})} : undefined;
     setPrevious({previous:plan,next,member,bodyRevision,day:today,details}); setPlan(next); closeComparison(); runReview(next);
-    if (!goToReview && (direct || guidedComparison) && details) {resumeChat(details.sessionId);return true;}
+    if (!goToReview && (direct || focused) && details) {resumeChat(details.sessionId);return true;}
     if (!goToReview) { movePanel('work','plan','.alternative-undo'); return; }
     if (next.origin==='imported' && !next.sourceConfirmed) {
       setPendingSource(next);
@@ -437,7 +438,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
     } else movePanel('work','review');
   }
   const undo=plan && previous && <AlternativeUndo plan={plan} previous={previous}
-    onContinue={applied && !alternativeRequest ? ()=>{
+    onContinue={applied && !alternativeRequest && (!focused || selectedId!==applied.sessionId) ? ()=>{
       setSelectedId(applied.sessionId);
       movePanel('work','plan','.plan-reasons input[type="text"]');
     } : undefined}
@@ -512,7 +513,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
     '편집 중인 측정 자료나 운동 조건을 먼저 확인하세요.':
     canonical(plan)!==canonical(output.snapshot.plan) || canonical(member)!==canonical(output.snapshot.member) ||
     bodyRevision!==output.snapshot.bodyRevision || startDate!==output.snapshot.plan.startDate || weeks!==output.snapshot.plan.weeks ?
-    '수정 중인 초안이나 회원 정보가 있습니다. 초안 이어서 편집에서 변경 내용을 검토하고 확정하세요.':'';
+    '수정 중인 초안이나 회원 정보가 있습니다. 계획 상담에서 변경 내용을 검토하고 확정하세요.':'';
   function beginNextPeriod(next:Plan,count:number){
     checkRecording();
     if(followUpBlock)throw Error(followUpBlock);
@@ -559,6 +560,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
       const {restoredFinals,continuation:restoredLink,reopen,draft}=restoreDraft(saved,key===workKey ? finals : []);
       if(initial?.origin && !releaseVisit())return;
       setOrigin(saved.setup.visitOrigin);
+      setPersonal(saved.setup.personal===true && !saved.setup.visitOrigin);
       setWorkKey(key);baseline.current=raw;
       setSwitching(null);setConfirmedBy('');setPendingSource(null);setFocusTarget(null);
       setBodyDraftDirty(false);
@@ -582,21 +584,20 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
 
   // Panel visibility and reviewer input do not change the schedule or editor callbacks.
   const originalDraft=!!plan && ((plan===initial?.plan && member===initial.member) || draftInputs.get(plan)?.member===member);
-  const editor=useMemo(()=>plan && (
-    <PlanEditor key={editorKey} plan={plan} bodyRevision={bodyRevision}
+  const conversation=useMemo(()=>plan && (
+    <PlanConversation focused={focused} key={conversationKey} plan={plan} bodyRevision={bodyRevision}
       apply={({option})=>{
         let applied=false;
         attempt(()=>{if(!alternativeRequest)applied=!!chooseAlternative(option,false);});
         return applied;
       }}
-      guidance={{active:guided,start:()=>{setGuidedKey(editorKey!);resumeChat();},stop:()=>setGuidedKey(undefined),
-        review:()=>attempt(reviewFromEditor)}} member={member} originalDraft={originalDraft} applied={applied} comparisonOpen={!!alternativeRequest} rehab={member.rehab !== null || member.goal === 'rehab' || plan.goal === 'rehab'} selectedId={selectedId} focusTarget={focusTarget} onFocusHandled={() => setFocusTarget(null)} onSelect={id=>{ if(!id || id!==alternativeRequest?.sessionId) closeComparison(); setSelectedId(id); }} onEdit={changePlan} onAlternative={startAlternative} />
-  ),[plan,member,workspaceEpoch,selectedId,focusTarget,alternativeRequest,bodyRevision,originalDraft,applied,choicePending,today,guided,editorKey,current]);
+      member={member} originalDraft={originalDraft} applied={applied} comparisonOpen={!!alternativeRequest} rehab={member.rehab !== null || member.goal === 'rehab' || plan.goal === 'rehab'} selectedId={selectedId} focusTarget={focusTarget} onFocusHandled={() => setFocusTarget(null)} onSelect={id=>{ if(!id || id!==alternativeRequest?.sessionId) closeComparison(); setSelectedId(id); }} onEdit={changePlan} onAlternative={startAlternative} />
+  ),[plan,member,workspaceEpoch,selectedId,focusTarget,alternativeRequest,bodyRevision,originalDraft,applied,choicePending,today,focused,conversationKey,current]);
   const workMember=useMemo(()=>step==='work' && plan &&
     <MemberEditor key={workspaceEpoch} onPendingChange={setChoicePending} period={plan} member={member} onChange={modifyMember}/>,
     [step,plan,member,workspaceEpoch]);
   const nextHint=choicePending?'작성 중인 운동 조건을 적용하거나 취소하세요.':
-    underage?'자동 초안은 만 18세 이상부터 가능합니다. 다른 작성 방법에서 직접 계획 작성을 선택하세요.':
+    underage?'자동 초안은 만 18세 이상부터 가능합니다. 다른 작성 방법에서 회차별 기록 입력을 선택하세요.':
     required.length?'입력 필요 · '+required.map(field=>field.name).join(', '):
     plan?null:
     '다음 화면에서 운동과 분량을 수정할 수 있습니다.';
@@ -655,7 +656,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
           <div className="draft-next">
             <div id="draft-hint" aria-live="polite">
               {nextHint && <p>{nextHint}</p>}
-              {plan && <p>새로 만들거나 직접 작성하면 현재 초안을 교체합니다. 확정본은 유지됩니다.</p>}
+              {plan && <p>다시 생성하거나 기록을 입력하면 현재 초안을 교체합니다. 확정본은 유지됩니다.</p>}
             </div>
             <button type="button" className="primary" aria-describedby="draft-hint" disabled={underage} onClick={()=>compose('generate')}>
               운동계획 초안 만들기<ArrowRight size={19} aria-hidden="true"/>
@@ -665,14 +666,14 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
             <summary>다른 작성 방법</summary>
             <button type="button" onClick={()=>compose('generate',true)}>초안과 근거 미리보기</button>
             <button type="button" id="setup-manual" aria-describedby={plan?'draft-hint':undefined}
-              onClick={()=>compose('manual')}>직접 계획 작성</button>
+              onClick={()=>compose('manual')}>회차별 기록 입력</button>
           </details>
           {(!factComplete(member,'health') || !factComplete(member,'restrictions')) &&
             <button className="edit-conditions" onClick={()=>movePanel('setup','member','#intake-check')}>건강 상태·운동 제한 확인</button>}
         </> : <>
           <div className="setup-footer">
             <button className="primary" onClick={()=>compose('read')}>원문 읽고 확인하기</button>
-            <button onClick={()=>compose('manual')}>직접 계획 작성</button>
+            <button onClick={()=>compose('manual')}>회차별 기록 입력</button>
           </div>
           {plan && <p className="muted">새로 구성하면 현재 초안을 교체합니다. 이전 확정본은 유지됩니다.</p>}
           <button className="edit-conditions" onClick={()=>movePanel('setup','member','#member-heading')}>회원 조건 입력</button>
@@ -686,7 +687,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
   );
   const inWorkspace = step==='work' || step==='output';
   const canSign = current && blockers.length===0;
-  function reviewFromEditor() {
+  function reviewFromChat() {
     if(pendingChoice())return;
     // Navigating back to a current review must preserve the professional's checks.
     if(!current)runReview();
@@ -718,15 +719,15 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
       if(!dirty || window.confirm('저장하지 않은 계획 변경을 닫고 상담으로 돌아갈까요?'))back();
     }}>상담으로 돌아가기</button>}
   </div>;
-  const steps=step!=='start' && <WorkflowSteps labels={['계획 조건','편집·검토','확정본 전달']}
+  const steps=step!=='start' && <WorkflowSteps labels={['계획 조건',focused?(workPanel==='review'?'계획 검토':'계획 상담'):'상담·검토','확정본 전달']}
     active={step==='setup'?0:step==='work'?1:2}
     links={[
       step!=='setup'?{name:'계획 조건',open:()=>openStage('setup')}:undefined,
-      plan && step!=='work'?{name:'초안 편집',open:()=>openStage('work')}:undefined,
+      plan && step!=='work'?{name:'계획 상담',open:()=>openStage('work')}:undefined,
       step==='work' && finals.length ? {name:'확정본 '+finals.length,open:openLatest} :
         output && step==='setup'?{name:'회원용 확정본',open:()=>openStage('output')}:undefined,
     ]}/>;
-  return <main className="studio" data-step={step} data-mode={mode}>
+  return <main className="studio" data-consultation={focused} data-step={step} data-mode={mode}>
     {step==='setup' && preview && <DraftPreview member={member} before={plan} original={plan ? draftInputs.get(plan) : undefined} plan={preview}
       bodyRevision={bodyRevision} close={()=>setPreview(null)} accept={checked=>attempt(()=>{
         setPreview(null);
@@ -735,11 +736,11 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
           throw new Error('회원 조건이나 검토 기준이 바뀌었습니다. 초안을 다시 확인하세요.');
         setNotices([]); openDraft(preview,checked);
       })}/>}
-    <StudioHeader home={step==='start'?undefined:()=>openStage('start')}
-      newMember={step==='start'?undefined:()=>setPicker([])}
+    <StudioHeader home={personal?()=>window.location.assign('./'):step==='start'?undefined:()=>openStage('start')}
+      newMember={personal || step==='start'?undefined:()=>setPicker([])}
       save={step==='start'?undefined:saveLocal} dirty={dirty}
       title={step==='start'?undefined:<>
-        <strong>{step==='output' ? '확정한 운동계획' : step==='work' ? '운동계획 편집' : mode==='new' ? '계획 만들기' : '계획 검토'}</strong>
+        <strong>{step==='output' ? '확정한 운동계획' : step==='work' ? '운동계획 상담' : mode==='new' ? '계획 만들기' : '계획 검토'}</strong>
         {baseline.current && <small>작업 {workNumber(workKey)}</small>}
         {inWorkspace && <small className="case-context">{step==='output'?output?.snapshot.plan.startDate:plan?.startDate} 시작</small>}
       </>}>
@@ -790,8 +791,8 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
       <div hidden={step !== 'setup'} className="setup-grid">
         {mode==='import' ? [prepare,memberForm] : [memberForm,prepare]}
       </div>
-      {step === 'work' && <PanelNavigation kind="work" active={workPanel} onChange={next => movePanel('work', next)} items={[["member", "회원 정보"], ["plan", "계획·대안"], ["review", "검토·확정"]]} />}
-      {plan && <div hidden={step !== 'work'} className="studio-workspace">
+      {step === 'work' && !focused && <PanelNavigation kind="work" active={workPanel} onChange={next => movePanel('work', next)} items={[["member", "회원 정보"], ["plan", "계획·대안"], ["review", "검토·확정"]]} />}
+      {plan && <div hidden={step !== 'work'} className="studio-workspace" data-focused={focused} data-panel={workPanel}>
         <WorkSummary member={member} open={workPanel==='member'}
           toggle={button=>workPanel==='member'?returnFromMember():movePanel('work','member',undefined,button)}>
           <details><summary>체성분 확인값 {body ? '있음' : '없음'}</summary>{body ? <p className="muted">{body.measuredOn} · {body.values.map(v => `${v.metric} ${v.value}${v.unit}`).join(', ')}. 기기: {body.device || '미확인'} · 측정 조건·다음 비교 참고: {body.conditions || '미확인 — 비교 전 확인 필요'}. 근력·통증·재활 단계 판단에는 사용하지 않습니다.</p> : <p className="muted">선택 입력 없이 계속 진행할 수 있습니다.</p>}<button onClick={() => { if(pendingChoice())return;setStep('setup'); setSetupPanel('body'); }}>자료 확인·수정</button></details>
@@ -800,12 +801,16 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
           <button className="panel-skip no-print" onClick={()=>movePanel('work','review')}>검토 의견으로 건너뛰기</button>
           {workPanel!=='review' && undo}
           {plan.origin === 'imported' && <section className="source-review" tabIndex={-1}><h3>계획 원문 대조</h3><pre>{plan.sourceText}</pre>{!plan.sourceConfirmed && plan.revision>1 && <p className="notice">편집한 운동 목록과 실행량·강도·부하·장비를 원문과 다시 대조하세요.</p>}{notices.map((text, i) => <p key={i} className="muted">{text}</p>)}<label className="check-line"><input type="checkbox" checked={plan.sourceConfirmed} onChange={e=>compareSource(e.target.checked)} />원문과 일정·항목·수치·단위{member.rehab?' 및 현재 재활 지시':''}를 대조하고 누락을 수정했습니다{pendingSource===plan && ' · 확인하면 재검토 후 검토 화면으로 이동합니다'}</label></section>}
-          <ComparisonPanel guided={guidedComparison} member={member} plan={plan} comparison={comparison}
+          <ComparisonPanel checkPurpose={(sessionId,exerciseId)=>{
+            setSelectedId(sessionId);
+            setWorkPanel('plan');
+            setFocusTarget({sessionId,exerciseId,field:'purpose'});
+          }} focused={focused} guided={guidedComparison} member={member} plan={plan} comparison={comparison}
             close={closeComparison} focus={target=>movePanel('work','plan',target)}
             attempt={attempt} chooseAlternative={chooseAlternative}/>
-          {editor}
+          {conversation}
           <div className="compact-only review-next">
-            <button type="button" className="primary" onClick={()=>attempt(reviewFromEditor)}>
+            <button type="button" className="primary" onClick={()=>attempt(reviewFromChat)}>
               <ClipboardCheck size={18} aria-hidden="true"/>전체 계획 검토
               <ArrowRight size={18} aria-hidden="true"/>
             </button>
@@ -815,7 +820,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
         <WorkMember open={workPanel==='member'} back={returnFromMember}
           toReview={memberOrigin.current?.panel==='review'} pending={choicePending}
           changed={memberOrigin.current?.revision!==member.revision}
-          review={()=>attempt(reviewFromEditor)}>
+          review={()=>attempt(reviewFromChat)}>
           {workMember}
         </WorkMember>
         <aside id="work-review" aria-label="검토·확정" tabIndex={-1} data-active={workPanel === 'review'} className="review-sidebar work-task">
@@ -825,14 +830,6 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
                 : review ? '평가 갱신 필요 · 이전 결과' : '초안 · 검토 전'}
             </span>
           </div>
-          {guided && workPanel==='review' && !alternativeRequest && plan.sessions.length>0 &&
-            !member.rehab && member.goal!=='rehab' && plan.goal!=='rehab' &&
-            <div className="consultation-step no-print">
-              <strong>운동계획 상담 · 전문가 검토</strong>
-              <p>{!current?'현재 초안을 다시 검토하세요.':blockers.length?'아래 내용을 확인하고 수정한 뒤 다시 검토하세요.':
-                '실행량과 제한을 직접 확인하고 확정하면 회원용 안내와 PDF를 볼 수 있어요.'}</p>
-              <button type="button" onClick={()=>resumeChat(document.querySelector('#work-plan .plan-reasons')?undefined:plan.sessions[0].id)}>계획 상담으로 돌아가기</button>
-            </div>}
           {alternativeRequest && <p className="comparison-note">대안을 적용하기 전 계획을 기준으로 검토합니다.</p>}
           {!current && <div className="review-intro">
             <strong>{plan.weeks}주 · 총 {plan.sessions.length}회</strong>
@@ -851,6 +848,14 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
             }}>전체 계획 검토</button>
             {workPanel==='review' && undo}
           </div>
+          {guided && workPanel==='review' && plan.sessions.length>0 &&
+            !member.rehab && member.goal!=='rehab' && plan.goal!=='rehab' &&
+            <div className="consultation-step no-print">
+              <strong>운동계획 상담 · 전문가 검토</strong>
+              <p>{!current?'현재 초안을 다시 검토하세요.':blockers.length?'아래 내용을 확인하고 수정한 뒤 다시 검토하세요.':
+                '실행량과 제한을 직접 확인하고 확정하면 회원용 안내와 PDF를 볼 수 있어요.'}</p>
+              <button type="button" onClick={()=>resumeChat(document.querySelector('#work-plan .plan-reasons')?undefined:plan.sessions[0].id)}>계획 상담으로 돌아가기</button>
+            </div>}
           <RehabChanges finals={finals} plan={plan} member={member}/>
           {review && <>
             <ReviewFindings key={plan.id+'-'+workspaceEpoch} findings={review.findings} plan={plan} onNavigate={navigateFinding}
@@ -918,7 +923,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
           <section className="saved-versions no-print" aria-label="확정본 선택과 전달">
             <div className="edition-heading">
               <h2>회원용 운동계획서</h2>
-              <button onClick={()=>openStage(plan?'work':'setup')}>{plan?'초안 이어서 편집':'새 초안 준비하기'}</button>
+              <button onClick={()=>openStage(plan?'work':'setup')}>{plan?'계획 상담으로 돌아가기':'새 초안 준비하기'}</button>
             </div>
             <div className="edition-list">
               {finals.map((item,i)=>{

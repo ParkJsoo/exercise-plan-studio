@@ -1,4 +1,5 @@
-import { openSchedule } from './editorTools';
+import {openSessionInfo} from './planTools';
+import { openSchedule } from './planTools';
 import { openMemberSections } from './memberSections';
 import { expect, test } from '@playwright/test';
 
@@ -6,7 +7,7 @@ for (const width of [390,768,1440]) test(width+'px 주 경계의 전날 목적 �
   await page.setViewportSize({width,height:900});
   const field=(name:string)=>page.getByLabel(name,{exact:true});
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:/새 운동계획 만들기/}).click();
   await field('실제 나이').fill('36');
   await field('우선 목표 / 케이스').selectOption('strength');
@@ -32,7 +33,10 @@ for (const width of [390,768,1440]) test(width+'px 주 경계의 전날 목적 �
   const basis=chair.locator('.dose-compare');
   const select=(date:string)=>page.locator('.schedule-list button').filter({hasText:date}).click();
   await chair.locator('summary').click();
+  await chair.getByRole('button',{name:'수행 기록 대조'}).click();
+  await chair.getByRole('button',{name:'운동 정보',exact:true}).click();
   await chair.getByLabel('운동 목적',{exact:true}).fill('하체밀기');
+  await openSessionInfo(page);
   await field('세션 날짜').fill('2026-12-20');
   await select('2026-12-21');
   await chair.locator('summary').click();
@@ -43,6 +47,7 @@ for (const width of [390,768,1440]) test(width+'px 주 경계의 전날 목적 �
   await basis.screenshot({path:info.outputPath('adjacent.png')});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   await select('2026-12-20');
+  await openSessionInfo(page);
   await field('세션 날짜').fill('2026-12-14');
   await select('2026-12-21');
   await chair.locator('summary').click();

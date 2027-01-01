@@ -1,3 +1,4 @@
+import {openRecord} from './planTools';
 import { openMemberSections } from './memberSections';
 import { storageAction } from './vaultTask';
 import {checkPrintSource} from './printComparison';
@@ -7,7 +8,7 @@ async function panel(page: Page, area: 'setup' | 'work', name: string) {
   await page.getByRole('navigation', { name: area === 'setup' ? '정보 입력 이동' : '작업 패널 이동', exact: true }).getByRole('button', { name, exact: true }).click();
 }
 async function member(page: Page) {
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button', { name: /새 운동계획 만들기/ }).click();
   await page.getByLabel('실제 나이', { exact: true }).fill('41');
   await page.getByLabel('주당 가능 횟수', { exact: true }).fill('3');
@@ -72,9 +73,10 @@ test(width+'px 원문에서 제외 기간 확인 후 교체·수정·확정',asy
   await squat.getByRole('button',{name:'운동 대안 비교'}).click();
   await f('바꾸려는 이유').fill('의자 없이 하체 훈련');
   await b('대안 찾기').click();
-  await page.locator('.alternative-card').filter({hasText:'맨몸 스쿼트'}).first().getByRole('button',{name:'적용하고 계속 편집'}).click();
+  await page.locator('.alternative-card').filter({hasText:'맨몸 스쿼트'}).first().getByRole('button',{name:'적용하고 상담 계속'}).click();
   const replacement=page.locator('.exercise-card').filter({has:page.getByText('맨몸 스쿼트',{exact:true})});
   if(await replacement.getAttribute('open')===null)await replacement.locator('summary').click();
+  await openRecord(replacement);
   for(const [k,v] of Object.entries({'세트':'1','세트당 반복':'5','세트 사이 휴식 (초)':'83'}))await replacement.getByLabel(k,{exact:true}).fill(v);
   await move('work','검토·확정');
   await b('전체 계획 검토').click();

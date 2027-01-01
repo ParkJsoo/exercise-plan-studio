@@ -5,7 +5,7 @@ async function prepareImport(page:Page,width:number,source:string,weeks=2, gear:
   await page.setViewportSize({width,height:844});
   const field=(name:string)=>page.getByLabel(name,{exact:true});
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:/기존 계획 검토하기/}).click();
   await expect(field('기존 계획 원문')).toBeVisible();
   const nav=page.getByRole('navigation',{name:'정보 입력 이동'});
@@ -448,7 +448,7 @@ test('축약한 머신 이름의 상한도 원문을 대조하기 전에는 반�
 test('휴대폰에서 원문만 검토하면 회원 정보 누락을 모아 보여 주고 해당 입력으로 이동한다',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await click('기존 계획 검토하기');
   await page.getByLabel('기존 계획 원문',{exact:true}).fill('2026-12-21\n점심시간 걷기 15분');
   await page.getByLabel('계획 시작일',{exact:true}).fill('2026-12-16');

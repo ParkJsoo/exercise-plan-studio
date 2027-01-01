@@ -8,7 +8,7 @@ for(const width of [390,820,1440])test.describe(width+'px',()=>{
 
   test('홈에서 회원을 구분하고 새 회원 전환 전에 저장하거나 취소한다',async({page},info)=>{
     const {button,field,hit,fill,fits}=actions(page);
-    await page.goto('/?studio=1');
+    await page.goto('/?view=tools');
     await expect(button('메모로 상담 시작')).toBeVisible();
     await page.screenshot({path:info.outputPath('start.png')});
     await hit('새 운동계획 만들기');
@@ -59,7 +59,7 @@ for(const width of [390,820,1440])test.describe(width+'px',()=>{
 
   test('상담 종료 전에 입력을 지키고 저장한 뒤 시작 화면에서 다시 연다',async({page},info)=>{
     const {button,hit,fill,field,fits}=actions(page);
-    await page.goto('/?studio=1');
+    await page.goto('/?view=tools');
     await hit('항목별로 입력');
     await fill('방문 이유','합성 시설 문의');
     await hit('시작 화면으로');
@@ -86,7 +86,7 @@ for(const width of [390,820,1440])test.describe(width+'px',()=>{
 
 test('상담 전환 중 비밀번호 설정과 저장을 마친 후에도 Esc로 원래 위치에 돌아간다',async({page})=>{
   const {button,field,hit,fill}=actions(page);
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await hit('새 운동계획 만들기');
   await fill('실제 나이','47');
   await hit('시작으로');
@@ -111,7 +111,7 @@ test('저장할 수 없는 체성분 입력만 남으면 작업 유지를 우선
   await page.setViewportSize({width:390,height:844});
   const {button,field,fill}=actions(page);
   const click=(name:string)=>button(name).click();
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await click('새 운동계획 만들기');
   await click('선택 자료');
   await fill('기기 표기 (선택)','합성 장비');

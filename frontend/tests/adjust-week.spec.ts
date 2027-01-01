@@ -1,4 +1,4 @@
-import { openAlternatives } from './editorTools';
+import { openAlternatives } from './planTools';
 import { openMemberSections } from './memberSections';
 import { expect, test } from '@playwright/test';
 import { alternativeObstacle, compareAlternatives, applyAlternative, blankMember, editPlan, finalizePlan, generatePlan, proposeAlternatives,
@@ -103,7 +103,7 @@ for (const width of [390,820,1320]) test(width+'px 주간 간격 조정 · 두 �
   const touch=width<1000 && await page.evaluate(()=>navigator.maxTouchPoints>0);
   const click=(name:string)=>touch?button(name).tap():button(name).click();
   const field=(name:string)=>page.getByLabel(name,{exact:true});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:/새 운동계획 만들기/}).click();
   await field('실제 나이').fill('35');await click('2회');await click('30분');
   await page.getByText('운동 가능 요일 · 미지정',{exact:true}).click();

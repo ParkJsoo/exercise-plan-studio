@@ -4,7 +4,7 @@
 
 Choose **새 운동계획 만들기** (Create an exercise plan). The case guides the questions. Verify the member’s actual circumstances yourself. The numbers and time windows below describe how the app compares records and drafts general adult plans. For [rehabilitation](rehabilitation.md), follow the professional’s confirmed list of permitted activities.
 
-For plans with multiple sessions, use **편집할 회차** (Session to edit) above the exercises to select a session by date. Expand **운동 일정** (Exercise schedule) to add sessions or switch between day, week, month and full-plan views. **이전** (previous) and **다음** (next) cross week and month boundaries. Moving to another session updates the view date and preserves your edits.
+For plans with multiple sessions, use **상담할 회차** (Session to discuss) above the exercises to select a session by date. Expand **운동 일정** (Exercise schedule) to add sessions or switch between day, week, month and full-plan views. **이전** (previous) and **다음** (next) cross week and month boundaries. Moving to another session updates the view date and preserves your edits.
 
 ## Adjust the next plan from performance records
 
@@ -20,9 +20,9 @@ At least one main exercise must have been performed within the last 28 days. For
 1. In **운동 목표와 일정** (Exercise goals and schedule), check the main goal and age. Select or type the available sessions per week (1–7) and minutes per session (up to 240). If the member can train twice a week but wants one session, expand **최근 7일 운동·희망 일정** (Recent activity and preferences) and enter `1` for the preferred weekly frequency.
 2. Choose or enter the usual activity, exercise experience and location. To change an answer, select **다시 선택** (Choose again) or edit the text. Select the available [equipment](equipment.md). Add details under **운동 경험과 장비** (Experience and equipment) or [body composition data](body-input.md) if needed.
 3. Expand **건강 상태와 운동 제한** (Health and restrictions). Under **확인 기록** (Verification records), check the basic information and environment, symptoms and health, and exercise restrictions. Distinguish confirmed, unknown, not applicable and conflicting information. Record the source and date. **오늘 회원 면담** (Today’s interview) fills in the source and date only for unconfirmed items where both are blank. Set each status separately.
-4. On narrow screens, select **다음 · 계획 기간 설정** (Next, set plan dates). Check the start date and duration (1–8 weeks) under **계획 기간** (Plan dates). Select **운동계획 초안 만들기** (Create a draft plan) to edit the exercise order and volume. Missing age, weekly availability or session duration appear above the button. Selecting it moves focus to the first missing field. To add sessions to a blank plan, choose **다른 작성 방법 → 직접 계획 작성** (Other ways to start → Write a plan).
+4. On narrow screens, select **다음 · 계획 기간 설정** (Next, set plan dates). Check the start date and duration (1–8 weeks) under **계획 기간** (Plan dates). Select **운동계획 초안 만들기** (Create a draft plan) to edit the exercise order and volume. Missing age, weekly availability or session duration appear above the button. Selecting it moves focus to the first missing field. To add sessions to a blank plan, choose **다른 작성 방법 → 회차별 기록 입력** (Other ways to start → Write a plan).
 
-For ages under 18, automatic draft creation is disabled. Use **다른 작성 방법 → 직접 계획 작성** (Other ways to start → Write a plan). To keep an existing draft, back it up separately before generating a new one or starting a manual plan. Both actions replace the current draft.
+For ages under 18, automatic draft creation is disabled. Use **다른 작성 방법 → 회차별 기록 입력** (Other ways to start → Write a plan). To keep an existing draft, back it up separately before generating a new one or starting a manual plan. Both actions replace the current draft.
 
 When you reopen **건강 상태와 운동 제한** (Health and restrictions), completed records appear as summaries. Select a record heading to edit it. Incomplete or conflicting records open for review.
 

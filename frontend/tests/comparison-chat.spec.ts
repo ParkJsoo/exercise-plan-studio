@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { comparisonAnswer, comparisonFacts, comparisonWarning } from '../src/studio/comparisonAnswers';
 import { blankMember, generatePlan, proposeAlternatives, type AlternativeRequest } from '../src/studio/model';
-import { openAlternatives } from './editorTools';
+import { openAlternatives } from './planTools';
 
 const today='2027-01-04';
 function example(){
@@ -73,7 +73,7 @@ test('대화에서는 변경, 승인, 민감 정보와 다른 후보 지시를 �
 async function open(page:Page){
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   const field=(name:string)=>page.getByLabel(name,{exact:true});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await click('새 운동계획 만들기');
   await field('실제 나이').fill('43');
   await field('주당 가능 횟수').fill('2');

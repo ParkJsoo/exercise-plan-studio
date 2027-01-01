@@ -6,7 +6,7 @@ const draft={evidence:'퇴근하면 공원은 어두워요',question:'회사 근
   summary:'퇴근할 때는 공원이 어두워 걱정되시는군요.',check:'점심에 산책할 시간이 있는지 확인해 보세요.',fallback:[]};
 
 test.beforeEach(async({page})=>{
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:'메모로 상담 시작'}).click();
   await page.getByRole('button',{name:'AI · 원문 인용 · 문헌 근거'}).click();
 });

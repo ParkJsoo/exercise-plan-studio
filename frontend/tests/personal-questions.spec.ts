@@ -118,7 +118,7 @@ test('계획 질문은 로컬 AI를 추가 호출하지 않고 확정한 값만 
   await page.getByLabel('주당 횟수 함께 보기').uncheck();
   await click('전문가와 함께 보기');
   await click('전문가와 운동계획 준비');
-  const form=page.getByRole('dialog',{name:'전문가용 운동계획 준비'});
+  const form=page.getByRole('dialog',{name:'운동 조건 확인'});
   await expect(form.getByLabel('주당 가능 횟수')).toHaveValue('');
   await expect(form.getByLabel('운동 가능한 요일').locator('[aria-pressed=true]')).toHaveCount(2);
   await expect(form.getByLabel('사용 장비',{exact:true})).toHaveValue('custom');
@@ -149,7 +149,7 @@ test('요일 수 부족 안내, 수정, 저장 후 재개와 계획 입력을 �
   await click('요약·저장');
   await click('전문가와 함께 보기');
   await click('전문가와 운동계획 준비');
-  const form=page.getByRole('dialog',{name:'전문가용 운동계획 준비'});
+  const form=page.getByRole('dialog',{name:'운동 조건 확인'});
   await expect(form.getByLabel('주당 가능 횟수')).toHaveValue('2');
   await expect(form.getByLabel('사용 장비',{exact:true})).toHaveValue('none');
   await expect(form.getByLabel('운동 가능한 요일').locator('[aria-pressed=true]')).toHaveCount(2);

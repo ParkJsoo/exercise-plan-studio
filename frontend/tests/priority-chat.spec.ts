@@ -1,3 +1,4 @@
+import {walkTime,setWalkTime} from './planTools';
 import { expect, test, type Page } from '@playwright/test';
 import { stock } from '../src/studio/inventory';
 import { blankMember, generatePlan, makeExercise, proposeAlternatives, type AlternativeRequest } from '../src/studio/model';
@@ -123,14 +124,13 @@ async function open(page:Page){
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   const field=(name:string)=>page.getByLabel(name,{exact:true});
   await page.clock.setFixedTime(new Date(today+'T02:00:00Z'));
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await click('새 운동계획 만들기');
   await field('실제 나이').fill('43');
   for(const item of ['2회','20분','출퇴근 걷기','운동 처음','집','맨몸','기본 정보와 운동 여건 확인','현재 불편한 증상 없음 확인','운동 제한 없음 확인'])await click(item);
   if(await page.getByRole('button',{name:'계획 준비',exact:true}).isVisible())await click('계획 준비');
   await field('계획 기간 (주)').fill('1');
   await click('운동계획 초안 만들기');
-  await page.locator('.plan-reasons summary').first().click();
   await field('운동계획 질문').fill('오늘은 17분밖에 없어요');
   await click('묻기');
   await click('대안 비교 열기');
@@ -144,7 +144,7 @@ async function open(page:Page){
 
 test('후보 이동은 적용하지 않으며 재비교나 조건 수정 뒤에는 이전 답을 사용하지 않는다',async({page})=>{
   const {click,field,chat,log,target}=await open(page);
-  const walk=page.getByLabel(/^\d+번 걷기 시간 \(분\)$/);
+  const walk=walkTime(page);
   await click('세트 수 우선');
   await expect(log).toContainText('후보 1입니다');
   await click('후보 1 보기');
@@ -352,7 +352,7 @@ test('필수 조건을 유지한 새 검색은 직접 지정한 목표·최소�
   await expect(response).toContainText('검색 목표 17분 → 18분');
   await expect(response).toContainText('선호한 조건과 1분 54초 차이');
   await expect(response).not.toContainText('합성 직접 입력 목표');
-  await expect(page.getByLabel(/^\d+번 걷기 시간 \(분\)$/)).toHaveValue('7');
+  await expect(walkTime(page)).toHaveValue('7');
   await target.fill('17');await click('대안 찾기');
   await expect(cards).toHaveCount(0);
   await click('목표 시간 직접 수정');
@@ -369,7 +369,7 @@ test('필수 조건을 유지한 새 검색은 직접 지정한 목표·최소�
 
 test('대화에서 후보 선택은 명시적 확인 후에만 적용하고 취소와 이전 결과 폐기를 구분한다',async({page})=>{
   const {chat,send,click,input,target}=await open(page);
-  const walk=page.getByLabel(/^\d+번 걷기 시간 \(분\)$/);
+  const walk=walkTime(page);
   const modal=page.getByRole('dialog',{name:/후보 .* 적용 전 확인/});
   const sent:string[]=[];
   await page.route('**/consultation/priority-topics',async route=>{
@@ -486,7 +486,7 @@ test('재검색 후 다시 단축할 때 선택한 필수 기준과 유산소 �
   await rules.getByLabel('유산소 최소 5분').uncheck();
   await click('이전 조건 없이 비교');await expect(floor).toHaveValue('');
   await click('계획으로 복귀');
-  await page.getByLabel(/^\d+번 걷기 시간 \(분\)$/).fill('5');
+  await setWalkTime(page,'5');
   await expect(page.getByText('다시 쓸 조건은?')).toHaveCount(0);
 });
 
@@ -499,7 +499,7 @@ test('재검색 없이 확인한 필수 조건은 적용 후에도 같은 회차
   await expect(page.getByLabel('기존 6세트 유지',{exact:true})).toBeChecked();
   await click('선택한 조건으로 비교');
   await expect(page.locator('.alternative-card')).toHaveCount(1);
-  await click('적용하고 계속 편집');await click('변경 결과 묻기 · 추가 수정');
+  await click('적용하고 상담 계속');await click('변경 결과 묻기 · 추가 수정');
   await click('다시 쓸 조건은?');
   await expect(page.getByRole('log',{name:'운동계획 설명'})).toContainText('기존 6세트 유지');
   await page.getByRole('button',{name:'다음 회차',exact:true}).click();

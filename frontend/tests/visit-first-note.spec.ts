@@ -10,7 +10,7 @@ for(const [width,height] of [[393,852],[810,1080],[1366,768]])test.describe(widt
   test('메모 정리 실패 후 확인한 질문에서 설명으로 바로 이동해 검토하고 전달을 기록한다',async({page})=>{
     const {hit,button,fill,field,fits}=actions(page);
     await page.route('**/api/v1/consultation/wording',route=>route.fulfill({status:503}));
-    await page.goto('/?studio=1');
+    await page.goto('/?view=tools');
     await hit('메모로 상담 시작');
     const dialog=page.getByRole('dialog');
     await fill('회원이 한 말',note);
@@ -61,7 +61,7 @@ for(const [width,height] of [[393,852],[810,1080],[1366,768]])test.describe(widt
 
 test('설명으로 옮긴 활동과 경험은 확인 전으로 남고 건강·제한이나 운동 합의를 대신하지 않는다',async({page})=>{
   const {button,field,fill,hit}=actions(page);
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await hit('메모로 상담 시작');
   await fill('회원이 한 말','평소 산책. 작년 탁구. 주말에 이용할 체육관이 있나요? 확인: 체육관 운영일');
   await page.getByRole('dialog').getByRole('button',{name:topic}).click();
@@ -83,7 +83,7 @@ test('설명으로 옮긴 활동과 경험은 확인 전으로 남고 건강·�
 
 test('걷기 후보와 보류, 건강·정정 표현의 별도 확인 경로를 유지한다',async({page})=>{
   const {button,field,hit}=actions(page);
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await hit('메모로 상담 시작');
   const memo=field('회원이 한 말');
   await memo.fill('37세 출근 전 운동 시작 문의. 평소 산책. 작년 탁구. 동네 공원, 18분 가능. 아침 식후 7분 걷고 싶어요.');
@@ -108,7 +108,7 @@ test('걷기 후보와 보류, 건강·정정 표현의 별도 확인 경로를 
 for(const width of [390,1366])test(width+'px 보류 메모에서 확인 사항을 입력하거나 지워도 초점을 유지한다',async({page})=>{
   await page.setViewportSize({width,height:840});
   const {button,fill,field}=actions(page);
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await button('메모로 상담 시작').click();
   await fill('회원이 한 말','회복 중인데 언제 운동을 시작할까요? 담당자 허용 범위 모름. 운동 보류.');
   const hold=button('운동 보류 · 설명 초안 검토');
@@ -133,7 +133,7 @@ test('응답 대기 중에는 설명으로 건너뛰지 않고 중단 후 수정
     await response;
     await route.fulfill({status:503});
   });
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await hit('메모로 상담 시작');
   await fill('회원이 한 말',note);
   await page.getByRole('dialog').getByRole('button',{name:topic}).click();

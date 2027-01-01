@@ -18,7 +18,7 @@ test.describe('새 면담에서 확인한 판의 안내문과 전달 기록',()=
         ++calls;
         await route.abort('internetdisconnected');
       });
-      await page.goto('/?studio=1');
+      await page.goto('/?view=tools');
       await hit('상담 시작');
       await hit('면담 시작');
       if(practice){
@@ -106,7 +106,7 @@ test.describe('새 면담에서 확인한 판의 안내문과 전달 기록',()=
 
 test('면담 여건을 한 번에 확인한 뒤 나이를 입력해도 활동 기록만 유지한다',async({page})=>{
   const {hit,field,button}=actions(page);
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   for(const name of ['상담 시작','면담 시작','면담 더보기','AI 중지','운동 시작','집','20분',
     '걷기 선호','출퇴근 걷기','평지 보행 가능','질문과 운동 여건 확인·반영'])await hit(name);
   await field('나이 (선택)').pressSequentially('43');
@@ -120,7 +120,7 @@ test('면담 여건을 한 번에 확인한 뒤 나이를 입력해도 활동 �
 
 test('요금 안내는 원문과 전달할 질문을 대조하고 직접 확정한다',async({page})=>{
   const {hit,button,fill,field}=actions(page);
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await hit('상담 시작');await hit('면담 시작');
   await fill('면담 답변','오늘은 주말 요금만 궁금해요.');await hit('답변 기록');
   await expect(page.locator('.guided-summary')).toContainText('오늘은 주말 요금만 궁금해요.');
@@ -146,7 +146,7 @@ test('원문에 미확인·추가 조건이 있으면 여건 전체를 한 번�
     ['집에서 20분 가능해요.','출퇴근 걷기','걷기는 싫어요.']
   ]){
     const {hit,field,fill}=actions(page);
-    await page.goto('/?studio=1');
+    await page.goto('/?view=tools');
     for(const name of ['상담 시작','면담 시작','면담 더보기','AI 중지','운동 시작'])await hit(name);
     await fill('면담 답변',setting);await hit('답변 기록');
     await hit('걷기 선호');
@@ -163,7 +163,7 @@ test('원문에 미확인·추가 조건이 있으면 여건 전체를 한 번�
 
 test('방문 이유가 명확하지 않으면 질문을 보여 주고 이유만 선택받는다',async({page})=>{
   const {hit,fill,field,button}=actions(page);
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   for(const name of ['상담 시작','면담 시작','면담 더보기','AI 중지'])await hit(name);
   await fill('면담 답변','체력을 키우고 싶어요.');
   for(const name of ['답변 기록','집','20분','실내 선호','출퇴근 걷기','평지 보행 가능'])await hit(name);
@@ -177,7 +177,7 @@ test('방문 이유가 명확하지 않으면 질문을 보여 주고 이유만 
 
 test('시설 안내 두 칸은 상담자가 선택한 뒤에만 채우고 주제가 바뀌면 직접 고친 부분만 유지한다',async({page})=>{
   const {hit,field,button,fill}=actions(page);
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   for(const name of ['상담 시작','면담 시작','다른 문의','주말 운영 시간 문의','질문 확인하고 안내 작성'])await hit(name);
   const summary=field('오늘 상담의 요점'), check=field('먼저 확인하거나 다시 상담할 내용');
   await expect(summary).toHaveValue('');

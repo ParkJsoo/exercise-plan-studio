@@ -99,7 +99,7 @@ export function composePersonalPlan(seed:PersonalSeed,inputs:Member,goal:Member[
     throw Error('주당 횟수보다 가능한 요일이 적습니다. 횟수나 요일을 다시 확인하세요.');
   if(!inputs.equipment.length && !inputs.inventory)throw Error('사용할 장비 또는 장비 없음을 선택하세요.');
   if([inputs.health,inputs.restrictions,inputs.information].some(f=>f.status!=='unknown' || f.value.trim()))
-    throw Error('기존 확인 기록이 있습니다. 전문가 작업실에서 별도로 대조하세요.');
+    throw Error('기존 확인 기록이 있습니다. 상담 도구에서 별도로 대조하세요.');
   if([inputs.activity,inputs.experience].some(unclear))throw Error('현재 활동과 경험을 먼저 확인하세요.');
   if([inputs.activity,inputs.experience].some(text=>blocked(text) || signals(text).privateNote))
     throw Error('현재 활동과 경험에서 개인정보와 운동 제한 단서를 확인하세요.');

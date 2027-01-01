@@ -41,7 +41,7 @@ export function replacementLimit(member:Member, plan:Plan, session:Session, ex:E
   const prohibited=(text:string)=>/금지|제외|불가|하지\s*않|피하|보류|제한/.test(
     text.normalize('NFKC').replace(/제한\s*(?:사항|조건)?\s*:?\s*(?:없음|없습니다|없다|해당\s*없음)(?=\s|[.,;|]|$)/g,''));
   if (values.some(prohibited))
-    return '기존 운동 또는 회원 정보에 적힌 제한을 대조한 뒤 직접 편집하세요.';
+    return '기존 운동과 회원 정보에 기록된 제한을 먼저 확인하세요.';
 }
 
 // A source quote describes the old plan. Live execution instructions must stay consistent.
@@ -60,20 +60,20 @@ export function startChange(member:Member,plan:Plan,request:AlternativeRequest,r
   if (session.circuit || ex.blockMinutes!=null || sideOf(ex) ||
       (replacement && session.exercises.some(e=>exerciseIdentity(e)===replacement.cardId)) ||
       session.exercises.filter(e=>exerciseIdentity(e)===exerciseIdentity(ex)).length!==1)
-    return '순환·시간 지정·좌우 구분 또는 같은 운동이 반복된 회차는 직접 편집하세요.';
+    return '순환·시간 지정·좌우 구분 또는 같은 운동이 반복된 회차는 조건을 다시 확인하세요.';
   if (member.restrictions.status==='confirmed' || member.restrictions.value.trim() || mentionsDose(member.health.value))
-    return '기록된 건강·운동 제한을 직접 대조하고 편집하세요.';
+    return '기록된 건강·운동 제한을 먼저 대조하세요.';
   if (writtenLimit(member.information.value) || session.exercises.some(other=>
     other!==ex && executionTextFields.some(key=>writtenLimit(other[key]))))
     return '회원 정보와 다른 운동에 적힌 분량 제한을 직접 대조하세요.';
   if (replacement && equipmentIssues(member,session,replacement).some(issue=>issue.target==='quantity'))
     return '장비 사용 수량은 자동 지정하지 않습니다. 회차에서 운동을 직접 추가한 뒤 장비와 사용 수량을 확인하세요.';
   if (writtenLimit(plan.sourceText) || writtenLimit(ex.sourceQuote) || writtenLimit(session.title))
-    return '원문의 분량·시간 제한을 직접 대조하고 편집하세요.';
-  if (mentionsDose(plan.progression)) return '진행 조건에 적힌 분량·시간을 대조하고 직접 편집하세요.';
+    return '원문의 분량·시간 제한을 먼저 대조하세요.';
+  if (mentionsDose(plan.progression)) return '진행 조건에 적힌 분량·시간을 먼저 확인하세요.';
   const written=executionTextFields.find(k=>mentionsDose(ex[k]) &&
     !(replacement && plan.origin==='generated' && k==='intensity' && ex.intensity===goalDose(ex,plan.goal,true)?.intensity));
-  if (written) return EXERCISE_FIELD_LABELS[written]+'에 적힌 분량·시간을 대조하고 해당 운동을 직접 편집하세요.';
+  if (written) return EXERCISE_FIELD_LABELS[written]+'에 적힌 분량·시간을 해당 운동의 기록과 대조하세요.';
   const missing=executionTextFields.find(k=>unresolved(ex[k]));
   if (missing) return '먼저 확인할 항목 · '+EXERCISE_FIELD_LABELS[missing];
   const next=editPlan(plan,draft=>{

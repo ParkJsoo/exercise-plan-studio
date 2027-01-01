@@ -53,7 +53,7 @@ export function PersonalPlanSetup({seed,back,open}:{
   return <div className="visit-plan-page">
     <button type="button" onClick={back}><ArrowLeft size={17}/>공유 항목으로 돌아가기</button>
     <div className="visit-plan-setup">
-      <h2 tabIndex={-1} ref={heading}>전문가용 운동계획 준비</h2>
+      <h2 tabIndex={-1} ref={heading}>운동 조건 확인</h2>
       <section className="visit-plan-context">
         <strong>본인이 선택한 상담 내용</strong>
         {fields.map(key=>seed.answers[key] && <p key={key}>{labels[key]} · {seed.answers[key]}</p>)}
@@ -66,10 +66,10 @@ export function PersonalPlanSetup({seed,back,open}:{
         start={start} setStart={value=>{invalidate();setStart(value);}}
         weeks={weeks} setWeeks={value=>{invalidate();setWeeks(value);}} minDate={today}/>
       <fieldset className="visit-plan-check">
-        <legend>전문가가 오늘 본인과 직접 확인할 내용</legend>
+        <legend>전문가와 함께 확인해 주세요</legend>
         <p>불편하거나 운동 제한이 있거나 확인하지 못한 항목이 있으면 계획 생성을 보류하세요.</p>
         {([['health','현재 불편 없음 확인'],['restrictions','운동 제한 없음 확인'],
-          ['current','같은 사람의 활동·경험과 계획 조건을 대조하고 작업실로 옮기는 데 동의받음']] as const).map(([key,label])=>
+          ['current','같은 사람의 활동·경험과 계획 조건을 대조하고 계획에 사용하는 데 동의받음']] as const).map(([key,label])=>
           <label key={key}><input type="checkbox" checked={checks[key]===today} onChange={e=>{
             setError('');setChecks({...checks,[key]:e.target.checked?seoulDate():''});
           }}/>{label}</label>)}

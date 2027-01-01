@@ -9,7 +9,7 @@ const clock=new Date('2026-12-27T02:30:00Z');
 async function interview(page:Page,band=''){
   const {field,hit,fill}=actions(page);
   await page.clock.setFixedTime(clock);
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await hit('상담 시작');
   if(band)await field('연령대 (참고용)').selectOption(band);
   await hit('면담 시작');
@@ -94,7 +94,7 @@ test('문헌 요청을 중단한 뒤 재검색하고 기한이 지나면 근거�
 test('질문 수정 후 이전 결과와 변조된 대상를 모두 버린다',async({page})=>{
   const {hit,fill,field}=actions(page);
   await page.clock.setFixedTime(clock);
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await hit('항목별로 입력');
   await fill('오늘 해결할 질문',question);
   await hit('질문 근거 찾기');
@@ -125,7 +125,7 @@ test('서술형 제한과 비공개 원문을 일반 자료로 해석하지 않�
 
 test('행동별 시간 변경과 보류가 즉시 대조에 반영된다',async({page},info)=>{
   const {hit,field,fill}=actions(page);
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await hit('항목별로 입력');
   await hit('정보·측정');
   await page.getByText('활동·경험·실천 여건',{exact:true}).click();
@@ -150,7 +150,7 @@ test('행동별 시간 변경과 보류가 즉시 대조에 반영된다',async(
 test('같은 지침에 포함되더라도 기본 정보와 질문·추가 답변의 연령이 다르면 대조를 보류한다',async({page})=>{
   const {hit,field,fill}=actions(page);
   await page.clock.setFixedTime(clock);
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await hit('상담 시작');
   await field('연령대 (참고용)').selectOption('30대');
   await hit('면담 시작');
@@ -192,7 +192,7 @@ test('같은 내담자의 이어가기를 취소해도 연령대 대조를 유�
 test('같은 면담에서 메모로 전환해도 참고 연령대와 맞지 않는 설명을 제안하지 않는다',async({page})=>{
   const {hit,field,fill}=actions(page);
   await page.clock.setFixedTime(clock);
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await hit('상담 시작');
   await field('연령대 (참고용)').selectOption('60대');
   await hit('면담 시작');
@@ -210,7 +210,7 @@ test('같은 면담에서 메모로 전환해도 참고 연령대와 맞지 않�
 test('메모에서 면담으로 이어가도 원문의 연령대 대조를 유지한다',async({page})=>{
   const {hit,fill}=actions(page);
   await page.clock.setFixedTime(clock);
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await hit('메모로 상담 시작');
   await fill('회원이 한 말','60대입니다. '+question);
   await page.getByRole('dialog').getByText('생활 속 활동 방법',{exact:true}).click();

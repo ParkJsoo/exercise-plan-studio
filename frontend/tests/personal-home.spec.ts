@@ -14,7 +14,7 @@ function controls(page:Page) {
   return {click,chat,password,unlock,close};
 }
 
-test('개인 홈에서 전문가 도구와 상담을 분리하고 예시 질문은 한 번만 보낸다',async({page})=>{
+test('개인 홈에서 상담 도구와 상담을 분리하고 예시 질문은 한 번만 보낸다',async({page})=>{
   const {click,chat,close}=controls(page);
   const requests:string[]=[];
   page.on('request',req=>requests.push(req.url()));
@@ -29,7 +29,7 @@ test('개인 홈에서 전문가 도구와 상담을 분리하고 예시 질문�
   expect(requests.some(url=>/\/api\/|\/Studio-/.test(url))).toBe(false);
   await click('상담 기록');
   await expect(page.getByText('아직 저장한 기록이 없어요')).toBeVisible();
-  await page.getByRole('link',{name:'전문가 작업실'}).click();
+  await page.getByRole('link',{name:'상담 도구'}).click();
   await expect(page.getByRole('heading',{name:'작업 선택'})).toBeVisible();
   await page.getByRole('link',{name:'개인 상담 홈'}).click();
   await expect(page.getByRole('button',{name:'체성분 상담 시작'})).toBeVisible();

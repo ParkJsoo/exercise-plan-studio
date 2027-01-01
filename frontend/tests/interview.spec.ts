@@ -3,7 +3,7 @@ import {seoulDate} from '../src/studio/model';
 
 for(const width of [390,820,1280]) test(width+'px 면담 답변으로 운동 여건을 입력하고 시간 변경 후 다시 확인해 확정한다',async({page},info)=>{
   await page.setViewportSize({width,height:width===1280?720:860});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   const field=(name:string)=>page.getByLabel(name,{exact:true});
   const shot=async(name:string)=>page.screenshot({path:info.outputPath(name+'.png')});
@@ -46,7 +46,7 @@ for(const width of [390,820,1280]) test(width+'px 면담 답변으로 운동 여
 });
 
 test('기존의 운동 제한과 상충 기록은 빠른 선택으로 지울 수 없다',async({page})=>{
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:'새 운동계획 만들기'}).click();
   await page.locator('.member-check > summary').click();
   const field=(name:string)=>page.getByLabel(name,{exact:true});
@@ -62,7 +62,7 @@ test('기존의 운동 제한과 상충 기록은 빠른 선택으로 지울 수
 
 test('직접 쓴 장소로 초안을 만든 뒤 돌아와도 장소를 이어서 수정할 수 있다',async({page})=>{
   await page.setViewportSize({width:1280,height:900});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   const f=(name:string)=>page.getByLabel(name,{exact:true});
   await click('새 운동계획 만들기');
@@ -88,7 +88,7 @@ test('직접 쓴 장소로 초안을 만든 뒤 돌아와도 장소를 이어서
 
 for(const width of [390,820,1440])test(width+'px 면담에서 끝낸 기록은 요약하고 미완료·상충·수정 대상은 펼친다',async({page})=>{
   await page.setViewportSize({width,height:900});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   await click('새 운동계획 만들기');
   await page.locator('.interview-fold > summary').click();
@@ -119,7 +119,7 @@ for(const width of [390,820,1440])test(width+'px 면담에서 끝낸 기록은 �
 });
 
 test('면담에서 끝내지 않은 기록도 관련 입력이 바뀌면 재확인할 수 있다',async({page})=>{
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:'새 운동계획 만들기'}).click();
   await page.locator('.member-check > summary').click();
   const status=page.getByLabel('확인 상태 · 기본 정보·환경',{exact:true});

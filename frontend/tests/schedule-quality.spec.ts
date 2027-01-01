@@ -1,4 +1,4 @@
-import { openAlternatives } from './editorTools';
+import { openAlternatives } from './planTools';
 import {test,expect} from '@playwright/test';
 import {blankMember, generatePlan, proposeAlternatives, reviewPlan, restorePlan, type Member} from '../src/studio/model';
 
@@ -20,7 +20,7 @@ for(const width of [390,768,1440]) test(width+'px 주 경계 · 일정 이동 �
   await page.setViewportSize({width,height:900});page.setDefaultTimeout(5000);
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   const fill=(name:string,value:string)=>page.getByLabel(name,{exact:true}).fill(value);
-  await page.goto('/?studio=1');await page.getByRole('button',{name:/새 운동계획 만들기/}).click();
+  await page.goto('/?view=tools');await page.getByRole('button',{name:/새 운동계획 만들기/}).click();
   await fill('실제 나이','36');await fill('주당 가능 횟수','3');await fill('회당 가능 시간 (분)','45');
   const compact=await page.getByRole('navigation',{name:'정보 입력 이동'}).isVisible();
   if(compact)await click('계획 준비');
@@ -30,7 +30,7 @@ for(const width of [390,768,1440]) test(width+'px 주 경계 · 일정 이동 �
   const card=page.locator('.alternative-card').first();
   await expect(card).toContainText('날짜 간격 3일 → 1일');
   await card.evaluate(e=>e.scrollIntoView({block:'center'}));await card.screenshot({path:info.outputPath('week.png')});
-  await click('적용하고 계속 편집');if(compact)await click('검토·확정');
+  await click('적용하고 상담 계속');if(compact)await click('검토·확정');
   await expect(page.getByText('인접 회차의 반복 구성 확인',{exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });

@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { actions } from './browserTask';
 
-for(const width of [390,834,1366])test.describe('계획 작성·편집·검토 '+width+'px',()=>{
+for(const width of [390,834,1366])test.describe('계획 작성·상담·검토 '+width+'px',()=>{
   test.use({viewport:{width,height:width===834?1112:880},hasTouch:width<1000});
   test('남은 기본 입력을 안내하고 수정한 강도와 미해결 조건은 접지 않는다',async({page})=>{
     const {hit,fill,button,fits}=actions(page);
-    await page.goto('/?studio=1');
+    await page.goto('/?view=tools');
     await hit('새 운동계획 만들기');
     const hint=page.locator('.plan-intake-title span');
     await expect(hint).toContainText('나이 · 주당 횟수 · 회당 시간');
@@ -23,11 +23,13 @@ for(const width of [390,834,1366])test.describe('계획 작성·편집·검토 '
     await fill('계획 기간 (주)','1');
     await hit('운동계획 초안 만들기');
     await expect(page.locator('.plan-start-note')).toHaveCount(1);
-    const row=page.locator('.sheet-line').filter({has:page.locator('.dose-sets')}).first();
+    const row=page.locator('.sheet-line').filter({has:page.locator('.exercise-card')}).and(page.locator('[data-kind=resistance]')).first();
     const caption=row.locator('summary').first();
     await expect(caption).toContainText('자각적 노력 0~10 중 4~6');
     await expect(caption).not.toContainText('첫 수행에서 전문가 확인');
     await caption.click();
+    await row.getByRole('button',{name:'수행 기록 대조'}).click();
+    await row.getByRole('button',{name:'수행 기준',exact:true}).click();
     const intensity=row.getByLabel('강도·척도',{exact:true});
     await expect(intensity).toHaveValue(/첫 수행에서 전문가 확인/);
     const custom='자각적 노력 0~10 중 4, 매번 현장 확인';

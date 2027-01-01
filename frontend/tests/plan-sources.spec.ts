@@ -14,7 +14,7 @@ function record(page:Page,label:string){
 }
 test.beforeEach(async({page})=>{
   await page.clock.setFixedTime(new Date('2026-12-19T03:00:00Z'));
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:'새 운동계획 만들기',exact:true}).click();
   await openMemberSections(page,'check');
 });
@@ -194,7 +194,7 @@ test('날짜만 가져온 뒤 직접 출처를 쓰면 이전 평가는 갱신해
   await b.status.selectOption('confirmed');
   await b.value.fill('건강 직접 확인');
   await openDraftOptions(page);
-  await click('직접 계획 작성');
+  await click('회차별 기록 입력');
   await click('전체 계획 검토');
   await page.getByText('회원 정보 확인·수정',{exact:true}).click();
   await b.only('확인일만 '+date).click();

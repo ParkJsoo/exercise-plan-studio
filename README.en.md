@@ -2,11 +2,11 @@
 
 [한국어](README.md) · [Quick start](#quick-start) · [Local AI setup](public-docs/en/getting-started.md#local-ai-setup) · [Sample PDFs](#screenshots-and-sample-pdfs) · [Documentation](#documentation)
 
-**Exercise Consultation Studio** is a Korean web app for understanding your body composition and discussing exercise goals and constraints. In the professional workspace, trainers can prepare single-visit guides and build or review one to eight weeks of exercise plans.
+**Exercise Consultation Studio** is a Korean web app for discussing exercise goals and available time with AI and requesting changes to a draft as you read it. It supports single-visit guides and one- to eight-week plans.
 
-Use [**체성분 상담 시작** (body composition Q&A)](public-docs/en/body-input.md) to check measurements from an InBody report and ask about topics such as the difference between fat mass and body fat percentage. You can describe your goals and usual activity in Korean without a report. Review the extracted answers and continue with the remaining questions. An optional local model can select the next question. This screen does not provide individual prescriptions or exercise clearance.
+Choose **운동계획 상담 바로 시작** (Start exercise planning) on the home page. If you have a body composition report, you can start with [**결과지 입력** (Enter report)](public-docs/en/body-input.md).
 
-Choose **요약·저장 → 전문가와 함께 보기 → 전문가와 운동계획 준비** (Summary and save → View with a professional → Prepare a plan together) to use selected answers in a draft with a professional. Measurements are opt-in. Opening the draft clears unsaved personal chat data. [Ask about the draft schedule and exercises](public-docs/en/body-input.md#ask-about-the-draft-schedule-and-exercises)
+Use **계획 상담에 쓸 답변 고르기** to select answers to share and confirm the conditions with a professional. Opening the draft clears unsaved personal messages. Pick a session and ask “걷기 6분으로 바꿔 줘” (Change the walk to six minutes). Check the preview before applying it. [Using plan chat](public-docs/en/body-input.md#ask-about-the-draft-schedule-and-exercises)
 
 The core features run in the browser. For a single visit, an optional local model on the same computer can help draft the client’s question, a summary and a follow-up. The professional checks these against the note and confirms what the client agreed to.
 
@@ -30,7 +30,7 @@ In this example, the trainer chooses **메모로 상담 시작** (Start with a n
 
 Shortening the walk from 25 min to 17 min 6 sec brings the estimated session time **from 37 min 54 sec to 30 min**, keeping all six resistance sets and the same rest intervals.
 
-![A longer walk pushes the session over its time limit. The trainer compares an alternative, applies it and checks the full plan again.](public-docs/assets/demo/session-review.gif)
+![Checking the walking duration change in plan chat before applying it](public-docs/assets/screenshots/plan-chat.png)
 
 [Follow the demo](public-docs/en/getting-started.md#first-exercise) · [Phone view](public-docs/assets/screenshots/mobile.png) · [Final plan PDF](public-docs/assets/sample-outputs/plan.pdf)
 
@@ -55,7 +55,7 @@ npm --prefix frontend run dev
 
 On the [personal home page](http://127.0.0.1:5174), choose **결과지 입력** (Enter a report) or a sample question. Use **요약·저장** (Summary and save) to keep a record and reopen it in **상담 기록** (Consultation history) in the same browser.
 
-Open the [professional workspace](http://127.0.0.1:5174/?studio=1), choose **상담 시작** (Start consultation), enter any available details, and select **면담 시작** (Start interview). All basic details are optional. Choose **메모로 상담 시작** to organize a note you already have.
+Open the [consultation tools](http://127.0.0.1:5174/?view=tools), choose **상담 시작** (Start consultation), enter any available details, and select **면담 시작** (Start interview). All basic details are optional. Choose **메모로 상담 시작** to organize a note you already have.
 
 - After [local AI setup](public-docs/en/getting-started.md#local-ai-setup), **AI로 안내문 작성** drafts guide text and **로컬 AI로 정리** suggests excerpts for empty fields. Both send the entire note to the API and Ollama on the same computer. Omit identifying information and private notes.
 - Follow [optional API setup](public-docs/en/getting-started.md#optional-api-setup) to serve the [AI workspace](http://127.0.0.1:8002) and read body composition reports on a Mac. A separate tablet cannot call the PC’s model remotely.
@@ -66,7 +66,7 @@ Open the [professional workspace](http://127.0.0.1:5174/?studio=1), choose **상
 
 ## Key features
 
-- **Edit one plan across four views.** Changes to a session carry over to the day, week, month and full-plan views.
+- **Change a plan in chat.** Select a session to ask why it was chosen or request a change in duration, sets, reps, rest or weekday. The day, week, month and full-plan views reflect the same changes.
 - **Review the whole plan.** In general auto-generated drafts, check for movement goals missing throughout the plan and reasons preferred exercises were left out.
 - **Check an imported plan against the source.** When the text says “걷기 15~20분” (walk for 15–20 minutes), the app leaves the duration blank for the trainer to confirm.
 - **Compare alternatives.** Preview session times and weekly totals before swapping an exercise, shortening a session or rescheduling a week. For general plans, select available weekdays to compare different gaps between sessions while keeping their order and amounts. Check any mismatch between the exercise card and the entered movement purpose before swapping. [Ask about differences and trade-offs](public-docs/en/body-input.md#ask-about-differences-and-trade-offs-before-applying-a-change) for each candidate, including what happens if you keep the original plan. With multiple candidates, [compare them by priority](public-docs/en/body-input.md#find-a-candidate-that-fits-your-priorities). [When none of the alternatives fit](public-docs/en/body-input.md#when-none-of-the-alternatives-fit), ask why and check which conditions to revisit.
@@ -93,8 +93,8 @@ See [GitHub Actions runs](https://github.com/ParkJsoo/exercise-plan-studio/actio
 > **Checks may miss exercise restrictions depending on how health notes are worded.** Compare the plan with the source before finalizing. Software checks cannot establish clinical safety.
 
 - For clients under 18, the app blocks automatic plan generation, plan finalization and approval of specific exercise actions in a consultation. A professional must confirm the rehabilitation stage and permitted activities.
-- In the professional workspace, on first save, set a storage password of at least 12 characters for plans and consultations in this browser. Save and select **저장소 잠그기** (Lock storage) before stepping away. After 15 minutes of inactivity, the app locks tabs with open storage on the same site in this browser. A lost password cannot be recovered.
-- In the professional workspace, use [encrypted backup and restore](public-docs/en/getting-started.md#save-and-reopen) to move one editable record or all saved records. There is no automatic sync. Avoid entering real health information on a shared device.
+- In consultation tools, on first save, set a storage password of at least 12 characters for plans and consultations in this browser. Save and select **저장소 잠그기** (Lock storage) before stepping away. After 15 minutes of inactivity, the app locks tabs with open storage on the same site in this browser. A lost password cannot be recovered.
+- In consultation tools, use [encrypted backup and restore](public-docs/en/getting-started.md#save-and-reopen) to move one editable record or all saved records. There is no automatic sync. Avoid entering real health information on a shared device.
 
 ## Documentation
 

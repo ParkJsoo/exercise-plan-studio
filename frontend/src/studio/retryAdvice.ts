@@ -178,7 +178,7 @@ export function retryAdvice({member,plan,request:r,options,spacingCount,needsCon
   const hints:Partial<Record<Topic,Hint>>={
     reason:{label:found?'현재 비교 범위':'확인할 점',text:reason},
     adjust:{label:'다시 비교하려면',text:adjust},
-    manual:{label:'직접 편집',text:'비교를 닫으면 현재 계획이 유지돼요. 필요한 항목을 직접 편집한 뒤 전체 계획을 다시 검토하세요.'},
+    manual:{label:'계획으로 복귀',text:'비교를 닫으면 현재 계획이 유지돼요. 회차와 운동 조건을 확인한 뒤 다시 요청해 주세요.'},
     ...details,
   };
   return {hints,steps,reason,adjust};

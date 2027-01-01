@@ -1,3 +1,4 @@
+import {walkTime,setWalkTime} from './planTools';
 import {expect,test,type Page} from '@playwright/test';
 import {blankMember} from '../src/studio/plan/member';
 import {generatePlan} from '../src/studio/plan/generate';
@@ -59,7 +60,7 @@ async function openChat(page:Page){
   const click=(name:string)=>button(name).click();
   const field=(name:string)=>page.getByLabel(name,{exact:true});
   await page.clock.setFixedTime(new Date(today+'T02:00:00Z'));
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await click('새 운동계획 만들기');
   await field('실제 나이').fill('43');
   for(const item of ['2회','20분','출퇴근 걷기','운동 처음','집','맨몸','기본 정보와 운동 여건 확인','현재 불편한 증상 없음 확인','운동 제한 없음 확인'])await click(item);
@@ -67,13 +68,12 @@ async function openChat(page:Page){
   await field('계획 기간 (주)').fill('1');
   await click('운동계획 초안 만들기');
   const chat=page.locator('.plan-reasons');
-  await chat.locator('summary').click();
   await chat.getByRole('checkbox').check();
   const input=field('운동계획 질문');
   const send=async(text:string)=>{await input.fill(text);await click('묻기');};
   const compare=button('대안 비교 열기');
   const panel=page.locator('.alternative-panel');
-  const walk=page.getByLabel(/^\d+번 걷기 시간 \(분\)$/);
+  const walk=walkTime(page);
   return {chat,button,click,field,send,compare,panel,walk,input};
 }
 
@@ -106,7 +106,7 @@ test('선택 회차만 비교하고 적용 전 취소, 중복 요청, 직접 변
   await expect(walk).toHaveValue('7');
   await compare.click();
   await expect(field('단축 후 목표 시간 (분 이하)')).toHaveValue('14');
-  await panel.getByRole('button',{name:'적용하고 계속 편집'}).first().click();
+  await panel.getByRole('button',{name:'적용하고 상담 계속'}).first().click();
   await expect(panel).toHaveCount(0);
   await expect(chat.locator('[role=log]')).toBeEmpty();
   await expect(walk).not.toHaveValue('7');
@@ -116,10 +116,10 @@ test('선택 회차만 비교하고 적용 전 취소, 중복 요청, 직접 변
 });
 
 test('회차·판·날짜가 바뀌면 비교 요청을 버리고 건강 질문으로 이전 요청을 열 수 없다',async({page})=>{
-  const {chat,click,send,compare,walk,input,panel}=await openChat(page);
+  const {chat,click,send,compare,input,panel}=await openChat(page);
   await send('오늘 15분만 가능해요');
   await expect(compare).toBeVisible();
-  await walk.fill('6');
+  await setWalkTime(page,'6');
   await expect(compare).toHaveCount(0);
   await send('오늘 15분만 가능해요');
   await send('무릎이 아픈데 10분으로 줄여줘');
@@ -163,7 +163,7 @@ test('대화에서 연 비교는 자정을 넘기면 직접 수정한 조건을 
   await compare.click();
   const reason=field('바꾸려는 이유');
   await reason.fill('직접 입력한 이유');
-  const apply=panel.getByRole('button',{name:'적용하고 계속 편집'}).first();
+  const apply=panel.getByRole('button',{name:'적용하고 상담 계속'}).first();
   await expect(apply).toBeVisible();
   await page.clock.setFixedTime(new Date('2027-01-04T15:01:00Z'));
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));

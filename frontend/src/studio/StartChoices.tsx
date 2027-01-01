@@ -17,12 +17,12 @@ type Progress={
 function ResumePlan({progress:p}:{progress:Progress}) {
   const actions=[
     {stage:'setup',label:'계획 조건'},
-    ...(p.hasDraft?[{stage:'work' as const,label:p.reviewing?'검토 이어가기':'초안 편집'}]:[]),
+    ...(p.hasDraft?[{stage:'work' as const,label:p.reviewing?'검토 이어가기':'계획 상담'}]:[]),
     ...(p.edition?[{stage:'output' as const,label:'회원용 확정본'}]:[]),
   ] as const;
   return <section className="case-context" aria-labelledby="resume-title">
     <div>
-      <h2 id="resume-title">{p.stage==='output'?'운동계획 전달':p.stage==='work'?'운동계획 편집·검토':p.mode==='new'?'새 계획 준비 중':'기존 계획 입력 중'}</h2>
+      <h2 id="resume-title">{p.stage==='output'?'운동계획 전달':p.stage==='work'?'운동계획 상담·검토':p.mode==='new'?'새 계획 준비 중':'기존 계획 입력 중'}</h2>
       <div className="plan-meta">
         {p.date && <span>{p.date} 시작</span>}
         {!!p.edition && <span>확정본 {p.edition}판 선택</span>}

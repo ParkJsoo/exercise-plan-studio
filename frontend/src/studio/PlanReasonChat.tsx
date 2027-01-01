@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { ChevronDown, MessageCircleQuestion } from 'lucide-react';
+import { MessageCircleQuestion } from 'lucide-react';
 import { localDevice } from './consultationHttp';
 import { askReasons, canAskReasons, explainPlan, questionDays, type Context } from './planReasons';
 import { applicable, floorLabel } from './repeatConditions';
@@ -11,9 +11,9 @@ import { seoulDate } from './dates';
 import './planReasonChat.css';
 
 type Turn={days:number[]|null;question:string;lines:string[];source:string};
-const prompts=['왜 이 요일인가요?', '시간은 어떻게 나눴나요?', '목표가 어떻게 반영됐나요?', '왜 이 운동들인가요?'];
+const prompts=['왜 이 운동들인가요?', '왜 이 요일인가요?', '운동 시간을 줄여 줘'];
 
-export function PlanReasonChat(context:Context & {today:string;bodyRevision:number;apply:(proposal:Proposal)=>boolean;guidance?:{stop:()=>void;review:()=>void};applied?:AppliedChange;comparisonOpen:boolean;compare:(change:ChatChange)=>boolean}) {
+export function PlanReasonChat(context:Context & {today:string;bodyRevision:number;apply:(proposal:Proposal)=>boolean;applied?:AppliedChange;comparisonOpen:boolean;compare:(change:ChatChange)=>boolean}) {
   const {plan,member,session,original,today,applied}=context;
   const [pending,setPending]=useState<ChatChange|'minutes'>();
   const [proposal,setProposal]=useState<Proposal>();
@@ -137,17 +137,14 @@ export function PlanReasonChat(context:Context & {today:string;bodyRevision:numb
     }
   }
 
-  return <details className="plan-reasons no-print" open={!!context.guidance} onToggle={e=>{if(!e.currentTarget.open)cancel();}}>
-    <summary><MessageCircleQuestion size={19} aria-hidden="true"/>운동계획 선정 이유 묻기 · 변경 요청<ChevronDown size={18} aria-hidden="true"/></summary>
+  return <section className="plan-reasons no-print" aria-label="계획 대화">
     <div className="reason-body" tabIndex={-1} role="group" aria-label="운동계획 상담">
-      {context.guidance && <div className="consultation-step">
-        <strong>운동계획 상담 · {applied?'변경 결과 확인':'선택한 회차 살펴보기'}</strong>
+      <div className="consultation-step">
+        <strong><MessageCircleQuestion size={20} aria-hidden="true"/>{applied?'변경한 계획이에요':'어떤 점을 바꾸고 싶으세요?'}</strong>
         <p>{GOAL_LABELS[plan.goal]} · {plan.weeks}주 계획{member.daysPerWeek!=null && ' · 주 '+member.daysPerWeek+'회 가능'}
           {member.minutes!=null && ' · 회당 최대 '+member.minutes+'분'}</p>
-        <p>{context.comparisonOpen?'열어 둔 비교에서 후보를 확인하거나 계획으로 돌아오세요.':
-          '계획을 정한 이유를 묻거나 원하는 변경을 알려 주세요. 이대로 진행하려면 전문가 검토로 넘어가세요.'}</p>
-      </div>}
-      <p><strong>{session.date || '날짜 미확인'}</strong> · 선택한 회차 기준이에요. 회차나 초안, 회원 정보가 바뀌면 대화가 지워져요.</p>
+      </div>
+      <p className="chat-context">{session.date || '날짜 미확인'} 회차 · {context.comparisonOpen?'먼저 열린 비교를 마쳐 주세요.':'회차나 계획이 바뀌면 이전 답변은 지워져요.'}</p>
       {applied && <div className="change-request">
         <strong>초안에 적용한 변경 · 확정본은 별도 관리</strong>
         <p>{applied.facts.difference}</p>
@@ -200,10 +197,10 @@ export function PlanReasonChat(context:Context & {today:string;bodyRevision:numb
             setNotice('요청을 취소했어요. 계획은 그대로예요.');
           }}>요청 취소</button>
         </div>
-      </div> : <div className="reason-prompts">{[...(applied?['적용 후 뭐가 달라졌어?',...(applied.repeat?['다시 쓸 조건은?']:[]),'양보한 점은?','주간 합계는?']:[]),...prompts,'운동 시간을 줄여 줘'].map(prompt=>
+      </div> : <div className="reason-prompts">{(applied?['적용 후 뭐가 달라졌어?',...(applied.repeat?['다시 쓸 조건은?']:[]),'양보한 점은?','주간 합계는?']:prompts).map(prompt=>
         <button type="button" key={prompt} disabled={busy || !!text.trim()} onClick={()=>{setText(prompt);void submit(prompt);}}>{prompt}</button>)}
       </div>}
-      {!pending && !turns.length && <p>“걷기를 바꿔 줘”, “유산소를 3분 늘려 줘”, “주간 일정을 바꿔 줘”처럼 요청할 수 있어요.</p>}
+      {!pending && !proposal && !turns.length && <p>“걷기 6분으로 바꿔 줘”, “주간 일정을 바꿔 줘”처럼 한 가지씩 말해 주세요.</p>}
       {localDevice() && <label className="check-line"><input type="checkbox" checked={ai}
         onChange={e=>{cancel();setAI(e.target.checked);}}/>이 기기의 AI로 설명 고르기</label>}
       {ai && <p>설명 질문만 로컬 AI에 보내요. 이름이나 건강 정보는 빼 주세요. 숫자가 든 질문과 인식한 변경 요청은 여기서 처리해요.</p>}
@@ -214,11 +211,8 @@ export function PlanReasonChat(context:Context & {today:string;bodyRevision:numb
           <button key="send" className="primary" type="submit" disabled={!!proposal || !text.trim()}>묻기</button>}
       </form>
       <p role="status">{busy?'질문에 맞는 설명을 고르고 있어요.':notice}</p>
-      {context.guidance && !context.comparisonOpen && <div className="button-row">
-        <button type="button" disabled={busy || !!pending || !!text.trim()} onClick={context.guidance.review}>전문가 검토로 이동</button>
-        <button type="button" onClick={context.guidance.stop}>상담 안내 끄기</button>
-      </div>}
+
       {turns.length>0 && <button type="button" disabled={busy} onClick={()=>{setTurns([]);setNotice('');setProposal(undefined);setPending(undefined);setText('');}}>대화 지우기</button>}
     </div>
-  </details>;
+  </section>;
 }

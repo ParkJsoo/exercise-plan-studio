@@ -23,7 +23,7 @@
   .work-summary > span {font-size:14px; margin:0; max-width:32ch}
   .work-summary > details {background:none; margin-block:0; padding:0; border:0}
   .work-summary > details > summary {font-size:15px; font-weight:600; color:var(--accent); cursor:pointer; padding:10px 0}
-  .studio[data-step=work] :is(.work-task,.plan-editor,.session-editor):focus-visible {
+  .studio[data-step=work] :is(.work-task,.plan-conversation,.session-plan):focus-visible {
     outline:0; box-shadow:inset 0 2px var(--accent);
   }
   #work-plan .source-review {
@@ -80,7 +80,7 @@
   #work-plan .source-review {padding:12px}
 }
 @media screen {
-  .studio .task-title .case-context {margin:0; color:#cce1df}
+  .studio .task-title .case-context {margin:0; color:var(--muted)}
   .work-summary > strong, #work-review .review-heading h2 {
     display:flex; gap:9px; align-items:center;
   }

@@ -31,7 +31,7 @@ async function stored(page:Page) {
 async function savePractice(page:Page) {
   const {button,field,fill,hit}=actions(page);
   await page.clock.setFixedTime(new Date(firstDate+'T11:00:00+09:00'));
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await hit('항목별로 입력');
   await fill('오늘 해결할 질문','걷기는 어떻게 시작할까요?');
   await fill('방문 이유','운동 시작');
@@ -201,7 +201,7 @@ test('기존 저장본에 재확인 상태를 쓸 수 없으면 면담을 시작
 test('저장본의 확인을 보류하면 다른 탭의 이전 안내문 전달을 멈춘다',async({page,context})=>{
   const prior=await savePractice(page);
   const other=await context.newPage();
-  await other.goto('/?studio=1');
+  await other.goto('/?view=tools');
   await reopen(other);
   await actions(other).hit('면담 이어가기');
   await expect(other.locator('.guided-interview')).toBeVisible();
@@ -276,7 +276,7 @@ test('이미 미확인인 상담도 다시 열어 면담하면 다른 탭의 저
   await actions(page).hit('백업·복원');
   await expect(actions(page).button('암호화 파일 받기')).toBeVisible();
   const other=await context.newPage();
-  await other.goto('/?studio=1');
+  await other.goto('/?view=tools');
   await reopen(other);
   await actions(other).hit('면담 이어가기');
   await expect(other.locator('.guided-interview')).toBeVisible();

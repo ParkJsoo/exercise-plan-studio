@@ -1,14 +1,14 @@
 import {expect,test,type Page} from '@playwright/test';
 import {comparisonReducer} from '../src/studio/comparisonState';
 import type {AlternativeRequest} from '../src/studio/model';
-import {openAlternatives} from './editorTools';
+import {openAlternatives} from './planTools';
 
 const source='2027-03-02\n맨몸 스쿼트 3세트 9회; 휴식 70초';
 async function imported(page:Page,compact:boolean) {
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
   const click=(name:string)=>button(name).click();
   const field=(name:string)=>page.getByLabel(name,{exact:true});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await click('기존 계획 검토하기');
   await field('기존 계획 원문').fill(source);
   if(compact) await click('회원 정보');
@@ -51,7 +51,7 @@ for(const [width,height] of [[393,852],[834,1112],[1366,768]])test.describe(widt
     await expect(button('계획으로 복귀')).toBeInViewport();
     await expect(card.locator('.impact-caution')).toContainText('원문을 다시 대조하세요');
     await expect(card.locator('.replacement-conditions')).toContainText('조절·중단');
-    await expect(card.locator('.impact-buttons button').first()).toHaveText('적용하고 계속 편집');
+    await expect(card.locator('.impact-buttons button').first()).toHaveText('적용하고 상담 계속');
     await card.locator('summary').filter({hasText:'기존 조건과 비교'}).click();
     await expect(card.getByText('불편하면 중단하고 담당자 확인',{exact:true})).toBeVisible();
     await button('조건 수정').press('Enter');
@@ -69,7 +69,7 @@ for(const [width,height] of [[393,852],[834,1112],[1366,768]])test.describe(widt
     await expect(page.locator('.source-review pre')).toHaveText(source);
   });
 
-  test('직접 편집은 자동 검색을 중단하고 설정을 보존하며 선택한 운동이나 날짜를 연다',async({page})=>{
+  test('기록 대조은 자동 검색을 중단하고 설정을 보존하며 선택한 운동이나 날짜를 연다',async({page})=>{
     const {button,click,field,criterion,panel,compared}=await imported(page,compact);
     await field('운동 목적').fill('하체 밀기');
     await compared.check();
@@ -87,7 +87,7 @@ for(const [width,height] of [[393,852],[834,1112],[1366,768]])test.describe(widt
     await expect(field('바꿀 장비 (선택)')).toHaveValue('의자');
     await expect(page.locator('.impact-goals')).toBeVisible();
     await criterion.selectOption('manual');
-    await button('운동 직접 편집').press('Enter');
+    await button('해당 운동 확인').press('Enter');
     await expect(panel).toHaveCount(0);
     await expect(field('운동 이름')).toBeFocused();
     await expect(field('운동 이름')).toBeInViewport();
@@ -95,7 +95,7 @@ for(const [width,height] of [[393,852],[834,1112],[1366,768]])test.describe(widt
     await openAlternatives(page);
     await click('주간 대안');
     await criterion.selectOption('manual');
-    await click('운동일 직접 편집');
+    await click('해당 운동일 확인');
     await expect(field('세션 날짜')).toBeFocused();
     await expect(field('세션 날짜')).toHaveValue('2027-03-02');
     await expect(compared).toBeChecked();
@@ -142,7 +142,7 @@ test('대안 결과가 뜨자마자 선택한 입력 버튼의 초점을 유지�
   await expect(field('운동 목적')).toBeFocused();
 });
 
-test('직접 편집으로 전환 후 돌아와도 이전 초안의 허가나 응답을 사용하지 않는다',()=>{
+test('기록 대조으로 전환 후 돌아와도 이전 초안의 허가나 응답을 사용하지 않는다',()=>{
   const request:AlternativeRequest={scope:'session',objective:'extend_aerobic',goal:'상한 유지',reason:'일정 수정',
     targetMinutes:20,maxAddedAerobicMinutes:2,aerobicConfirmationKey:'이전 확인'};
   const open=comparisonReducer(null,{type:'open',request,results:{options:[]}});

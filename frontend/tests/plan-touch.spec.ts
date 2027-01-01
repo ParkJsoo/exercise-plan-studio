@@ -1,3 +1,4 @@
+import {walkTime,setWalkTime} from './planTools';
 import { openMemberSections } from './memberSections';
 import {test,expect} from '@playwright/test';
 import {openStorage,storageAction} from './vaultTask';
@@ -10,7 +11,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     const {hit,button,field,fill,fits}=actions(page);
     // In Seoul the UTC evening is already the following day.
     await page.clock.setFixedTime(new Date(width===390?'2026-12-13T16:00:00Z':width===820?'2026-12-15T00:00:00Z':'2027-01-01T00:00:00Z'));
-    await page.goto('/?studio=1');
+    await page.goto('/?view=tools');
     await hit('새 운동계획 만들기');
     const stage=page.locator('.workflow-steps [aria-current=step]');
     await expect(stage).toContainText('계획 조건');
@@ -28,14 +29,14 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     if(!await field('계획 시작일').isVisible())await hit('계획 준비');
     await fill('계획 시작일','2026-12-14');await fill('계획 기간 (주)','2');
     await hit('운동계획 초안 만들기');
-    await expect(stage).toContainText('편집·검토');
+    await expect(stage).toContainText('상담·검토');
     await expect(page.locator('.storage-bar .save-state')).toContainText('저장하지 않은 변경');
-    const walk=field('5번 걷기 시간 (분)');
+    const walk=walkTime(page);
     await expect(walk).toHaveValue('17');
     await page.setViewportSize({width:900,height:width});
     await fits();
     await page.setViewportSize({width,height:900});
-    await walk.fill('25');
+    await setWalkTime(page,'25');
     if(await button('검토·확정').isVisible())await hit('검토·확정');
     await hit('전체 계획 검토');
     await expect(page.getByText('회당 시간 제한 초과',{exact:true})).toBeVisible();
@@ -128,7 +129,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await expect(sheet).toBeVisible();
     await expect(page.getByText(/저장한 초안을 불러왔습니다/)).toHaveCount(0);
     expect(await sheet.innerText()).toBe(text);
-    await hit('초안 이어서 편집');
+    await hit('계획 상담으로 돌아가기');
     page.once('dialog',d=>d.accept());
     await openStorage(page);
     await hit('같은 회원의 초안 복사');
@@ -152,7 +153,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await hit('저장본 영구 삭제');
     await expect(page.locator('.record-line')).toHaveCount(1);
     await hit('현재 작업 유지');
-    await hit('초안 이어서 편집');
+    await hit('계획 상담으로 돌아가기');
     await page.evaluate(()=>{
       const id=Object.keys(localStorage).find(k=>k.includes('.workspace.'))!;
       localStorage.removeItem(id);

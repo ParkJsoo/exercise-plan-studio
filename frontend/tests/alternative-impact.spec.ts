@@ -1,4 +1,5 @@
-import { openSchedule, openAlternatives } from './editorTools';
+import {openSessionInfo} from './planTools';
+import { openSchedule, openAlternatives } from './planTools';
 import { openMemberSections } from './memberSections';
 import { test, expect } from '@playwright/test';
 
@@ -6,7 +7,7 @@ for (const width of [390,768,1440]) test(width+'px 단축 비교 · 주간 손�
   await page.setViewportSize({width,height:900});page.setDefaultTimeout(5000);
   const field=(name:string)=>page.getByLabel(name,{exact:true});
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
-  await page.goto('/?studio=1');await page.getByRole('button',{name:/새 운동계획 만들기/}).click();
+  await page.goto('/?view=tools');await page.getByRole('button',{name:/새 운동계획 만들기/}).click();
   await field('실제 나이').fill('36');await field('우선 목표 / 케이스').selectOption('body_composition');
   await field('주당 가능 횟수').fill('3');await field('회당 가능 시간 (분)').fill('45');
   await openMemberSections(page,'training');
@@ -38,7 +39,7 @@ for (const width of [390,768,1440]) test(width+'px 단축 비교 · 주간 손�
   await field('유지할 유산소 시간 (분 이상, 선택)').fill('20');await click('대안 찾기');
   await expect(page.locator('.alternative-results')).toContainText('후보가 없습니다');
   await keep.selectOption('aerobic');await click('대안 찾기');await expect(cards).toHaveCount(1);
-  await click('적용하고 계속 편집');await expect(row).toContainText('약 29분');
+  await click('적용하고 상담 계속');await expect(row).toContainText('약 29분');
   await openAlternatives(page);
   await click('주간 대안');await field('바꾸려는 이유').fill('복원 전 비교');await click('대안 찾기');
   await expect(cards.first()).toBeVisible();
@@ -47,6 +48,7 @@ for (const width of [390,768,1440]) test(width+'px 단축 비교 · 주간 손�
   await openAlternatives(page);
   await click('세션 대안');await field('바꾸려는 이유').fill('편집 전 비교');await click('대안 찾기');
   await expect(cards.first()).toBeVisible();
+  await openSessionInfo(page);
   await field('세션 이름').fill('변경된 회차');await expect(cards).toHaveCount(0);
   await click('기간');
   await openAlternatives(page);
@@ -60,7 +62,7 @@ for (const width of [390,768,1440]) test(width+'px 30분 안에 유산소 18분 
   await page.setViewportSize({width,height:900});page.setDefaultTimeout(5000);
   const field=(name:string)=>page.getByLabel(name,{exact:true});
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
-  await page.goto('/?studio=1');await page.getByRole('button',{name:/새 운동계획 만들기/}).click();
+  await page.goto('/?view=tools');await page.getByRole('button',{name:/새 운동계획 만들기/}).click();
   await field('실제 나이').fill('36');await field('우선 목표 / 케이스').selectOption('body_composition');
   await field('주당 가능 횟수').fill('3');await field('회당 가능 시간 (분)').fill('45');
   await openMemberSections(page,'training');
@@ -86,7 +88,7 @@ for (const width of [390,768,1440]) test(width+'px 30분 안에 유산소 18분 
   await expect(card).toBeFocused();
   await expect(card).toContainText(/18\s*→\s*17/);
   await card.screenshot({path:info.outputPath('mixed.png')});
-  await card.getByRole('button',{name:'적용하고 계속 편집'}).click();
+  await card.getByRole('button',{name:'적용하고 상담 계속'}).click();
   await expect(row).toContainText('약 30분');
   await click('대안 적용 전으로 되돌리고 재검토');
   await expect(row).toContainText('약 33분');

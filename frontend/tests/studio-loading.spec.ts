@@ -5,7 +5,7 @@ test('데이터 절약 중에는 작업 선택만 읽고 백업 화면에서 상
   const requests:string[]=[];
   page.on('request',request=>requests.push(request.url()));
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await expect(page.getByRole('heading',{name:'작업 선택'})).toBeVisible();
   await page.locator('.start-card').first().focus();
   await page.evaluate(()=>new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
@@ -23,7 +23,7 @@ test('데이터 절약 중에는 작업 선택만 읽고 백업 화면에서 상
 
 test('작업 모듈 로드 실패 후 오류를 표시하고 새로고침으로 복구한다',async({page})=>{
   await page.route('**/Studio-*.js',route=>route.abort());
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   const open=()=>page.getByRole('button',{name:'기존 계획 검토하기'}).click();
   await open();
   await expect(page.getByRole('alert')).toContainText('새로고침');
@@ -33,14 +33,14 @@ test('작업 모듈 로드 실패 후 오류를 표시하고 새로고침으로 
   await expect(page.getByLabel('기존 계획 원문')).toBeVisible();
 });
 
-test('시작 화면 후 편집기를 예열하고, 요청 중 선택해도 중복 로드 없이 선택한 작업만 연다',async({page})=>{
+test('시작 화면 후 상담 화면를 예열하고, 요청 중 선택해도 중복 로드 없이 선택한 작업만 연다',async({page})=>{
   await page.addInitScript(()=>Object.defineProperty(navigator,'connection',{value:{effectiveType:'4g'}}));
   const requests:string[]=[];
   page.on('request',request=>requests.push(request.url()));
   let release!:()=>void;
   const gate=new Promise<void>(resolve=>{release=resolve;});
   await page.route('**/Studio-*.js',async route=>{await gate;await route.continue();});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await expect(page.getByRole('heading',{name:'작업 선택'})).toBeVisible();
   await expect.poll(()=>requests.filter(url=>/\/Studio-.*\.js$/.test(url)).length).toBe(1);
   await page.getByRole('button',{name:'항목별로 입력',exact:true}).click();
@@ -51,13 +51,13 @@ test('시작 화면 후 편집기를 예열하고, 요청 중 선택해도 중�
   expect(requests.some(url=>/\/(fontkit-|handoutPdf-|Pretendard-)/.test(url))).toBe(false);
 });
 
-test('백그라운드에서 편집기 스타일 로드에 실패하면 선택 시 스타일도 다시 받는다',async({page})=>{
+test('백그라운드에서 상담 화면 스타일 로드에 실패하면 선택 시 스타일도 다시 받는다',async({page})=>{
   await page.addInitScript(()=>{
     Object.defineProperty(navigator,'connection',{value:{effectiveType:'4g'}});
     window.addEventListener('vite:preloadError',()=>document.documentElement.dataset.failed='true');
   });
   await page.route('**/Studio-*.css',route=>route.abort(),{times:1});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await expect(page.locator('html')).toHaveAttribute('data-failed','true');
   await expect(page.getByRole('alert')).toHaveCount(0);
   const loaded=page.waitForResponse(r=>/\/Studio-.*\.css$/.test(r.url())&&r.ok());
@@ -71,7 +71,7 @@ test('이전 검사기 주소도 세 작업이 있는 시작 화면을 열고 �
   page.on('request', request => {
     if (new URL(request.url()).pathname.startsWith('/api/')) requests.push(request.url());
   });
-  await page.goto('/?legacy=1');
+  await page.goto('/?view=tools');
   const tasks=page.getByRole('region',{name:'작업 선택'});
   for (const name of ['새 운동계획 만들기','기존 계획 검토하기','항목별로 입력']) {
     await expect(tasks.getByRole('button',{name,exact:true})).toBeVisible();

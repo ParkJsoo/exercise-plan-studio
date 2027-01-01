@@ -4,7 +4,7 @@ import { parseReading } from '../src/studio/bodyReader';
 const phoneUA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1';
 
 async function openBodyInput(page: Page) {
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button', { name: /새 운동계획 만들기/ }).click();
   await expect(page.locator('#setup-member')).toBeVisible();
   const selection = page.getByRole('button', { name: '선택 자료', exact: true });

@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 
 for(const width of [390,768,1440])test(width+'px 장비 선택 · 범주와 전체 검색을 오가며 설정을 보존하고 장소별 등록으로 이어간다',async({page},info)=>{
   await page.setViewportSize({width,height:920});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:/새 운동계획 만들기/}).click();
   await openMemberSections(page,'training');
   const root=page.getByRole('region',{name:'사용 가능한 장비',exact:true});
@@ -59,7 +59,7 @@ for(const width of [390,768,1440])test(width+'px 장비 선택 · 범주와 전�
 });
 
 test('상담 장비 선택 · 검색을 지워도 머신 종류와 선택한 장비를 유지한다',async({page})=>{
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:/항목별로 입력/}).click();
   await expect(page.locator('.visit-shell')).toBeVisible();
   const nav=page.getByRole('navigation',{name:'상담 입력 이동'});
@@ -78,7 +78,7 @@ test('상담 장비 선택 · 검색을 지워도 머신 종류와 선택한 장
 
 test('저장본을 불러오면 이전 검색 조건은 지우고 저장된 장비를 먼저 보여 준다',async({page})=>{
   await page.setViewportSize({width:390,height:844});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   await click('새 운동계획 만들기');
   await openMemberSections(page,'training');

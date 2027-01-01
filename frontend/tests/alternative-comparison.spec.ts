@@ -1,4 +1,4 @@
-import { openSchedule, openAlternatives } from './editorTools';
+import { openSchedule, openAlternatives } from './planTools';
 import { openMemberSections } from './memberSections';
 import { expect, test } from '@playwright/test';
 
@@ -6,7 +6,7 @@ for (const width of [390,768,1440]) test(width+'px 대안의 전후 비교 · �
   await page.setViewportSize({width,height:920});
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
   const field=(name:string)=>page.getByLabel(name,{exact:true});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:/새 운동계획 만들기/}).click();
   await field('실제 나이').fill('43');
   await field('주당 가능 횟수').fill('3');
@@ -49,7 +49,7 @@ test('단축 대안에서 운동별 세트·휴식과 주간 합계를 펼쳐 �
   await page.setViewportSize({width:390,height:900});
   const f=(name:string)=>page.getByLabel(name,{exact:true});
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:/새 운동계획 만들기/}).click();
   await f('실제 나이').fill('37');
   await f('주당 가능 횟수').fill('3');
@@ -82,11 +82,32 @@ test('단축 대안에서 운동별 세트·휴식과 주간 합계를 펼쳐 �
   await option.screenshot({path:info.outputPath('compare-session.png')});
 });
 
+test('목적을 확인해야 하는 대안은 해당 운동 정보로 돌아간다',async({page})=>{
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  await page.goto('/?view=tools');
+  await click('새 운동계획 만들기');
+  await page.getByLabel('실제 나이',{exact:true}).fill('35');
+  await click('2회');await click('20분');
+  await click('운동계획 초안 만들기');
+  const card=page.locator('.exercise-card').filter({has:page.getByText('버드독',{exact:true})}).first();
+  await card.locator('summary').first().click();
+  await click('수행 기록 대조');
+  await click('운동 정보');
+  const purpose=card.getByLabel('운동 목적',{exact:true});
+  await purpose.fill('');
+  await click('기록 대조 닫기');
+  await click('운동 대안 비교');
+  await page.getByLabel('바꾸려는 이유',{exact:true}).fill('다른 동작 비교');
+  await click('대안 찾기');
+  await click('운동 목적 입력');
+  await expect(purpose).toBeFocused();
+});
+
 test('운동 교체로 비워지는 실행량과 장비 변경을 적용 전에 대조하고 바로 복구한다',async({page},info)=>{
   await page.setViewportSize({width:1440,height:920});
   const f=(name:string)=>page.getByLabel(name,{exact:true});
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:/새 운동계획 만들기/}).click();
   await f('실제 나이').fill('32');
   await f('주당 가능 횟수').fill('2');
@@ -99,7 +120,11 @@ test('운동 교체로 비워지는 실행량과 장비 변경을 적용 전에 
   await page.getByRole('checkbox',{name:'체스트 프레스 머신',exact:true}).check();
   const wall=page.locator('.exercise-card').filter({has:page.getByText(/^(개인 )?벽 밀기$/)});
   await wall.locator('summary').click();
+  await wall.getByRole('button',{name:'수행 기록 대조'}).click();
+  await wall.getByRole('button',{name:'운동 정보',exact:true}).click();
   await wall.locator('input[id$="-name"]').fill('개인 벽 밀기');
+  await expect(wall.getByRole('button',{name:'이 운동 삭제'})).toHaveCount(0);
+  await expect(wall.getByRole('button',{name:'운동 정보'})).toHaveAttribute('aria-pressed','true');
   await wall.getByRole('button',{name:'운동 대안 비교',exact:true}).click();
   await click('장비 변경');
   await expect(f('바꿀 장비 (선택)')).toBeFocused();
@@ -124,7 +149,7 @@ test('운동 교체로 비워지는 실행량과 장비 변경을 적용 전에 
   await expect(modal).toContainText('머신 체스트 프레스 (체스트 프레스 머신)');
   await expect(modal).not.toContainText('개인 벽 밀기');
   await click('돌아가기');
-  await click('적용하고 계속 편집');
+  await click('적용하고 상담 계속');
   await expect(page.locator('.alternative-undo')).toBeFocused();
   await expect(wall).toHaveCount(0);
   const lead=page.locator('.review-quick-lead');
@@ -141,7 +166,7 @@ test('가져온 계획의 보류 부하는 미확인으로 남고 대조를 마�
   await page.setViewportSize({width:390,height:900});
   const f=(name:string)=>page.getByLabel(name,{exact:true});
   const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:/기존 계획 검토하기/}).click();
   await click('회원 정보');
   await f('실제 나이').fill('32');
@@ -165,7 +190,7 @@ test('가져온 계획의 보류 부하는 미확인으로 남고 대조를 마�
   await click('대안 찾기');
   const card=page.locator('.alternative-card').filter({hasText:'유산소 시간 유지'}).last();
   await expect(card).toContainText('보류 (미확인)');
-  await card.getByRole('button',{name:'적용하고 계속 편집'}).click();
+  await card.getByRole('button',{name:'적용하고 상담 계속'}).click();
   await expect(source).not.toBeChecked();
   await source.check();
   await click('대안 적용 전으로 되돌리고 재검토');

@@ -2,7 +2,7 @@
 
 [Project overview](../../README.en.md) · [한국어](../ko/plan-review.md) · [Create a plan](plan-creation.md)
 
-Edit the draft and select **전체 계획 검토** (Review the whole plan). If the results include required changes, resolve them and run the review again to see the finalization button. When importing an existing plan, compare the parsed values with the original first. Separate unread input from actual conflicts.
+Check the draft and select **전체 계획 검토** (Review the whole plan). If the results include required changes, resolve them and run the review again to see the finalization button. When importing an existing plan, compare the parsed values with the original first. Separate unread input from actual conflicts.
 
 ## Import a plan
 
@@ -20,7 +20,7 @@ For new and imported plans, select **확정 전 확인할 회원 정보** (Membe
 
 Both `걷기 10분씩 두 번` and `걷기 10분씩 2번` (two 10-minute walks) leave the duration blank. Check the time per interval and the number of intervals before entering the schedule.
 
-Here the app reads two sets of eight squats and leaves the walking duration blank. It recognizes specific Korean notation for sets, repetitions, minutes and a single rest duration, converted to seconds. Check ranges, mixed durations, compound units and omissions against the source and fill them in yourself. Verify that weekly frequency, cautions and restrictions remain separate from volume. Use **직접 계획 작성** (Write a plan) for other formats.
+Here the app reads two sets of eight squats and leaves the walking duration blank. It recognizes specific Korean notation for sets, repetitions, minutes and a single rest duration, converted to seconds. Check ranges, mixed durations, compound units and omissions against the source and fill them in yourself. Verify that weekly frequency, cautions and restrictions remain separate from volume. Use **회차별 기록 입력** (Write a plan) for other formats.
 
 Check the original and enter the amount manually for rows combining sets or repetitions with activity time, or expressions such as `2 × 10분`. The app reads separate **강도** (intensity) and **척도** (scale) fields together. For the separate effort rating, provide a range and target, as in `노력 0~10 중 4`. If an intensity entry refers to Borg, CR10 or RPE 6–20, import retains the source and leaves the target blank. Before confirming a new plan or visit, agree on an independent target with the member. Do not convert the score or simply remove the name. Existing editions remain unchanged.
 
@@ -34,8 +34,9 @@ Expand **운동 일정** (Exercise schedule) to select a session by date. Day, w
 
 | Task | How to proceed |
 |---|---|
-| Edit an exercise | Edit sets, reps or duration and rest in the list. Select the name to check intensity and scale, method, load selection, adjustment and stop criteria, and equipment. Use the full editor for [rehabilitation](rehabilitation.md), separate sides and [equipment settings](equipment.md). |
-| Replace an exercise | After **적용하고 계속 편집** (Apply and keep editing), use the button for any missing amounts, such as **세트·반복·휴식 입력** (Enter sets, reps and rest), to open the first blank field. To undo the replacement, choose **대안 적용 전으로 되돌리고 재검토** (Undo and review) before editing values. |
+| Check an exercise | Select the exercise name to check amounts, rest, intensity and adjustment conditions. For imported records, use **상세** (Details) to compare the values against the original and correct errors. |
+| Check a performance record | For general plans generated in consultation tools, open **상세 → 수행 기록 대조** and choose dose, execution criteria, exercise information or equipment. In personal consultations, request changes in chat. Follow the review prompt to supply missing amounts after a replacement. |
+| Replace an exercise | After **적용하고 상담 계속** (Apply and continue the consultation), use the button for any missing amounts, such as **세트·반복·휴식 입력** (Enter sets, reps and rest), to open the first blank field. To undo the replacement, choose **대안 적용 전으로 되돌리고 재검토** (Undo and review) before editing values. |
 | Fill gaps | Run **전체 계획 검토**. Under **확정 전 해결** (Resolve before finalization), check the date, session and exercise. Use **남은 입력으로 이동** (Go to remaining fields) to fill ordinary exercise details inline. Press Enter for the next gap or **이동** (Go) to open the exercise. |
 | Resolve a time overrun | Choose **해당 세션 보기** (View session) to compare time, rest and [shorter alternatives](alternatives.md). Standard estimates include three seconds per rep, rest between sets and 30 seconds between exercises. Actual time may vary. Unknown volume does not count as zero. |
 | Compare a different starting amount | After checking the source, open the exercise flagged **선택한 시작량과 다름** (Differs from selected start). In **선택한 시작량과 비교** (Compare with selected start), check session and weekly changes. Apply to this occurrence only or retain an intentional difference. Verify missing amounts and separate instructions yourself. |

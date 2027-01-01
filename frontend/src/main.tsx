@@ -70,7 +70,5 @@ function Start() {
     </div>
   </main>;
 }
-const params=new URLSearchParams(location.search);
-const expert=params.get('studio')==='1' || params.get('legacy')==='1';
-if (expert) document.title='전문가 작업실 · 운동계획 스튜디오';
-createRoot(document.getElementById('root')!).render(expert ? <Start/> : <PersonalHome/>);
+const tools=new URLSearchParams(location.search).get('view')==='tools';
+createRoot(document.getElementById('root')!).render(tools ? <Start/> : <PersonalHome/>);

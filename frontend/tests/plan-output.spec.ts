@@ -1,3 +1,4 @@
+import {openSessionInfo} from './planTools';
 import { expect, test, type Page } from '@playwright/test';
 import { confirmationTime, seoulDate } from '../src/studio/dates';
 import { actions } from './browserTask';
@@ -6,7 +7,7 @@ import { olderWorkspace, storageAction } from './vaultTask';
 async function finalize(page:Page) {
   const {hit,fill,button}=actions(page);
   await page.clock.setFixedTime(new Date('2026-12-14T02:00:00Z'));
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await hit('새 운동계획 만들기');
   await fill('실제 나이','41');
   for(const choice of ['2회','30분','출퇴근 걷기','맨몸 스쿼트 경험','집','맨몸','기본 정보와 운동 여건 확인',
@@ -106,7 +107,8 @@ for(const width of [390,820,1320])test.describe('확정본 읽기 '+width+'px',(
 async function finalizeTwice(page:Page) {
   const {hit,fill}=actions(page);
   await finalize(page);
-  await hit('초안 이어서 편집');
+  await hit('계획 상담으로 돌아가기');
+  await openSessionInfo(page);
   await fill('세션 이름','수정한 첫 회차');
   await hit('전체 계획 검토');
   await fill('계획 확인자','합성 확인자 2');

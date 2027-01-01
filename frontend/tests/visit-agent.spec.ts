@@ -12,7 +12,7 @@ const adopt='질문과 일반 지침을 초안으로';
 
 test.beforeEach(async({page})=>{
   await page.clock.setFixedTime(new Date('2026-12-27T02:30:00Z'));
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await actions(page).hit('메모로 상담 시작');
   await page.getByRole('dialog').getByText('현재 운동 조절',{exact:true}).click();
 });

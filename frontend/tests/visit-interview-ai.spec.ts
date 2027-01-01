@@ -6,7 +6,7 @@ const proposal={version:1,model:'gemma4:e4b',quotes:[],questionId:'minutes',reas
 const wait=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
 async function start(page:Page,alias=''){
   const {hit,fill}=actions(page);
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await hit('상담 시작');
   if(alias)await fill('호칭 (저장 안 함)',alias);
   await hit('면담 시작');

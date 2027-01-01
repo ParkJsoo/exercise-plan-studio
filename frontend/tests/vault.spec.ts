@@ -18,7 +18,7 @@ function legacy() {
 test('TUG · 이전 초안의 관찰 항목은 삭제 확인을 취소하면 저장·복원 후에도 남는다',async({page})=>{
   const saved=JSON.parse(legacy()[id]);
   saved.member.assessments=[{...startTug(), signs:['발을 끎']}];
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.evaluate(data=>Object.assign(localStorage,data),{[id]:JSON.stringify(saved)});
   const open=async()=>{
     await storageAction(page,'저장한 운동계획');
@@ -77,7 +77,7 @@ test('기존 계획과 상담을 옮기다가 저장 공간이 부족해도 같�
 
 for(const width of [390,820,1320])test(width+'px 저장소 잠금, 비밀번호 오류와 취소 후 재시도, 상담과 계획 이동',async({page},info)=>{
   await page.setViewportSize({width,height:840});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
   const click=(name:string)=>button(name).click();
   const dialog=page.locator('.vault-dialog');
@@ -116,7 +116,7 @@ for(const width of [390,820,1320])test(width+'px 저장소 잠금, 비밀번호 
 });
 
 test('잠금 정보도 쓸 수 없는 브라우저에서 기존 자료를 보존하며 파일로 구출한다',async({page})=>{
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   const original=legacy();
   await page.evaluate(data=>{
     Object.assign(localStorage,data);
@@ -138,9 +138,9 @@ test('잠금 정보도 쓸 수 없는 브라우저에서 기존 자료를 보존
 });
 
 test('상담 전환 중 암호 창에 키보드로 접근하고 다른 탭의 잠금 경합 후 다시 저장한다',async({page,context})=>{
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   const other=await context.newPage();
-  await other.goto('/?studio=1');
+  await other.goto('/?view=tools');
   await other.evaluate(()=>new Promise<void>(ready=>{
     void navigator.locks.request('studio-backup',()=>new Promise<void>(release=>{
       document.addEventListener('release-test-lock',()=>release(),{once:true});ready();
@@ -168,7 +168,7 @@ test('상담 전환 중 암호 창에 키보드로 접근하고 다른 탭의 �
 
 test('저장 안내가 추가된 직후에도 펼친 저장 도구에서 한 번 클릭해 잠근다',async({page})=>{
   await page.setViewportSize({width:1280,height:720});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:'새 운동계획 만들기'}).click();
   const age=page.getByLabel('실제 나이',{exact:true});
   await age.fill('44');
@@ -187,13 +187,13 @@ test('저장 안내가 추가된 직후에도 펼친 저장 도구에서 한 번
 });
 
 test('비밀번호 변경은 다른 탭의 미저장 입력을 가리고 새 암호로만 이어갈 수 있다',async({page,context})=>{
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:'새 운동계획 만들기'}).click();
   const age=page.getByLabel('실제 나이',{exact:true});
   await age.fill('44');
   await storageAction(page,'작업 저장');
   const other=await context.newPage();
-  await other.goto('/?studio=1');
+  await other.goto('/?view=tools');
   await storageAction(other,'저장한 운동계획');
   const draft=other.getByLabel('실제 나이',{exact:true});
   await draft.fill('48');
@@ -245,7 +245,7 @@ test('비밀번호 변경은 다른 탭의 미저장 입력을 가리고 새 암
 
 test('미사용 15분 후 저장 공간 오류가 나도 상담을 가리고 다시 열어 저장한다',async({page})=>{
   await page.clock.install();
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:'항목별로 입력'}).click();
   await storageAction(page,'이 작업 자동 저장 켜기');
   await page.evaluate(()=>{
@@ -268,7 +268,7 @@ test('미사용 15분 후 저장 공간 오류가 나도 상담을 가리고 다
 });
 
 test('평문 이전을 재시도한 직후 열린 상담을 저장하고 백업 창을 가린다',async({page})=>{
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.evaluate(data=>{
     Object.assign(localStorage,data);
     const original=Storage.prototype.setItem;
@@ -322,7 +322,7 @@ test('읽기 전용 탭은 다른 탭이 다른 암호로 설정해도 원래 �
 });
 
 test('암호 확인 중 새 잠금 신호가 오면 뒤늦은 결과로 화면을 열지 않는다',async({page})=>{
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:'새 운동계획 만들기'}).click();
   await storageAction(page,'이 기기에 작업 저장');
   await page.getByRole('button',{name:'저장소 잠그기'}).click();

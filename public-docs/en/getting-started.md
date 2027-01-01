@@ -6,7 +6,7 @@ The interface and PDFs are in Korean. Planning, review, single visits and PDF ex
 
 ## Install and start
 
-Use the [home page](http://127.0.0.1:5174) for [personal body composition questions](body-input.md). For the plan and visitor exercises below, open **전문가 작업실** (Professional workspace).
+Use the [home page](http://127.0.0.1:5174) for [personal body composition questions](body-input.md). For the plan and visitor exercises below, open **상담 도구** (Consultation tools).
 
 For browser features alone, run from the repository root. For AI assistance, skip this step and go to [local AI setup](#local-ai-setup).
 
@@ -15,7 +15,7 @@ npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-Open the [professional workspace](http://127.0.0.1:5174/?studio=1) to [enter a consultation note](consultation.md#enter-the-interview-in-one-pass) or [try the example](#first-exercise). For AI drafting, continue with [local AI setup](#local-ai-setup).
+Open the [consultation tools](http://127.0.0.1:5174/?view=tools) to [enter a consultation note](consultation.md#enter-the-interview-in-one-pass) or [try the example](#first-exercise). For AI drafting, continue with [local AI setup](#local-ai-setup).
 
 ## Optional API setup
 
@@ -67,7 +67,7 @@ Set `STUDIO_OLLAMA_PORT` before starting the API to select the local Qwen3 4B se
 
 ### 3. Check with a synthetic note
 
-In the [combined workspace](http://127.0.0.1:8002/?studio=1), choose **메모로 상담 시작**. Enter the [consultation example](consultation.md#draft-a-guide-from-conversational-notes) and select **AI로 안내문 작성**. Look for the local model name above the draft. Loading the model can take longer on the first request. Omit real names, contact details and private records.
+In the [combined workspace](http://127.0.0.1:8002/?view=tools), choose **메모로 상담 시작**. Enter the [consultation example](consultation.md#draft-a-guide-from-conversational-notes) and select **AI로 안내문 작성**. Look for the local model name above the draft. Loading the model can take longer on the first request. Omit real names, contact details and private records.
 
 - If the connection fails, check that the web app, local API and Ollama are running on the same computer. Check ports and installed model tags. If a new model will not download, check the Ollama version too. You can keep the note and continue with the browser’s default fields.
 - To pin a drafting model, set `STUDIO_WRITING_MODEL` before starting the API. See [supported models and ports](consultation.md#optional-local-ai-assistance) for the complete list.
@@ -118,13 +118,13 @@ Under **계획 기간** (Plan dates), set the start date to `2026-12-14` and the
 
 ### 2. Exceed the limit and compare alternatives
 
-Below the session editor, expand **기간 목표와 재검토** (Period goals and review) to edit the next check date and progression criteria. If the review flags **재확인 시점·진행 조건 필요** (Missing check date or progression criteria), select **계획 항목 확인하기** (Check plan item) to open those fields.
+Below the session, expand **기간 목표와 재검토** (Period goals and review) to edit the next check date and progression criteria. If the review flags **재확인 시점·진행 조건 필요** (Missing check date or progression criteria), select **계획 항목 확인하기** (Check plan item) to open those fields.
 
-Choose a session above the exercise list. **전체 계획 검토** (Review the whole plan) appears on the right on wide screens and below the editor on narrow screens. Edit volume and rest directly in each exercise row. Expand **상세** (Details) to change equipment and instructions.
+Choose a session to ask why an exercise was included or request a change. Open **상세** (Details) to check amounts, rest and equipment. Choose **전체 계획 검토** (Review the whole plan) after a change.
 
 Select **회원 정보 확인·수정** (Review and edit member details) beside the plan on wide screens or **회원 정보** (Member) on narrow screens. Jump to **기본·일정** (Basics and schedule), **경험·장비** (Experience and equipment) or **건강·제한** (Health and restrictions). Changing member details keeps the exercises and amounts in the current draft. Check the new conditions and select **수정 후 재검토** (Review changes).
 
-1. In **계획·대안** (Plan and alternatives), find the first session on December 14. Change exercise 5, 걷기 (walking), from `17` to `25` minutes.
+1. To simulate a time conflict in consultation tools, open the first session on December 14 and change **걷기 → 상세 → 수행 기록 대조 → 운동 시간 (분)** (Walking → Details → Check record → Minutes) from 17 to 25.
 2. Select **전체 계획 검토** (Review the whole plan). Look for the [time limit warning](../assets/screenshots/conflict.png).
 3. Return to **계획·대안** and open **대안 비교 → 세션 대안** (Compare alternatives → Session alternatives) for that session. Choose **저항운동 세트 유지** (Keep resistance sets). Change **단축 후 목표 시간** (Target duration) to `30` minutes. Select **운동 시간 부족 → 대안 찾기** (Too little time → Find alternatives).
 4. In the [comparison](../assets/screenshots/mobile.png), check that the estimate falls **from 37 min 54 sec to 30 min** and the walk **from 25 min to 17 min 6 sec**. All six resistance sets and rest intervals stay the same.
@@ -160,7 +160,7 @@ Before starting a [new plan](plan-creation.md) or [consultation](consultation.md
 
 ## Save and reopen
 
-Select **저장** (Save) at the top right to save your work in this browser. A dot next to the save icon indicates unsaved changes. Check the save status or enable autosave at the bottom of the editor. While editing, open **저장본·백업** (Saved work and backups) to load, back up or restore a record. On the start screen, choose **저장한 운동계획** (Saved plans) or **저장한 상담** (Saved visits). On the start screen, expand **저장 안내 및 지원 범위** (Storage and scope) to see what the app stores and read the PDF and font notices. Production builds also show the web dependency notices.
+Select **저장** (Save) at the top right to save your work in this browser. A dot next to the save icon indicates unsaved changes. Check the save status or enable autosave at the bottom of the consultation screen. While editing, open **저장본·백업** (Saved work and backups) to load, back up or restore a record. On the start screen, choose **저장한 운동계획** (Saved plans) or **저장한 상담** (Saved visits). On the start screen, expand **저장 안내 및 지원 범위** (Storage and scope) to see what the app stores and read the PDF and font notices. Production builds also show the web dependency notices.
 
 > **Work stays in browser memory until you save it.** Save explicitly even after finalizing. Avoid entering or saving real health information on a shared device.
 
@@ -176,7 +176,7 @@ Select **저장** (Save) at the top right to save your work in this browser. A d
 
 Use **계획 저장본 관리** to search by number, start date or goal. In **보관한 상담 열기**, search by number, date, the first 60 characters of the visit reason or pending delivery (미전달). The current tab’s record cannot be deleted here. Check other tabs before deleting. From another record, **삭제 → 저장본 영구 삭제** permanently removes the selected draft and all its finalized versions from this browser. Back up anything you need first.
 
-Open a saved plan, save outstanding changes and select **같은 회원의 초안 복사** in the draft editor footer. The new workspace keeps the same client’s facts, restrictions, confirmed measurements and schedule. Finalized versions stay with the original. Check dates and current conditions, review again and save separately. For another client use **새 회원 시작**.
+Open a saved plan, save outstanding changes and select **같은 회원의 초안 복사** at the bottom of the plan conversation. The new workspace keeps the same client’s facts, restrictions, confirmed measurements and schedule. Finalized versions stay with the original. Check dates and current conditions, review again and save separately. For another client use **새 회원 시작**.
 
 ### Autosave and recovery
 

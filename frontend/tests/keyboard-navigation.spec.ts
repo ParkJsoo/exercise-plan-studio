@@ -24,7 +24,7 @@ for (const width of [390,820,1320]) test.describe(width+'px', () => {
       await page.screenshot({path:info.outputPath(name+'.png')});
       await page.keyboard.press('Enter');
     };
-    await page.goto('/?studio=1');
+    await page.goto('/?view=tools');
     await enter('새 운동계획 만들기');
     await check('#member-heading');
     if (width>1100) await skip('계획 준비로 건너뛰기');
@@ -105,13 +105,13 @@ for (const width of [390,820,1320]) test.describe(width+'px', () => {
 test('펼친 회원 정보를 유지한 채 계획으로 돌아와도 초점이 화면 안에 있다', async ({page}) => {
   await page.setViewportSize({width:1320,height:600});
   const click = (name:string) => page.getByRole('button',{name,exact:true}).click();
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await click('새 운동계획 만들기');
   await openDraftOptions(page);
-  await click('직접 계획 작성');
+  await click('회차별 기록 입력');
   await page.getByText('회원 정보 확인·수정',{exact:true}).click();
   await click('시작으로');
-  await click('초안 편집');
+  await click('계획 상담');
   const panel = page.locator('#work-plan');
   await expect(panel).toBeFocused();
   await expect(panel).toBeInViewport();
@@ -123,7 +123,7 @@ test('펼친 회원 정보를 유지한 채 계획으로 돌아와도 초점이 
 
 test('포인터로 연 전환 안내를 키보드로 취소하면 해당 버튼이 다시 선택된다', async ({page}) => {
   const button = (name:string) => page.getByRole('button',{name,exact:true});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await button('항목별로 입력').click();
   await page.getByLabel('방문 이유',{exact:true}).fill('합성 사례');
   await button('다음 방문자 시작').click();

@@ -1,3 +1,4 @@
+import {walkTime} from './planTools';
 import { expect, test, type Page } from '@playwright/test';
 import { storageAction, olderWorkspace } from './vaultTask';
 import { actions } from './browserTask';
@@ -47,7 +48,7 @@ async function startPlan(page:Page){
   const {button,hit,fill,field}=actions(page);
   // The first session, its confirmation and the report all fall on the same Seoul day.
   await page.clock.setFixedTime(new Date(today+'T01:00:00Z'));
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await hit('새 운동계획 만들기');
   await field('우선 목표 / 케이스').selectOption('fitness');
   await fill('실제 나이','43');
@@ -57,7 +58,7 @@ async function startPlan(page:Page){
   await expect(field('계획 시작일')).toHaveValue(today);
   await fill('계획 기간 (주)','1');
   await hit('운동계획 초안 만들기');
-  const walk=page.getByLabel(/^\d+번 걷기 시간 \(분\)$/);
+  const walk=walkTime(page);
   await expect(walk).toHaveValue('7');
   await confirmPlan(page,1);
   return walk;
@@ -116,9 +117,9 @@ for(const [width,height] of [[390,844],[834,1112],[1366,880]])test.describe('수
     await expect(button('수행 기록 · 다음 계획')).toHaveCount(0);
     expect(await handout.textContent()).toBe(original);
     await checkMemberView(page,1,today,7);
-    await hit('초안 이어서 편집');
-    await page.locator('.plan-reasons summary').click();
-    await hit('시간은 어떻게 나눴나요?');
+    await hit('계획 상담으로 돌아가기');
+    await page.getByLabel('운동계획 질문').fill('시간은 어떻게 나눴나요?');
+    await hit('묻기');
     const explanation=page.getByRole('log',{name:'운동계획 설명'});
     await expect(explanation).toContainText('걷기 시간은 5분');
     await expect(explanation).not.toContainText('최대 20분까지 배정');
@@ -165,7 +166,7 @@ test('저장한 다음 초안을 복원한 뒤 이전 기록을 정정하면 잘
   await expect(page.locator('.performance-dialog')).toContainText('중단한 운동');
   await expect(button('다음 계획 초안 만들기')).toBeHidden();
   await hit('수행 기록 닫기');
-  await hit('초안 이어서 편집');
+  await hit('계획 상담으로 돌아가기');
   await expect(walk).toHaveValue('7');
 });
 

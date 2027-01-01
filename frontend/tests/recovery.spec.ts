@@ -43,7 +43,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     isMobile:async({browserName},use)=>use(width<1000&&browserName!=='firefox')});
   test('암호화 자동 저장 후 탭을 닫고 계획과 상담을 한 파일로 이전',async({page,context,browser},info)=>{
     const {hit,fill}=actions(page);
-    await page.goto('/?studio=1');
+    await page.goto('/?view=tools');
     await hit('새 운동계획 만들기');
     await fill('실제 나이','37');
     expect(await page.evaluate(()=>localStorage.length)).toBe(0);
@@ -52,7 +52,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await expect(page.getByText('자동 저장 완료',{exact:true})).toBeVisible();
     await page.close();
     const next=await context.newPage();
-    await next.goto('/?studio=1');
+    await next.goto('/?view=tools');
     await actions(next).hit('항목별로 입력');
     await storageAction(next,'이 작업 자동 저장 켜기');
     await actions(next).fill('방문 이유','합성 상담 복원');
@@ -68,7 +68,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     const buffer=await readFile(await dl.path());
     expect(buffer.subarray(0,5).toString()).toBe('EPSB2');
     const target=await browser.newPage({baseURL:info.project.use.baseURL,viewport:{width,height:900},hasTouch:width<1000});
-    await target.goto('/?studio=1');
+    await target.goto('/?view=tools');
     const t=actions(target);
     await t.hit('백업·복원');
     await target.getByLabel('백업 파일').setInputFiles({name:'all.epsb',mimeType:'application/octet-stream',buffer});

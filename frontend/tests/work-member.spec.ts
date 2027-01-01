@@ -1,12 +1,12 @@
 import {expect,test} from '@playwright/test';
 import {actions} from './browserTask';
 
-for(const width of [390,820,1101,1440])test.describe(width+'px 편집·검토',()=>{
+for(const width of [390,820,1101,1440])test.describe(width+'px 상담·검토',()=>{
   const compact=width<=1100;
   test.use({viewport:{width,height:900},hasTouch:compact});
   test('회원 조건 확인과 재검토 후 선택한 회차와 편집값을 유지한다',async({page},info)=>{
     const {hit,button,field,fill,fits}=actions(page);
-    await page.goto('/?studio=1');
+    await page.goto('/?view=tools');
     await hit('새 운동계획 만들기');
     await fill('실제 나이','35');
     await hit('2회');
@@ -15,7 +15,7 @@ for(const width of [390,820,1101,1440])test.describe(width+'px 편집·검토',(
     await hit('운동계획 초안 만들기');
     await hit('다음 회차');
     const date=await field('세션 날짜').inputValue();
-    const picker=field('편집할 회차');
+    const picker=field('상담할 회차');
     const position=await picker.boundingBox();
     const edit=compact?'회원 정보':'회원 정보 확인·수정';
     const member=page.locator('#work-member');
@@ -82,7 +82,7 @@ for(const width of [390,820,1101,1440])test.describe(width+'px 편집·검토',(
 test('검토에서 회원 기록을 확인한 뒤 누른 버튼으로 돌아온다',async({page})=>{
   const {hit,button,fill,field}=actions(page);
   await page.setViewportSize({width:1280,height:800});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await hit('새 운동계획 만들기');
   await fill('실제 나이','41');
   for(const choice of ['2회','30분','출퇴근 걷기','맨몸 스쿼트 경험','집','맨몸','기본 정보와 운동 여건 확인',

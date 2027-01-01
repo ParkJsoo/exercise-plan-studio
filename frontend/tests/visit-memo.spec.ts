@@ -54,7 +54,7 @@ test('일괄 응답은 개별 대조가 필요한 원문과 기존 기록에 사
 });
 
 test('원문 수정과 AI 중단, 수동 질문 수정 후의 입력을 보존한다',async({page})=>{
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:'메모로 상담 시작'}).click();
   const text=page.getByLabel('회원이 한 말',{exact:true});
   await expect(text).toBeFocused();
@@ -78,7 +78,7 @@ test('원문 수정과 AI 중단, 수동 질문 수정 후의 입력을 보존�
 });
 
 test('보류 의사를 확인해야 운동을 선택하지 않은 설명 초안을 검토할 수 있다',async({page})=>{
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:'메모로 상담 시작'}).click();
   await page.getByLabel('회원이 한 말',{exact:true}).fill('평소 산책. 작년 수영. 수술 후 운동을 어떻게 시작할까요? '+unavailable);
   await page.getByRole('dialog').getByRole('button',{name:'운동 시작',exact:true}).click();
@@ -138,7 +138,7 @@ test('저장 후에도 이전 분량의 답변은 새 현장 확인을 대신하
 
 test('재활 제한이 있는 회원은 메모 덮어쓰기 없이 항목별 상담으로 전환한다',async({page})=>{
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await button('새 운동계획 만들기').click();
   await openMemberSections(page,'check');
   await button('재활 허용 범위 입력').click();

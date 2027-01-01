@@ -141,7 +141,7 @@ export function DraftPreview({member,plan,before,original,bodyRevision,close,acc
       </label>}
       <button type="button" onClick={close}>조건으로 돌아가기</button>
       {current && review ? <button className="primary" disabled={!!blockers.length || (!!before && replaceChecked!==review)}
-        onClick={()=>accept(review)}>{before?'현재 초안 교체':'이 초안으로 편집'}</button>
+        onClick={()=>accept(review)}>{before?'현재 초안 교체':'이 초안으로 시작'}</button>
         : <button className="primary" onClick={()=>setReview(reviewPlan(member,plan,bodyRevision))}>초안 검사와 문헌 대조</button>}
     </footer>
   </dialog>;

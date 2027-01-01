@@ -191,7 +191,7 @@ export function AlternativeCard({index,search,selecting,onSelect,onCancel,member
     <CandidateEvidence member={member} before={plan} plan={option.plan}/>
   </>;
   const review=<button type="button" className={needsDose?undefined:'primary'} onClick={()=>onChoose(true,option)}>적용하고 검토로 이동</button>;
-  const keepEditing=<button type="button" className={needsDose?'primary':undefined} onClick={()=>onChoose(false,option)}>적용하고 계속 편집</button>;
+  const keepEditing=<button type="button" className={needsDose?'primary':undefined} onClick={()=>onChoose(false,option)}>적용하고 상담 계속</button>;
   return <article id={id} tabIndex={-1} className="alternative-card" aria-labelledby={id+'-title'}>
     {numbered && <strong className="candidate-number">후보 {index+1}</strong>}
     <h3 id={id+'-title'}>{option.title}</h3>

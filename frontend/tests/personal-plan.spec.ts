@@ -1,3 +1,4 @@
+import {storageAction} from './vaultTask';
 import {conversationChange} from '../src/studio/conversationChange';
 import {expect,test,type Page} from '@playwright/test';
 import {initial, measurement, prepare, reply, resolve, type Session} from '../src/studio/bodyChat/session';
@@ -110,11 +111,11 @@ async function openReview(page:Page,continueToPlan=false) {
   return click;
 }
 
-for(const width of [390,834,1366])test(width+'px · 선택 공유에서 실제 편집과 전체 계획 검토까지',async({page})=>{
+for(const width of [390,834,1366])test(width+'px · 선택한 답변에서 계획 대화와 검토, 저장본 복원까지',async({page})=>{
   await page.setViewportSize({width,height:875});
   const click=await openReview(page);
   await click('전문가와 운동계획 준비');
-  const form=page.getByRole('dialog',{name:'전문가용 운동계획 준비'});
+  const form=page.getByRole('dialog',{name:'운동 조건 확인'});
   await expect(form).not.toContainText('장소 · 집');
   await expect(form.getByLabel('기간 계획 목표')).toHaveValue('fitness');
   await expect(form).toContainText('20분');
@@ -135,10 +136,21 @@ for(const width of [390,834,1366])test(width+'px · 선택 공유에서 실제 �
   await expect(form.getByLabel('만 나이')).toHaveValue('43');
   page.once('dialog',d=>d.accept());
   await create.click();
-  await expect(page.getByLabel(/^\d+번 걷기 시간 \(분\)$/)).toBeVisible();
-  await expect(page).toHaveURL(/\?studio=1$/);
+  await expect(page.locator('.exercise-card summary').filter({hasText:'걷기'})).toContainText('7분');
+  await expect(page.locator('.exercise-card input,.session-settings')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('dialog',{name:'체성분 상담'})).toHaveCount(0);
-  if(await page.getByRole('button',{name:'검토·확정',exact:true}).isVisible())await click('검토·확정');
+  const squat=page.locator('.exercise-card').filter({hasText:'스쿼트'}).first();
+  await squat.locator('summary').first().click();
+  await expect(squat.locator('.movement-guide')).toContainText(/부하 결정 방법 .+/);
+  if(width===1366){
+    await storageAction(page,'작업 저장');
+    await expect(page.locator('.save-state')).toContainText('저장 이후 변경 없음');
+    await page.goto('/?view=tools');
+    await storageAction(page,'저장한 운동계획');
+    await expect(page.getByLabel('운동계획 질문')).toBeVisible();
+    await expect(page.locator('.exercise-card input,.session-settings')).toHaveCount(0);
+  }
   await click('전체 계획 검토');
   await expect(page.locator('#work-review .review-status')).toHaveText('현재 버전 검토 완료');
   await expect(page.getByRole('button',{name:'회원용 계획 확정'})).toBeDisabled();
@@ -160,7 +172,7 @@ test('서울 자정이 지나면 이전 확인을 지우고 조건은 보존한�
   await page.clock.install({time:new Date('2027-01-01T23:55:00+09:00')});
   const click=await openReview(page);
   await click('전문가와 운동계획 준비');
-  const form=page.getByRole('dialog',{name:'전문가용 운동계획 준비'});
+  const form=page.getByRole('dialog',{name:'운동 조건 확인'});
   await form.getByLabel('시작일').fill('2027-01-02');
   await form.getByLabel('만 나이').fill('43');
   for(const name of [/현재 불편 없음/,/운동 제한 없음/,/같은 사람의/])await form.getByRole('checkbox',{name}).check();
@@ -184,21 +196,58 @@ test('도구가 늦게 열려도 돌아간 뒤에는 이전 공유 선택을 사
   await click('전문가와 함께 보기');
   release();
   await click('전문가와 운동계획 준비');
-  const form=page.getByRole('dialog',{name:'전문가용 운동계획 준비'});
+  const form=page.getByRole('dialog',{name:'운동 조건 확인'});
   await expect(form).toContainText('장소 · 집');
   await expect(form.getByLabel('기간 계획 목표')).toHaveValue('');
 });
 
-test('초안 대화는 질문만 보내며 중단·실패·편집 뒤 이전 답변을 적용하지 않는다',async({page})=>{
+async function openDraftChat(page:Page) {
   const click=await openReview(page);
   await click('전문가와 운동계획 준비');
-  const form=page.getByRole('dialog',{name:'전문가용 운동계획 준비'});
+  const form=page.getByRole('dialog',{name:'운동 조건 확인'});
   await form.getByLabel('만 나이').fill('43');
   await form.getByLabel('주당 가능 횟수').selectOption('2');
   await form.getByLabel('사용 장비').selectOption('none');
   for(const name of [/현재 불편 없음/,/운동 제한 없음/,/같은 사람의/])await form.getByRole('checkbox',{name}).check();
   page.once('dialog',d=>d.accept());
   await click('계획 초안 만들기');
+  return click;
+}
+
+test('한 세트의 실제 휴식을 구분하고 운동 교체 후에는 빠진 분량만 확인한다',async({page})=>{
+  const click=await openDraftChat(page);
+  const request=async(text:string)=>{
+    await page.getByLabel('운동계획 질문').fill(text);
+    await click('묻기');
+  };
+  await request('스쿼트 1세트로 줄여 줘');
+  await click('이대로 적용');
+  await expect(page.locator('.exercise-card summary').filter({hasText:'스쿼트'})).toContainText('세트 간 휴식 없음 (설정 휴식 60초)');
+  await click('대안 적용 전으로 되돌리고 재검토');
+  await request('버드독을 다른 운동으로 바꿔 줘');
+  await click('대안 비교 열기');
+  const card=page.locator('.alternative-card').filter({hasText:'데드버그'}).first();
+  await card.getByRole('button',{name:'적용하고 상담 계속'}).click();
+  await click('세트·반복·휴식 입력');
+  const sets=page.getByLabel('세트',{exact:true});
+  await expect(sets).toBeFocused();
+  await expect(page.getByLabel('운동 이름',{exact:true})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'이 운동 삭제'})).toHaveCount(0);
+  await click('대안 적용 전으로 되돌리고 재검토');
+  await expect(sets).toHaveCount(0);
+  await request('버드독을 다른 운동으로 바꿔 줘');
+  await click('대안 비교 열기');
+  await card.getByRole('button',{name:'적용하고 상담 계속'}).click();
+  await click('세트·반복·휴식 입력');
+  await sets.fill('2');
+  await page.getByLabel('세트당 반복',{exact:true}).fill('8');
+  await page.getByLabel('세트 사이 휴식 (초)',{exact:true}).fill('60');
+  await click('전체 계획 검토');
+  await expect(page.locator('#work-review .review-status')).toHaveText('현재 버전 검토 완료');
+});
+
+test('초안 대화는 질문만 보내며 중단·실패·편집 뒤 이전 답변을 적용하지 않는다',async({page})=>{
+  const click=await openDraftChat(page);
   const chat=page.locator('.plan-reasons');
   await expect(chat.getByLabel('운동계획 질문')).toBeVisible();
   const input=chat.getByLabel('운동계획 질문');
@@ -243,12 +292,14 @@ test('초안 대화는 질문만 보내며 중단·실패·편집 뒤 이전 답
   await expect(log.locator(':scope > div').last()).toContainText('걷기 시간은 7분');
   await send('시간은요?');
   await expect.poll(()=>questions.length).toBe(4);
-  await page.getByLabel(/^\d+번 걷기 시간 \(분\)$/).fill('6');
+  await click('다음 회차');
   finish!();
+  await click('이전 회차');
   await expect(log).toBeEmpty();
-  await expect(input).toHaveValue('시간은요?');
-  await chat.getByRole('checkbox').uncheck();
-  await click('묻기');
+  await expect(input).toHaveValue('');
+  await send('걷기 6분으로 바꿔 줘');
+  await click('이대로 적용');
+  await send('시간은요?');
   await expect(log).toContainText('걷기 시간은 6분');
   await expect(log).not.toContainText(/7분|로컬 AI|최대 20분/);
   expect(questions).toEqual([indirect,indirect,indirect,'시간은요?']);
@@ -260,7 +311,7 @@ test('상담에서 공유한 여건으로 계획 설명·재검색·적용·전�
   await page.setViewportSize({width:834,height:1112});
   const click=await openReview(page,true);
   await click('전문가와 운동계획 준비');
-  const form=page.getByRole('dialog',{name:'전문가용 운동계획 준비'});
+  const form=page.getByRole('dialog',{name:'운동 조건 확인'});
   await form.getByLabel('만 나이').fill('43');
   await form.getByLabel('주당 가능 횟수').selectOption('2');
   await form.getByLabel('사용 장비').selectOption('none');
@@ -301,11 +352,11 @@ test('상담에서 공유한 여건으로 계획 설명·재검색·적용·전�
   await expect(chat.locator('.reason-body')).toBeFocused();
   await click('양보한 점은?');
   await expect(chat.getByRole('log')).toContainText('검색 목표 17분 → 18분');
-  await click('전문가 검토로 이동');
+  await click('전체 계획 검토');
   await click('계획 상담으로 돌아가기');
   await expect(chat.locator('.reason-body')).toBeFocused();
   await expect(chat.getByRole('log')).toContainText('검색 목표 17분 → 18분');
-  await click('전문가 검토로 이동');
+  await click('전체 계획 검토');
   const approve=page.getByRole('checkbox',{name:/실행량·제한·부하/});
   await expect(approve).not.toBeChecked();
   await expect(page.getByRole('button',{name:'회원용 계획 확정'})).toBeDisabled();

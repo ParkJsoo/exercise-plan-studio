@@ -4,7 +4,7 @@ import {expect,test} from '@playwright/test';
 for(const width of [360,390,768,1101,1440]) test(width+'px 시작과 상담 · 키보드 초점, 빠른 선택, 회전 후 입력 보존',async({page},info)=>{
   const fits=async()=>expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   await page.setViewportSize({width,height:900});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await fits();
   await page.screenshot({path:info.outputPath('entry.png')});
   const visit=page.getByRole('button',{name:'항목별로 입력',exact:true});
@@ -45,7 +45,7 @@ for(const width of [360,390,768,1101,1440]) test(width+'px 시작과 상담 · �
 for(const width of [390,820,1440]) test(width+'px 저장 메뉴와 백업 창을 닫아도 입력과 저장 상태를 유지한다',async({page})=>{
   await page.setViewportSize({width,height:900});
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await button('백업·복원').click();
   await button('닫기').click();
   await button('새 운동계획 만들기').click();

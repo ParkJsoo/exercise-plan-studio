@@ -2,7 +2,7 @@ import {expect,test} from '@playwright/test';
 for (const width of [390,768,1440]) test(width+'px 체성분 미래 측정일 차단 후 날짜를 바로잡아 확인',async({page})=>{
   await page.setViewportSize({width,height:900});
   await page.clock.setFixedTime(new Date('2026-12-09T15:30:00Z'));
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:/새 운동계획 만들기/}).click();
   await expect(page.locator('#setup-member')).toBeVisible();
   const selection=page.getByRole('button',{name:'선택 자료',exact:true});

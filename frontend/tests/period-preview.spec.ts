@@ -1,3 +1,4 @@
+import {walkTime,setWalkTime} from './planTools';
 import {test,expect,type Page} from '@playwright/test';
 import {actions} from './browserTask';
 import {openDraftOptions,openMemberSections} from './memberSections';
@@ -5,7 +6,7 @@ import {openDraftOptions,openMemberSections} from './memberSections';
 async function prepare(page:Page) {
   const {hit,field,fill,button}=actions(page);
   await page.clock.setFixedTime(new Date('2026-12-19T03:00:00Z'));
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await hit('새 운동계획 만들기');
   await fill('실제 나이','35');
   await hit('2회');
@@ -29,11 +30,11 @@ async function prepare(page:Page) {
 for(const width of [390,820,1320])test.describe('문헌 대조 '+width+'px',()=>{
   test.use({viewport:{width,height:width===820?1024:900},hasTouch:width<1000});
   test('조건 미리보기와 대안 비교 후 수정·재검토하고 이전 판본을 다시 연다',async({page,browserName},info)=>{
-    const {hit,field,fill,button,fits}=actions(page);
+    const {hit,fill,button,fits}=actions(page);
     await prepare(page);
     const modal=page.getByRole('dialog',{name:'체력 증진 · 2주 초안'});
     const shot=(name:string)=>page.screenshot({path:info.outputPath(name+'.png')});
-    const walk=field('5번 걷기 시간 (분)');
+    const walk=walkTime(page);
     await openDraftOptions(page);
     await hit('초안과 근거 미리보기');
     await expect(modal).toContainText('01-06');
@@ -57,9 +58,9 @@ for(const width of [390,820,1320])test.describe('문헌 대조 '+width+'px',()=>
     }
     await expect.poll(()=>modal.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
     await shot('preview');
-    await hit('이 초안으로 편집');
+    await hit('이 초안으로 시작');
     await expect(walk).toHaveValue('17');
-    await walk.fill('25');
+    await setWalkTime(page,'25');
     const move=async(label:string)=>{if(await button(label).isVisible())await hit(label);};
     await move('검토·확정');
     await expect(page.locator('.review-status')).toContainText('평가 갱신 필요');
@@ -112,8 +113,8 @@ for(const width of [390,820,1320])test.describe('문헌 대조 '+width+'px',()=>
     await expect(viewer).toContainText('17분 6초');
     await expect(viewer).not.toContainText('ISBN');
     await hit('닫기');
-    await hit('초안 이어서 편집');
-    await walk.fill('14');
+    await hit('계획 상담으로 돌아가기');
+    await setWalkTime(page,'14');
     await hit('계획 조건');
     await move('계획 준비');
     await fill('계획 기간 (주)','8');
@@ -126,7 +127,7 @@ for(const width of [390,820,1320])test.describe('문헌 대조 '+width+'px',()=>
     await replacement.getByRole('checkbox').check();
     await expect(button('현재 초안 교체')).toBeEnabled();
     await hit('닫기');
-    await hit('초안 편집');
+    await hit('계획 상담');
     await move('계획·대안');
     await expect(walk).toHaveValue('14');
     await move('검토·확정');
@@ -158,7 +159,7 @@ test('자료 확인 기한이 지나면 검토 표시·인용을 함께 비우�
   await openDraftOptions(page);
   await hit('초안과 근거 미리보기');
   await hit('초안 검사와 문헌 대조');
-  await hit('이 초안으로 편집');
+  await hit('이 초안으로 시작');
   if(await button('검토·확정').isVisible())await hit('검토·확정');
   const panel=page.locator('#work-review .period-evidence');
   await panel.locator('summary').click();
@@ -185,19 +186,19 @@ test('건강 정보가 상충할 때 인용과 적용을 막고 조건을 보존
   const modal=page.getByRole('dialog');
   await expect(modal).toContainText('현재 증상·건강 관련 확인');
   await expect(modal.locator('a')).toHaveCount(0);
-  await expect(button('이 초안으로 편집')).toBeDisabled();
+  await expect(button('이 초안으로 시작')).toBeDisabled();
   await page.keyboard.press('Escape');
   await expect(health).toHaveValue('conflict');
   await expect(field('계획 시작일')).toHaveValue('2026-12-30');
-  await expect(button('초안 편집')).toHaveCount(0);
+  await expect(button('계획 상담')).toHaveCount(0);
 });
 
 test('대안 비교 중 자료 기한이 지나면 같은 요청으로 다시 비교해 적용할 수 있다',async({page})=>{
-  const {field,hit}=actions(page);
+  const {hit}=actions(page);
   await prepare(page);
   await hit('운동계획 초안 만들기');
-  const walk=field('5번 걷기 시간 (분)');
-  await walk.fill('25');
+  const walk=walkTime(page);
+  await setWalkTime(page,'25');
   await hit('전체 계획 검토');
   await hit('1회차 · 30분 이내 대안 보기');
   const candidate=page.locator('.alternative-card .period-evidence');
@@ -216,10 +217,10 @@ test('대안 비교 중 자료 기한이 지나면 같은 요청으로 다시 �
 });
 
 test('조건만 바꾸면 같은 날짜를 비교하고 편집이 개입하면 과거 생성 조건을 추정하지 않는다',async({page})=>{
-  const {hit,button,field}=actions(page);
+  const {hit,button}=actions(page);
   await prepare(page);
   await hit('운동계획 초안 만들기');
-  const walk=field('5번 걷기 시간 (분)');
+  const walk=walkTime(page);
   await hit('계획 조건');
   if(await button('회원 정보').isVisible())await hit('회원 정보');
   const setup=page.locator('#setup-member');
@@ -239,9 +240,9 @@ test('조건만 바꾸면 같은 날짜를 비교하고 편집이 개입하면 �
   await decision.getByRole('combobox').selectOption('1');
   await expect(decision).toContainText('브리지');
   await hit('닫기');
-  await hit('초안 편집');
+  await hit('계획 상담');
   await expect(walk).toHaveValue('17');
-  await walk.fill('13');
+  await setWalkTime(page,'13');
   await hit('계획 조건');
   await preview();
   await expect(decision).toContainText('회차 비교 보류');

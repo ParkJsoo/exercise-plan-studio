@@ -11,9 +11,10 @@
     padding: 8px max(var(--edge),calc((100% - 1640px)/2));
     min-height: 64px;
     gap: 0 12px;
-    background: #12383b;
-    color: white;
+    background: var(--paper);
+    color: var(--ink);
     border: 0;
+    box-shadow: inset 0 -1px var(--line);
     letter-spacing: -.02em;
   }
   main.studio[data-step=start] .studio-header { padding-inline: max(var(--edge),calc((100% - 1032px)/2)); }
@@ -23,11 +24,11 @@
     gap: 8px;
   }
   .studio .studio-header .brand-name { font-size: 19px; letter-spacing: -.045em; }
-  .studio .studio-brand > svg { color: #75dfc8; }
+  .studio .studio-brand > svg { color: var(--accent); }
   .studio .studio-brand .task-title { gap: 14px; flex-wrap: wrap; }
   .studio .task-title :is(h1,strong) { color: inherit; font-size: 18px; font-weight: 680; }
-  .studio .task-title h1:focus-visible { outline-color: #8ef1da; }
-  .studio .task-title small { font-size: 14px; color: #cce1df; font-variant-numeric: tabular-nums; }
+  .studio .task-title h1:focus-visible { outline-color: var(--accent); }
+  .studio .task-title small { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .studio .studio-header .header-tools { margin-left: auto; gap: 4px; flex-wrap: wrap; }
   main.studio .studio-header button {
     font-weight: 550;
@@ -38,14 +39,14 @@
     justify-content: center;
     border: 0;
     background: transparent;
-    color: #edf7f6;
+    color: var(--accent-hover);
   }
-  main.studio .studio-header button:is(:hover,:focus-visible) { background: #255255; outline-color: #96e9d9; }
+  main.studio .studio-header button:is(:hover,:focus-visible) { background: var(--accent-soft); outline-color: var(--accent); }
   main.studio .studio-header .return-start { margin-left: -10px; }
-  .studio .return-start + .task-title { border-left: 1px solid #497173; padding-left: 18px; }
-  main.studio .studio-header .header-save[data-dirty=true] { background: #275557; }
+  .studio .return-start + .task-title { border-left: 1px solid var(--line); padding-left: 18px; }
+  main.studio .studio-header .header-save[data-dirty=true] { background: var(--accent-soft); }
   .studio .header-save[data-dirty=true]::after {
-    display: block; content: ''; width: 6px; height: 6px; border-radius: 50%; background: #ffc681;
+    display: block; content: ''; width: 6px; height: 6px; border-radius: 50%; background: #b35d0e;
   }
   .studio .workflow-steps {
     display: flex;
@@ -262,4 +263,4 @@
   main.studio .switch-panel p+p { margin-top:10px; }
 }
 
-.studio .studio-header .personal-return { color: white; padding: 12px 4px; text-underline-offset: 4px; white-space: nowrap; }
+.studio .studio-header .personal-return { color: var(--accent); padding: 12px 4px; text-underline-offset: 4px; white-space: nowrap; }

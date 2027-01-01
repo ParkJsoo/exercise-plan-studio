@@ -1,4 +1,4 @@
-import { openAlternatives } from './editorTools';
+import { openAlternatives } from './planTools';
 import { storageAction } from './vaultTask';
 import {checkPrintSource} from './printComparison';
 import {expect,test} from '@playwright/test';
@@ -137,7 +137,7 @@ test('초기 분량 · 수행 이력은 허용량과 구분하고 현행 유지�
 for (const width of [390,768,1440]) test(width+'px 진행 조건 대조 · 미달 사유, 허용 확인, 수정 후 재확인과 회원용 결과',async({page},info)=>{
   const {member,plan}=example();
   await page.setViewportSize({width,height:930});page.setDefaultTimeout(6000);
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.evaluate(({member,plan})=>localStorage.setItem('exercise-plan-studio.workspace.v1',JSON.stringify({
     version:1,setup:{mode:'new',source:'',startDate:plan.startDate,weeks:1},member,plan,body:null,bodyRevision:0,finals:[],
   })),{member,plan});

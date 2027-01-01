@@ -3,8 +3,8 @@ import type { Session } from '../bodyChat/session';
 import type { Field } from '../bodyChat/fields';
 import type { PersonalSeed } from './planBridge';
 
-type Editor=typeof import('../Studio');
-type Setup={editor:Editor;seed:PersonalSeed};
+type Consultation=typeof import('../Studio');
+type Setup={consultation:Consultation;seed:PersonalSeed};
 
 export function PlanHandoff({session,hidden,includeBody,enter}:{
   session:Session;hidden:Field[];includeBody:boolean;enter:(screen:ReactElement)=>void;
@@ -27,9 +27,9 @@ export function PlanHandoff({session,hidden,includeBody,enter}:{
     setLoading(true);
     setError('');
     try {
-      const [{personalSeed},editor]=await Promise.all([import('./planBridge'),import('../Studio')]);
+      const [{personalSeed},consultation]=await Promise.all([import('./planBridge'),import('../Studio')]);
       if(request!==token.current)return;
-      setSetup({editor,seed:personalSeed(session,hidden,includeBody)});
+      setSetup({consultation,seed:personalSeed(session,hidden,includeBody)});
     } catch(e) {
       if(request===token.current)setError(e instanceof Error && e.message.match(/^[가-힣]/) ?
         e.message : '계획 도구를 열지 못했어요. 연결을 확인하고 다시 시도하세요.');
@@ -45,10 +45,10 @@ export function PlanHandoff({session,hidden,includeBody,enter}:{
       {loading?'계획 도구를 여는 중…':'전문가와 운동계획 준비'}
     </button>
     {error && <p role="alert">{error}</p>}
-    {setup && <dialog ref={dialog} className="ph-plan" aria-label="전문가용 운동계획 준비"
+    {setup && <dialog ref={dialog} className="ph-plan" aria-label="운동 조건 확인"
       onCancel={event=>{event.preventDefault();event.stopPropagation();back();}}>
-      <setup.editor.PersonalPlanSetup seed={setup.seed} back={back}
-        open={draft=>enter(<setup.editor.Studio personalDraft={draft}/>)}/>
+      <setup.consultation.PersonalPlanSetup seed={setup.seed} back={back}
+        open={draft=>enter(<setup.consultation.Studio personalDraft={draft}/>)}/>
     </dialog>}
   </>;
 }

@@ -14,7 +14,7 @@ export const MAX_WORKSPACE_BYTES = 2 * 1024 * 1024;
 export type VisitOrigin = {visitId:string; finalId:string; edition:number; date:string; confirmedAt:string};
 export type SavedWorkspace = {
   version: 1;
-  setup: { visitOrigin?:VisitOrigin; mode: "new" | "import"; source: string; startDate: string; weeks: number };
+  setup: { personal?:true; visitOrigin?:VisitOrigin; mode: "new" | "import"; source: string; startDate: string; weeks: number };
   member: Member;
   plan: Plan | null;
   body: BodyMeasurement | null;
@@ -230,7 +230,7 @@ const performance=object({
   rows:array(object({exerciseId:short,state:enumeration('asPlanned','changed','skipped','stopped'),dose:optional(actualDose)}),200),
 });
 const workspace = object({
-  version: enumeration(1), setup: object({ visitOrigin:optional(object({visitId:short,finalId:short,edition:counter,date:short,confirmedAt:short})), mode: enumeration("new", "import"), source: text, startDate: short, weeks: number }), member, plan: nullable(plan), body: nullable(body), bodyRevision: counter,
+  version: enumeration(1), setup: object({ personal:optional(enumeration(true)), visitOrigin:optional(object({visitId:short,finalId:short,edition:counter,date:short,confirmedAt:short})), mode: enumeration("new", "import"), source: text, startDate: short, weeks: number }), member, plan: nullable(plan), body: nullable(body), bodyRevision: counter,
   finals: array(object({ snapshot: final, body: nullable(body) }), 50),
   performances:optional(array(performance,50*1000)),
   continuation:optional(object({draftId:short,finalId:short})),

@@ -21,7 +21,7 @@ test('원문과 일치하는 후보만 추가하고 미확인 상태를 보존�
 });
 
 test.beforeEach(async({page})=>{
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:'항목별로 입력'}).click();
   await page.getByRole('button',{name:/회원의 말로 한 번에 입력/}).click();
 });

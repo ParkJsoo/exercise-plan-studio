@@ -202,16 +202,14 @@
 }
 
 @media screen {
-  .studio .sheet-columns, .studio .sheet-line summary small { font-size: 13px; }
+  .studio .sheet-line summary small { font-size: 13px; }
   .studio .sheet-line summary strong { font-size: 16px; }
   .studio .sheet-line:focus-within { background: #f4f8ff; }
-  .studio .dose-row input { min-height: var(--target); }
-  .studio .dose-row input:focus-visible { border-color: var(--accent); }
   .studio .studio-field :is(input,textarea,select):not(:focus,:disabled) { border-color: var(--control); }
   .studio .review-sidebar .confirmation-form { line-height: 1.55; }
   .studio .review-sidebar .check-line { align-items: start; }
   .studio .review-sidebar .check-line input { margin-top: 3px; }
-  .studio .exercise-card > summary, .studio .dose-row { scroll-margin-block: 90px; }
+  .studio .exercise-card > summary { scroll-margin-block: 90px; }
 }
 
 @media screen {
@@ -233,7 +231,7 @@
     color:#50647d;
     opacity:1;
   }
-  .studio .session-editor .plan-basis { background:var(--subtle); border-color:var(--accent); color:var(--ink); }
+  .studio .session-plan .plan-basis { background:var(--subtle); border-color:var(--accent); color:var(--ink); }
   .studio .visit-pane:focus-visible { outline-offset:-3px; }
 }
 @media screen and (max-width:700px) {
@@ -327,3 +325,50 @@
   }
 }
 @media print { .studio .output-save { display: none !important; } }
+
+@media screen {
+  :is(.personal,.studio) {
+    --accent:#08695e;
+    --accent-hover:#07564f;
+    --accent-soft:#eaf5f2;
+    --target:44px;
+    --ink:#172d37;
+    --muted:#50636e;
+    --line:#d9e2e6;
+    --canvas:#f4f6f8;
+    --radius:12px;
+    font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+  }
+  .personal .ph-eyebrow,.studio .consultation-step strong {display:flex;align-items:center;gap:8px;color:var(--accent)}
+  .personal .ph-eyebrow {font-size:15px;font-weight:700}
+  .personal button.ph-plan-start {display:flex;width:fit-content;padding:14px 24px;margin:20px 0 12px;border-radius:var(--radius);font-size:17px}
+  .personal .ph-choices button {font-size:15px;min-height:var(--target);border-radius:var(--radius);padding:10px 15px}
+  .studio[data-consultation=true][data-step=work] .plan-path {max-width:860px;margin-inline:auto}
+  .studio .sheet-line {border-top:1px solid var(--line)}
+  .studio .sheet-line .dose-caption {font-weight:650;color:var(--accent)}
+  .studio .session-settings > summary {cursor:pointer;color:var(--accent);font-weight:650}
+  .studio .session-settings[open] > *+* {margin-top:12px}
+  .studio .record-fields:not([hidden]) {display:contents}
+  .studio .record-sections {margin:10px 0}
+  .studio .record-sections [aria-pressed=true] {background:var(--accent-soft);color:var(--accent-hover);border-color:var(--accent)}
+  .studio .exercise-fields > .record-check {margin-block:10px}
+  .studio .movement-guide {grid-column:1/-1;display:grid;justify-items:start;gap:10px}
+  .studio .plan-reasons .consultation-step {padding:0;background:none}
+  .studio .plan-reasons .reason-body {padding:18px;gap:10px}
+  .studio .plan-reasons .reason-body > p {margin:0}
+  .studio .plan-reasons .reason-prompts button {border-radius:18px;min-height:40px}
+  .studio .plan-reasons .reason-body form input {min-width:0;flex:1;min-height:46px}
+  main.studio[data-step=work] .studio-workspace[data-focused=true] {
+    display:block;max-width:860px;margin:0 auto;padding-bottom:24px;
+  }
+  .studio .studio-workspace[data-focused=true] :is(.work-summary,.work-task[data-active=false]),
+  .studio .studio-workspace[data-focused=true][data-panel=plan] .work-tools {display:none}
+  .studio .studio-workspace[data-focused=true] .review-next {display:flex;justify-content:end;margin-top:16px}
+  .studio .studio-workspace[data-focused=true] :is(.work-tools,.review-sidebar) {position:static;max-height:none;overflow:visible}
+  @media (max-width:600px) {
+    .personal button.ph-plan-start {width:100%;margin:14px 0 8px}
+    .personal .ph-choices button {padding:8px;font-size:14px}
+    .studio .plan-reasons .reason-body {padding:12px;gap:8px}
+    .studio .studio-workspace[data-focused=true] .review-next button {width:100%}
+  }
+}

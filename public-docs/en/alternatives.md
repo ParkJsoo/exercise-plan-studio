@@ -11,10 +11,10 @@ Choose a session above the exercise list. For session or weekly changes, expand 
 | Existing aerobic duration | **유산소 늘리기** (Extend aerobic work) | Session limit, aerobic cap and maximum extra time |
 | Dates for an entire week | **주간 대안** (Weekly alternatives) | New first workout date, available weekdays and neighboring sessions |
 
-Enter **바꾸려는 이유** (Reason) or choose a shortcut. Check **유지할 목표** (Goal to preserve) and revise the wording if needed. Once the comparison criterion and required conditions are ready, results appear automatically. Use **대안 찾기** (Find alternatives) to retry. Verify free-text requests and whether the result meets the goal yourself. Edit requests outside the available criteria manually.
+Enter **바꾸려는 이유** (Reason) or choose a shortcut. Check **유지할 목표** (Goal to preserve) and revise the wording if needed. Once the comparison criterion and required conditions are ready, results appear automatically. Use **대안 찾기** (Find alternatives) to retry. Verify free-text requests and whether the result meets the goal yourself. Requests outside the supported criteria are not applied automatically.
 
 - In the results, use **조건 수정** (Edit criteria) to change the comparison, or **계획으로 복귀** (Return to plan) to go back without applying an option.
-- To make a manual change, choose **다른 요청 — 직접 편집** (Other request — edit manually) under **자동 대안 기준** (Comparison criterion). Use the edit button to open the selected exercise, session or workout date. Returning to the previous criterion keeps the entered settings. Confirm any change to the initial amount again.
+- Choose **자동 대안 기준 → 다른 조건 확인** (Comparison criterion → Check other conditions) to return to the plan without applying a change. Rephrase the request in chat or check the exercise and schedule.
 
 ## Fit a session into a time limit
 
@@ -33,7 +33,7 @@ If every resistance exercise has one set and there is no aerobic exercise, there
 
 For a general plan where standard walking or stationary cycling is the only aerobic exercise, select **기존 유산소로 상한에 가까운 대안** (Extend existing aerobic activity toward the limit). Enter the target time and **최대 추가 유산소 시간** (Maximum added aerobic minutes). Extensions use 0.5-minute (30-second) steps within the session limit and verified aerobic cap. If no extension is available, check the reason shown.
 
-For custom execution or progression conditions, verify health, restrictions and exercise time limits. An exact-target comparison requires confirmation that the initial amount for this session may change. Recheck after changing the request. Leave fixed or unclear instructions unchanged. For [rehabilitation](rehabilitation.md), exercise restrictions or imported plans, review the source and instructions and edit manually.
+For custom execution or progression conditions, verify health, restrictions and exercise time limits. An exact-target comparison requires confirmation that the initial amount for this session may change. Recheck after changing the request. Leave fixed or unclear instructions unchanged. For [rehabilitation](rehabilitation.md), exercise restrictions or imported plans, review the source and instructions with a professional.
 
 ## Replace an exercise
 
@@ -44,7 +44,7 @@ With **확인한 저항운동만 사용** (Use verified resistance exercises onl
 Use **바꿀 장비** (Replacement equipment) to narrow the options. If the reason is **장비 변경** (Change equipment), select equipment different from the current one. Check member requests, applicable dates, [equipment setup](equipment.md) at the location and the movement range.
 
 - An [agreed starting amount](plan-creation.md) matching the new movement and equipment setup takes priority. Avoid copying the original movement’s numbers.
-- Without a matching agreement, a record for the replacement from the preceding 28 days, measured from the session date, may appear. If a checkbox is available, verify equipment, load, range and current response before selecting it. Compare the result, then choose **적용하고 검토로 이동** (apply and review) or **적용하고 계속 편집** (apply and keep editing) to use those sets, reps and rest in this session only.
+- Without a matching agreement, a record for the replacement from the preceding 28 days, measured from the session date, may appear. If a checkbox is available, verify equipment, load, range and current response before selecting it. Compare the result, then choose **적용하고 검토로 이동** (apply and review) or **적용하고 상담 계속** (apply and continue the consultation) to use those sets, reps and rest in this session only.
 - If a reason appears instead of a checkbox, set the amount manually. Examples include a recorded response, the same training purpose in an adjacent session or exceeding the preferred time.
 - Without an applicable agreement or record, fill in sets, reps and rest manually. Default bird dog, dead bug and dumbbell row instructions count repetitions across alternating sides together. Check the agreed method and review intensity and load after replacing the exercise.
 
@@ -62,9 +62,9 @@ Compare calendar gaps to neighboring sessions across both week boundaries. When 
 
 ## Apply and review again
 
-Choose **적용하고 검토로 이동** (Apply and open review) or **적용하고 계속 편집** (Apply and keep editing). For imported plans that require another comparison, check the changes against the source first, then review again.
+Choose **적용하고 검토로 이동** (Apply and open review) or **적용하고 상담 계속** (Apply and continue the consultation). For imported plans that require another comparison, check the changes against the source first, then review again.
 
-When replacing an exercise, check the proposed volume, rest, equipment, intensity and adjustment criteria. Expand **기존 조건과 비교** (Compare with current conditions) when available. If the replacement leaves amounts blank, choose **적용하고 계속 편집** to enter the new amounts first.
+When replacing an exercise, check the proposed volume, rest, equipment, intensity and adjustment criteria. Expand **기존 조건과 비교** (Compare with current conditions) when available. If the replacement leaves amounts blank, choose **적용하고 상담 계속** to enter the new amounts first.
 
 Applying or undoing an option creates a new revision and reruns checks on the entire plan. Before further plan edits, choose **대안 적용 전으로 되돌리고 재검토** (Undo the alternative and review again) if needed. Check [remaining findings before finalization](plan-review.md).
 

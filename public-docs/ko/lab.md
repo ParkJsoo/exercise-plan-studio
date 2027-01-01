@@ -25,7 +25,7 @@ python -m evals.consultation_flow evals/consultation-flow-baseline.json
 python -m evals.consultation_flow
 ```
 
-다시 측정하려면 [로컬 AI 설정](getting-started.md#로컬-ai-설정)에 따라 통합 작업실과 `qwen3:4b-instruct-2507-q4_K_M`을 실행하세요. 문헌 확인 기한 안에 Node.js 24와 Playwright Chromium을 사용하세요. 설치된 Chrome 경로는 `AUDITOR_CHROME_PATH`로 지정할 수 있습니다. 출력은 새 파일에만 기록합니다. 뒤에 직접 검색과 AI 검색 포트를 순서대로 지정할 수 있습니다. 기본값은 모두 127.0.0.1의 8002입니다.
+다시 측정하려면 [로컬 AI 설정](getting-started.md#로컬-ai-설정)에 따라 통합 상담 도구와 `qwen3:4b-instruct-2507-q4_K_M`을 실행하세요. 문헌 확인 기한 안에 Node.js 24와 Playwright Chromium을 사용하세요. 설치된 Chrome 경로는 `AUDITOR_CHROME_PATH`로 지정할 수 있습니다. 출력은 새 파일에만 기록합니다. 뒤에 직접 검색과 AI 검색 포트를 순서대로 지정할 수 있습니다. 기본값은 모두 127.0.0.1의 8002입니다.
 
 ```sh
 node evals/consultation-flow.cjs flow.json

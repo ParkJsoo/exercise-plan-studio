@@ -5,7 +5,7 @@ const button = (page:Page,name:string) => page.getByRole('button',{name,exact:tr
 const field = (page:Page,name:string) => page.getByLabel(name,{exact:true});
 
 test('빈 상담 보관함은 비밀번호를 요구하지 않고 저장 후에는 잠금 해제 뒤 목록에 초점을 둔다',async({page})=>{
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await button(page,'저장한 상담').click();
   const list=page.getByRole('heading',{name:'이 브라우저에 보관한 상담'});
   await expect(list).toBeFocused();
@@ -47,7 +47,7 @@ test('빈 상담 보관함은 비밀번호를 요구하지 않고 저장 후에�
 });
 
 test('기존 계획에서 처음 가져온 회원 정보는 상담을 저장하기 전까지 미저장으로 표시한다',async({page})=>{
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await button(page,'새 운동계획 만들기').click();
   await field(page,'실제 나이').fill('38');
   await button(page,'시작으로').click();
@@ -64,7 +64,7 @@ test('기존 계획에서 처음 가져온 회원 정보는 상담을 저장하�
 });
 
 test('메모를 검토하며 상담자를 변경하면 직전 저장 안내를 지우고 확인을 다시 받는다',async({page})=>{
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await button(page,'메모로 상담 시작').click();
   await field(page,'회원이 한 말').fill('43세 퇴근 후 걷기 시작 고민. 평소 산책. 작년 수영. 학교 운동장, 15분 가능. 저녁 식후 10분 걷고 싶어요. 운동장 개방 시간 확인.');
   await page.getByRole('button',{name:/운동 제한 모두 없음/}).click();
@@ -85,7 +85,7 @@ test('메모를 검토하며 상담자를 변경하면 직전 저장 안내를 �
 
 test('좁은 화면에서 메모를 입력한 뒤에만 대조 항목을 열고 원문으로 돌아온다',async({page})=>{
   await page.setViewportSize({width:390,height:844});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await button(page,'메모로 상담 시작').click();
   const memo=field(page,'회원이 한 말');
   await expect(memo).toBeFocused();
@@ -104,7 +104,7 @@ test('좁은 화면에서 메모를 입력한 뒤에만 대조 항목을 열고 
 for(const width of [390,820,1440])test(width+'px 설명 안내에서 검토 의견으로 직접 이동하고 같은 판의 중복 확정을 막는다',async({page})=>{
   await page.setViewportSize({width,height:900});
   const hit=async(name:string)=>button(page,name).click();
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await hit('항목별로 입력');
   await field(page,'오늘 해결할 질문').fill('센터 운영 시간은 어디서 확인하나요?');
   await hit('설명 안내 바로 작성');

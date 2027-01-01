@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState, useRef, type ReactElement, type ComponentProps } from 'react';
-import { Activity, ArrowRight, BriefcaseBusiness, ChevronRight, Dumbbell, FileScan, Footprints, History, MessageCircle, Scale, ShieldCheck } from 'lucide-react';
+import { Activity, ArrowRight, LayoutGrid, ChevronRight, Dumbbell, FileScan, Footprints, History, MessageCircle, Scale, ShieldCheck } from 'lucide-react';
 import type { BodyChat } from '../BodyChat';
 import { Library, type Collection } from './Library';
 import { SaveSummary } from './SaveSummary';
@@ -50,8 +50,6 @@ export function PersonalHome() {
     setChat(undefined);
   }
   function enter(view:ReactElement) {
-    window.history.replaceState(null,'','?studio=1');
-    document.title='전문가 작업실 · 운동계획 스튜디오';
     setChat(undefined);
     opener.current=null;
     setStudio(view);
@@ -67,22 +65,23 @@ export function PersonalHome() {
             {screens.map(name=><button key={name} aria-current={name===screen?'page':undefined}
               onClick={()=>{setFailed(false);setScreen(name);}}>{name}</button>)}
           </nav>
-          <a href="?studio=1"><BriefcaseBusiness size={17} aria-hidden="true"/>전문가 작업실</a>
+          <a href="?view=tools"><LayoutGrid size={17} aria-hidden="true"/>상담 도구</a>
         </div>
       </header>
       <div className="ph-width ph-content">
         {screen==='홈' ? <>
           <section className="ph-hero">
             <div className="ph-intro">
-              <h1 tabIndex={-1} ref={heading}>내 몸을 이해하고<br/>맞는 운동을 찾아요</h1>
-              <p>인바디 결과를 쉽게 풀어 드려요.<br/>결과지 없이도 운동 상담을 시작할 수 있어요.</p>
-              <div className="ph-choices">
-                <button className="ph-primary" onClick={()=>open({start:'measure'})}><FileScan size={20} aria-hidden="true"/>결과지 입력</button>
-                <button onClick={()=>open({start:'question'})}><MessageCircle size={19} aria-hidden="true"/>체성분 상담 시작</button>
-              </div>
-              <button className="ph-plan-start" onClick={()=>open({start:'exercise'})}>
-                <Footprints size={19} aria-hidden="true"/>운동계획 상담 바로 시작<ArrowRight size={17} aria-hidden="true"/>
+              <span className="ph-eyebrow"><MessageCircle size={17} aria-hidden="true"/> AI 운동 상담</span>
+              <h1 tabIndex={-1} ref={heading}>나에게 맞는 운동을<br/>함께 찾아볼까요?</h1>
+              <p>목표와 가능한 시간부터 이야기해요.<br/>결과지 없이도 시작할 수 있어요.</p>
+              <button className="ph-primary ph-plan-start" onClick={()=>open({start:'exercise'})}>
+                운동계획 상담 바로 시작<ArrowRight size={18} aria-hidden="true"/>
               </button>
+              <div className="ph-choices">
+                <button onClick={()=>open({start:'measure'})}><FileScan size={18} aria-hidden="true"/>결과지 입력</button>
+                <button onClick={()=>open({start:'question'})}>체성분 상담 시작</button>
+              </div>
             </div>
           </section>
           <section className="ph-prompts">

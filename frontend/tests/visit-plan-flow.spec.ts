@@ -1,7 +1,8 @@
+import {walkTime,setWalkTime} from './planTools';
 import { expect, test, type Page } from '@playwright/test';
 import { olderWorkspace, storageAction, submitPassword } from './vaultTask';
 import { visitPrefix } from '../src/studio/visitStorage';
-import { openAlternatives } from './editorTools';
+import { openAlternatives } from './planTools';
 import { actions, expectRevisedWalk, output } from './browserTask';
 
 // Same synthetic case as the single-visit delivery task. Build and confirm
@@ -9,7 +10,7 @@ import { actions, expectRevisedWalk, output } from './browserTask';
 async function interviewForWalk(page:Page){
   const {hit,field,fill}=actions(page);
   const question=page.locator('.guided-question');
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await hit('상담 시작');
   await fill('나이 (선택)','43');
   await hit('면담 시작');
@@ -152,15 +153,15 @@ for(const [width,height] of [[1366,880],[834,1112],[390,844]])test.describe('상
     await expect(create).toBeEnabled();
     await hit('계획 초안 만들기');
 
-    const walk=page.getByLabel(/^\d+번 걷기 시간 \(분\)$/);
-    await expect(walk).toBeVisible();
+    const walk=walkTime(page);
+    await expect(page.locator('.exercise-card summary').filter({hasText:'걷기'}).first()).toBeVisible();
     if(width===834){
       await page.setViewportSize({width:height,height:width});
-      await expect(walk).toBeVisible();
+      await expect(page.locator('.exercise-card summary').filter({hasText:'걷기'}).first()).toBeVisible();
       await shot('plan-landscape');
       await page.setViewportSize({width,height});
     }
-    await shot('plan-editor');
+    await shot('plan-conversation');
     if(width!==390){
       const originalMinutes=await walk.inputValue();
       await openAlternatives(page);
@@ -171,7 +172,7 @@ for(const [width,height] of [[1366,880],[834,1112],[390,844]])test.describe('상
       await expect(page.locator('.alternative-card').first()).toBeVisible();
       await expect(walk).toHaveValue(originalMinutes);
       await shot('plan-comparison');
-      await page.locator('.session-editor .round-options > summary').click();
+      await page.locator('.session-plan .round-options > summary').click();
     }
     const review=async()=>{
       if(await button('검토·확정').isVisible())await hit('검토·확정');
@@ -186,7 +187,7 @@ for(const [width,height] of [[1366,880],[834,1112],[390,844]])test.describe('상
     if(await button('계획·대안').isVisible())await hit('계획·대안');
     const minutes=Math.floor(Number(await walk.inputValue()))-1;
     expect(minutes).toBeGreaterThan(0);
-    await walk.fill(String(minutes));
+    await setWalkTime(page,String(minutes));
     await expect(walk).toHaveValue(String(minutes));
     await expect(button('회원용 계획 확정')).toBeHidden();
     await review();
@@ -289,7 +290,7 @@ test('다른 탭에서 상담을 변경하면 대조 중인 입력을 유지하�
   await expect(button('이 기기에 저장')).toHaveAttribute('data-dirty','false');
   await conditions(page);
   const other=await context.newPage();
-  await other.goto('/?studio=1');
+  await other.goto('/?view=tools');
   const second=actions(other);
   await second.hit('저장한 상담');
   await submitPassword(other);

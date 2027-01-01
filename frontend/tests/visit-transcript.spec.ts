@@ -41,7 +41,7 @@ test('소개는 안내문 질문에 섞지 않고 뒤늦게 번복한 시간과 
 
 for (const width of [390,820,1366]) test(width+'px 면담 원문과 수정한 후보를 대조하고 별도로 건강과 합의를 확인한다',async({page})=>{
   await page.setViewportSize({width,height:900});
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:/항목별로 입력/}).click();
   await page.getByRole('button',{name:/회원의 말로 한 번에 입력/}).click();
   const dialog=page.getByRole('dialog');
@@ -68,7 +68,7 @@ for (const width of [390,820,1366]) test(width+'px 면담 원문과 수정한 �
 });
 
 test('상담 입력을 취소하면 초안에 반영하지 않는다',async({page})=>{
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
   await page.getByRole('button',{name:/항목별로 입력/}).click();
   await page.getByRole('button',{name:/회원의 말로 한 번에 입력/}).click();
   await page.getByLabel('회원이 한 말').fill('설명만 들을 수 있을까요?');

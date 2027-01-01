@@ -1,4 +1,5 @@
-import { openSchedule } from './editorTools';
+import {openSessionInfo} from './planTools';
+import { openSchedule } from './planTools';
 import { openMemberSections } from './memberSections';
 import { expect, test, type Page } from '@playwright/test';
 import { PDFDocument } from 'pdf-lib';
@@ -24,7 +25,7 @@ test.beforeEach(async ({ page }) => {
     },true);
     window.print = () => { document.documentElement.dataset.printCalls = String(Number(document.documentElement.dataset.printCalls) + 1); };
   });
-  await page.goto('/?studio=1');
+  await page.goto('/?view=tools');
 });
 
 async function confirmFact(page: Page, label: string, value?: string) {
@@ -192,6 +193,7 @@ test('2주 근력 계획을 수정·확정하고 첫 판의 다회차 실행계�
   await field(page, '계획 시작일').fill('2026-12-30');
   await field(page, '계획 기간 (주)').fill('2');
   await button(page, '운동계획 초안 만들기').click();
+  await openSessionInfo(page);
   await field(page, '세션 이름').fill('첫 수업 · 기초 근력과 동작 익히기');
   await openSchedule(page);
   await button(page, '기간').click();
@@ -200,7 +202,8 @@ test('2주 근력 계획을 수정·확정하고 첫 판의 다회차 실행계�
   const output = page.locator('.member-output');
   await expect(output).toContainText('첫 수업 · 기초 근력과 동작 익히기');
   const first = await output.innerText();
-  await button(page, '초안 이어서 편집').click();
+  await button(page, '계획 상담으로 돌아가기').click();
+  await openSessionInfo(page);
   await field(page, '세션 이름').fill('둘째 판에서 고친 회차 이름');
   await finalizePlan(page);
   await page.locator('.saved-versions button').filter({ hasText: '확정본 1 ·' }).click();
