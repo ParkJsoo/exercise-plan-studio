@@ -7,6 +7,7 @@
 
 - [Personal planning and storage](#personal-planning-and-storage)
 - [Professional plans and handouts](#professional-plans-and-handouts)
+- [Implementation map](#implementation-map)
 - [How plan chat handles a request](#how-plan-chat-handles-a-request)
 - [From a note to a draft](#from-a-note-to-a-draft)
 - [What happens after a session edit](#what-happens-after-a-session-edit)
@@ -52,6 +53,15 @@ flowchart TD
     K -->|Compare with source and confirm| A
     J -->|Enter manually and confirm| A
 ```
+
+## Implementation map
+
+| Behavior | Implementation and checks |
+| --- | --- |
+| Chat input and feedback | The [composer](../../frontend/src/studio/chat/ChatComposer.tsx) checks [input rules](../../frontend/src/studio/chat/question.ts) and links [feedback](../../frontend/src/studio/ui/InputFeedback.tsx) to the field. The [consultation session](../../frontend/src/studio/bodyChat/session.ts) interprets answers separately. |
+| AI responses | The [request hook](../../frontend/src/studio/chat/useChatRequest.ts) distinguishes cancellation from a timeout. The [browser client](../../frontend/src/studio/consultationHttp.ts) and [server request checks](../../backend/app/local_http.py) handle transport. [Plan topics](../../backend/app/plan_question.py) use the same vocabulary for model requests and response validation. |
+| Multiweek planning | [Plan setup](../../frontend/src/studio/workspace/PlanSetup.tsx) uses [draft inputs](../../frontend/src/studio/workspace/usePlanSetup.ts) and [panel navigation](../../frontend/src/studio/workspace/usePlanPanels.ts). [Generation](../../frontend/src/studio/plan/generate.ts) and [review](../../frontend/src/studio/plan/review.ts) can run independently of the UI. |
+| Approval and delivery | The [approval view](../../frontend/src/studio/workspace/PlanApproval.tsx) manages acknowledgements for the current review. [Delivery](../../frontend/src/studio/workspace/PlanDelivery.tsx) uses the selected finalized edition for both the screen and the PDF. |
 
 ## How plan chat handles a request
 

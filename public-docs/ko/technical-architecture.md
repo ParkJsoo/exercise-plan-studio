@@ -7,6 +7,7 @@
 
 - [개인 계획의 처리와 저장](#개인-계획의-처리와-저장)
 - [전문가용 계획과 안내문](#전문가용-계획과-안내문)
+- [구현 위치](#구현-위치)
 - [계획 대화의 처리 순서](#계획-대화의-처리-순서)
 - [메모에서 상담 초안까지](#메모에서-상담-초안까지)
 - [한 회차를 편집하면](#한-회차를-편집하면)
@@ -52,6 +53,15 @@ flowchart TD
     K -->|원본 대조 후 확인| A
     J -->|수기 입력 후 확인| A
 ```
+
+## 구현 위치
+
+| 바꿀 동작 | 구현과 검증 |
+| --- | --- |
+| 대화 입력과 오류 안내 | [입력창](../../frontend/src/studio/chat/ChatComposer.tsx)이 [입력 규칙](../../frontend/src/studio/chat/question.ts)을 검사하고 [오류 안내](../../frontend/src/studio/ui/InputFeedback.tsx)를 입력칸과 연결합니다. [상담 답변 해석](../../frontend/src/studio/bodyChat/session.ts)은 별도로 처리합니다. |
+| AI 응답 처리 | [요청 관리](../../frontend/src/studio/chat/useChatRequest.ts)는 취소와 시간 초과를 구분합니다. [브라우저 API](../../frontend/src/studio/consultationHttp.ts)와 [서버 요청 검사](../../backend/app/local_http.py)가 통신을 담당합니다. [계획 설명 주제](../../backend/app/plan_question.py)는 모델 요청과 결과 검사에 같은 목록을 씁니다. |
+| 기간 계획 작성 | [계획 준비](../../frontend/src/studio/workspace/PlanSetup.tsx)는 [작성 조건](../../frontend/src/studio/workspace/usePlanSetup.ts)과 [패널 이동](../../frontend/src/studio/workspace/usePlanPanels.ts)을 사용합니다. [계획 생성](../../frontend/src/studio/plan/generate.ts)과 [검토](../../frontend/src/studio/plan/review.ts)는 화면과 별개로 실행할 수 있습니다. |
+| 확정과 전달 | [확정 화면](../../frontend/src/studio/workspace/PlanApproval.tsx)은 현재 검토에 대한 확인을 관리합니다. [전달 화면](../../frontend/src/studio/workspace/PlanDelivery.tsx)은 선택한 확정본을 화면과 PDF에 함께 사용합니다. |
 
 ## 계획 대화의 처리 순서
 
