@@ -31,7 +31,7 @@ export function holdReason(question:string) {
   const warning=questionWarning(question);
   if(warning)return warning;
   if(/바꿔|수정해|추가해|빼줘|늘려|줄여|확정해|삭제해/.test(compact(question)))
-    return '이 요청은 바로 적용할 수 없어요. “걷기 6분으로 바꿔 줘”처럼 운동과 원하는 분량을 하나씩 알려 주세요.';
+    return '이 요청은 바로 적용할 수 없어요. “걷기 6분으로 바꿔 줘”처럼 운동과 원하는 분량을 알려 주세요.';
 }
 
 export async function askReasons(question:string,signal:AbortSignal):Promise<Topic[]> {

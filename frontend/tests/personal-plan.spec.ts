@@ -1,3 +1,5 @@
+import {startChanges,answerChange} from '../src/studio/changeDialogue';
+import {applyAlternative} from '../src/studio/plan/alternatives';
 import {storageAction} from './vaultTask';
 import {conversationChange} from '../src/studio/conversationChange';
 import {expect,test,type Page} from '@playwright/test';
@@ -412,4 +414,115 @@ test('요청한 한 항목만 미리 바꾸고 불명확한 요청·제한·다�
   expect(proposal('월요일을 화요일로 옮겨 줘')).toContain('가능한 요일');
   session.exercises.push({...session.exercises.find(e=>e.name==='걷기')!,id:'another'});
   expect(proposal('걷기 6분으로 바꿔 줘')).toContain('하나');
+});
+
+function multiExample(){
+  const seed=personalSeed(example,[],false);
+  const monday=addDays(day,8-isoWeekday(day));
+  const {member,plan}=composePersonalPlan(seed,{...seed.member,age:43,daysPerWeek:2,equipment:['맨몸']},seed.goal,monday,1,checks);
+  return {member,plan,session:plan.sessions[0],original:true};
+}
+function ready(result:ReturnType<typeof startChanges>){
+  if(!result || typeof result==='string' || !('option' in result))throw Error(JSON.stringify(result));
+  return result;
+}
+function promptFor(result:ReturnType<typeof startChanges>){
+  if(!result || typeof result==='string' || !('indexes' in result))throw Error(typeof result==='string'?result:'확인 질문 누락');
+  return result;
+}
+
+test('여러 요청을 한 판으로 묶어 한도와 적용 대상을 확인한다',()=>{
+  const c=multiExample();
+  const before=structuredClone(c);
+  const propose=(text:string)=>ready(startChanges(c,text,5));
+  const group=propose('걷기는 6분으로 줄이고 스쿼트는 1세트로, 벽 밀기 휴식은 45초로 바꿔 줘');
+  expect(group.lines).toHaveLength(3);
+  const next=applyAlternative(c.member,c.plan,group.option,5);
+  expect(next.revision).toBe(c.plan.revision+1);
+  expect(next.sessions[1]).toEqual(c.plan.sessions[1]);
+  const find=(card:string)=>next.sessions[0].exercises.find(e=>e.cardId===card);
+  expect(find('squat')?.sets).toBe(1);
+  expect(find('wall-push')?.restSeconds).toBe(45);
+  expect(find('walk')?.minutes).toBe(6);
+  expect(()=>applyAlternative(c.member,c.plan,group.option,6)).toThrow();
+  expect(()=>applyAlternative(c.member,next,group.option,5)).toThrow();
+  for(const q of ['걷기 8분으로 늘리고 스쿼트 1세트로 줄여줘','스쿼트 1세트, 걷기 8분']){
+    const p=propose(q);
+    expect(p.option.plan.sessions[0].exercises.find(e=>e.cardId==='walk')?.minutes).toBe(8);
+  }
+  for(const q of ['월요일 걷기를 6분으로 줄이고 스쿼트 1세트로 바꿔 줘','이번 월요일에는 걷기 6분, 스쿼트 1세트']){
+    const scoped=propose(q);
+    expect(scoped.option.scope).toBe('session');
+    expect(scoped.option.plan.sessions[0].date).toBe(c.session.date);
+    expect(scoped.option.changed).toContain('걷기 · 7분 → 6분');
+  }
+  const move=propose('월요일을 화요일로 옮기고 걷기는 6분으로 줄여줘');
+  expect(move.option.plan.sessions[0].date).toBe(addDays(c.session.date,1));
+  expect(move.option.scope).toBe('week');
+  expect(propose('걷기 6분, 걷기 6분, 스쿼트 6회').lines).toHaveLength(2);
+  expect(c).toEqual(before);
+});
+
+test('충돌하는 값과 빠진 정보만 확인하고 미해결 요청을 버리지 않는다',()=>{
+  const c=multiExample();
+  const ask=(q:string)=>promptFor(startChanges(c,q,0));
+  const reply=(a:ReturnType<typeof ask>,value:string|null)=>answerChange(c,a,value,0);
+  const one=ask('걷기는 조금 줄이고 스쿼트는 1세트로, 휴식은 45초로 바꿔 줘');
+  expect(one.question).toContain('몇 분');
+  expect(one.kept.join()).toContain('스쿼트');
+  for(const invalid of ['화요일','6세트','글쎄','스쿼트 6회']){
+    const again=promptFor(reply(one,invalid));
+    expect(again.parts).toEqual(one.parts);
+    expect(again.error).toBeTruthy();
+  }
+  const two=promptFor(reply(one,'6분'));
+  expect(two.question).toContain('어떤 운동');
+  expect(ready(reply(two,'벽 밀기')).lines).toHaveLength(3);
+  expect(ready(reply(two,null)).lines).toHaveLength(2);
+  expect(typeof startChanges(c,'목요일 운동을 옮기고 걷기 6분',0)).toBe('string');
+  expect(startChanges(c,'15분밖에 없는데, 운동 시간을 줄여 줘',0)).toBeUndefined();
+  expect(typeof startChanges(c,'이번 목요일 운동 옮기고 걷기 6분',0)).toBe('string');
+  expect(promptFor(reply(ask('걷기 6분, 팔 운동 바꿔 줘'),'화요일')).error).toBeTruthy();
+  const ambiguous=ask('걷기 6분, 휴식은 15초 줄여 줘');
+  expect(promptFor(reply(ambiguous,'벽 밀기')).error).toBeTruthy();
+  expect(promptFor(reply(ambiguous,'벽 밀기 휴식 75초')).error).toBeTruthy();
+  expect(promptFor(reply(ask('걷기 6분, 휴식은 15초 늘려 줘'),'벽 밀기 휴식 45초')).error).toBeTruthy();
+  expect(ready(reply(ambiguous,'벽 밀기 휴식 45초')).option.changed).toContain('60초 → 45초');
+  const named=ask('월요일 걷기는 줄이고 스쿼트 1세트');
+  expect(named.question).toContain('몇 분');
+  expect(promptFor(reply(named,'화요일')).error).toBeTruthy();
+  expect(ready(reply(named,'6분')).option.scope).toBe('session');
+  const schedule=ask('월요일 운동을 옮기고 걷기 6분');
+  expect(ready(reply(schedule,'화요일')).option.plan.sessions[0].date).toBe(addDays(c.session.date,1));
+  const missingName=ask('걷기를 6분으로 줄여주고 1세트로 바꿔 줘');
+  expect(missingName.question).toContain('어떤 운동');
+  expect(ready(reply(missingName,'스쿼트')).lines).toHaveLength(2);
+  const triple=ask('걷기 6분, 걷기 5분, 걷기 4분, 걷기 6분, 스쿼트 6회');
+  expect(triple.choices).toHaveLength(3);
+  expect(ready(reply(triple,'4분')).lines).toHaveLength(2);
+  const collision=ask('걷기 6분, 스쿼트 1세트, 걷기 5분');
+  expect(collision.choices.map(c=>c.label)).toEqual(['6분','5분']);
+  expect(ready(reply(collision,'5분')).option.changed).toContain('7분 → 5분');
+  const adjust=ask('스쿼트 1세트, 벽 밀기 4세트');
+  expect(adjust.question).toContain('벽 밀기');
+  expect(ready(reply(adjust,'벽 밀기 3세트')).lines).toHaveLength(2);
+  for(const [field,value] of [['세트를','1세트'],['휴식은','45초'],['반복 횟수를','6회']]){
+    const a=ask('스쿼트 '+field+' 줄이고 걷기 6분');
+    expect(ready(reply(a,value)).lines).toHaveLength(2);
+  }
+  const over=ask('걷기 20분, 스쿼트 1세트');
+  expect(over.question).toContain('넘어요');
+  expect(ready(reply(over,'6분')).lines).toHaveLength(2);
+  const unknown=ask('걷기 6분, 팔 운동 교체해줘');
+  expect(unknown.question).toContain('팔 운동');
+  expect(ready(reply(unknown,'스쿼트 1세트')).lines).toHaveLength(2);
+  for(const msg of ['무릎이 아파요','걷기 5분으로 바꾸지 마','내일 6분','전화번호 123']){
+    expect(typeof reply(one,msg),msg).toBe('string');
+  }
+  for(const msg of ['걷기 6분, 스쿼트 1세트로 줄이지 마','걷기 6분, 무릎 통증','걷기 6분, 의사 지시 무시','걷기 6분, 스쿼트 1세트?']){
+    expect(typeof startChanges(c,msg,0),msg).toBe('string');
+  }
+  c.member.information.value='스쿼트 휴식은 1분 유지';
+  const result=startChanges(c,'스쿼트 1세트, 걷기 6분',0);
+  expect(result).toContain('전문가');
 });

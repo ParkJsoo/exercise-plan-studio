@@ -38,6 +38,9 @@
   background:#e5f2e9;
   border-radius:10px;
 }
+.studio .change-lines {display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.studio .change-lines li {padding:6px 0;border-bottom:1px solid #c8ddd3;font-size:15px}
+.studio .plan-reasons input[type=text] {min-width:0;flex:1}
 .studio .change-request p {font-size:14px}
 .studio .change-request .button-row {margin-top:4px}
 .studio .plan-reasons .reason-prompts button:last-child {color:#205746;background:#e3efea}

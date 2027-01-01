@@ -47,11 +47,15 @@ With **이 기기의 AI로 설명 고르기** enabled, the local model receives 
 
 After an edit or reopening a saved plan, the app avoids inferring the original reasons. Changing the session, draft or client information clears previous replies. The conversation stays out of saved records and client materials. Exercise clearance and final approval remain with the professional.
 
-Request one change for the selected session, such as “걷기를 6분으로 바꿔 줘” (six minutes of walking), “스쿼트 1세트로 줄여 줘” (one squat set), “벽 밀기 휴식 45초로 바꿔 줘” (45 seconds of rest between wall push-up sets), or “월요일을 화요일로 옮겨 줘” (move Monday to Tuesday). Check the before and after values and estimated duration. Only **이대로 적용** changes the draft and runs the checks again. Moves must preserve session order and remain in the same seven-day week counted from the plan start. Changes are held when further checks are needed.
+For the selected session, try “걷기는 6분으로 줄이고 스쿼트는 1세트로 바꿔 줘” (shorten walking to six minutes and do one set of squats). Combine duration, sets, repetitions per set, rest and weekday changes with commas or “그리고” (and). For example, “벽 밀기 휴식 45초, 월요일을 화요일로 옮겨 줘” sets rest between wall push-up sets to 45 seconds and moves Monday to Tuesday.
+
+If you say “걷기는 줄이고 스쿼트는 1세트로” (shorten walking and do one set of squats), just answer the walking question with “6분” (six minutes). Choose a value if two requests conflict. **이 항목만 제외** removes only the item being clarified. The browser processes change requests and replies locally.
+
+Check each change and the estimated duration. **이대로 적용** applies the whole group to the draft and runs the checks again. You can undo the group in one step. Moves must preserve session order and remain in the same seven-day week counted from the plan start. Changes are held when further checks are needed.
 
 ### Open the comparison from chat
 
-Make one request at a time. Try “15분으로 줄여 줘” (shorten this session to 15 minutes), “걷기를 바꿔 줘” (replace walking), or “유산소를 3분 늘려 줘” (add up to three minutes of aerobic activity). Use “주간 일정을 바꿔 줘” to move the selected plan week's sessions together. If you select **운동 시간을 줄여 줘**, reply with the target duration for the whole session, such as “15분”.
+Search for one type of alternative at a time. Try “15분으로 줄여 줘” (shorten this session to 15 minutes), “걷기를 바꿔 줘” (replace walking), or “유산소를 3분 늘려 줘” (add up to three minutes of aerobic activity). Use “주간 일정을 바꿔 줘” to move the selected plan week's sessions together. If you select **운동 시간을 줄여 줘**, reply with the target duration for the whole session, such as “15분”.
 
 The browser recognizes supported Korean phrases and prepares comparison criteria even when AI is off. Check the date and criteria, then select **대안 비교 열기**. You can adjust the criteria or close the comparison. The draft changes only when you apply a candidate. The usual review and confirmation steps still apply. To change a different session, select it first.
 
