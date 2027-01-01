@@ -9,7 +9,7 @@ import type { Requirement } from './priorityConflict';
 import { validWeekdays } from './weekdays';
 
 export type SearchChange={targetMinutes:number}|{targetFirstDate:string};
-export type SearchAgain=(requirements:Requirement[],change?:SearchChange)=>void;
+export type SearchAgain=(requirements:Requirement[],change?:SearchChange,preferred?:Requirement[])=>void;
 
 // Freeze the thresholds confirmed in the original comparison. In particular,
 // a new set of dates must not silently redefine “fewest moves”.

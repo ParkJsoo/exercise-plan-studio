@@ -318,6 +318,11 @@ test('필수 조건을 유지한 새 검색은 직접 지정한 목표·최소�
   await click(both);await click('둘 다 필수');await click(confirm);
   await expect(chat).toContainText('19분 54초');
   await expect(chat.getByRole('button',{name:/분으로 다시 찾기/})).toHaveCount(0);
+  await target.fill('5');await click('대안 찾기');
+  await click('후보가 없는 이유와 조정 방법 묻기');
+  await click('10분으로 다시 찾기');
+  await expect(target).toHaveValue('10');
+  await target.fill('17');
   await field('유지할 목표').fill('합성 직접 입력 목표');
   await floor.fill('5');
   await click('대안 찾기');
@@ -333,6 +338,15 @@ test('필수 조건을 유지한 새 검색은 직접 지정한 목표·최소�
   await expect(field('유지할 목표')).toHaveValue('합성 직접 입력 목표');
   await expect(cards).toHaveCount(1);
   await expect(cards).toContainText('저항운동 세트 유지');
+  await click('차이와 장단점 묻기');
+  const response=cards.getByRole('log').locator(':scope > div').last();
+  await click('필수 조건은 지켰나요?');
+  await expect(response).toContainText('기존 6세트 유지');
+  await expect(response).toContainText('유산소 최소 5분 충족');
+  await click('무엇을 양보했나요?');
+  await expect(response).toContainText('검색 목표 17분 → 18분');
+  await expect(response).toContainText('선호한 조건과 1분 54초 차이');
+  await expect(response).not.toContainText('합성 직접 입력 목표');
   await expect(page.getByLabel(/^\d+번 걷기 시간 \(분\)$/)).toHaveValue('7');
   await target.fill('17');await click('대안 찾기');
   await expect(cards).toHaveCount(0);

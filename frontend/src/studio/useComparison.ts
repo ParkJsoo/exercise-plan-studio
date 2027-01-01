@@ -103,13 +103,17 @@ export function useComparison(member:Member,plan:Plan|null,bodyRevision:number,g
     if (!plan || !ready || !alternativeRequest || alternatives) return;
     dispatch({type:'results',request:alternativeRequest,results:compareAlternatives(member,plan,alternativeRequest,bodyRevision,spacingGoal)});
   }
-  const searchAgain:SearchAgain=(conditions,change)=>{
+  const searchAgain:SearchAgain=(conditions,change,preferred=[])=>{
     if(!plan || !ready || !alternativeRequest || !state?.results)return;
     const request={...alternativeRequest,...change};
     const results=change?compareAlternatives(member,plan,request,bodyRevision,spacingGoal):state.results;
-    dispatch({type:'retry',previous:alternativeRequest,request,results,required:conditions});
+    // A new negotiation after an unfiltered search starts from the visible inputs.
+    const note=conditions.length || change
+      ?state.required?state.note:{preferred,targetMinutes:alternativeRequest.targetMinutes,targetFirstDate:alternativeRequest.targetFirstDate}
+      :undefined;
+    dispatch({type:'retry',previous:alternativeRequest,request,results,required:conditions,note});
   };
-  return {start,search,searchAgain,required,manual,chatDay,changedDay,recheckDate:()=>dispatch({type:'invalidate',chatDay:today}),editedGoal:state?.editedGoal,close:()=>dispatch({type:'close'}),showSpacing:()=>dispatch({type:'spacing'}),
+  return {start,search,searchAgain,required,note:state?.note,manual,chatDay,changedDay,recheckDate:()=>dispatch({type:'invalidate',chatDay:today}),editedGoal:state?.editedGoal,close:()=>dispatch({type:'close'}),showSpacing:()=>dispatch({type:'spacing'}),
     alternativeRequest,alternatives,spacing,alternativeSession,needsNewEquipment,canCompareStart,
     needsSessionTiming,ready,confirmation,updateAlternative,selectAlternativeObjective};
 }

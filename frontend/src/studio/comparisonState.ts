@@ -2,12 +2,13 @@ import type { Requirement } from './priorityConflict';
 import type { AlternativeRequest, compareAlternatives } from './model';
 
 type Results=ReturnType<typeof compareAlternatives>;
-type Active={required?:Requirement[];chatDay?:string; request:AlternativeRequest; editedGoal:boolean; results:Results|null; manual?:boolean};
+export type SearchNote=Pick<AlternativeRequest,'targetMinutes'|'targetFirstDate'> & {preferred:Requirement[]};
+type Active={note?:SearchNote;required?:Requirement[];chatDay?:string; request:AlternativeRequest; editedGoal:boolean; results:Results|null; manual?:boolean};
 type Action=
   | {type:'open'; chatDay?:string; request:AlternativeRequest; results?:Results}
   | {type:'edit'; patch:Partial<AlternativeRequest>; goalLabel:string}
   | {type:'results'; request:AlternativeRequest; results:Results}
-  | {type:'retry'; previous:AlternativeRequest; request:AlternativeRequest; results:Results; required:Requirement[]}
+  | {type:'retry'; previous:AlternativeRequest; request:AlternativeRequest; results:Results; required:Requirement[];note?:SearchNote}
   | {type:'manual'; active:boolean}
   | {type:'invalidate'; chatDay?:string}
   | {type:'spacing'}
@@ -28,11 +29,11 @@ export function comparisonReducer(state:Active|null,action:Action):Active|null {
   switch(action.type){
     case 'retry':
       if(state.manual || !state.results || state.request!==action.previous)return state;
-      return {...state,request:action.request,results:action.results,required:action.required.length?action.required:undefined};
+      return {...state,request:action.request,results:action.results,note:action.note,required:action.required.length?action.required:undefined};
     case 'manual':
       // Keep the last automatic settings for a return to that criterion, but
       // never revive its candidates, timers or exercise-specific approval.
-      return {...state,required:undefined,manual:action.active,request:{...state.request,aerobicConfirmationKey:undefined},results:null};
+      return {...state,required:undefined,note:undefined,manual:action.active,request:{...state.request,aerobicConfirmationKey:undefined},results:null};
     case 'invalidate':
       // Preserve user input, but detach old timers, proposals and approval.
       return {...state,chatDay:action.chatDay??state.chatDay,request:{...state.request,aerobicConfirmationKey:undefined},results:null};
@@ -40,7 +41,7 @@ export function comparisonReducer(state:Active|null,action:Action):Active|null {
       const editedGoal=state.editedGoal || action.patch.goal!==undefined;
       const request={...state.request,aerobicConfirmationKey:undefined,...action.patch};
       if(!editedGoal)request.goal=comparisonGoal(action.goalLabel,request.objective,request.keepVolume);
-      return {chatDay:state.chatDay,request,editedGoal,results:null,required:action.patch.objective?undefined:state.required};
+      return {chatDay:state.chatDay,request,editedGoal,results:null,note:action.patch.objective || !state.required?undefined:state.note,required:action.patch.objective?undefined:state.required};
     }
     case 'results':
       // Timers refer to a specific immutable request, even if its text repeats.

@@ -10,11 +10,12 @@ import type { FollowUp, Requirement } from './priorityConflict';
 import { sessionTimingReady, totals } from './plan/timing';
 import { matchingOptions } from './requiredSearch';
 import { SearchActions, type SearchProps } from './SearchActions';
+import { searchReport, type SearchContext } from './searchReport';
 import './planReasonChat.css';
 
-type Answer<T>={paused?:boolean;unmet?:Requirement[];focus:T|undefined;matches?:number[];followUp?:FollowUp;lines:{label:string;text:string}[]};
+type Answer<T>={preferred?:Requirement[];paused?:boolean;unmet?:Requirement[];focus:T|undefined;matches?:number[];followUp?:FollowUp;lines:{label:string;text:string}[]};
 type Turn<T>=Answer<T> & {question:string;source:string};
-type Props={member:Member;plan:Plan;option:Alternative;index:number};
+type Props={search?:SearchContext;member:Member;plan:Plan;option:Alternative;index:number};
 const prompts=['장단점은?', '유지되는 건?', '주간 합계는?', '원래대로 하면?'];
 
 function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,warning,answer,goTo,recovery,children}:{
@@ -32,6 +33,7 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
   const [turns,setTurns]=useState<Turn<T>[]>([]);
   const followUp=turns.at(-1)?.followUp;
   const unmet=turns.at(-1)?.unmet;
+  const preferred=turns.at(-1)?.preferred;
   const paused=turns.at(-1)?.paused;
   const checking=!!recovery && !!(unmet || paused);
   const restart='필수 조건 다시 묻기';
@@ -88,7 +90,7 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
       const line=keep?{label:'계속 지킬 조건',text:unmet.map(r=>r.must).join(' · ')+
         (q.startsWith('운동량')?' · 기존 최소량과 함께 지켜요.':' · 아래에서 조건을 선택해 다시 찾거나 직접 수정하세요.')}:
         {label:'필수 조건 확인',text:'검색을 보류했어요. ‘필수 조건 다시 묻기’를 누른 뒤 원하는 조건을 다시 알려 주세요.'};
-      setTurns(old=>[...old.slice(-7),{question,source:'조건 확인',focus:undefined,paused:!keep,unmet:keep?unmet:undefined,lines:[line]}]);
+      setTurns(old=>[...old.slice(-7),{question,source:'조건 확인',focus:undefined,paused:!keep,preferred,unmet:keep?unmet:undefined,lines:[line]}]);
       setText('');
       return;
     }
@@ -143,7 +145,7 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
       {turns.at(-1)?.matches?.map(index=><button type="button" key={index} disabled={busy}
         onClick={()=>goTo(index)}>후보 {index+1} 보기</button>)}
     </div>}
-    {recovery && unmet && <SearchActions {...recovery} member={member} plan={plan} required={unmet}
+    {recovery && unmet && <SearchActions {...recovery} member={member} plan={plan} required={unmet} preferred={preferred}
       disabled={busy || !!text.trim()}/>}
     {recovery && retry && !checking && general && <SearchActions {...recovery} member={member} plan={plan}
       manual={false} disabled={busy || !!text.trim()}/>}
@@ -165,12 +167,19 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
   </div>;
 }
 
-function ComparisonChat({member,plan,option,index}:Props){
+function ComparisonChat({member,plan,option,index,search}:Props){
+  const report=search && searchReport(member,plan,option,search);
   const facts=useMemo(()=>comparisonFacts(plan,option,member),[plan,option,member]);
   return <Thread<Focus> id={'comparison-chat-'+index} subject={option.plan} plan={plan} member={member}
-    initial={<div><strong>달라지는 점</strong><p>{facts.difference}</p></div>}
-    ask={askComparison} warning={comparisonWarning} prompts={prompts}
-    answer={(q,topics,previous)=>comparisonAnswer(facts,q,topics,previous)}/>;
+    initial={<div><strong>달라지는 점</strong><p>{facts.difference}</p>
+      {report && <><strong>새 검색에서 지킨 조건</strong><p>{report.keep}</p><strong>양보한 점</strong><p>{report.cost}</p></>}
+    </div>}
+    ask={askComparison} warning={comparisonWarning} prompts={report?['필수 조건은 지켰나요?','무엇을 양보했나요?',...prompts]:prompts}
+    answer={(q,topics,previous)=>{
+      if(report && /필수|조건|양보|선호|절충|다시 찾/.test(q))return {focus:undefined,lines:[
+        {label:'지킨 조건',text:report.keep},{label:'양보한 점',text:report.cost}]};
+      return comparisonAnswer(facts,q,topics,previous);
+    }}/>;
 }
 
 export function ComparisonDisclosure({open,toggle,...props}:Props & {open:boolean;toggle:()=>void}){

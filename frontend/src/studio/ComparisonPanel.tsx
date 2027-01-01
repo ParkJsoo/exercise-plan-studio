@@ -20,8 +20,8 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
   if(!alternativeRequest)return null;
   const exercise=alternativeSession?.exercises.find(ex=>ex.id===alternativeRequest.exerciseId);
   const weekly=alternativeRequest.scope==='week';
-  const again:SearchAgain=(conditions,change)=>attempt(()=>{
-    searchAgain(conditions,change);
+  const again:SearchAgain=(conditions,change,preferred)=>attempt(()=>{
+    searchAgain(conditions,change,preferred);
     setChatId(undefined);
     focus(change?'.alternative-results':weekly?'#comparison-date':'#comparison-time');
   });
@@ -204,6 +204,7 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
       spacingCount={spacing?.options.length??0} needsConfirmation={!!confirmation && confirmation.key!==alternativeRequest.aerobicConfirmationKey}
       focus={focus} open={chatId===alternativeRequest} toggle={()=>setChatId(id=>id===alternativeRequest?undefined:alternativeRequest)}/>}
     {alternatives.map((option,i) => <AlternativeCard key={option.id} index={i} member={member} plan={plan} option={option}
+      search={comparison.note?{note:comparison.note,required:required??[],request:alternativeRequest}:undefined}
       numbered={alternatives.length>1} onRecordChange={()=>setChatId(id=>id===alternatives?undefined:id)}
       chatOpen={chatId===option.id} onChat={()=>setChatId(id=>id===option.id?undefined:option.id)}
       editedGoal={editedGoal} onChoose={(goToReview,choice)=>attempt(()=>chooseAlternative(choice,goToReview))}/>)}

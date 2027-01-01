@@ -5,8 +5,8 @@ import { requiredSearch, type SearchAgain } from './requiredSearch';
 
 export type SearchProps={member:Member;plan:Plan;request:AlternativeRequest;again:SearchAgain};
 const empty:Requirement[]=[];
-export function SearchActions({plan,member,request,again,required=empty,disabled,manual=true}:SearchProps & {
-  required?:Requirement[];disabled?:boolean;manual?:boolean;
+export function SearchActions({plan,member,request,again,required=empty,preferred,disabled,manual=true}:SearchProps & {
+  required?:Requirement[];preferred?:Requirement[];disabled?:boolean;manual?:boolean;
 }){
   const guide=useMemo(()=>requiredSearch(member,plan,request,required),[member,plan,request,required]);
   if(!manual && !guide.changes.length)return null;
@@ -17,10 +17,10 @@ export function SearchActions({plan,member,request,again,required=empty,disabled
     <div className="retry-actions">
       {guide.changes.map(change=>{
         const caption='targetMinutes' in change?change.targetMinutes+'분으로':'첫 운동일 '+change.targetFirstDate+' ·';
-        return <button key={caption} type="button" disabled={disabled} onClick={()=>again(required,change)}>
+        return <button key={caption} type="button" disabled={disabled} onClick={()=>again(required,change,preferred)}>
           {caption} 다시 찾기</button>;
       })}
-      {manual && <button type="button" disabled={disabled} onClick={()=>again(required)}>
+      {manual && <button type="button" disabled={disabled} onClick={()=>again(required,undefined,preferred)}>
         {week?'첫 운동일':'목표 시간'} 직접 수정</button>}
     </div>
   </div>;

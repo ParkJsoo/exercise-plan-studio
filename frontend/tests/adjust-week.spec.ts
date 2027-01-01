@@ -150,6 +150,10 @@ for (const width of [390,820,1320]) test(width+'px 주간 간격 조정 · 두 �
   await expect(field('옮길 첫 운동일')).toHaveValue('2026-12-29');
   await click('첫 운동일 2026-12-28 · 다시 찾기');
   await expect(results).toBeFocused();
+  await click('차이와 장단점 묻기');
+  await click('무엇을 양보했나요?');
+  await expect(results.getByRole('log')).toContainText('첫 운동일 조건 2026-12-29 → 2026-12-28');
+  await click('차이와 장단점 묻기');
   await expect(field('옮길 첫 운동일')).toHaveValue('2026-12-28');
   await expect(field('유지할 목표')).toHaveValue('합성 직접 입력 목표');
   await expect(field('자동 대안 기준')).toHaveValue('redistribute_week');

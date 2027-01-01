@@ -6,6 +6,7 @@ import { sides } from './sideDose';
 import { allocationLabel } from './inventory';
 import { setupLabel, unresolved } from './tools';
 import { briefMinutes, comparisonChanges, impactTotals } from './impactTotals';
+import type { SearchContext } from './searchReport';
 import { ComparisonDisclosure } from './ComparisonChat';
 import './alternativeImpact.css';
 
@@ -159,8 +160,8 @@ function AlternativeImpact({plan,member,option,changes}: Comparison & {changes:R
   </div>;
 }
 
-export function AlternativeCard({index,member,plan,option:base,editedGoal,numbered,onRecordChange,chatOpen,onChat,onChoose}:Comparison & {
-  editedGoal?:boolean; numbered:boolean; onRecordChange:()=>void; chatOpen:boolean; onChat:()=>void;
+export function AlternativeCard({index,search,member,plan,option:base,editedGoal,numbered,onRecordChange,chatOpen,onChat,onChoose}:Comparison & {
+  search?:SearchContext;editedGoal?:boolean; numbered:boolean; onRecordChange:()=>void; chatOpen:boolean; onChat:()=>void;
   index:number; onChoose:(goToReview:boolean,option:Alternative)=>void;
 }) {
   const id='choice-'+index;
@@ -201,7 +202,7 @@ export function AlternativeCard({index,member,plan,option:base,editedGoal,number
     <AlternativeImpact member={member} plan={plan} option={option} changes={changes}/>
     {showGoals && goals}
     <p className="impact-caution"><strong>확인할 점</strong> · {option.tradeoff}</p>
-    <ComparisonDisclosure key={checked?'record':'base'} plan={plan} option={option} member={member} index={index}
+    <ComparisonDisclosure search={search} key={checked?'record':'base'} plan={plan} option={option} member={member} index={index}
       open={chatOpen} toggle={onChat}/>
     {showGoals && supporting}
     <p className="impact-action-note">적용 후 전체 계획 재검토{reconfirm && ' · 원문 재대조 필요'}</p>

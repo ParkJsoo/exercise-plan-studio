@@ -88,6 +88,8 @@ If no candidate meets all requirements, you can search again with a different ti
 
 New results show only candidates that meet the requirements confirmed in chat. Choose **대화 조건 해제하고 전체 후보 보기** to see all results for the current field values. Running a search leaves the plan unchanged.
 
+Open **차이와 장단점 묻기** on a new result and ask “필수 조건은 지켰나요?” or “무엇을 양보했나요?”. The answer separates changes in search criteria from reductions in the original session.
+
 ## Input and confirmation
 
 1. Enter values without a file or use **결과지 선택** (select report) to open a PNG, JPEG or single-page PDF up to 10 MB.

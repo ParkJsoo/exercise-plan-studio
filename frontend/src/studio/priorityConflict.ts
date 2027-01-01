@@ -2,7 +2,7 @@ import { briefMinutes } from './impactTotals';
 import type { Priority, PriorityFacts } from './priorityAnswers';
 
 type Line={label:string;text:string};
-type Reply={unmet?:Requirement[];focus:undefined;lines:Line[];matches:number[];followUp?:FollowUp};
+type Reply={preferred?:Requirement[];unmet?:Requirement[];focus:undefined;lines:Line[];matches:number[];followUp?:FollowUp};
 export type FollowUp={prompts:string[];placeholder:string;respond:(input:string)=>Reply};
 export type Requirement={key:Priority;must:string;required:number};
 type Rule=Requirement & {name:string;aliases:string[];prefer:string;values:number[]};
@@ -65,7 +65,7 @@ function compareAgain(facts:PriorityFacts,{required,flexible}:Decisions):Reply{
       missed.length?'충족하지 못한 선호 · '+list(missed.map(r=>r.must)):''].filter(Boolean).join(' ')});
   }
   if(matches.length)lines.push({label:'적용 전 확인',text:facts.caution});
-  return {focus:undefined,lines,matches,unmet:matches.length?undefined:required.map(requirement)};
+  return {focus:undefined,lines,matches,unmet:matches.length?undefined:required.map(requirement),preferred:flexible.map(requirement)};
 }
 
 export function startConflict(facts:PriorityFacts,topics:Priority[]):Reply{
