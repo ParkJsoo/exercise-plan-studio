@@ -15,12 +15,13 @@ import './planReasonChat.css';
 
 type Answer<T>={preferred?:Requirement[];paused?:boolean;unmet?:Requirement[];focus:T|undefined;matches?:number[];followUp?:FollowUp;lines:{label:string;text:string}[]};
 type Turn<T>=Answer<T> & {question:string;source:string};
-type Props={search?:SearchContext;member:Member;plan:Plan;option:Alternative;index:number};
+type Props={select:()=>void;search?:SearchContext;member:Member;plan:Plan;option:Alternative;index:number};
 const prompts=['장단점은?', '유지되는 건?', '주간 합계는?', '원래대로 하면?'];
 
-function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,warning,answer,goTo,recovery,children}:{
+function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,warning,answer,goTo,choice,recovery,children}:{
   id:string;subject:object;plan:Plan;member:Member;initial:ReactNode;prompts:string[];
   ask:(question:string,signal:AbortSignal)=>Promise<T[]>;warning:(question:string)=>string|undefined;
+  choice?:{index?:number;count:number;select:(index:number)=>void};
   recovery?:Pick<SearchProps,'request'|'again'>;
   answer:(question:string,topics:T[],previous?:T)=>Answer<T>;goTo?:(index:number)=>void;children?:ReactNode;
 }){
@@ -64,6 +65,21 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
   async function submit(input:string){
     const question=input.trim();
     if(!question || request.current)return;
+    // Selection is an explicit local command. A model reply is never a vote.
+    if(choice && !checking && !followUp){
+      const q=question.normalize('NFKC').replace(/\s/g,'').replace(/[.!]+$/,'');
+      const numbered=/^(?:후보([1-9]\d?)|([1-9]\d?)번(?:후보)?)(?:을|를|으로|로)?(?:선택|선택할게요?|선택해줘|할게요?)$/.exec(q);
+      const here=/^이(?:대안|후보)(?:을|를|으로|로)?(?:선택|선택할게요?|할게요?)$/.test(q);
+      if(numbered || here){
+        const index=numbered?Number(numbered[1]??numbered[2])-1:choice.index;
+        if(index==null || index>=choice.count || (choice.index!=null && choice.index!==index)){
+          setNotice('비교표에 표시된 후보를 확인하고 해당 대안에서 선택해 주세요.');
+          return;
+        }
+        setNotice('');setText('');choice.select(index);
+        return;
+      }
+    }
     const hold=warning(question);
     setNotice(hold??'');
     if(hold){
@@ -142,13 +158,17 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
       </div>)}
     </div>
     {goTo && !!turns.at(-1)?.matches?.length && <div className="retry-actions" role="group" aria-label="해당 후보로 이동">
-      {turns.at(-1)?.matches?.map(index=><button type="button" key={index} disabled={busy}
-        onClick={()=>goTo(index)}>후보 {index+1} 보기</button>)}
+      {turns.at(-1)?.matches?.map(index=><span key={index} className="candidate-actions">
+        <button type="button" disabled={busy} onClick={()=>goTo(index)}>후보 {index+1} 보기</button>
+        {choice && <button type="button" disabled={busy || !!text.trim()} onClick={()=>choice.select(index)}>후보 {index+1} 선택</button>}
+      </span>)}
     </div>}
     {recovery && unmet && <SearchActions {...recovery} member={member} plan={plan} required={unmet} preferred={preferred}
       disabled={busy || !!text.trim()}/>}
     {recovery && retry && !checking && general && <SearchActions {...recovery} member={member} plan={plan}
       manual={false} disabled={busy || !!text.trim()}/>}
+    {choice?.index!=null && <button type="button" className="primary" disabled={busy || !!text.trim()}
+      onClick={()=>choice.select(choice.index!)}>이 대안 선택</button>}
     {!checking && children}
     <div className="reason-prompts" role="group" aria-label={followUp?'충돌 조건 확인':'추천 질문'}>
       {displayed.map(prompt=><button type="button" key={prompt}
@@ -167,10 +187,10 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
   </div>;
 }
 
-function ComparisonChat({member,plan,option,index,search}:Props){
+function ComparisonChat({member,plan,option,index,search,select}:Props){
   const report=search && searchReport(member,plan,option,search);
   const facts=useMemo(()=>comparisonFacts(plan,option,member),[plan,option,member]);
-  return <Thread<Focus> id={'comparison-chat-'+index} subject={option.plan} plan={plan} member={member}
+  return <Thread<Focus> choice={{index,count:index+1,select}} id={'comparison-chat-'+index} subject={option.plan} plan={plan} member={member}
     initial={<div><strong>달라지는 점</strong><p>{facts.difference}</p>
       {report && <><strong>새 검색에서 지킨 조건</strong><p>{report.keep}</p><strong>양보한 점</strong><p>{report.cost}</p></>}
     </div>}
@@ -236,7 +256,8 @@ export function RetryDisclosure({open,toggle,focus,again,...context}:RetryContex
   </section>;
 }
 
-export function PriorityDisclosure({plan,member,options,open,toggle,focus,request,again}:SearchProps & {
+export function PriorityDisclosure({plan,member,options,open,toggle,focus,request,again,select}:SearchProps & {
+  select:(index:number)=>void;
   options:Alternative[];open:boolean;toggle:()=>void;focus:(target:string)=>void;
 }){
   const facts=useMemo(()=>open?priorityFacts(plan,options,member):null,[plan,options,member,open]);
@@ -249,6 +270,6 @@ export function PriorityDisclosure({plan,member,options,open,toggle,focus,reques
       initial={<div><strong>무엇을 우선할까요?</strong><p>{facts.intro}</p></div>}
       prompts={facts.prompts} ask={askPriority} warning={priorityWarning}
       answer={(q,topics,previous)=>priorityAnswer(facts,q,topics,previous)}
-      goTo={index=>focus('#choice-'+index)}/>}
+      choice={{count:options.length,select}} goTo={index=>focus('#choice-'+index)}/>}
   </section>;
 }

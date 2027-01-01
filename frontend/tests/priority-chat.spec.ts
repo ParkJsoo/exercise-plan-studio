@@ -298,7 +298,7 @@ test('조건 확인은 로컬 대화에서만 진행하고 취소·다시 선택
   await expect(group).toHaveCount(0);
   await click(both);await click('유산소 시간 필수');await click('세트 수 양보 가능');
   await click(confirm);
-  await expect(link.getByRole('button')).toHaveCount(1);
+  await expect(link.getByRole('button',{name:/보기$/})).toHaveCount(1);
   await click('후보 2 보기');
   await expect(page.locator('#choice-1')).toBeFocused();
   await expect(target).toHaveValue('17');
@@ -359,4 +359,41 @@ test('필수 조건을 유지한 새 검색은 직접 지정한 목표·최소�
   await expect(cards).toHaveCount(2);
   await expect(target).toHaveValue('19');
   await expect(page.getByRole('group',{name:'검색에 유지하는 필수 조건'})).toHaveCount(0);
+});
+
+test('대화에서 후보 선택은 명시적 확인 후에만 적용하고 취소와 이전 결과 폐기를 구분한다',async({page})=>{
+  const {chat,send,click,input,target}=await open(page);
+  const walk=page.getByLabel(/^\d+번 걷기 시간 \(분\)$/);
+  const modal=page.getByRole('dialog',{name:/후보 .* 적용 전 확인/});
+  const sent:string[]=[];
+  await page.route('**/consultation/priority-topics',async route=>{
+    sent.push(route.request().postData()!);
+    await route.fulfill({json:{model:'mock',topics:['sets']}});
+  });
+  await chat.getByRole('checkbox').check();
+  for(const q of ['후보 2 선택하지 마','후보 1 선택?','후보 9 선택','후보 2 선택하고 바로 확정해']){
+    await send(q);await expect(modal).toHaveCount(0);
+  }
+  await send('후보 2 선택');
+  await expect(modal).toContainText('후보 2 적용 전 확인');
+  await expect(modal).toContainText('15분 42초');
+  await expect(walk).toHaveValue('7');
+  await page.keyboard.press('Escape');
+  await expect(modal).toHaveCount(0);
+  await expect(target).toHaveValue('17');
+  await expect(input).toHaveValue('');
+  await click('세트 수 우선');await click('후보 1 선택');
+  await modal.getByRole('button',{name:'돌아가기'}).click();
+  await expect(walk).toHaveValue('7');
+  expect(sent).toEqual([]);
+  const first=page.locator('.alternative-card').first();
+  await first.getByRole('button',{name:'차이와 장단점 묻기'}).click();
+  await click('이 대안 선택');
+  await expect(modal).toContainText('4분 6초');
+  await click('초안에 적용하고 재검토');
+  await expect(modal).toHaveCount(0);
+  await expect(walk).toHaveValue('4.1');
+  await expect(page.locator('.alternative-results')).toHaveCount(0);
+  await click('대안 적용 전으로 되돌리고 재검토');
+  await expect(walk).toHaveValue('7');
 });

@@ -7,6 +7,7 @@ import { allocationLabel } from './inventory';
 import { setupLabel, unresolved } from './tools';
 import { briefMinutes, comparisonChanges, impactTotals } from './impactTotals';
 import type { SearchContext } from './searchReport';
+import { ConfirmAlternative } from './ConfirmAlternative';
 import { ComparisonDisclosure } from './ComparisonChat';
 import './alternativeImpact.css';
 
@@ -160,7 +161,8 @@ function AlternativeImpact({plan,member,option,changes}: Comparison & {changes:R
   </div>;
 }
 
-export function AlternativeCard({index,search,member,plan,option:base,editedGoal,numbered,onRecordChange,chatOpen,onChat,onChoose}:Comparison & {
+export function AlternativeCard({index,search,selecting,onSelect,onCancel,member,plan,option:base,editedGoal,numbered,onRecordChange,chatOpen,onChat,onChoose}:Comparison & {
+  selecting:boolean;onSelect:()=>void;onCancel:()=>void;
   search?:SearchContext;editedGoal?:boolean; numbered:boolean; onRecordChange:()=>void; chatOpen:boolean; onChat:()=>void;
   index:number; onChoose:(goToReview:boolean,option:Alternative)=>void;
 }) {
@@ -202,7 +204,9 @@ export function AlternativeCard({index,search,member,plan,option:base,editedGoal
     <AlternativeImpact member={member} plan={plan} option={option} changes={changes}/>
     {showGoals && goals}
     <p className="impact-caution"><strong>확인할 점</strong> · {option.tradeoff}</p>
-    <ComparisonDisclosure search={search} key={checked?'record':'base'} plan={plan} option={option} member={member} index={index}
+    {selecting && <ConfirmAlternative plan={plan} member={member} option={option} index={index}
+      search={search} cancel={onCancel} apply={()=>{onCancel();onChoose(false,option);}}/>}
+    <ComparisonDisclosure select={onSelect} search={search} key={checked?'record':'base'} plan={plan} option={option} member={member} index={index}
       open={chatOpen} toggle={onChat}/>
     {showGoals && supporting}
     <p className="impact-action-note">적용 후 전체 계획 재검토{reconfirm && ' · 원문 재대조 필요'}</p>

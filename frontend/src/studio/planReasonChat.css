@@ -105,3 +105,9 @@
 .studio .required-search {display:grid;gap:8px;padding:12px;border-radius:10px;background:#f6faf8;line-height:1.55;word-break:keep-all}
 .studio .required-search .retry-actions {border:0;padding:0}
 .studio .required-search strong {color:#205746}
+.studio .candidate-actions {display:flex;flex-wrap:wrap;gap:6px}
+.studio .confirm-alternative {margin:auto;width:min(480px,92vw);max-height:85dvh;overflow:auto;border:1px solid #88bca9;border-radius:14px;padding:20px;color:inherit;line-height:1.6;overflow-wrap:anywhere}
+.studio .confirm-alternative::backdrop {background:rgb(15 36 29 / 45%)}
+.studio .confirm-alternative h4 {margin:14px 0 3px;color:#205746}
+.studio .confirm-alternative .button-row {margin-top:20px}
+.studio .confirm-alternative button {min-height:44px}

@@ -1752,6 +1752,16 @@ for (const width of [390, 768, 1440]) test(width+'px 기존 계획 교체 · 새
   await expect(option).toContainText('교체 운동의 시작량 · 3세트 × 7회 · 휴식 75초 · 의자');
   await expect(option.locator('.impact-exercise')).toContainText('2세트 × 5회 → 3세트 × 7회');
   await expect(option.locator('.impact-exercise')).toContainText('60초 × 1회 → 75초 × 2회');
+  if(width===1440){
+    await click('차이와 장단점 묻기');
+    await click('이 대안 선택');
+    const modal=page.getByRole('dialog',{name:/적용 전 확인/});
+    await expect(modal).toContainText('2026-12-30 회차');
+    await expect(modal).toContainText('의자 앉았다 일어나기 (의자)');
+    await expect(modal).toContainText('선택한 시작량 반영 · 3세트 × 7회 · 휴식 75초');
+    await click('돌아가기');
+    await click('차이와 장단점 묻기');
+  }
   await expect(option.locator('.impact-scope').filter({hasText:'계획 1주차 합계'})).toContainText('1분 30초 → 3분 33초');
   await expect(field('세트당 반복')).toHaveValue('5');
   await expect(source).toBeChecked();
@@ -2465,6 +2475,16 @@ for (const width of [390, 768, 1440]) test(width+'px 기존 계획 · 교체 운
   await toggle.check();
   await expect(option.locator('.impact-exercise')).toContainText('2세트 × 5회 → 3세트 × 7회');
   await expect(option.locator('.impact-exercise')).toContainText('60초 × 1회 → 75초 × 2회');
+  if(width===1440){
+    await click('차이와 장단점 묻기');
+    await click('이 대안 선택');
+    const modal=page.getByRole('dialog',{name:/적용 전 확인/});
+    await expect(modal).toContainText('2026-12-30 회차');
+    await expect(modal).toContainText('의자 앉았다 일어나기 (의자)');
+    await expect(modal).toContainText('실제 수행 기록 반영 · 3세트 × 7회 · 휴식 75초');
+    await click('돌아가기');
+    await click('차이와 장단점 묻기');
+  }
   await expect(option.locator('.impact-scope').filter({hasText:'계획 1주차 합계'})).toContainText('1분 30초 → 3분 33초');
   await expect(field('세트당 반복')).toHaveValue('5');
   await expect(source).toBeChecked();

@@ -97,8 +97,9 @@ test('운동 교체로 비워지는 실행량과 장비 변경을 적용 전에 
   await click('운동계획 초안 만들기');
   await page.getByText('회원 정보 확인·수정',{exact:true}).click();
   await page.getByRole('checkbox',{name:'체스트 프레스 머신',exact:true}).check();
-  const wall=page.locator('.exercise-card').filter({has:page.getByText('벽 밀기',{exact:true})});
+  const wall=page.locator('.exercise-card').filter({has:page.getByText(/^(개인 )?벽 밀기$/)});
   await wall.locator('summary').click();
+  await wall.locator('input[id$="-name"]').fill('개인 벽 밀기');
   await wall.getByRole('button',{name:'운동 대안 비교',exact:true}).click();
   await click('장비 변경');
   await expect(f('바꿀 장비 (선택)')).toBeFocused();
@@ -117,6 +118,12 @@ test('운동 교체로 비워지는 실행량과 장비 변경을 적용 전에 
   await expect(scope.locator('.impact-line').filter({hasText:'예상 시간'})).toContainText('계산 대기');
   await expect(scope.locator('.impact-line').filter({hasText:'유산소'})).toContainText(/분 유지/);
   await card.screenshot({path:info.outputPath('compare-exercise.png')});
+  await click('차이와 장단점 묻기');
+  await click('이 대안 선택');
+  const modal=page.getByRole('dialog',{name:/적용 전 확인/});
+  await expect(modal).toContainText('머신 체스트 프레스 (체스트 프레스 머신)');
+  await expect(modal).not.toContainText('개인 벽 밀기');
+  await click('돌아가기');
   await click('적용하고 계속 편집');
   await expect(page.locator('.alternative-undo')).toBeFocused();
   await expect(wall).toHaveCount(0);

@@ -93,7 +93,13 @@ export function comparisonFacts(plan:Plan,option:Alternative,member:Member):Reco
     const pair=first.exercises[0];
     if(!pair)return facts;
     const from=movement(pair.before), to=movement(pair.after);
-    facts.difference=(from&&to?from+' → '+to:'선택한 운동 교체')+' · '+m.time;
+    const card=CARDS.find(c=>c.id===pair.after.cardId && c.name===to && c.equipment===pair.after.equipment);
+    const replacement=(from??'선택한 운동')+' → '+(to??'교체 운동')+(card?' ('+card.equipment+')':'');
+    const {sets,reps,restSeconds}=pair.after;
+    const record=pair.after.startBinding
+      ? (pair.after.startBinding.observed?'실제 수행 기록 반영':'선택한 시작량 반영')+' · '+sets+'세트 × '+reps+'회 · 휴식 '+restSeconds+'초'
+      : '교체 후 분량 확인 필요';
+    facts.difference=[replacement,record,m.time].join(' · ');
     const same=pair.before.purpose.trim() && pair.before.purpose===pair.after.purpose;
     facts.keep=same?'교체하는 운동의 목적과 다른 회차는 그대로예요.':'다른 회차는 그대로예요.';
     facts.benefit=same?'움직임의 목적을 유지하면서 다른 동작을 선택할 수 있어요.':'다른 회차를 바꾸지 않고 이 동작만 교체할 수 있어요.';

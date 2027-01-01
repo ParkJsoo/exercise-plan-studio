@@ -90,6 +90,8 @@ New results show only candidates that meet the requirements confirmed in chat. C
 
 Open **차이와 장단점 묻기** on a new result and ask “필수 조건은 지켰나요?” or “무엇을 양보했나요?”. The answer separates changes in search criteria from reductions in the original session.
 
+Type “후보 2 선택” in the priority chat or choose **이 대안 선택** in the candidate chat. Review the changes and cautions, then choose **돌아가기** to cancel or **초안에 적용하고 재검토** to update and recheck the draft. Client approval remains separate.
+
 ## Input and confirmation
 
 1. Enter values without a file or use **결과지 선택** (select report) to open a PNG, JPEG or single-page PDF up to 10 MB.

@@ -17,6 +17,10 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
   const {alternativeRequest,alternativeSession,alternatives,canCompareStart,confirmation,needsNewEquipment,manual,editedGoal,
     needsSessionTiming,ready,search,searchAgain,required,selectAlternativeObjective,showSpacing,spacing,updateAlternative}=comparison;
   const [chatId,setChatId]=useState<string|AlternativeRequest|Alternative[]>();
+  const [pending,setPending]=useState<{options:Alternative[];index:number}>();
+  function select(index:number){
+    if(alternatives?.[index])setPending({options:alternatives,index});
+  }
   if(!alternativeRequest)return null;
   const exercise=alternativeSession?.exercises.find(ex=>ex.id===alternativeRequest.exerciseId);
   const weekly=alternativeRequest.scope==='week';
@@ -198,14 +202,16 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
         ? <button id="comparison-purpose" type="button" onClick={()=>leave(target+' input[id$="-purpose"]')}>운동 목적 입력</button>
         : <button type="button" onClick={edit}>{editLabel}</button>}
     </div>}
-    {!required && alternatives.length>1 && <PriorityDisclosure request={alternativeRequest} again={again} plan={plan} member={member} options={alternatives}
+    {!required && alternatives.length>1 && <PriorityDisclosure select={select} request={alternativeRequest} again={again} plan={plan} member={member} options={alternatives}
       open={chatId===alternatives} toggle={()=>setChatId(id=>id===alternatives?undefined:alternatives)} focus={focus}/>}
     {!required && <RetryDisclosure again={again} plan={plan} member={member} request={alternativeRequest} options={alternatives}
       spacingCount={spacing?.options.length??0} needsConfirmation={!!confirmation && confirmation.key!==alternativeRequest.aerobicConfirmationKey}
       focus={focus} open={chatId===alternativeRequest} toggle={()=>setChatId(id=>id===alternativeRequest?undefined:alternativeRequest)}/>}
     {alternatives.map((option,i) => <AlternativeCard key={option.id} index={i} member={member} plan={plan} option={option}
       search={comparison.note?{note:comparison.note,required:required??[],request:alternativeRequest}:undefined}
-      numbered={alternatives.length>1} onRecordChange={()=>setChatId(id=>id===alternatives?undefined:id)}
+      numbered={alternatives.length>1} selecting={pending?.options===alternatives && pending.index===i}
+      onSelect={()=>select(i)} onCancel={()=>setPending(undefined)}
+      onRecordChange={()=>{setPending(undefined);setChatId(id=>id===alternatives?undefined:id);}}
       chatOpen={chatId===option.id} onChat={()=>setChatId(id=>id===option.id?undefined:option.id)}
       editedGoal={editedGoal} onChoose={(goToReview,choice)=>attempt(()=>chooseAlternative(choice,goToReview))}/>)}
     </div>}
