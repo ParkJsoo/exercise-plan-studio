@@ -22,6 +22,24 @@ function rehabMember(): Member {
 }
 const blockers = (user: Member, plan: Plan) => reviewPlan(user, plan).findings.filter((finding) => finding.blocking);
 
+test('검토 단계가 달라도 지적 순서와 이동 대상, 회차 간 중복 검사를 유지한다', () => {
+  const user = member();
+  const plan = generatePlan(user, '2026-12-11', 1);
+  const [first, second] = plan.sessions;
+  second.exercises[0].id = first.exercises[0].id;
+  const input = {...user, age: null, daysPerWeek: 1, availableWeekdays: [1]};
+  const {findings} = reviewPlan(input, plan);
+  expect(findings.map(f => f.id)).toEqual(findings.map((_, i) => 'finding-' + (i + 1)));
+  const titles = ['나이 확인 필요', '운동 가능 요일 밖', '운동 식별자 중복', '1주 횟수 제한 초과'];
+  const selected = findings.filter(f => titles.includes(f.title));
+  expect([...new Set(selected.map(f => f.title))]).toEqual(titles);
+  expect(selected[0]).toMatchObject({memberField: 'age', blocking: true});
+  expect(selected.find(f => f.title === '운동 식별자 중복')).toMatchObject({
+    sessionId: second.id, exerciseId: second.exercises[0].id, blocking: true,
+  });
+  expect(findings.some(f => f.status === 'clear')).toBe(false);
+});
+
 test("이름이 다른 수기 운동은 중복에서 제외하고 같은 운동의 수기 표기는 중복으로 확인한다", () => {
   const user = member(), plan = generatePlan(user, "2026-12-11", 1);
   const session = plan.sessions[0];
