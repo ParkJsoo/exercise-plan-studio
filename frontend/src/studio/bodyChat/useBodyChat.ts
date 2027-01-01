@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { BodyMeasurement } from '../bodyMeasurement';
 import type { Field } from './interview';
 import { assistanceRequest } from './client';
-import { type Assistance, choose, exclude, initial, measurement, prepare, reply, resolve, skip } from './session';
+import { type Assistance, choose, exclude, initial, isTimeDraft, measurement, prepare, reply, resolve, retryDuration, skip } from './session';
 
 export function useBodyChat(seed=initial,prompt?:string) {
   // Home suggestions use the same local path as a quick reply, only on entry.
@@ -52,19 +52,27 @@ export function useBodyChat(seed=initial,prompt?:string) {
         if (pending.current===controller) { pending.current=null; setBusy(false); }
       }
     }
-    if (!quick) setInput('');
+    const result=reply(session,plan,assistance);
+    if(!quick && result.turns.at(-1)?.answer===retryDuration)setStatus(retryDuration);
+    else if(!quick)setInput('');
     if (session.body && plan.revoke)
       setStatus('이전 수치 사용을 멈췄어요. 결과지 입력에서 정정한 값을 다시 확인해 주세요.');
-    setSession(reply(session,plan,assistance));
+    setSession(result);
+  }
+  function clearRetry(replacingTime=false){
+    if(status===retryDuration || (replacingTime && isTimeDraft(input))){
+      setStatus('');
+      setInput('');
+    }
   }
   return {
     session,busy,ai,setAI,input,status,cancel,changeBody,
     type:(value:string)=>{setInput(value);setStatus('');},
     send:()=>submit(input),quick:(text:string)=>submit(text,true),
-    select:(field:Field,value:string)=>setSession(old=>choose(old,field,value)),
+    select:(field:Field,value:string)=>{clearRetry(field==='minutes' && !!value);setSession(old=>choose(old,field,value));},
     exclude:(field:Field)=>setSession(old=>exclude(old,field)),
     confirm:(accept:boolean,field?:Field)=>setSession(old=>resolve(old,accept,field)),
-    skip:()=>setSession(skip),
+    skip:()=>{clearRetry();setSession(skip);},
     hold:(question:string)=>setSession(old=>({...old,phase:'held',done:false,
       turns:[...old.turns,{topic:'safety',method:'기본 안내',question,answer:'운동계획을 보류했어요. 불편과 제한을 전문가와 먼저 확인하세요.'}]})),
     resume:()=>setSession(old=>({...old,done:false})),

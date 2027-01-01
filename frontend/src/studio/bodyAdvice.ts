@@ -9,6 +9,7 @@ export const source = 'https://inbodyusa.com/blogs/inbodyblog/genetics-and-body-
 
 // Accept only explicit, complete statements. Do not extract numbers from ranges or negations.
 export function setting(text:string, currentTime?:string) {
+  if(/\d\s+\d/.test(text.normalize('NFKC')))return;
   const q=text.normalize('NFKC').replace(/\s/g,'').replace(/[.!]+$/,'');
   const change=q.match(/^(\d{1,3}분)(?:이|가)?아니(?:라|고)([1-9]\d{0,2}분)(?:씩)?(?:이에요|입니다|이요|요|가능해요|할수있어요)?$/);
   if(change?.[2] && change[1]===currentTime) return {time:change[2]};

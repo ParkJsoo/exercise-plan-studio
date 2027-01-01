@@ -8,7 +8,7 @@ import { nextField } from './bodyChat/interview';
 import { ExercisePanel } from './bodyChat/ExercisePanel';
 import {storageKey, type PersonalWeek} from './personal/records';
 import type {WeekPanel} from './personal/WeekPanel';
-import { asksForWeek, initial as emptySession, type Session } from './bodyChat/session';
+import { asksForWeek, initial as emptySession, retryDuration, type Session } from './bodyChat/session';
 import { useBodyChat } from './bodyChat/useBodyChat';
 import './bodyChat.css';
 
@@ -76,8 +76,9 @@ export function BodyChat({close,start,prompt,initial,initialWeek,renderActions}:
   },[session,editing,busy,status,welcome,ai]);
 
   const savedWeek=lastSave?.session===session?lastSave.week:undefined;
-  const ready=!!renderActions && exercise && !busy && !input.trim() && !session.pending && !session.editing &&
+  const complete=!!renderActions && exercise && !busy && !session.pending && !session.editing &&
     (done || !nextField(session)) && Object.keys(session.answers).length>0;
+  const ready=complete && !input.trim();
   const prior=useRef(turns.at(-1));
   useEffect(()=>{
     const latest=turns.at(-1);
@@ -111,6 +112,20 @@ export function BodyChat({close,start,prompt,initial,initialWeek,renderActions}:
     close();
   }
   const button = (label:string) => <button type="button" key={label} disabled={busy} onClick={()=>void quick(label)}>{label}</button>;
+  const answering=exercise && !session.pending ? nextField(session) : undefined;
+  const composer=!done && <form className={exercise?"bc-inline":"bc-form"} onSubmit={event=>{event.preventDefault();void send();}}>
+        {exercise && <label htmlFor="bc-answer-input">{answering?'직접 답하기':'질문하거나 답변 바꾸기'}</label>}
+        <div className="bc-compose">
+          <input id="bc-answer-input" aria-label={exercise?'운동 상담 답변 또는 체성분 질문':'체성분 질문'} maxLength={160} readOnly={busy} value={input} autoComplete="off"
+            onKeyDown={e=>{if(e.key==='Enter' && e.nativeEvent.isComposing)e.preventDefault();}}
+            placeholder={answering==='minutes'?'예) 35분, 한 시간':exercise?'여기에 입력하세요':'체성분에 대해 물어보세요'} onChange={event=>{type(event.target.value);}}/>
+          {busy ? <button type="button" key="cancel" onClick={cancel}>중단</button> :
+            <button className="primary" type="submit" key="send" disabled={!input.trim()} aria-label="질문 보내기">{exercise?'보내기':<ArrowUp size={20}/>}</button>}
+        </div>
+        {busy && <p role="status">로컬 AI가 질문을 읽고 있어요…</p>}
+        {status && <p role="status">{status}</p>}
+        {complete && !ready && <p role="status">작성 중인 내용을 보내거나 지우면 내 계획을 열 수 있어요.</p>}
+      </form>;
   return <dialog className="body-chat" ref={dialog} aria-label={exercise?'운동 상담 및 체성분 상담':'체성분 상담'} onCancel={event=>{
     if (event.target!==event.currentTarget) return;
     event.preventDefault();
@@ -142,7 +157,7 @@ export function BodyChat({close,start,prompt,initial,initialWeek,renderActions}:
           <p>결과지가 없어도 괜찮아요. 질문을 직접 쓰거나 아래에서 골라 보세요.</p>
           <div className="bc-choices"><ReplyButtons options={suggestions} disabled={busy} onSelect={quick}/></div>
         </div>}
-        {turns.map((turn,i)=><div key={i}>
+        {turns.map((turn,i)=>status===retryDuration && i===turns.length-1 ? null : <div key={i}>
           {turn.question && <p className="bc-question">{turn.question}</p>}
           <div className="bc-answer">
             <small>{turn.method}</small>
@@ -150,9 +165,9 @@ export function BodyChat({close,start,prompt,initial,initialWeek,renderActions}:
             {turn.method==='이전 질문' && <button type="button" disabled={busy} onClick={()=>{if(!input || window.confirm('작성 중인 질문을 바꿀까요?'))type(turn.question);}}>질문 불러오기</button>}
           </div>
         </div>)}
-        <ExercisePanel session={session} busy={busy} select={select} confirm={confirm} exclude={exclude} skip={skip}/>
-        {busy && <p role="status">로컬 AI가 질문을 읽고 있어요…</p>}
-        {status && <p role="status">{status}</p>}
+        <ExercisePanel session={session} busy={busy} select={select} confirm={confirm} exclude={exclude} skip={skip}>
+          {exercise && composer}
+        </ExercisePanel>
         <div className="bc-choices">
           {ready && <>
             <button type="button" className="bc-continue" disabled={planning} aria-haspopup="dialog" onClick={()=>setPlanning(true)}>
@@ -167,18 +182,12 @@ export function BodyChat({close,start,prompt,initial,initialWeek,renderActions}:
         </div>
         {loadError && <p role="alert">계획을 열지 못했어요. 연결을 확인한 뒤 다시 시도하세요.</p>}
       </div>
-      {!done && <form className="bc-form" onSubmit={event=>{event.preventDefault();void send();}}>
-        <div className="bc-compose">
-          <input aria-label={exercise?'운동 상담 답변 또는 체성분 질문':'체성분 질문'} maxLength={160} readOnly={busy} value={input} autoComplete="off"
-            onKeyDown={e=>{if(e.key==='Enter' && e.nativeEvent.isComposing)e.preventDefault();}}
-            placeholder={exercise?'답변을 적거나 체성분을 물어보세요':'체성분에 대해 물어보세요'} onChange={event=>{type(event.target.value);}}/>
-          {busy ? <button type="button" key="cancel" onClick={cancel}>중단</button> :
-            <button className="primary" type="submit" key="send" disabled={!input.trim()} aria-label="질문 보내기"><ArrowUp size={20}/></button>}
-        </div>
-        {localDevice() && <label><input type="checkbox" checked={ai} disabled={busy} onChange={event=>setAI(event.target.checked)}/>
-          이 기기의 AI로 설명과 다음 질문 고르기</label>}
+      {!exercise && composer}
+      {!done && localDevice() && <div className="bc-settings">
+        <label><input type="checkbox" checked={ai} disabled={busy} onChange={event=>setAI(event.target.checked)}/>
+          이 기기의 AI로 설명과 다음 질문 고르기</label>
         {ai && <small>현재 한글 문장과 질문 항목, 응답 여부, 일정과 운동을 이어가기 어려운 점에 관한 단서를 이 기기의 서버로 보내요. 이름과 연락처는 빼주세요.</small>}
-      </form>}
+      </div>}
       <div className="bc-foot"><span>닫으면 저장하지 않은 대화와 입력 자료가 지워져요.</span>
         <a href={source} target="_blank" rel="noopener noreferrer">인바디 지표 설명 근거 ↗</a></div>
     </>}

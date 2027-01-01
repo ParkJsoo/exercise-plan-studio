@@ -1,5 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
-import {initial,prepare,reply,type Session} from '../src/studio/bodyChat/session';
+import {initial,prepare,reply,choose,type Session} from '../src/studio/bodyChat/session';
 import {weekMember} from '../src/studio/personal/planBridge';
 import {seoulDate} from '../src/studio/dates';
 import {validate} from '../src/studio/personal/recordsSchema';
@@ -9,6 +9,63 @@ const complete:Session={...initial,phase:'exercise',answers:{goal:'체력 키우
   minutes:'20분',frequency:'주 2회',weekdays:'월·금',equipment:'장비 없음'}};
 const password='personal-week-example-only';
 const day=seoulDate();
+
+test('한 번에 낼 수 있는 시간만 분으로 환산하고 다른 질문이나 불분명한 답은 확정하지 않는다',()=>{
+  const active:Session={...initial,phase:'exercise',answers:{goal:'체력 키우기',activity:'생활 속 걷기',place:'집'}};
+  const send=(state:Session,text:string)=>reply(state,prepare(state,text));
+  for(const [text,minutes] of Object.entries({'한시간':60,'한 시간':60,'1시간':60,'한 시간이요':60,'한 시간 하고싶어요':60,'1시간 할래요':60,'1시간 30분씩':90,'1시간 15분':75,
+    '한 시간 반':90,'두 시간':120,'4시간':240,'45분':45,'35':35,'45분 하고 싶어요':45})){
+    const session=send(active,text);
+    expect(session.answers.minutes,text).toBe(minutes+'분');
+    expect(session.turns.at(-1)?.question).toBe(text);
+    expect(weekMember({...complete,answers:{...complete.answers,minutes:session.answers.minutes},turns:session.turns},43,day).minutes).toBe(minutes);
+  }
+  const edited=choose(complete,'minutes','');
+  expect(send(edited,'한시간').answers.minutes).toBe('60분');
+  for(const text of ['45분이나 한시간','15 5분','15 5분 가능해요','집에서 15 5분 가능해요','45분, 한 시간','1시간 60분','1시간 반은 못해요','한 시간인가요?','0','241분','4시간 반','한 시간 전에는 걸었어요']){
+    expect(send(edited,text).answers.minutes,text).toBe('20분');
+    expect(send(edited,text).pending?.minutes,text).toBeUndefined();
+  }
+  for(const text of ['한시간','45'])expect(send({...active,answers:{}},text).answers.minutes).toBeUndefined();
+  const limited=send(edited,'30분까지');
+  expect(limited.turns.at(-1)?.question).toBe('30분까지');
+  expect(()=>weekMember(choose(limited,'minutes','60분'),43,day)).toThrow(/제한/);
+  expect(send(active,'한 시간 운동하면 무릎이 아파요').phase).toBe('held');
+});
+
+test('시간 선택지 아래에서 다시 입력하고 5번 질문과 생성된 계획까지 이어진다',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  await page.goto('/');
+  for(const name of ['운동계획 상담 바로 시작','체력 키우기','생활 속 걷기','집'])await click(name);
+  const panel=page.getByRole('region',{name:'운동 상담 내용'});
+  const input=panel.getByRole('textbox');
+  await expect(input).toBeInViewport();
+  await expect(panel.getByText('직접 답하기')).toBeVisible();
+  await click('45분');
+  await expect(panel).toContainText('가능 시간 · 45분');
+  await click('가능 시간 수정');
+  await click('1시간');
+  await expect(panel).toContainText('가능 시간 · 60분');
+  await click('가능 시간 수정');
+  await input.fill('45분 또는 한시간');
+  await click('질문 보내기');
+  await expect(panel.getByRole('status')).toContainText('한 가지 시간');
+  await expect(input).toHaveValue('45분 또는 한시간');
+  await input.fill('45분 또는 한시');
+  await click('45분');
+  await expect(input).toHaveValue('');
+  await click('가능 시간 수정');
+  await input.fill('한시간');
+  await input.press('Enter');
+  await expect(panel).toContainText('가능 시간 · 60분');
+  await expect(panel).toContainText('기본 질문 5 / 5');
+  for(const name of ['운동 처음','주 2회','월','금','요일 확인','장비 없음','내 계획 만들기'])await click(name);
+  await page.getByLabel('만 나이').fill('43');
+  await page.getByLabel('둘 다 없어요').check();
+  await click('일주일 계획 받기');
+  await expect(page.getByText(/회당 최대 60분/)).toBeVisible();
+});
 
 test('운동계획 요청과 측정값 정정, 보류를 구분한다',()=>{
   for(const message of ['43세인데 혼자 할 수 있는 일주일 계획을 받을 수 있나요?','혼자 운동하고 싶어요. 어떤 운동부터 하면 되나요?','일주일 운동 계획을 짜 주세요. 첫날 걷기는 6분만 할게요.']){

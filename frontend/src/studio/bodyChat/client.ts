@@ -24,7 +24,7 @@ async function askLocal(text: string, signal: AbortSignal): Promise<ExplanationT
 // the latest eligible answer cross the boundary, never the report or history.
 export function followupRequest(state:Session, plan:Plan):RequestBody|null {
   const {question,topic,schedule,asked,proposals}=plan;
-  if(isPlanField(asked) || planFields.some(k=>proposals[k]))return null;
+  if(plan.invalidDuration || isPlanField(asked) || planFields.some(k=>proposals[k]))return null;
   if(state.done || plan.timeline?.kind==='unclear' || aboutSomeoneElse(question) || plan.revoke || topic!=='exercise' || schedule || plan.correction || state.pending || state.phase==='held' ||
     !canAskLocal(question,'unknown') || !maySendAnswer(question)) return null;
   if(/^(?:네|예|아뇨|아니요|맞아요|잠시만요|잠깐만요|음+|글쎄요|모르겠어요)[.!]*$/.test(question.replace(/\s/g,'')))return null;

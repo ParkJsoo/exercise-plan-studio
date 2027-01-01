@@ -59,9 +59,14 @@ body:has(.body-chat[open]) { overflow:hidden }
 .bc-form { border-top:1px solid var(--line); padding:16px var(--gutter) 0 }
 .studio .bc-compose input { min-width:0; flex:1; font-size:16px; padding:12px 16px; border-radius:16px; min-height:50px }
 .studio .bc-compose button { min-width:50px; min-height:50px; border-radius:16px }
-.bc-form label { display:flex; width:fit-content; align-items:center; gap:8px; min-height:var(--target); font-size:14px; cursor:pointer }
-.studio .bc-form input[type=checkbox] { margin:0 }
-.bc-form small { display:block; color:var(--muted) }
+.bc-inline { margin-top:16px }
+.bc-inline label { display:block; margin-bottom:6px; font-size:15px; font-weight:600 }
+.studio .bc-inline .bc-compose button { padding-inline:16px; border-radius:14px }
+.studio .body-chat .bc-inline p[role=status] { margin-top:6px; color:var(--accent); font-size:15px }
+.bc-settings { padding-inline:var(--gutter); flex-shrink:0 }
+.bc-settings label { display:flex; width:fit-content; align-items:center; gap:8px; min-height:var(--target); font-size:14px; cursor:pointer }
+.studio .bc-settings input[type=checkbox] { margin:0 }
+.bc-settings small { display:block; color:var(--muted) }
 .bc-foot { font-size:13px; flex-wrap:wrap; color:var(--muted); padding-bottom:max(14px,env(safe-area-inset-bottom)) }
 .bc-foot a { color:var(--accent) }
 .studio .bc-interview { width:100%; max-width:100%; border-radius:16px }
@@ -86,6 +91,7 @@ body:has(.body-chat[open]) { overflow:hidden }
   .bc-welcome > svg { margin-bottom:4px }
   .studio .bc-welcome p { margin:6px 0 14px }
   .bc-form { padding-top:10px }
+  .studio .bc-choices[data-duration=true] button:not(:last-child) { padding-inline:8px; min-width:46px }
   .bc-foot { padding-top:0; gap:4px 10px }
   .bc-measure span { font-size:13px }
 }

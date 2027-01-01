@@ -19,6 +19,8 @@ This example follows a fictional 43-year-old starting at home. Choose answers th
 | Experience and weekly frequency | 운동 처음 → 주 2회 (beginner, twice a week) |
 | Available days and equipment | 월 → 금 → 요일 확인 → 장비 없음 (Monday, Friday, confirm days, no equipment) |
 
+For time per session, choose **45분** (45 minutes) or **1시간** (one hour), or type “35분” or “한시간” in **직접 답하기** beneath the choices and press **보내기** (Send). One hour appears as **가능 시간 · 60분** (60 minutes available).
+
 After selecting your experience, you can answer the remaining questions together by typing “월요일과 금요일 주 2회, 도구 없이 할게요” (Twice a week on Monday and Friday, without equipment). Choose **확인** for each correct suggestion or **모두 맞아요** to accept all.
 
 ## Make your own weekly plan
