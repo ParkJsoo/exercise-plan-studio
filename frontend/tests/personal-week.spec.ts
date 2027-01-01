@@ -397,3 +397,46 @@ test('처리하지 못한 요청은 저장한 계획을 유지하고 제한 단�
   await click('일주일 계획 받기');
   await expect(panel.getByRole('alert')).toContainText('제한');
 });
+
+test('저장 창을 닫아도 부모 계획의 미저장 보호가 유지되고 상담을 닫으면 해제된다',async({page})=>{
+  const protectedPage=()=>page.evaluate(()=>{
+    const event=new Event('beforeunload',{cancelable:true});
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  const {click}=await exercise(page);
+  await click('내 계획 만들기');
+  const plan=page.getByRole('dialog',{name:'내 운동계획'});
+  await plan.getByLabel('만 나이').fill('43');
+  await plan.getByLabel('둘 다 없어요').check();
+  await click('일주일 계획 받기');
+  await click('계획 저장');
+  await page.getByLabel('개인 상담 비밀번호').fill(password);
+  await page.getByLabel('비밀번호 확인').fill(password);
+  await click('이 브라우저에 저장');
+  await expect(plan.getByRole('button',{name:'저장됨'})).toBeVisible();
+  await click('상담으로');
+  await click('내 계획 열기');
+  expect(await protectedPage()).toBe(false);
+  await click('둘 다 없어요 · 계획 수정하기');
+  await plan.getByLabel('운동계획 질문').fill('걷기 6분');
+  await click('묻기');
+  await click('이대로 적용');
+  expect(await protectedPage()).toBe(true);
+  for(let i=0;i<2;i++){
+    await click('계획 저장');
+    const save=page.getByRole('dialog',{name:'개인 계획 저장'});
+    await expect(save).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(save).toHaveCount(0);
+    await expect(plan).toBeVisible();
+    expect(await protectedPage()).toBe(true);
+  }
+  page.on('dialog',dialog=>dialog.accept());
+  await click('상담으로');
+  await expect(plan).toHaveCount(0);
+  expect(await protectedPage()).toBe(false);
+  await click('상담 닫기');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await protectedPage()).toBe(false);
+});

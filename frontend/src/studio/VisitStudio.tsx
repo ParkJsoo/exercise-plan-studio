@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from './ui/useUnsavedChanges';
 import { OutputSaveNotice, StorageBar, StudioHeader, WorkflowSteps } from './StudioFrame';
 import { historicalPractice, prepareResume } from './visit/interview/resume';
 import { VisitPlanSetup, type VisitPlan } from './VisitPlanSetup';
@@ -132,7 +133,7 @@ export function VisitStudio({ initialContext,onExit,onPlan,suspended=false,start
   const held=draft.actions.filter(a=>a.status==='held').length;
   const statusBox = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(()=>{ const leave = (e:BeforeUnloadEvent)=>{if(unsaved || planning) e.preventDefault();}; window.addEventListener('beforeunload',leave); return ()=>window.removeEventListener('beforeunload',leave); },[unsaved,planning]);
+  useUnsavedChanges(!!(unsaved || planning));
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const acknowledgement = useRef<HTMLInputElement>(null);
   const delivery = useRef<HTMLHeadingElement>(null);

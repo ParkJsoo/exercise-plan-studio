@@ -1,7 +1,8 @@
+import { useModalDialog } from './ui/useModalDialog';
 import { workNumber, type WorkChoice } from './workspaceArchive';
 import { useVault } from './VaultProvider';
 import { visitPrefix } from './visitStorage';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import './workspacePicker.css';
 
 export function RecordList({choices,current,visit=false,open,refresh,discard=false}:{
@@ -47,11 +48,7 @@ export function WorkspacePicker({choices,dirty,current,close,choose,refresh,save
   save?:()=>void;bodyPending:boolean;refresh:(items:WorkChoice[])=>void;choices:WorkChoice[];dirty:boolean;current:string;close:()=>void;choose:(choice?:WorkChoice)=>void;
 }) {
   const dialog=useRef<HTMLDialogElement>(null);
-  useLayoutEffect(()=>{
-    const el=dialog.current!;
-    el.showModal();
-    return ()=>el.close();
-  },[]);
+  useModalDialog(dialog);
   return <dialog ref={dialog} aria-labelledby="workspace-title" className="workspace-picker" onCancel={close}>
     <h2 id="workspace-title">{choices.length?'저장한 작업 선택':'새 회원으로 전환'}</h2>
     <p>{dirty?'전환하면 저장하지 않은 변경이 사라집니다.':'저장한 작업은 이 기기에 남습니다.'}

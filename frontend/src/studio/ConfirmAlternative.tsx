@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useModalDialog } from './ui/useModalDialog';
+import { useRef } from 'react';
 import type { Alternative, Member, Plan } from './plan/types';
 import { validDate } from './dates';
 import { comparisonChanges } from './impactTotals';
@@ -9,11 +10,7 @@ export function ConfirmAlternative({plan,member,option,index,search,cancel,apply
   plan:Plan;member:Member;option:Alternative;index:number;search?:SearchContext;cancel:()=>void;apply:()=>void;
 }){
   const dialog=useRef<HTMLDialogElement>(null);
-  useLayoutEffect(()=>{
-    const node=dialog.current!;
-    node.showModal();
-    return ()=>node.close();
-  },[]);
+  useModalDialog(dialog);
   const date=comparisonChanges(plan,option)[0]?.before.date;
   const facts=comparisonFacts(plan,option,member);
   const report=search && searchReport(member,plan,option,search);

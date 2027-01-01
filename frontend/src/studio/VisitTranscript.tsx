@@ -1,3 +1,5 @@
+import { useModalDialog } from './ui/useModalDialog';
+import { useUnsavedChanges } from './ui/useUnsavedChanges';
 import { localDevice } from './consultationHttp';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, ClipboardList, NotebookPen } from 'lucide-react';
@@ -269,17 +271,9 @@ function TranscriptDialog({draft,ageBand='',apply,close}:Props & {close:(cancell
     apply(next,text,false);
     close();
   }
-  useEffect(()=>{
-    const el=dialog.current!;
-    el.showModal();
-    original.current?.focus();
-    return ()=>el.close();
-  },[]);
-  useEffect(()=>{
-    const leave=(e:BeforeUnloadEvent)=>e.preventDefault();
-    if(text || corrections || reason) window.addEventListener('beforeunload',leave);
-    return ()=>window.removeEventListener('beforeunload',leave);
-  },[text,corrections,reason]);
+  useModalDialog(dialog);
+  useEffect(()=>{original.current?.focus();},[]);
+  useUnsavedChanges(!!(text || corrections || reason));
   function cancel(){
     if(session){
       const [action]=session.draft.actions;

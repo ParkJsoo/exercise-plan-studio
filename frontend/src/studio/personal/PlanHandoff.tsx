@@ -1,3 +1,4 @@
+import { useModalDialog } from '../ui/useModalDialog';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import type { Session } from '../bodyChat/session';
 import type { Field } from '../bodyChat/fields';
@@ -13,13 +14,8 @@ export function PlanHandoff({session,hidden,includeBody,enter,autoStart}:{
   const [error,setError]=useState('');
   const [setup,setSetup]=useState<Setup>();
   const dialog=useRef<HTMLDialogElement>(null);
-  useEffect(()=>{
-    if(!setup)return;
-    const node=dialog.current!;
-    node.showModal();
-    node.querySelector('h2')?.focus();
-    return ()=>node.close();
-  },[setup]);
+  useModalDialog(dialog, !!setup);
+  useEffect(()=>{dialog.current?.querySelector('h2')?.focus();},[setup]);
   useEffect(()=>{
     if(!loading)return;
     let active=true;

@@ -1,3 +1,4 @@
+import { useModalDialog } from './ui/useModalDialog';
 import { createContext, Fragment, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {lockStamp,notifyLock,useTabLock} from './useTabLock';
 import { changePassword, resume, unlock, vaultAccess, vaultInfo, type VaultAccess, type VaultSession } from './vault';
@@ -17,11 +18,7 @@ const message=(e:unknown)=>e instanceof Error&&e.constructor===Error?e.message:'
 
 function Modal({children,cancel}:{children:ReactNode;cancel:()=>void}) {
   const ref=useRef<HTMLDialogElement>(null);
-  useLayoutEffect(()=>{
-    const el=ref.current!;
-    el.showModal();
-    return ()=>el.close();
-  },[]);
+  useModalDialog(ref);
   return <dialog className="workspace-picker backup-dialog vault-dialog no-print" aria-labelledby="vault-heading" ref={ref}
     onCancel={e=>{e.preventDefault();cancel();}}>{children}</dialog>;
 }

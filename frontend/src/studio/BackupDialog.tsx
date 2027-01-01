@@ -1,5 +1,6 @@
+import { useModalDialog } from './ui/useModalDialog';
 import { useVault } from './VaultProvider';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { checkTarget, createBackup, inspectFile, exportAll, type BackupSource } from './backup';
 import { workNumber } from './workspaceArchive';
 import { visitPrefix } from './visitStorage';
@@ -25,11 +26,7 @@ function BackupDialog({source,canExport,restored,close}:Props & {close:()=>void}
   const plan=source.kind==='plan';
   const number=(key:string)=>plan?workNumber(key):key.slice(visitPrefix.length,visitPrefix.length+8);
   const label=plan?'기간 계획':'1회 상담';
-  useLayoutEffect(()=>{
-    const dialog=ref.current!;
-    dialog.showModal();
-    return ()=>dialog.close();
-  },[]);
+  useModalDialog(ref);
   function reset() {
     setPassword('');setRepeat('');setPreview(undefined);setFile(undefined);setMessage('');
   }

@@ -1,3 +1,5 @@
+import { useModalDialog } from './ui/useModalDialog';
+import { useUnsavedChanges } from './ui/useUnsavedChanges';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, ClipboardList, X } from 'lucide-react';
 import { addDays, confirmationTime, daysBetween, seoulDate, validDate } from './dates';
@@ -60,16 +62,8 @@ function RecordDialog({snapshot,selected,edition,today,entries,latest,pending,bl
   const prior=records.find(e=>e.sessionId===session?.id);
   const discard=()=>!dirty || window.confirm('반영하지 않은 수행 기록을 버릴까요?');
   const dismiss=()=>{if(discard())close();};
-  useLayoutEffect(()=>{
-    const el=dialog.current!;
-    el.showModal();
-    return ()=>el.close();
-  },[]);
-  useLayoutEffect(()=>{
-    const leave=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};
-    if(dirty)window.addEventListener('beforeunload',leave);
-    return ()=>window.removeEventListener('beforeunload',leave);
-  },[dirty]);
+  useModalDialog(dialog);
+  useUnsavedChanges(dirty);
   useLayoutEffect(()=>{
     if(allowed)dialog.current?.querySelector<HTMLElement>('h2')?.focus();
     dialog.current?.scrollTo(0,0);

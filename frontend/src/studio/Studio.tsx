@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from './ui/useUnsavedChanges';
 import { PerformancePanel } from './PerformancePanel';
 import { type PerformanceEntry, performanceProblem } from './performance';
 import { ArrowRight, Check, ClipboardCheck, ListChecks } from 'lucide-react';
@@ -211,16 +212,15 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
   useEffect(()=>{
     if (typeof message !== 'string' && (staleOutput || message.saved !== workspaceText || choicePending)) setMessage('');
   },[message,workspaceText,choicePending,staleOutput]);
+  useUnsavedChanges(dirty);
   const returning = useRef(false);
   useEffect(() => {
-    const leaving = (event: BeforeUnloadEvent) => { if (dirty) event.preventDefault(); };
     const visibility = () => {
       if (document.hidden) returning.current = true;
       else if (returning.current) { returning.current = false; if (dirty) setMessage('작업 화면으로 돌아왔습니다. 저장하지 않은 변경은 현재 화면에만 있습니다. 기기에 저장한 뒤 종료하세요.'); }
     };
-    window.addEventListener('beforeunload', leaving);
     document.addEventListener('visibilitychange', visibility);
-    return () => { window.removeEventListener('beforeunload', leaving); document.removeEventListener('visibilitychange', visibility); };
+    return () => document.removeEventListener('visibilitychange', visibility);
   }, [dirty]);
   function movePanel(kind: 'setup' | 'work', next: string, target?: string, trigger=document.activeElement) {
     if (kind === 'setup') setSetupPanel(next);

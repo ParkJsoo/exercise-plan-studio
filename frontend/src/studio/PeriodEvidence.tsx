@@ -1,3 +1,4 @@
+import { useModalDialog } from './ui/useModalDialog';
 import {useLayoutEffect, useRef, useState} from 'react';
 import {addDays, GOAL_LABELS, reviewIsCurrent, reviewPlan, sessionMinutes, sessionTimingReady,
   type FinalizedPlan, type Member, type Plan, type Review} from './model';
@@ -100,11 +101,7 @@ export function DraftPreview({member,plan,before,original,bodyRevision,close,acc
   const [replaceChecked,setReplaceChecked]=useState<Review|null>(null);
   const current=reviewIsCurrent(review,member,plan,bodyRevision);
   const blockers=review?.findings.filter(f=>f.blocking)??[];
-  useLayoutEffect(()=>{
-    const el=dialog.current!;
-    el.showModal();
-    return ()=>el.close();
-  },[]);
+  useModalDialog(dialog);
   useLayoutEffect(()=>{
     if(review)dialog.current?.querySelector('[role=status]')?.scrollIntoView({block:'nearest'});
   },[review]);

@@ -1,3 +1,4 @@
+import { useModalDialog } from '../ui/useModalDialog';
 import { PlanHandoff } from './PlanHandoff';
 import { useEffect, useImperativeHandle, useRef, useState, type ReactElement, type Ref } from 'react';
 import { X, Bookmark } from 'lucide-react';
@@ -93,12 +94,7 @@ export function SaveSummary({session,enter,chooseAnswers}:{chooseAnswers:Ref<()=
     window.addEventListener('storage',storage);
     return ()=>window.removeEventListener('storage',storage);
   },[]);
-  useEffect(()=>{
-    if(!opened)return;
-    const node=dialog.current!;
-    node.showModal();
-    return ()=>node.close();
-  },[opened]);
+  useModalDialog(dialog, opened);
   if(!session.turns.length && !session.body && !Object.keys(session.answers).length)return null;
   const canReview=!session.pending && !session.editing && session.phase!=='questions' && Object.keys(session.answers).length>0;
   const shared={...session.answers};

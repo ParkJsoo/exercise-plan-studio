@@ -1,3 +1,5 @@
+import { useModalDialog } from '../ui/useModalDialog';
+import { useUnsavedChanges } from '../ui/useUnsavedChanges';
 import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {ArrowLeft, Bookmark, Undo2} from 'lucide-react';
 import { firstWalk, type Session } from '../bodyChat/session';
@@ -61,32 +63,18 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
     if(!week || locked)return;
     try{return weekMember(session,week.age,week.checkedOn);}catch{return;}
   },[session,week,locked]);
-  useLayoutEffect(()=>{
-    const node=ref.current!;
-    node.showModal();
-    return ()=>node.close();
-  },[]);
+  useModalDialog(ref);
   useEffect(()=>{
     const check=()=>setToday(seoulDate());
     const timer=setInterval(check,15000);
     window.addEventListener('focus',check);
     return ()=>{clearInterval(timer);window.removeEventListener('focus',check);};
   },[]);
-  useLayoutEffect(()=>{
-    if(!saveOpen)return;
-    const node=saveRef.current!;
-    node.showModal();
-    return ()=>node.close();
-  },[saveOpen]);
+  useModalDialog(saveRef, saveOpen && !!week);
   useEffect(()=>{
     setHealth('');setChoices(undefined);setUndo(undefined);setFirst(undefined);
   },[today]);
-  useEffect(()=>{
-    if(!week || week===saved)return;
-    const protect=(event:BeforeUnloadEvent)=>event.preventDefault();
-    window.addEventListener('beforeunload',protect);
-    return ()=>window.removeEventListener('beforeunload',protect);
-  },[week,saved]);
+  useUnsavedChanges(!!week && week!==saved);
 
   function leave(){
     if(saving)return;

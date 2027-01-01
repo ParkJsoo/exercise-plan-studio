@@ -1,3 +1,5 @@
+import { useModalDialog } from './ui/useModalDialog';
+import { useUnsavedChanges } from './ui/useUnsavedChanges';
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { ArrowUp, FilePlus2, MessagesSquare, X } from 'lucide-react';
 import { ChatComposer } from './chat/ChatComposer';
@@ -49,11 +51,7 @@ export function BodyChat({close,start,prompt,initial,initialWeek,renderActions}:
   const exercise=session.phase==='exercise';
   const welcome=!turns.length && !exercise && !held && !done;
 
-  useEffect(()=>{
-    const panel = dialog.current!;
-    panel.showModal();
-    return ()=>panel.close();
-  },[]);
+  useModalDialog(dialog);
   useEffect(()=>{
     if(editing) back.current?.focus();
     else chat.current?.focus({preventScroll:true});
@@ -90,12 +88,7 @@ export function BodyChat({close,start,prompt,initial,initialWeek,renderActions}:
 
   const changed=Boolean(input || dirty || (savedWeek && !lastSave?.valid) || (!savedWeek && (initial ? initial!==session :
     body || turns.length || session.skipped.length || Object.keys(session.answers).length)));
-  useEffect(()=>{
-    if(!changed)return;
-    const protect=(event:BeforeUnloadEvent)=>event.preventDefault();
-    window.addEventListener('beforeunload',protect);
-    return ()=>window.removeEventListener('beforeunload',protect);
-  },[changed]);
+  useUnsavedChanges(changed);
   function leave() {
     if (changed && !window.confirm('저장한 기록은 그대로 남고 저장하지 않은 대화와 입력 자료는 지워져요. 상담을 닫을까요?')) return;
     cancel();
