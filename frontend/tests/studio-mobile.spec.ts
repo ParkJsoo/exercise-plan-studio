@@ -2399,8 +2399,14 @@ test('다른 탭의 같은 판번호와 충돌하면 출력한 판과 해당 날
   await expect(page.locator('.case-context')).toContainText('2026-12-30');
   await storageAction(page,'저장한 운동계획');
   await page.getByRole('dialog').getByRole('button',{name:/변경을 버리고 열기/}).click();
-  await expect(page.getByRole('alert')).toContainText('판번호');
+  const conflict=page.getByRole('alert').filter({hasText:'판번호'});
+  await expect(conflict).toBeVisible();
+  await expect(conflict).toContainText('현재 판을 유지합니다');
+  const storage=page.getByRole('complementary',{name:'확정 후 작업 보관'});
+  await expect(storage.getByRole('alert')).toContainText('백업·복원');
+  await expect(page.locator('.case-context')).toContainText('2026-12-30');
   await expect(page.locator('.member-output')).toContainText('담당 가');
+  await expect(page.locator('.member-output')).not.toContainText('담당 나');
   await expect(page.locator('.saved-versions button[aria-pressed]')).toHaveCount(1);
 });
 
