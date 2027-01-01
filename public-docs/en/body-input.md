@@ -92,6 +92,8 @@ Open **차이와 장단점 묻기** on a new result and ask “필수 조건은 
 
 Type “후보 2 선택” in the priority chat or choose **이 대안 선택** in the candidate chat. Review the changes and cautions, then choose **돌아가기** to cancel or **초안에 적용하고 재검토** to update and recheck the draft. Client approval remains separate.
 
+For a generated general plan, use **변경 결과 묻기 · 추가 수정** after applying an option to check the before and after figures, trade-offs and weekly totals. Further comparisons start from the updated draft. Editing or undoing clears the previous comparison explanation.
+
 ## Input and confirmation
 
 1. Enter values without a file or use **결과지 선택** (select report) to open a PNG, JPEG or single-page PDF up to 10 MB.

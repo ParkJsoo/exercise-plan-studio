@@ -234,9 +234,10 @@ function replacementDose(plan:Plan,previous:Plan,findings:Finding[]) {
   }
 }
 
-export function AlternativeUndo({plan,previous,findings,onNavigate,onUndo}: {
+export function AlternativeUndo({plan,previous,findings,onNavigate,onContinue,onUndo}: {
   plan:Plan; previous:Plan; findings:Finding[];
   onNavigate:(finding:Finding,field:ExerciseField)=>void;
+  onContinue?:()=>void;
   onUndo:()=>void;
 }) {
   const dose=replacementDose(plan,previous,findings);
@@ -249,6 +250,7 @@ export function AlternativeUndo({plan,previous,findings,onNavigate,onUndo}: {
     {dose && <button type="button" className="replacement-dose" onClick={()=>onNavigate(dose.finding,dose.missing[0])}>
       {dose.missing.map(key=>labels[key]).join('·')} 입력
     </button>}
+    {onContinue && <button type="button" onClick={onContinue}>변경 결과 묻기 · 추가 수정</button>}
     <button type="button" onClick={onUndo}>대안 적용 전으로 되돌리고 재검토</button>
   </div>;
 }

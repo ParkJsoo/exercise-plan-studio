@@ -5,6 +5,7 @@ import './worksheet.css';
 import { PeriodComparison } from './PeriodComparison';
 import { isoWeekday, weekdayNames } from './weekdays';
 import type { ChatChange } from './planChange';
+import type { AppliedChange } from './appliedAnswers';
 import { PlanReasonChat } from './PlanReasonChat';
 import { PlanBasis } from './PlanBasis';
 import { CircuitEditor } from './CircuitEditor';
@@ -27,7 +28,7 @@ import { createEntryId } from './entryId';
 import type { Member, Exercise, ExerciseField, Plan, Session } from './model';
 import { CARDS, EXERCISE_FIELD_LABELS, defaultExerciseLoad, makeExercise, sessionMinutes, sessionTimeText, seoulDate, filterSessions, totals, validDate, sessionTimingReady } from './model';
 import { Field, ToolFields } from './MemberEditor';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 
 const exerciseInputId = (exerciseId: string, field: ExerciseField) => `plan-exercise-${exerciseId}-${field}`;
@@ -63,8 +64,8 @@ const startingCues=new Map([
 
 export type PlanFocusTarget = { date?: boolean; circuit?: boolean; sessionId: string; exerciseId?: string; field?: ExerciseField };
 
-export function PlanEditor({ plan, originalDraft, comparisonOpen, rehab, member, selectedId, onSelect, onEdit, onAlternative, focusTarget, onFocusHandled }: {
-  originalDraft:boolean; comparisonOpen:boolean;
+export function PlanEditor({ plan, originalDraft, applied, comparisonOpen, rehab, member, selectedId, onSelect, onEdit, onAlternative, focusTarget, onFocusHandled }: {
+  originalDraft:boolean; applied?:AppliedChange; comparisonOpen:boolean;
   focusTarget?: PlanFocusTarget | null; onFocusHandled?: () => void;
   plan: Plan; rehab: boolean; member: Member; selectedId: string; onSelect: (id: string) => void; onEdit: (fn: (p: Plan) => void) => void;
   onAlternative: (scope: 'exercise' | 'session' | 'week' | ChatChange, session: Session, exercise?: Exercise, useStart?: boolean, extend?: boolean) => boolean;
@@ -73,7 +74,7 @@ export function PlanEditor({ plan, originalDraft, comparisonOpen, rehab, member,
   const [view, setView] = useState<'day' | 'week' | 'month' | 'period'>('week');
   const [anchor, setAnchor] = useState(plan.startDate);
   const selectedDate = plan.sessions.find(s => s.id === selectedId)?.date;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (selectedDate && validDate(selectedDate)) setAnchor(selectedDate);
   }, [selectedId, selectedDate]);
   const sessions = filterSessions(plan, view, anchor);
@@ -240,7 +241,7 @@ export function PlanEditor({ plan, originalDraft, comparisonOpen, rehab, member,
         {validDate(selected.date) && !member.availableWeekdays.includes(isoWeekday(selected.date)) && <strong> · 선택한 날짜는 가능 요일 밖입니다.</strong>}</p>}
       {!rehab && plan.origin==='generated' &&
         <PlanReasonChat key={selected.id} today={today} member={member} plan={plan} session={selected} original={originalDraft}
-          comparisonOpen={comparisonOpen} compare={change=>onAlternative(change,selected)}/>}
+          applied={applied?.sessionId===selected.id?applied:undefined} comparisonOpen={comparisonOpen} compare={change=>onAlternative(change,selected)}/>}
       {book && <PlaceSelect book={book} label="회차 운동 장소" value={selected.placeId} onChange={placeId=>changeSession({placeId})} />}
       {protocol && pendingComparison(protocol,selected) && <p className="studio-notice">가져온 운동과 지시를 먼저 대조하세요.</p>}
       {selection && <section className="order-note" aria-label="저항운동 선택 기준">

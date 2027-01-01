@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronDown, MessageCircleQuestion } from 'lucide-react';
 import { localDevice } from './consultationHttp';
 import { askReasons, canAskReasons, explainPlan, questionDays, type Context } from './planReasons';
+import { appliedAnswer, type AppliedChange } from './appliedAnswers';
 import { planChange, type ChatChange } from './planChange';
 import { seoulDate } from './dates';
 import './planReasonChat.css';
@@ -9,8 +10,8 @@ import './planReasonChat.css';
 type Turn={days:number[]|null;question:string;lines:string[];source:string};
 const prompts=['왜 이 요일인가요?', '시간은 어떻게 나눴나요?', '목표가 어떻게 반영됐나요?', '왜 이 운동들인가요?'];
 
-export function PlanReasonChat(context:Context & {today:string;comparisonOpen:boolean;compare:(change:ChatChange)=>boolean}) {
-  const {plan,member,session,original,today}=context;
+export function PlanReasonChat(context:Context & {today:string;applied?:AppliedChange;comparisonOpen:boolean;compare:(change:ChatChange)=>boolean}) {
+  const {plan,member,session,original,today,applied}=context;
   const [pending,setPending]=useState<ChatChange|'minutes'>();
   const confirmation=useRef<HTMLDivElement>(null);
   const [text,setText]=useState('');
@@ -30,7 +31,7 @@ export function PlanReasonChat(context:Context & {today:string;comparisonOpen:bo
       request.current?.abort();
       request.current=null;
     };
-  },[plan,member,session,original,today]);
+  },[plan,member,session,original,today,applied]);
   useLayoutEffect(()=>{
     const panel=log.current;
     if(panel?.lastElementChild)panel.scrollTop=panel.lastElementChild.getBoundingClientRect().top-panel.getBoundingClientRect().top+panel.scrollTop-8;
@@ -55,6 +56,13 @@ export function PlanReasonChat(context:Context & {today:string;comparisonOpen:bo
     const question=input.trim();
     if(!question || request.current)return;
     setNotice('');
+    const updated=applied && today===seoulDate() && appliedAnswer(applied,question);
+    if(updated){
+      setPending(undefined);
+      setTurns(previous=>[...previous.slice(-9),{question,days:[],lines:updated,source:'적용 전후 비교'}]);
+      setText('');
+      return;
+    }
     const reply=planChange(context,question,today,pending==='minutes');
     setPending(undefined);
     if(reply){
@@ -112,6 +120,11 @@ export function PlanReasonChat(context:Context & {today:string;comparisonOpen:bo
     <summary><MessageCircleQuestion size={19} aria-hidden="true"/>운동계획 선정 이유 묻기 · 변경 요청<ChevronDown size={18} aria-hidden="true"/></summary>
     <div className="reason-body">
       <p><strong>{session.date || '날짜 미확인'}</strong> · 선택한 회차 기준이에요. 회차나 초안, 회원 정보가 바뀌면 대화가 지워져요.</p>
+      {applied && <div className="change-request">
+        <strong>초안에 적용한 변경 · 확정본은 별도 관리</strong>
+        <p>{applied.facts.difference}</p>
+        <p>여기서 다시 변경을 요청하면 지금 초안을 기준으로 비교해요.</p>
+      </div>}
       <div role="log" aria-label="운동계획 설명" ref={log}>
         {turns.map(({source,lines,question},i)=><div key={i}>
           <p className="reason-question">{question}</p>
@@ -131,7 +144,7 @@ export function PlanReasonChat(context:Context & {today:string;comparisonOpen:bo
             setNotice('요청을 취소했어요. 계획은 그대로예요.');
           }}>요청 취소</button>
         </div>
-      </div> : <div className="reason-prompts">{[...prompts,'운동 시간을 줄여 줘'].map(prompt=>
+      </div> : <div className="reason-prompts">{[...(applied?['적용 후 뭐가 달라졌어?','양보한 점은?','주간 합계는?']:[]),...prompts,'운동 시간을 줄여 줘'].map(prompt=>
         <button type="button" key={prompt} disabled={busy || !!text.trim()} onClick={()=>{setText(prompt);void submit(prompt);}}>{prompt}</button>)}
       </div>}
       {!pending && !turns.length && <p>“걷기를 바꿔 줘”, “유산소를 3분 늘려 줘”, “주간 일정을 바꿔 줘”처럼 요청할 수 있어요.</p>}

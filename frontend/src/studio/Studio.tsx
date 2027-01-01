@@ -20,6 +20,10 @@ import { newKey, workNumber, type WorkChoice } from './workspaceArchive';
 import { usePlanArchive } from './useWorkspaceArchive';
 import { choiceProblem } from './exerciseChoicesModel';
 import { memoChecks } from './memoDose';
+import { comparisonChanges } from './impactTotals';
+import type { AppliedChange } from './appliedAnswers';
+import { comparisonFacts } from './comparisonAnswers';
+import { searchReport } from './searchReport';
 import { AlternativeUndo } from './AlternativeImpact';
 import { ComparisonPanel } from './ComparisonPanel';
 import { useComparison } from './useComparison';
@@ -119,7 +123,11 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
   }, [inputError]);
   const [message, setMessage] = useState<string | {saved: string}>('');
   const [pendingSource,setPendingSource]=useState<Plan|null>(null);
-  const [previous, setPrevious] = useState<Plan | null>(null);
+  const today = useSeoulDay();
+  const [lastChange,setPrevious]=useState<{previous:Plan;next:Plan;member:Member;day:string;bodyRevision:number;details?:AppliedChange}|null>(null);
+  const previous=lastChange?.previous;
+  const applied=lastChange && lastChange.next===plan && lastChange.member===member && lastChange.day===today &&
+    lastChange.bodyRevision===bodyRevision ? lastChange.details : undefined;
   // Only the exact generated object can identify its inputs. Edits, restored
   // workspaces and manual plans never inherit a comparison by plan ID.
   const [draftInputs]=useState(()=>new WeakMap<Plan,{member:Member;day:string}>());
@@ -170,7 +178,6 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
     return ()=>{slot.current=null;};
   },[unsavedVisit,vault.beforeClose]);
   const [choicePending,setChoicePending]=useState(false);
-  const today = useSeoulDay();
   useEffect(()=>setPreview(null),[member,bodyRevision,plan,startDate,weeks,mode,step,workspaceEpoch,choicePending,today]);
   function pendingChoice() {
     if(!choicePending)return false;
@@ -400,7 +407,13 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
       return;
     }
     const next=applyAlternative(member,plan,option,bodyRevision);
-    setPrevious(plan); setPlan(next); closeComparison(); runReview(next);
+    const changes=comparisonChanges(plan,option);
+    const changed=changes.find(c=>c.after.id===alternativeRequest?.sessionId)??changes[0];
+    const details=changed && alternativeRequest && plan.origin==='generated' && !member.rehab && member.goal!=='rehab' && plan.goal!=='rehab'
+      ? {sessionId:changed.after.id,facts:comparisonFacts(plan,option,member),
+        report:comparison.note && searchReport(member,plan,option,{
+          note:comparison.note,request:alternativeRequest,required:comparison.required??[]})} : undefined;
+    setPrevious({previous:plan,next,member,bodyRevision,day:today,details}); setPlan(next); closeComparison(); runReview(next);
     if (!goToReview) { movePanel('work','plan','.alternative-undo'); return; }
     if (next.origin==='imported' && !next.sourceConfirmed) {
       setPendingSource(next);
@@ -408,6 +421,10 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
     } else movePanel('work','review');
   }
   const undo=plan && previous && <AlternativeUndo plan={plan} previous={previous}
+    onContinue={applied && !alternativeRequest ? ()=>{
+      setSelectedId(applied.sessionId);
+      movePanel('work','plan','.plan-reasons input[type="text"]');
+    } : undefined}
     findings={workPanel==='plan' && current ? blockers : []} onNavigate={navigateFinding} onUndo={()=>attempt(()=>{
     const next=restorePlan(plan,previous);
     closeComparison(); setPrevious(null); setPlan(next); runReview(next);
@@ -550,8 +567,8 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
   // Panel visibility and reviewer input do not change the schedule or editor callbacks.
   const originalDraft=!!plan && ((plan===initial?.plan && member===initial.member) || draftInputs.get(plan)?.member===member);
   const editor=useMemo(()=>plan && (
-    <PlanEditor key={`${plan.id}-${workspaceEpoch}`} plan={plan} member={member} originalDraft={originalDraft} comparisonOpen={!!alternativeRequest} rehab={member.rehab !== null || member.goal === 'rehab' || plan.goal === 'rehab'} selectedId={selectedId} focusTarget={focusTarget} onFocusHandled={() => setFocusTarget(null)} onSelect={id=>{ if(!id || id!==alternativeRequest?.sessionId) closeComparison(); setSelectedId(id); }} onEdit={changePlan} onAlternative={startAlternative} />
-  ),[plan,member,workspaceEpoch,selectedId,focusTarget,alternativeRequest,bodyRevision,originalDraft,choicePending,today]);
+    <PlanEditor key={`${plan.id}-${workspaceEpoch}`} plan={plan} member={member} originalDraft={originalDraft} applied={applied} comparisonOpen={!!alternativeRequest} rehab={member.rehab !== null || member.goal === 'rehab' || plan.goal === 'rehab'} selectedId={selectedId} focusTarget={focusTarget} onFocusHandled={() => setFocusTarget(null)} onSelect={id=>{ if(!id || id!==alternativeRequest?.sessionId) closeComparison(); setSelectedId(id); }} onEdit={changePlan} onAlternative={startAlternative} />
+  ),[plan,member,workspaceEpoch,selectedId,focusTarget,alternativeRequest,bodyRevision,originalDraft,applied,choicePending,today]);
   const workMember=useMemo(()=>step==='work' && plan &&
     <MemberEditor key={workspaceEpoch} onPendingChange={setChoicePending} period={plan} member={member} onChange={modifyMember}/>,
     [step,plan,member,workspaceEpoch]);
