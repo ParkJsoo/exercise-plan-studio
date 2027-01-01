@@ -43,6 +43,7 @@ export function ExercisePanel({session,busy,select,confirm,exclude,skip}:
           ? labels[next]+' 수정 중'+(answers[next] ? ' · 기존 답변 '+answers[next] : '')
           : suggested===next ? '로컬 AI가 고른 다음 질문' : isPlanField(next) ? '운동계획 준비 · 선택' : '운동 상담'}</small>
         {isPlanField(next) ? <PlanQuestion key={next} field={next} session={session} busy={busy} select={select} skip={skip}/> : <>
+        {next==='goal' && !editing && <p>목표와 운동 여건을 알려 주세요. 답변을 고른 뒤 전문가와 함께 계획을 만들고 수정할 수 있어요.</p>}
         <strong>{next==='goal'?'운동으로 가장 바라는 변화가 뭔가요?':questions[next][0]}</strong>
         {next!=='goal' && <p>{questions[next][1]}</p>}
         <div className="bc-choices">
@@ -50,7 +51,7 @@ export function ExercisePanel({session,busy,select,confirm,exclude,skip}:
           <button type="button" disabled={busy} onClick={skip}>{editing?'수정 취소':'이번 질문 건너뛰기'}</button>
         </div>
         </>}
-      </> : <p>요약·저장에서 전문가와 함께 볼 답변을 고를 수 있어요. 현재 불편한 증상과 운동 제한을 함께 확인한 뒤 종목과 분량을 정하세요.</p>}
+      </> : <p>전문가와 계획을 만들려면 함께 볼 답변을 골라 주세요. 여기서 상담을 마쳐도 괜찮아요.</p>}
   </section>;
 }
 

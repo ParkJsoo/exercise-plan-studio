@@ -127,3 +127,12 @@ main.personal {
 .personal .ph-plan .visit-plan-check legend { font-size:16px }
 .personal .ph-summary .ph-primary { width:100%; margin:12px 0 }
 .personal .ph-share-values { display:flex; align-items:center; gap:8px; min-height:44px }
+
+.personal .ph-plan-start {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:46px;background:transparent;color:var(--accent);border:0;padding:8px 2px;margin-top:6px;font-weight:700;
+}
+.personal .ph-plan-start:hover {text-decoration:underline;text-underline-offset:4px}
+@media (max-width:600px) {
+  .personal .ph-plan-start {width:100%;border:1px solid #bbd8cb;border-radius:14px;background:white;font-size:15px}
+}

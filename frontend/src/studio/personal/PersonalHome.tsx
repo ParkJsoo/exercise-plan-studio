@@ -75,11 +75,14 @@ export function PersonalHome() {
           <section className="ph-hero">
             <div className="ph-intro">
               <h1 tabIndex={-1} ref={heading}>내 몸을 이해하고<br/>맞는 운동을 찾아요</h1>
-              <p>인바디 결과를 쉽게 풀어 드려요.<br/>결과지 없이 궁금한 점부터 물어봐도 좋아요.</p>
+              <p>인바디 결과를 쉽게 풀어 드려요.<br/>결과지 없이도 운동 상담을 시작할 수 있어요.</p>
               <div className="ph-choices">
                 <button className="ph-primary" onClick={()=>open({start:'measure'})}><FileScan size={20} aria-hidden="true"/>결과지 입력</button>
                 <button onClick={()=>open({start:'question'})}><MessageCircle size={19} aria-hidden="true"/>체성분 상담 시작</button>
               </div>
+              <button className="ph-plan-start" onClick={()=>open({start:'exercise'})}>
+                <Footprints size={19} aria-hidden="true"/>운동계획 상담 바로 시작<ArrowRight size={17} aria-hidden="true"/>
+              </button>
             </div>
           </section>
           <section className="ph-prompts">

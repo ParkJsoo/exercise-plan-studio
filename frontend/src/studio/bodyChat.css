@@ -96,3 +96,4 @@ body:has(.body-chat[open]) { overflow:hidden }
 @media print { .body-chat[open] { display:none!important } }
 .studio .bc-plan-options button { min-width:var(--target); min-height:var(--target) }
 .studio .bc-plan-options button[aria-pressed=true] { background:var(--accent); border-color:var(--accent); color:var(--paper) }
+.studio .body-chat .bc-choices button.bc-continue {background:#075e55;color:white;border-color:#075e55;min-height:46px}

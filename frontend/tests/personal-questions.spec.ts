@@ -113,7 +113,7 @@ test('계획 질문은 로컬 AI를 추가 호출하지 않고 확정한 값만 
   await page.getByLabel('체성분 질문').fill(combined);
   await click('질문 보내기');
   await click('모두 맞아요');
-  await expect(page.getByRole('log')).toContainText('요약·저장에서');
+  await expect(page.getByRole('log').getByRole('button',{name:'계획 상담에 쓸 답변 고르기'})).toBeVisible();
   await click('요약·저장');
   await page.getByLabel('주당 횟수 함께 보기').uncheck();
   await click('전문가와 함께 보기');

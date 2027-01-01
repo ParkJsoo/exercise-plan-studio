@@ -5,6 +5,7 @@ import { askReasons, canAskReasons, explainPlan, questionDays, type Context } fr
 import { applicable, floorLabel } from './repeatConditions';
 import { appliedAnswer, type AppliedChange } from './appliedAnswers';
 import { planChange, type ChatChange } from './planChange';
+import { GOAL_LABELS } from './plan/types';
 import { seoulDate } from './dates';
 import './planReasonChat.css';
 
@@ -124,15 +125,15 @@ export function PlanReasonChat(context:Context & {today:string;guidance?:{stop:(
     }
   }
 
-  return <details className="plan-reasons no-print" onToggle={e=>{if(!e.currentTarget.open)cancel();}}>
+  return <details className="plan-reasons no-print" open={!!context.guidance} onToggle={e=>{if(!e.currentTarget.open)cancel();}}>
     <summary><MessageCircleQuestion size={19} aria-hidden="true"/>운동계획 선정 이유 묻기 · 변경 요청<ChevronDown size={18} aria-hidden="true"/></summary>
-    <div className="reason-body" tabIndex={-1}>
+    <div className="reason-body" tabIndex={-1} role="group" aria-label="운동계획 상담">
       {context.guidance && <div className="consultation-step">
         <strong>운동계획 상담 · {applied?'변경 결과 확인':'선택한 회차 살펴보기'}</strong>
-        <p>현재 운동 여건{member.daysPerWeek!=null && ' · 주 '+member.daysPerWeek+'회 가능'}
+        <p>{GOAL_LABELS[plan.goal]} · {plan.weeks}주 계획{member.daysPerWeek!=null && ' · 주 '+member.daysPerWeek+'회 가능'}
           {member.minutes!=null && ' · 회당 최대 '+member.minutes+'분'}</p>
         <p>{context.comparisonOpen?'열어 둔 비교에서 후보를 확인하거나 계획으로 돌아오세요.':
-          '계획이 맞으면 전문가 검토로 넘어가세요. 운동을 바꾸려면 아래에서 요청해 주세요.'}</p>
+          '계획을 정한 이유를 묻거나 원하는 변경을 알려 주세요. 이대로 진행하려면 전문가 검토로 넘어가세요.'}</p>
       </div>}
       <p><strong>{session.date || '날짜 미확인'}</strong> · 선택한 회차 기준이에요. 회차나 초안, 회원 정보가 바뀌면 대화가 지워져요.</p>
       {applied && <div className="change-request">

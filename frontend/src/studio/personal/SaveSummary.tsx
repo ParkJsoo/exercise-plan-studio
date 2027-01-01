@@ -104,14 +104,15 @@ export function SaveSummary({session,enter,trigger}:{trigger:Ref<HTMLButtonEleme
         <button type="button" onClick={()=>setReview(false)}>내 요약으로 돌아가기</button>
       </> : <>
       {question && <><h3>최근 질문</h3><p>{question.question}</p><p>{question.answer}</p></>}
-      {canReview && <p>전문가에게 보여 줄 운동 답변을 선택하세요. 답변에 직접 적은 수치나 개인정보도 함께 보여요.</p>}
+      {canReview && <p>함께 볼 답변을 고르고 아래에서 ‘전문가와 함께 보기’를 누르세요. 답변에 직접 적은 수치나 개인정보도 함께 보여요.</p>}
       <Summary session={session} selection={canReview ? {hidden,toggle:field=>setHidden(old=>
         old.includes(field)?old.filter(item=>item!==field):[...old,field])} : undefined}/>
       {canReview && <>
         {session.body && !measurementWarning(session.body) && <label className="ph-share-values">
           <input type="checkbox" checked={includeBody} onChange={e=>setIncludeBody(e.target.checked)}/>
           측정일과 확인한 수치도 함께 보기</label>}
-        <p>선택한 항목과 운동 보류 여부만 따로 열어요. 이 선택은 개인 기록 저장에 영향을 주지 않아요.</p>
+        <p>‘함께 보기’를 눌러도 개인 기록에 자동 저장되지 않아요.</p>
+        {session.body && !measurementWarning(session.body) && <p>측정일과 수치를 선택하면 전문가와 만든 회원용 계획과 PDF에도 표시돼요.</p>}
         <button type="button" disabled={saving || !Object.keys(shared).length} onClick={()=>{setReview(true);dialog.current?.scrollTo(0,0);}}>전문가와 함께 보기</button>
       </>}
       <hr/>

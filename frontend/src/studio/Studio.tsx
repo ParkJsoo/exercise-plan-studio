@@ -141,7 +141,8 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
   const [finals, setFinals] = useState<SavedPlan[]>([]);
   const [shownFinal, setShownFinal] = useState<string | null>(null);
   const [workspaceEpoch, setWorkspaceEpoch] = useState(0);
-  const [guidedKey,setGuidedKey]=useState<string>();
+  // Personal handoff opens the plan conversation, without carrying over text or AI consent.
+  const [guidedKey,setGuidedKey]=useState<string|undefined>(()=>initial && !initial.origin ? initial.plan.id+'-0':undefined);
   const editorKey=plan && plan.id+'-'+workspaceEpoch;
   const guided=!!editorKey && guidedKey===editorKey;
   const [setupPanel, setSetupPanel] = useState(entry==='import'?'prepare':'member');
@@ -815,6 +816,14 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
                 : review ? '평가 갱신 필요 · 이전 결과' : '초안 · 검토 전'}
             </span>
           </div>
+          {guided && workPanel==='review' && !alternativeRequest && plan.sessions.length>0 &&
+            !member.rehab && member.goal!=='rehab' && plan.goal!=='rehab' &&
+            <div className="consultation-step no-print">
+              <strong>운동계획 상담 · 전문가 검토</strong>
+              <p>{!current?'현재 초안을 다시 검토하세요.':blockers.length?'아래 내용을 확인하고 수정한 뒤 다시 검토하세요.':
+                '실행량과 제한을 직접 확인하고 확정하면 회원용 안내와 PDF를 볼 수 있어요.'}</p>
+              <button type="button" onClick={()=>resumeChat(document.querySelector('#work-plan .plan-reasons')?undefined:plan.sessions[0].id)}>계획 상담으로 돌아가기</button>
+            </div>}
           {alternativeRequest && <p className="comparison-note">대안을 적용하기 전 계획을 기준으로 검토합니다.</p>}
           {!current && <div className="review-intro">
             <strong>{plan.weeks}주 · 총 {plan.sessions.length}회</strong>

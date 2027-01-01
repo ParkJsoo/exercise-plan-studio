@@ -40,6 +40,7 @@ export function PlanHandoff({session,hidden,includeBody,enter}:{
   }
   if(session.phase!=='exercise' || session.pending || session.editing)return null;
   return <>
+    <p>지금 전문가와 함께 있다면 이 화면을 보여 주세요. 다음 단계는 전문가가 진행해요. 혼자라면 내 요약으로 돌아가 상담을 저장해 두고 나중에 이어갈 수 있어요.</p>
     <button type="button" className="ph-primary" disabled={loading} onClick={prepare}>
       {loading?'계획 도구를 여는 중…':'전문가와 운동계획 준비'}
     </button>

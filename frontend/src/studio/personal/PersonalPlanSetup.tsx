@@ -42,7 +42,7 @@ export function PersonalPlanSetup({seed,back,open}:{
   function create(){
     try {
       const draft=composePersonalPlan(seed,member,goal,start,weeks,checks);
-      if(window.confirm('전문가 작업실에서 새 초안을 열까요? 저장하지 않은 개인 대화와 입력 자료는 지워집니다.')){
+      if(window.confirm('확인한 조건으로 초안을 만들고 계획 상담을 이어갈까요? 저장하지 않은 개인 대화와 입력 자료는 지워집니다.')){
         if(seoulDate()!==checks.current)throw Error('날짜가 바뀌었습니다. 오늘의 상태를 다시 확인하세요.');
         open(draft);
       }

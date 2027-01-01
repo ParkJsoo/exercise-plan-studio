@@ -198,7 +198,7 @@ test('초안 대화는 질문만 보내며 중단·실패·편집 뒤 이전 답
   page.once('dialog',d=>d.accept());
   await click('계획 초안 만들기');
   const chat=page.locator('.plan-reasons');
-  await chat.locator('summary').click();
+  await expect(chat.getByLabel('운동계획 질문')).toBeVisible();
   const input=chat.getByLabel('운동계획 질문');
   const log=chat.locator('[role=log]');
   const questions:string[]=[];
@@ -266,11 +266,12 @@ test('상담에서 공유한 여건으로 계획 설명·재검색·적용·전�
   for(const name of [/현재 불편 없음/,/운동 제한 없음/,/같은 사람의/])await form.getByRole('checkbox',{name}).check();
   page.once('dialog',d=>d.accept());
   await click('계획 초안 만들기');
-  await click('계획 상담 이어가기');
   const chat=page.locator('.plan-reasons');
   const panel=page.locator('.alternative-panel');
   const ask=async(q:string)=>{await chat.getByLabel('운동계획 질문').fill(q);await click('묻기');};
-  await expect(chat.locator('.reason-body')).toBeFocused();
+  await expect(chat.getByLabel('운동계획 질문')).toBeVisible();
+  await expect(chat.getByRole('checkbox')).not.toBeChecked();
+  await expect(chat).toContainText('체력 증진 · 1주 계획');
   await expect(chat).toContainText('주 2회 가능');
   await expect(chat).not.toContainText('장소 · 집');
   await ask('왜 운동 시간이 20분이야?');
@@ -297,6 +298,10 @@ test('상담에서 공유한 여건으로 계획 설명·재검색·적용·전�
   await click('초안에 적용하고 재검토');
   await expect(chat.locator('.reason-body')).toBeFocused();
   await click('양보한 점은?');
+  await expect(chat.getByRole('log')).toContainText('검색 목표 17분 → 18분');
+  await click('전문가 검토로 이동');
+  await click('계획 상담으로 돌아가기');
+  await expect(chat.locator('.reason-body')).toBeFocused();
   await expect(chat.getByRole('log')).toContainText('검색 목표 17분 → 18분');
   await click('전문가 검토로 이동');
   const approve=page.getByRole('checkbox',{name:/실행량·제한·부하/});

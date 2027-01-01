@@ -65,7 +65,7 @@ export function BodyChat({close,start,prompt,initial,renderActions}:Props) {
     close();
   }
   const button = (label:string) => <button type="button" key={label} disabled={busy} onClick={()=>void quick(label)}>{label}</button>;
-  return <dialog className="body-chat" ref={dialog} aria-label="체성분 상담" onCancel={event=>{
+  return <dialog className="body-chat" ref={dialog} aria-label={exercise?'운동 상담 및 체성분 상담':'체성분 상담'} onCancel={event=>{
     if (event.target!==event.currentTarget) return;
     event.preventDefault();
     leave();
@@ -110,7 +110,7 @@ export function BodyChat({close,start,prompt,initial,renderActions}:Props) {
         <div className="bc-choices">
           {renderActions && exercise && !busy && !input.trim() && !session.pending && !session.editing &&
             (done || !nextField(session)) && Object.keys(session.answers).length>0 &&
-            <button type="button" aria-haspopup="dialog" onClick={()=>summary.current?.click()}>계획 상담에 쓸 답변 고르기</button>}
+            <button type="button" className="bc-continue" aria-haspopup="dialog" onClick={()=>summary.current?.click()}>계획 상담에 쓸 답변 고르기</button>}
           {done ? <button type="button" onClick={resume}>대화 이어가기</button> : <>
             {!exercise && !held && button('운동 상담 이어가기')}
             {(turns.length>0 || exercise) && button('여기까지 들을게요')}
@@ -119,7 +119,7 @@ export function BodyChat({close,start,prompt,initial,renderActions}:Props) {
       </div>
       {!done && <form className="bc-form" onSubmit={event=>{event.preventDefault();void send();}}>
         <div className="bc-compose">
-          <input aria-label="체성분 질문" maxLength={160} readOnly={busy} value={input} autoComplete="off"
+          <input aria-label={exercise?'운동 상담 답변 또는 체성분 질문':'체성분 질문'} maxLength={160} readOnly={busy} value={input} autoComplete="off"
             onKeyDown={e=>{if(e.key==='Enter' && e.nativeEvent.isComposing)e.preventDefault();}}
             placeholder={exercise?'답변을 적거나 체성분을 물어보세요':'체성분에 대해 물어보세요'} onChange={event=>{type(event.target.value);}}/>
           {busy ? <button type="button" key="cancel" onClick={cancel}>중단</button> :
