@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RetryDisclosure } from './ComparisonChat';
 import { ArrowLeft, SlidersHorizontal } from 'lucide-react';
 import { AlternativeCard, briefMinutes } from './AlternativeImpact';
 import { sessionEnvironment } from './sessionEquipment';
@@ -13,7 +14,7 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
 }) {
   const {alternativeRequest,alternativeSession,alternatives,canCompareStart,confirmation,needsNewEquipment,manual,editedGoal,
     needsSessionTiming,ready,search,selectAlternativeObjective,showSpacing,spacing,updateAlternative}=comparison;
-  const [chatId,setChatId]=useState<string>();
+  const [chatId,setChatId]=useState<string|AlternativeRequest>();
   if(!alternativeRequest)return null;
   const exercise=alternativeSession?.exercises.find(ex=>ex.id===alternativeRequest.exerciseId);
   const weekly=alternativeRequest.scope==='week';
@@ -70,7 +71,7 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
     </label>}
     {alternativeRequest.objective === 'shorten_session' && <>
       <label className="studio-field"><span>단축할 때 유지할 분량</span>
-        <select aria-label="단축할 때 유지할 분량" value={alternativeRequest.keepVolume ?? ''} onChange={e=>updateAlternative({
+        <select id="comparison-keep" aria-label="단축할 때 유지할 분량" value={alternativeRequest.keepVolume ?? ''} onChange={e=>updateAlternative({
           keepVolume:e.target.value==='sets'?'sets':e.target.value==='aerobic'?'aerobic':undefined
         })}>
           <option value="">가능한 방식 비교</option>
@@ -79,9 +80,9 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
         </select>
       </label>
       <div className="field-pair">
-      <Field label="단축 후 목표 시간 (분 이하)" type="number" min={1} max={240} value={alternativeRequest.targetMinutes ?? null}
+      <Field inputId="comparison-time" label="단축 후 목표 시간 (분 이하)" type="number" min={1} max={240} value={alternativeRequest.targetMinutes ?? null}
         onChange={value => updateAlternative({ targetMinutes: value === '' ? 0 : Number(value) })} />
-      <Field label="유지할 유산소 시간 (분 이상, 선택)" type="number" min={1} max={240} value={alternativeRequest.minAerobicMinutes ?? null}
+      <Field inputId="comparison-floor" label="유지할 유산소 시간 (분 이상, 선택)" type="number" min={1} max={240} value={alternativeRequest.minAerobicMinutes ?? null}
         onChange={value => updateAlternative({ minAerobicMinutes: value === '' ? undefined : Number(value) })} />
       </div>
       <p className="muted">최소 유산소 시간을 입력하면 그 범위에서 세트를 더 남기는 절충안도 찾습니다. 한쪽 유지를 선택하면 그 분량을 줄이지 않습니다. 설명에 분·세트 수가 적힌 운동은 직접 편집하세요.</p>
@@ -90,14 +91,14 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
     {alternativeRequest.objective === 'extend_aerobic' && <>
       <p className="muted">걷기나 고정식 자전거 한 가지를 30초 단위로 늘립니다. 기본 회차는 상한 이내로 비교합니다. 별도 수행·진행 조건이 있으면 초기 분량을 조정해 목표에 정확히 도달할 수 있는지 대조하세요.</p>
       <div className="field-pair">
-        <Field label="대안 목표 시간 (분 이하)" type="number" min={1} max={member.minutes ?? 240} step="any" value={alternativeRequest.targetMinutes ?? null}
+        <Field inputId="comparison-time" label="대안 목표 시간 (분 이하)" type="number" min={1} max={member.minutes ?? 240} step="any" value={alternativeRequest.targetMinutes ?? null}
           onChange={value => updateAlternative({ targetMinutes: value === '' ? undefined : Number(value) })} />
-        <Field label="최대 추가 유산소 시간 (분)" type="number" min={0.5} step={0.5} max={240} value={alternativeRequest.maxAddedAerobicMinutes ?? null}
+        <Field inputId="comparison-added" label="최대 추가 유산소 시간 (분)" type="number" min={0.5} step={0.5} max={240} value={alternativeRequest.maxAddedAerobicMinutes ?? null}
           onChange={value => updateAlternative({ maxAddedAerobicMinutes: value === '' ? undefined : Number(value) })} />
       </div>
     </>}
     {(alternativeRequest.objective === 'reschedule_week' || alternativeRequest.objective === 'redistribute_week') && <>
-      <Field label="옮길 첫 운동일" type="date" value={alternativeRequest.targetFirstDate ?? null}
+      <Field inputId="comparison-date" label="옮길 첫 운동일" type="date" value={alternativeRequest.targetFirstDate ?? null}
         onChange={value => updateAlternative({ targetFirstDate: value || undefined })} />
       {alternativeRequest.objective==='redistribute_week'
         ? <p className="muted">선택한 가능 요일 안에서 일부 회차만 옮길 수 있습니다. 첫 운동일을 비우면 같은 7일 안에서 찾습니다. 앞뒤 주를 포함해 새로 이틀 연속 운동하는 배치는 제외합니다.</p>
@@ -117,7 +118,7 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
     <label className="studio-field"><span>유지할 목표</span>
       <textarea aria-label="유지할 목표" rows={2} value={alternativeRequest.goal} onChange={e=>updateAlternative({goal:e.target.value})}/>
     </label>
-    {confirmation && <section className="initial-comparison" aria-label="초기 분량 변경 확인">
+    {confirmation && <section tabIndex={-1} className="initial-comparison" aria-label="초기 분량 변경 확인">
       <strong>{alternativeSession?.date} · {confirmation.exercise.name} {briefMinutes(confirmation.exercise.minutes!)} → {briefMinutes(confirmation.minutes)}</strong>
       <p>회차 목표 {briefMinutes(alternativeRequest.targetMinutes!)} · 유산소 상한 {briefMinutes(member.trainingProfile!.maxAerobicMinutes!)}</p>
       <h4>진행 조건 · {plan.checkpoint} 재확인</h4>
@@ -170,7 +171,7 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
       </nav>}
     {spacing && <div className="studio-notice">
       <p>회차 순서와 운동량을 유지하고 간격을 바꾸면 일정 {spacing.options.length}개를 비교할 수 있습니다.</p>
-      <button type="button" onClick={()=>{
+      <button type="button" id="comparison-spacing" onClick={()=>{
         showSpacing();
         focus('.alternative-results');
       }}>회차 간격 조정안 보기</button>
@@ -179,9 +180,12 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
       <p>현재 조건에서 후보가 없습니다. {alternativeObstacle(member,plan,alternativeRequest) ||
         ((!member.rehab && member.goal!=='rehab' && member.trainingProfile?.familiarOnly && alternativeRequest.scope==='exercise' ? '저항운동은 확인 목록에서 같은 목적의 다른 동작을 찾습니다. ' : '')+'장비·허용 범위·시간 충돌을 확인하거나 해당 세션을 직접 편집하세요.')}</p>
       {exercise && !exercise.purpose.trim() && !member.rehab && member.goal!=='rehab'
-        ? <button type="button" onClick={()=>leave(target+' input[id$="-purpose"]')}>운동 목적 입력</button>
+        ? <button id="comparison-purpose" type="button" onClick={()=>leave(target+' input[id$="-purpose"]')}>운동 목적 입력</button>
         : <button type="button" onClick={edit}>{editLabel}</button>}
     </div>}
+    <RetryDisclosure plan={plan} member={member} request={alternativeRequest} options={alternatives}
+      spacingCount={spacing?.options.length??0} needsConfirmation={!!confirmation && confirmation.key!==alternativeRequest.aerobicConfirmationKey}
+      focus={focus} open={chatId===alternativeRequest} toggle={()=>setChatId(id=>id===alternativeRequest?undefined:alternativeRequest)}/>
     {alternatives.map((option,i) => <AlternativeCard key={option.id} index={i} member={member} plan={plan} option={option}
       chatOpen={chatId===option.id} onChat={()=>setChatId(id=>id===option.id?undefined:option.id)}
       editedGoal={editedGoal} onChoose={(goToReview,choice)=>attempt(()=>chooseAlternative(choice,goToReview))}/>)}

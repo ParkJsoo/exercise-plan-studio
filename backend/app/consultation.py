@@ -135,7 +135,12 @@ async def comparison_topics(request: Request) -> JSONResponse:
     return await explain_topics(request, kind="comparison")
 
 
-async def explain_topics(request: Request, *, kind: Literal["body", "plan", "comparison"]) -> JSONResponse:
+@router.post("/api/v1/consultation/retry-topics", include_in_schema=False)
+async def retry_topics(request: Request) -> JSONResponse:
+    return await explain_topics(request, kind="retry")
+
+
+async def explain_topics(request: Request, *, kind: Literal["body", "plan", "comparison", "retry"]) -> JSONResponse:
     raw = await consultation_body(request, "text/plain")
     if isinstance(raw, JSONResponse):
         return raw
@@ -147,14 +152,16 @@ async def explain_topics(request: Request, *, kind: Literal["body", "plan", "com
         return reply(422)
 
     async def classify() -> JSONResponse:
-        spec = body_question if kind == "body" else plan_question
-        prompt, schema = spec.PROMPT, spec.SCHEMA
-        if kind == "comparison":
-            prompt, schema = plan_question.COMPARISON_PROMPT, plan_question.COMPARISON_SCHEMA
+        prompt, schema, allowed = {
+            "body": (body_question.PROMPT, body_question.SCHEMA, None),
+            "plan": (plan_question.PROMPT, plan_question.SCHEMA, plan_question.TOPICS),
+            "comparison": (plan_question.COMPARISON_PROMPT, plan_question.COMPARISON_SCHEMA,
+                           plan_question.COMPARISON_TOPICS),
+            "retry": (plan_question.RETRY_PROMPT, plan_question.RETRY_SCHEMA, plan_question.RETRY_TOPICS),
+        }[kind]
         content, model = await while_connected(request, lambda: generate(
             question, prompt, schema, write=True, verify_completion=True))
-        if kind != "body":
-            allowed = plan_question.COMPARISON_TOPICS if kind == "comparison" else plan_question.TOPICS
+        if allowed is not None:
             return reply(200, topics=plan_question.parse(content, allowed), model=model)
         return reply(200, topic=body_question.parse(content), model=model)
 

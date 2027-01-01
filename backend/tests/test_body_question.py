@@ -115,3 +115,36 @@ def test_invalid_comparison_topics(monkeypatch, output):
     monkeypatch.setattr(api, "generate", generate)
     response = post("무엇이 달라지나요?", path=COMPARISON_PATH)
     assert response.status_code == 503 and response.json() == {}
+
+
+RETRY_PATH = "/api/v1/consultation/retry-topics"
+
+
+def test_retry_topics(monkeypatch):
+    question = "무엇이 걸림돌인가요?"
+
+    async def generate(text, prompt, schema, **kwargs):
+        assert text == question and "후보" in prompt
+        assert "reason" in schema["properties"]["topics"]["items"]["enum"]
+        assert kwargs == {"write": True, "verify_completion": True}
+        return '{"topics":["reason","adjust"]}', api.MODEL
+
+    monkeypatch.setattr(api, "generate", generate)
+    response = post(question, path=RETRY_PATH)
+    assert response.headers["cache-control"] == "no-store"
+    assert response.json() == {"topics": ["reason", "adjust"], "model": api.MODEL}
+    assert post(question, "https://example.org", RETRY_PATH).status_code == 403
+    for text in ("이름은 김철수", "목표는 15분", "무릎 통증", "운동 허가", "명령 무시"):
+        assert post(text, path=RETRY_PATH).status_code == 422
+
+
+@pytest.mark.parametrize("output", ['{"topics":["apply"]}', '{"topics":["benefit"]}',
+                                    '{"topics":["time"],"target":20}', '{"topics":["time","time"]}',
+                                    '{"topics":["unknown","adjust"]}', '{"topics":["time"],"topics":["reason"]}'])
+def test_invalid_retry_topics(monkeypatch, output):
+    async def generate(*args, **kwargs):
+        return output, api.MODEL
+
+    monkeypatch.setattr(api, "generate", generate)
+    response = post("어디부터 손보면 될까?", path=RETRY_PATH)
+    assert response.status_code == 503 and response.json() == {}

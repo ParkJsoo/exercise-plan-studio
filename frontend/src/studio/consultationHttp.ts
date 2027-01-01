@@ -7,7 +7,7 @@ export function localDevice(host = location.hostname): boolean {
 const options = { cache: 'no-store', redirect: 'error', credentials: 'omit' } as const;
 const base = '/api/v1/consultation/';
 type RequestData =
-  | { task: 'body-topic' | 'plan-topics' | 'comparison-topics' | 'excerpts' | 'locate' | 'wording'; text: string }
+  | { task: 'body-topic' | 'plan-topics' | 'comparison-topics'|'retry-topics' | 'excerpts' | 'locate' | 'wording'; text: string }
   | { task: 'agent' | 'next'; json: object };
 
 export type ConsultationResponse = Pick<Response, 'status' | 'ok'> & {

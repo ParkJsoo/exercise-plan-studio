@@ -89,3 +89,13 @@
   .studio .comparison-chat .reason-body form {display:grid;grid-template-columns:minmax(0,1fr)}
   .studio .comparison-chat .reason-body form button {width:100%}
 }
+.studio .retry-chat {container-type:inline-size}
+.studio .retry-chat .reason-body {font-size:15px}
+.studio .retry-actions {
+  display:flex;
+  gap:6px;
+  flex-wrap:wrap;
+  padding-bottom:10px;
+  border-bottom:1px solid #c8ddd3;
+}
+.studio .retry-actions button {color:#205746;background:#e3efea;min-height:44px}

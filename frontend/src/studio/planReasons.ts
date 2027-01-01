@@ -38,7 +38,7 @@ export async function askReasons(question:string,signal:AbortSignal):Promise<Top
   return askTopics('plan-topics',topics,question,signal);
 }
 
-export async function askTopics<T extends string>(task:'plan-topics'|'comparison-topics',allowed:readonly T[],question:string,signal:AbortSignal):Promise<T[]> {
+export async function askTopics<T extends string>(task:'plan-topics'|'comparison-topics'|'retry-topics',allowed:readonly T[],question:string,signal:AbortSignal):Promise<T[]> {
   const response=await postConsultation({task,text:question},signal);
   if(!response.ok)throw Error();
   const data=await response.json();

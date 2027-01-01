@@ -61,6 +61,14 @@ Enable **이 기기의 AI로 비교 설명 고르기** to let the local model se
 
 Chat cannot apply a change or grant exercise clearance. Opening another candidate, changing comparison criteria or closing the chat clears the conversation. Saved plans and client materials exclude the conversation.
 
+### When none of the alternatives fit
+
+Open **후보가 없는 이유와 조정 방법 묻기** when there are no results or **원하는 대안이 없나요?** when the available options do not fit. Try “왜 후보가 없어요?” (Why are there no options?), “그럼 몇 분으로 바꾸면 좋을까요?” (What time target could I try?) or “세트를 유지할 수 있나요?” (Can I keep the same set count?). With **이 기기의 AI로 비교 설명 고르기** enabled, only the current question goes to the local model. The browser checks the conditions and values.
+
+For shorter sessions, check the time target and the amounts to keep. Before showing an example target for a generated general plan, the app checks that it yields an option with the other conditions unchanged. Only allow more time if you have it. For substitutions, check the movement purpose and equipment. For schedule changes, check the first date and the gaps between sessions.
+
+Buttons such as **목표 시간 확인** move focus to the relevant field. Editing a condition clears the conversation and reruns the comparison. Respect agreed minimum amounts and exercise restrictions. Close the comparison to keep the current plan.
+
 ## Input and confirmation
 
 1. Enter values without a file or use **결과지 선택** (select report) to open a PNG, JPEG or single-page PDF up to 10 MB.
