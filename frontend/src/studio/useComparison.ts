@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer } from 'react';
+import { applicable } from './repeatConditions';
+import type { Requirement } from './priorityConflict';
 import { matchingOptions, type SearchAgain } from './requiredSearch';
 import type { ChatChange } from './planChange';
 import { editionState } from './plan/evidence';
@@ -75,9 +77,13 @@ export function useComparison(member:Member,plan:Plan|null,bodyRevision:number,g
         change.objective==='shorten_session'?'회차 시간 단축 요청':'유산소 시간 추가 요청';
       if(change.objective==='shorten_session')request.targetMinutes=change.targetMinutes;
       if(change.objective==='extend_aerobic')request.maxAddedAerobicMinutes=change.maxAddedAerobicMinutes;
+      const repeat=applicable(change.repeat,change.objective)?change.repeat:undefined;
+      if(change.objective==='shorten_session' && repeat?.floor)request.minAerobicMinutes=repeat.floor;
+      const required=repeat?.required.length?repeat.required:undefined;
       const spacingGoal=scope==='week'?comparisonGoal(goalLabel,'redistribute_week'):undefined;
       const results=compareAlternatives(member,plan,request,bodyRevision,spacingGoal);
-      dispatch({type:'open',request,results,chatDay:today});
+      dispatch({type:'open',request,results,chatDay:today,required,
+        note:required?{preferred:[],targetMinutes:request.targetMinutes}:undefined});
       return '.alternative-results';
     }
     const results=fitLimit?proposeAlternatives(member,plan,request,bodyRevision):null;
@@ -113,7 +119,10 @@ export function useComparison(member:Member,plan:Plan|null,bodyRevision:number,g
       :undefined;
     dispatch({type:'retry',previous:alternativeRequest,request,results,required:conditions,note});
   };
-  return {start,search,searchAgain,required,note:state?.note,manual,chatDay,changedDay,recheckDate:()=>dispatch({type:'invalidate',chatDay:today}),editedGoal:state?.editedGoal,close:()=>dispatch({type:'close'}),showSpacing:()=>dispatch({type:'spacing'}),
+  function confirmConditions(confirmed?:Requirement[]){
+    if(alternativeRequest)dispatch({type:'confirmed',request:alternativeRequest,confirmed});
+  }
+  return {start,search,searchAgain,required,confirmConditions,confirmed:state?.confirmed,note:state?.note,manual,chatDay,changedDay,recheckDate:()=>dispatch({type:'invalidate',chatDay:today}),editedGoal:state?.editedGoal,close:()=>dispatch({type:'close'}),showSpacing:()=>dispatch({type:'spacing'}),
     alternativeRequest,alternatives,spacing,alternativeSession,needsNewEquipment,canCompareStart,
     needsSessionTiming,ready,confirmation,updateAlternative,selectAlternativeObjective};
 }

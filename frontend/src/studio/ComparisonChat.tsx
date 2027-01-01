@@ -5,7 +5,7 @@ import { localDevice } from './consultationHttp';
 import { canAskLocal } from './bodyAdvice';
 import type { Alternative, Member, Plan } from './plan/types';
 import { askRetry, retryAdvice, retryAnswer, retryWarning, type RetryContext } from './retryAdvice';
-import { askPriority, priorityAnswer, priorityFacts, priorityWarning, volumeRequest } from './priorityAnswers';
+import { askPriority, priorityAnswer, priorityFacts, priorityWarning, revisesConditions, volumeRequest } from './priorityAnswers';
 import type { FollowUp, Requirement } from './priorityConflict';
 import { sessionTimingReady, totals } from './plan/timing';
 import { matchingOptions } from './requiredSearch';
@@ -13,7 +13,7 @@ import { SearchActions, type SearchProps } from './SearchActions';
 import { searchReport, type SearchContext } from './searchReport';
 import './planReasonChat.css';
 
-type Answer<T>={preferred?:Requirement[];paused?:boolean;unmet?:Requirement[];focus:T|undefined;matches?:number[];followUp?:FollowUp;lines:{label:string;text:string}[]};
+type Answer<T>={confirmed?:Requirement[];preferred?:Requirement[];paused?:boolean;unmet?:Requirement[];focus:T|undefined;matches?:number[];followUp?:FollowUp;lines:{label:string;text:string}[]};
 type Turn<T>=Answer<T> & {question:string;source:string};
 type Props={select:()=>void;search?:SearchContext;member:Member;plan:Plan;option:Alternative;index:number};
 const prompts=['장단점은?', '유지되는 건?', '주간 합계는?', '원래대로 하면?'];
@@ -22,7 +22,7 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
   id:string;subject:object;plan:Plan;member:Member;initial:ReactNode;prompts:string[];
   ask:(question:string,signal:AbortSignal)=>Promise<T[]>;warning:(question:string)=>string|undefined;
   choice?:{index?:number;count:number;select:(index:number)=>void};
-  recovery?:Pick<SearchProps,'request'|'again'>;
+  recovery?:Pick<SearchProps,'request'|'again'> & {confirmConditions?:(rules?:Requirement[])=>void};
   answer:(question:string,topics:T[],previous?:T)=>Answer<T>;goTo?:(index:number)=>void;children?:ReactNode;
 }){
   const retry=id==='retry-chat';
@@ -84,9 +84,11 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
         return;
       }
     }
+    if(priority && revisesConditions(question))recovery?.confirmConditions?.();
     const hold=warning(question);
     setNotice(hold??'');
     if(hold){
+      if(priority)recovery?.confirmConditions?.();
       // Never echo blocked input into the transcript or keep an earlier
       // concession live when the message could be a correction.
       if(checking)setTurns(old=>[...old.slice(-7),{question:'',source:'조건 확인 보류',focus:undefined,paused:true,
@@ -100,6 +102,7 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
       if(paused && /필수|유지|지켜야/.test(q)){
         const reply=answer(question,[]);
         if(reply.unmet || reply.followUp || reply.matches?.length){
+          recovery.confirmConditions?.(reply.confirmed);
           setTurns(old=>[...old.slice(-7),{question,source:'조건 확인',...reply}]);
           setText('');
           return;
@@ -116,6 +119,7 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
     }
     if(followUp){
       const reply=followUp.respond(question);
+      recovery?.confirmConditions?.(reply.confirmed);
       setTurns(old=>[...old.slice(-7),{question,source:'조건 확인 · 비교표 대조',...reply}]);
       setText('');
       return;
@@ -141,6 +145,7 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
       setBusy(false);
     }
     const reply=answer(question,topics,turns.at(-1)?.focus);
+    if(reply.followUp || !reply.matches?.length || reply.confirmed)recovery?.confirmConditions?.(reply.confirmed);
     if(failed && reply.followUp){
       setNotice('AI 응답이 없어요. 질문을 다시 보내거나 AI를 끄고 조건을 확인해 주세요.');
       return;
@@ -187,7 +192,7 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
         <button key="ask" type="submit" className="primary" disabled={!text.trim()}>비교 질문 보내기</button>}
     </form>
     <p role="status">{busy?'질문에 맞는 설명을 고르고 있어요.':notice}</p>
-    {turns.length>0 && <button type="button" disabled={busy} onClick={()=>{setTurns([]);setNotice('');}}>비교 대화 지우기</button>}
+    {turns.length>0 && <button type="button" disabled={busy} onClick={()=>{recovery?.confirmConditions?.();setTurns([]);setNotice('');}}>비교 대화 지우기</button>}
   </div>;
 }
 
@@ -260,7 +265,8 @@ export function RetryDisclosure({open,toggle,focus,again,...context}:RetryContex
   </section>;
 }
 
-export function PriorityDisclosure({plan,member,options,open,toggle,focus,request,again,select}:SearchProps & {
+export function PriorityDisclosure({plan,member,options,open,toggle,focus,request,again,select,confirmConditions}:SearchProps & {
+  confirmConditions:(rules?:Requirement[])=>void;
   select:(index:number)=>void;
   options:Alternative[];open:boolean;toggle:()=>void;focus:(target:string)=>void;
 }){
@@ -270,7 +276,7 @@ export function PriorityDisclosure({plan,member,options,open,toggle,focus,reques
       aria-controls={open?'priority-chat':undefined} onClick={toggle}>
       <MessageCircleQuestion size={19} aria-hidden="true"/>내 조건에 맞는 후보 묻기<ChevronDown size={18} aria-hidden="true"/>
     </button>
-    {facts && <Thread id="priority-chat" recovery={request.objective==='shorten_session'||request.scope==='week'?{request,again}:undefined} plan={plan} member={member} subject={options}
+    {facts && <Thread id="priority-chat" recovery={request.objective==='shorten_session'||request.scope==='week'?{request,again,confirmConditions}:undefined} plan={plan} member={member} subject={options}
       initial={<div><strong>무엇을 우선할까요?</strong><p>{facts.intro}</p></div>}
       prompts={facts.prompts} ask={askPriority} warning={priorityWarning}
       answer={(q,topics,previous)=>priorityAnswer(facts,q,topics,previous)}

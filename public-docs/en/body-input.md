@@ -96,6 +96,8 @@ For a generated general plan, use **변경 결과 묻기 · 추가 수정** afte
 
 Use **계획 상담에 쓸 답변 고르기** to select what to share after the personal exercise consultation. After checking the conditions with a professional, choose **계획 상담 이어가기** in a generated general plan. A comparison requested in chat opens guidance based on the available candidates. After confirming a change, choose **전문가 검토로 이동** for full review. Final approval remains a separate professional action. Raw messages are not copied to the next stage or the member plan.
 
+When shortening the same session again or moving its weekly schedule again, ask **다시 쓸 조건은?** to see verified set counts, minimum aerobic time or movement limits from the last applied option. Select which to keep before comparing. This does not release health restrictions. The filters do not carry over to a different type of change or after manual edits.
+
 ## Input and confirmation
 
 1. Enter values without a file or use **결과지 선택** (select report) to open a PNG, JPEG or single-page PDF up to 10 MB.

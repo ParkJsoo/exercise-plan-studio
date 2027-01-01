@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronDown, MessageCircleQuestion } from 'lucide-react';
 import { localDevice } from './consultationHttp';
 import { askReasons, canAskReasons, explainPlan, questionDays, type Context } from './planReasons';
+import { applicable, floorLabel } from './repeatConditions';
 import { appliedAnswer, type AppliedChange } from './appliedAnswers';
 import { planChange, type ChatChange } from './planChange';
 import { seoulDate } from './dates';
@@ -13,6 +14,8 @@ const prompts=['왜 이 요일인가요?', '시간은 어떻게 나눴나요?', 
 export function PlanReasonChat(context:Context & {today:string;guidance?:{stop:()=>void;review:()=>void};applied?:AppliedChange;comparisonOpen:boolean;compare:(change:ChatChange)=>boolean}) {
   const {plan,member,session,original,today,applied}=context;
   const [pending,setPending]=useState<ChatChange|'minutes'>();
+  const [omit,setOmit]=useState<string[]>([]);
+  const repeat=pending && pending!=='minutes' && applicable(applied?.repeat,pending.objective)?applied?.repeat:undefined;
   const confirmation=useRef<HTMLDivElement>(null);
   const [text,setText]=useState('');
   const [ai,setAI]=useState(false);
@@ -69,6 +72,7 @@ export function PlanReasonChat(context:Context & {today:string;guidance?:{stop:(
       if(!reply.change && !reply.askMinutes){setNotice(reply.message);return;}
       const turn:Turn={question,source:'변경 요청 · 적용 전',days:[],lines:[reply.message]};
       setTurns(previous=>[...previous.slice(-9),turn]);
+      setOmit([]);
       setPending(reply.change??'minutes');
       setText('');
       return;
@@ -110,7 +114,11 @@ export function PlanReasonChat(context:Context & {today:string;guidance?:{stop:(
       return;
     }
     try {
-      if(context.compare(pending))setPending(undefined);
+      const selected=repeat && {
+        required:repeat.required.filter(r=>!omit.includes(r.key)),
+        floor:omit.includes('floor')?undefined:repeat.floor,
+      };
+      if(context.compare(selected?{...pending,repeat:selected}:pending))setPending(undefined);
     } catch {
       setNotice('대안을 열지 못했어요. 조건을 확인하고 다시 시도해 주세요.');
     }
@@ -143,15 +151,29 @@ export function PlanReasonChat(context:Context & {today:string;guidance?:{stop:(
         <strong>{session.date} · {pending==='minutes'?'목표 시간 입력':pending.scope==='week'?'선택한 회차가 속한 주':'선택한 회차만'}</strong>
         {pending!=='minutes' && <p>{context.comparisonOpen?'열어 둔 비교 조건을 보존했어요. 위의 대안 비교를 닫고 다시 시도하세요.':
           '대안을 선택해 적용하기 전까지 계획은 그대로예요.'}</p>}
+        {repeat && <fieldset className="repeat-conditions" disabled={context.comparisonOpen}>
+          <legend>이번에도 꼭 지킬 조건을 골라 주세요</legend>
+          <p>{pending && pending!=='minutes' && pending.objective==='shorten_session'
+            ? '새 목표는 '+pending.targetMinutes+'분 이내예요.':'이동량은 지금 일정에서 다시 계산해요.'}{' '}
+            체크를 빼면 이번 비교에서만 제외해요.</p>
+          {[...repeat.required.map(r=>({key:String(r.key),label:r.must})),
+            ...(repeat.floor?[{key:'floor',label:floorLabel(repeat.floor)}]:[])].map(({key,label})=>
+            <label key={key} className="check-line"><input type="checkbox" checked={!omit.includes(key)}
+              onChange={e=>setOmit(e.target.checked?omit.filter(k=>k!==key):[...omit,key])}/>{label}</label>)}
+        </fieldset>}
+        {applied?.repeat && pending!=='minutes' && !repeat &&
+          <p>변경 종류가 달라서 이전 비교 조건은 가져오지 않아요.</p>}
         <div className="button-row">
           {pending!=='minutes' && <button type="button" className="primary" disabled={context.comparisonOpen}
-            onClick={openComparison}>대안 비교 열기</button>}
+            onClick={openComparison}>{repeat
+              ? omit.length===repeat.required.length+Number(!!repeat.floor)?'이전 조건 없이 비교':'선택한 조건으로 비교'
+              :'대안 비교 열기'}</button>}
           <button type="button" onClick={()=>{
             setPending(undefined);
             setNotice('요청을 취소했어요. 계획은 그대로예요.');
           }}>요청 취소</button>
         </div>
-      </div> : <div className="reason-prompts">{[...(applied?['적용 후 뭐가 달라졌어?','양보한 점은?','주간 합계는?']:[]),...prompts,'운동 시간을 줄여 줘'].map(prompt=>
+      </div> : <div className="reason-prompts">{[...(applied?['적용 후 뭐가 달라졌어?',...(applied.repeat?['다시 쓸 조건은?']:[]),'양보한 점은?','주간 합계는?']:[]),...prompts,'운동 시간을 줄여 줘'].map(prompt=>
         <button type="button" key={prompt} disabled={busy || !!text.trim()} onClick={()=>{setText(prompt);void submit(prompt);}}>{prompt}</button>)}
       </div>}
       {!pending && !turns.length && <p>“걷기를 바꿔 줘”, “유산소를 3분 늘려 줘”, “주간 일정을 바꿔 줘”처럼 요청할 수 있어요.</p>}

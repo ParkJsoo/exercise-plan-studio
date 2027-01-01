@@ -2,7 +2,7 @@ import { briefMinutes } from './impactTotals';
 import type { Priority, PriorityFacts } from './priorityAnswers';
 
 type Line={label:string;text:string};
-type Reply={preferred?:Requirement[];unmet?:Requirement[];focus:undefined;lines:Line[];matches:number[];followUp?:FollowUp};
+type Reply={confirmed?:Requirement[];preferred?:Requirement[];unmet?:Requirement[];focus:undefined;lines:Line[];matches:number[];followUp?:FollowUp};
 export type FollowUp={prompts:string[];placeholder:string;respond:(input:string)=>Reply};
 export type Requirement={key:Priority;must:string;required:number};
 type Rule=Requirement & {name:string;aliases:string[];prefer:string;values:number[]};
@@ -47,6 +47,16 @@ export function requiredVolume(topic:'keepSets'|'keepAerobic',original:NonNullab
     :{key:'aerobic',required:original.aerobicMinutes,must:`기존 유산소 ${briefMinutes(original.aerobicMinutes)} 유지`};
 }
 
+export function explicitLimit(text:string,facts:PriorityFacts,topic?:Priority){
+  if(!topic || !facts.rows.length || facts.rows.some(row=>row.score[topic]==null))return;
+  const q=compact(text);
+  const names={moves:'(?:옮길|이동)회차수',distance:'(?:날짜)?이동일수(?:합|합계)?',shortest:'(?:최단시간|가장짧은회차)'};
+  if(topic!=='moves' && topic!=='distance' && topic!=='shortest')return;
+  const name=names[topic]+(topic==='shortest'?'':'최소');
+  if(new RegExp('^'+name+'(?:은|는|이|가)?필수(?:야|예요|에요|입니다)?$').test(q))
+    return requirement(rule(topic,facts));
+}
+
 function compareAgain(facts:PriorityFacts,{required,flexible}:Decisions):Reply{
   const eligible=facts.rows.map((_,i)=>i).filter(i=>required.every(r=>Math.abs(r.values[i]-r.required)<epsilon));
   // Never trade away a requirement or invent weights among multiple preferences.
@@ -65,7 +75,7 @@ function compareAgain(facts:PriorityFacts,{required,flexible}:Decisions):Reply{
       missed.length?'충족하지 못한 선호 · '+list(missed.map(r=>r.must)):''].filter(Boolean).join(' ')});
   }
   if(matches.length)lines.push({label:'적용 전 확인',text:facts.caution});
-  return {focus:undefined,lines,matches,unmet:matches.length?undefined:required.map(requirement),preferred:flexible.map(requirement)};
+  return {focus:undefined,lines,matches,confirmed:matches.length?required.map(requirement):undefined,unmet:matches.length?undefined:required.map(requirement),preferred:flexible.map(requirement)};
 }
 
 export function startConflict(facts:PriorityFacts,topics:Priority[]):Reply{

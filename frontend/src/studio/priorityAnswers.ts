@@ -3,7 +3,7 @@ import { briefMinutes, comparisonChanges, impactTotals } from './impactTotals';
 import { CARDS } from './plan/catalog';
 import type { Alternative, Member, Plan } from './plan/types';
 import { askTopics, questionWarning } from './planReasons';
-import { startConflict, requiredVolume, type Requirement, type FollowUp } from './priorityConflict';
+import { startConflict, explicitLimit, requiredVolume, type Requirement, type FollowUp } from './priorityConflict';
 
 const topics=['sets','aerobic','shortest','moves','distance','same','bodyweight'] as const;
 export type Priority=typeof topics[number] | 'keepSets' | 'keepAerobic' | `gear:${string}`;
@@ -97,11 +97,16 @@ export function priorityFacts(plan:Plan,options:Alternative[],member:Member):Pri
   return facts;
 }
 
+export function revisesConditions(text:string){
+  const q=compact(text).replace(/대안/g,'후보');
+  return /취소|철회|해제|정정|보류|말고|아니|아냐|아닌|아님|아닙|아닐|않|싫|빼|대신|제외|원치|안해|안할|필수없|필수안|상관없|없어|없다|없습|없음|양보|풀어|풀자|풀고|포기할|선택해제|안지켜/.test(q);
+}
+
 function criteria(q:string,model:Priority[],previous?:Priority){
   if(/^(?:그럼|그러면)?(?:왜|왜요|이유는|단점은|장단점은|포기하는건|뭘포기해야해|차이는)[.!?]*$/.test(q))return previous?[previous]:[];
   // Negations, corrections and opposite directions cannot be ranked as a positive preference.
   const direction=q.replace(/(?:장비|기구)없이/g,'맨몸').replace(/대안/g,'후보');
-  if(/말고|아니|아냐|아닌|아님|아닙|아닐|모르|일까|인지|않|싫|빼|대신|정정|없|제외|포기|적게|늘리|긴회차|길게|많이옮|안|덜중요|상관|원치|별로/.test(direction))return [];
+  if(revisesConditions(direction) || /모르|일까|인지|없|포기|적게|늘리|긴회차|길게|많이옮|안|덜중요|상관|별로/.test(direction))return [];
   if(/걷기|스쿼트|자전거운동|반복|강도|무게|휴식|재활/.test(q))return [];
   const volume=/세트|저항운동|근력운동|유산소/.test(q);
   if(volume){
@@ -155,7 +160,7 @@ export function volumeRequest(question:string,original:NonNullable<PriorityFacts
 }
 
 export function priorityAnswer(facts:PriorityFacts,question:string,model:Priority[]=[],previous?:Priority):{
-  focus:Priority|undefined;lines:{label:string;text:string}[];matches:number[];followUp?:FollowUp;unmet?:Requirement[];
+  focus:Priority|undefined;lines:{label:string;text:string}[];matches:number[];followUp?:FollowUp;unmet?:Requirement[];confirmed?:Requirement[];
 }{
   const reply=(text:string)=>({focus:undefined,lines:[{label:'비교 기준 확인',text}],matches:[]});
   const {rows,prompts}=facts;
@@ -202,6 +207,8 @@ export function priorityAnswer(facts:PriorityFacts,question:string,model:Priorit
   const cost=matches.length===1?rows[matches[0]].cost:undefined;
   lines.push({label:'확인할 점',text:(cost?'기존 회차보다 '+cost+' 감소. ':'')+facts.caution});
   const focus=selected.length===1?selected[0]:undefined;
-  const unmet=!matches.length && (focus==='keepSets'||focus==='keepAerobic')?volumeRequest(question,facts.original!):undefined;
-  return {focus,lines,matches,unmet:unmet?.length?unmet:undefined};
+  const limit=explicitLimit(question,facts,focus);
+  const rules=limit?[limit]:facts.original?volumeRequest(question,facts.original):[];
+  const unmet=!matches.length && (focus==='keepSets'||focus==='keepAerobic')?rules:undefined;
+  return {focus,lines,matches,unmet:unmet?.length?unmet:undefined,confirmed:matches.length && rules.length?rules:undefined};
 }

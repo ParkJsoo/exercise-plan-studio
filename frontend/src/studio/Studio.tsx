@@ -20,6 +20,7 @@ import { newKey, workNumber, type WorkChoice } from './workspaceArchive';
 import { usePlanArchive } from './useWorkspaceArchive';
 import { choiceProblem } from './exerciseChoicesModel';
 import { memoChecks } from './memoDose';
+import { repeatConditions } from './repeatConditions';
 import { comparisonChanges } from './impactTotals';
 import type { AppliedChange } from './appliedAnswers';
 import { comparisonFacts } from './comparisonAnswers';
@@ -419,6 +420,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
     const changed=changes.find(c=>c.after.id===alternativeRequest?.sessionId)??changes[0];
     const details=changed && alternativeRequest && plan.origin==='generated' && !member.rehab && member.goal!=='rehab' && plan.goal!=='rehab'
       ? {sessionId:changed.after.id,facts:comparisonFacts(plan,option,member),
+        repeat:repeatConditions(member,plan,option,alternativeRequest,comparison.required??comparison.confirmed),
         report:comparison.note && searchReport(member,plan,option,{
           note:comparison.note,request:alternativeRequest,required:comparison.required??[]})} : undefined;
     setPrevious({previous:plan,next,member,bodyRevision,day:today,details}); setPlan(next); closeComparison(); runReview(next);

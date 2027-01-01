@@ -80,7 +80,7 @@ export function ComparisonPanel({guided,member,plan,comparison,close,focus,attem
     </div> : <>
     {required && <div className="required-search" role="group" aria-label="검색에 유지하는 필수 조건">
       <strong>필수 조건 · {required.map(r=>r.must).join(' · ')}</strong>
-      <p>조건을 모두 지키는 후보만 표시합니다. 비교 기준을 바꾸면 이 선택은 해제됩니다.</p>
+      <p>조건을 모두 지키는 후보만 표시합니다. {weekly?'주간 이동 방식을 바꿔도 이 한도는 유지됩니다.':'비교 기준을 바꾸면 이 선택은 해제됩니다.'}</p>
       <button type="button" onClick={()=>{searchAgain([]);setChatId(undefined);focus('.alternative-results');}}
         disabled={!alternatives}>대화 조건 해제하고 전체 후보 보기</button>
     </div>}
@@ -218,7 +218,7 @@ export function ComparisonPanel({guided,member,plan,comparison,close,focus,attem
         ? <button id="comparison-purpose" type="button" onClick={()=>leave(target+' input[id$="-purpose"]')}>운동 목적 입력</button>
         : <button type="button" onClick={edit}>{editLabel}</button>}
     </div>}
-    {!required && alternatives.length>1 && <PriorityDisclosure select={select} request={alternativeRequest} again={again} plan={plan} member={member} options={alternatives}
+    {!required && alternatives.length>1 && <PriorityDisclosure confirmConditions={comparison.confirmConditions} select={select} request={alternativeRequest} again={again} plan={plan} member={member} options={alternatives}
       open={chatId===alternatives} toggle={()=>setChatId(id=>id===alternatives?undefined:alternatives)} focus={focus}/>}
     {!required && <RetryDisclosure again={again} plan={plan} member={member} request={alternativeRequest} options={alternatives}
       spacingCount={spacing?.options.length??0} needsConfirmation={!!confirmation && confirmation.key!==alternativeRequest.aerobicConfirmationKey}

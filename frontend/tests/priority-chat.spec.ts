@@ -28,6 +28,7 @@ test('세트·유산소·소요 시간의 실제 차이로 선택하고 순서�
   expect(second.lines.at(-1)?.text).toContain('저항운동 3세트');
   expect(priorityAnswer(facts,'왜요?',['sets'],second.focus).matches).toEqual([1]);
   expect(priorityAnswer(facts,'가장 짧은 회차').matches).toEqual([1]);
+  expect(priorityAnswer(facts,'최단 시간 필수').confirmed?.[0].must).toBe('회차 15분 42초 이내');
   expect(priorityAnswer(facts,'세트와 유산소 둘 다 우선').matches).toEqual([]);
   expect(priorityAnswer(facts,'유산소와 전체 시간 우선').matches).toEqual([1]);
   expect(priorityAnswer(facts,'금방 마치는 쪽은?',['shortest']).matches).toEqual([1]);
@@ -79,6 +80,10 @@ test('주간 날짜 이동은 절댓값의 합으로 계산하고 교체는 미�
   for(const q of ['이동 일수가 제일 긴 후보','이동 일수가 가장 많은 것','회차 수를 많이 옮기고 싶어요'])
     expect(priorityAnswer(schedules,q,['distance']).matches,q).toEqual([]);
   expect(schedules.rows[0].text).toContain('합계 2일');
+  expect(priorityAnswer(schedules,'이동 일수 합 최소 필수').confirmed).toEqual([{key:'distance',required:-2,must:'날짜 이동 합계 2일 이내'}]);
+  expect(priorityAnswer(schedules,'이동 일수 합 최소').confirmed).toBeUndefined();
+  expect(priorityAnswer(schedules,'이동 일수 합 최소 필수 취소').matches).toEqual([]);
+  expect(priorityAnswer(schedules,'이동 회차 수 최소 필수').confirmed?.[0].required).toBe(-2);
   const tradeOff={...schedules,rows:[
     {text:'한 회차 · 4일 이동',score:{moves:-1,distance:-4}},
     {text:'두 회차 · 2일 이동',score:{moves:-2,distance:-2}},
@@ -438,4 +443,97 @@ test('주간 간격 조정에서 시작 회차가 그대로면 실제로 이동�
   await field('운동계획 질문').fill('15분으로 줄여 줘');
   await click('묻기');await click('대안 비교 열기');
   await expect(panel.locator('.section-top').first()).toContainText('2027-01-08');
+});
+
+test('재검색 후 다시 단축할 때 선택한 필수 기준과 유산소 하한만 이어 쓴다',async({page})=>{
+  const {click,field,target}=await open(page);
+  const floor=field('유지할 유산소 시간 (분 이상, 선택)');
+  await floor.fill('5');await click('대안 찾기');await click('내 조건에 맞는 후보 묻기');
+  await click(both);await click('세트 수 필수');await click('유산소 시간 양보 가능');await click(confirm);
+  await click('18분으로 다시 찾기');
+  await click('차이와 장단점 묻기');await click('이 대안 선택');await click('초안에 적용하고 재검토');
+  await click('변경 결과 묻기 · 추가 수정');await click('다시 쓸 조건은?');
+  const log=page.getByRole('log',{name:'운동계획 설명'});
+  await expect(log).toContainText('기존 6세트 유지 · 유산소 최소 5분');
+  const ask=async(q='15분으로 줄여 줘')=>{await field('운동계획 질문').fill(q);await click('묻기');};
+  const rules=page.getByRole('group',{name:/이번에도 꼭/});
+  await ask('주간 일정을 바꿔 줘');
+  await expect(rules).toHaveCount(0);await click('요청 취소');
+  await ask();
+  await expect(rules.getByRole('checkbox',{checked:true})).toHaveCount(2);
+  await expect(rules).not.toContainText('7분');
+  await click('선택한 조건으로 비교');
+  await expect(target).toHaveValue('15');await expect(floor).toHaveValue('5');
+  await expect(page.locator('.alternative-results')).toContainText('모두 지키는 후보가 없어요');
+  await click('계획으로 복귀');
+  await ask();await rules.getByLabel('유산소 최소 5분').uncheck();
+  await click('선택한 조건으로 비교');
+  await expect(floor).toHaveValue('');
+  await expect(page.locator('.alternative-card')).toHaveCount(1);
+  await expect(page.locator('.alternative-card')).toContainText('6세트 유지');
+  await click('계획으로 복귀');await ask();
+  await rules.getByLabel('기존 6세트 유지').uncheck();
+  await click('선택한 조건으로 비교');
+  await expect(floor).toHaveValue('5');
+  await expect(page.locator('.alternative-card').first()).toBeVisible();
+  await expect(page.getByRole('group',{name:'검색에 유지하는 필수 조건'})).toHaveCount(0);
+  await click('계획으로 복귀');await ask();
+  await rules.getByLabel('기존 6세트 유지').uncheck();
+  await rules.getByLabel('유산소 최소 5분').uncheck();
+  await click('이전 조건 없이 비교');await expect(floor).toHaveValue('');
+  await click('계획으로 복귀');
+  await page.getByLabel(/^\d+번 걷기 시간 \(분\)$/).fill('5');
+  await expect(page.getByText('다시 쓸 조건은?')).toHaveCount(0);
+});
+
+test('재검색 없이 확인한 필수 조건은 적용 후에도 같은 회차에서만 다시 선택한다',async({page})=>{
+  const {click,field}=await open(page);
+  await click(both);await click('세트 수 필수');await click('유산소 시간 양보 가능');await click(confirm);
+  await click('후보 1 선택');await click('초안에 적용하고 재검토');
+  await click('변경 결과 묻기 · 추가 수정');
+  await field('운동계획 질문').fill('15분으로 줄여 줘');await click('묻기');
+  await expect(page.getByLabel('기존 6세트 유지',{exact:true})).toBeChecked();
+  await click('선택한 조건으로 비교');
+  await expect(page.locator('.alternative-card')).toHaveCount(1);
+  await click('적용하고 계속 편집');await click('변경 결과 묻기 · 추가 수정');
+  await click('다시 쓸 조건은?');
+  await expect(page.getByRole('log',{name:'운동계획 설명'})).toContainText('기존 6세트 유지');
+  await page.getByRole('button',{name:'다음 회차',exact:true}).click();
+  await expect(page.getByText('다시 쓸 조건은?')).toHaveCount(0);
+});
+
+for(const cancel of [true,false])test('우선순위 확인 후 '+(cancel?'취소한 필수 조건은 적용 뒤 다시 쓰지 않는다':'보류 뒤 다시 고른 조건은 반복 비교에 남긴다'),async({page})=>{
+  const {send,click,field,log}=await open(page);
+  if(cancel){
+    for(const q of ['세트 수 유지할 필요 없어요','세트 수 필수 조건은 풀어 줘','세트 수 유지는 취소','세트 수는 양보할게요']){
+      await send('세트 수 필수');await send(q);
+      await expect(log.locator(':scope > div').last()).not.toContainText('후보 1');
+    }
+  }else{
+    await click(both);await click('둘 다 필수');await click(confirm);await send('모르겠어요');
+    await send('세트 수 필수');
+  }
+  await send('후보 1 선택');await click('초안에 적용하고 재검토');
+  await click('변경 결과 묻기 · 추가 수정');
+  await field('운동계획 질문').fill('15분으로 줄여 줘');await click('묻기');
+  await expect(page.getByLabel('기존 6세트 유지',{exact:true})).toHaveCount(cancel?0:1);
+});
+
+test('주간 변경에 다시 쓸 이동 일수는 이전 후보에서 정한 한도로 비교한다',async({page})=>{
+  const {click,field,send}=await open(page);
+  await click('계획으로 복귀');
+  await page.getByText('회원 정보 확인·수정',{exact:true}).click();
+  await page.getByText('운동 가능 요일 · 미지정',{exact:true}).click();
+  for(const day of '월화수목금토일')await click(day+'요일 가능');
+  const ask=async()=>{await field('운동계획 질문').fill('주간 일정을 바꿔 줘');await click('묻기');};
+  await ask();await click('대안 비교 열기');await click('내 조건에 맞는 후보 묻기');
+  await send('이동 일수 합 최소 필수');await click('후보 1 선택');await click('초안에 적용하고 재검토');
+  await click('변경 결과 묻기 · 추가 수정');await ask();
+  await expect(page.getByLabel('날짜 이동 합계 2일 이내')).toBeChecked();
+  await click('선택한 조건으로 비교');
+  const group=page.getByRole('group',{name:'검색에 유지하는 필수 조건'});
+  await expect(group).toContainText('날짜 이동 합계 2일 이내');
+  await field('자동 대안 기준').selectOption('redistribute_week');
+  await expect(group).toContainText('날짜 이동 합계 2일 이내');
+  await expect(page.locator('.alternative-results')).toContainText('필수 조건');
 });

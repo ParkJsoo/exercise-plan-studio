@@ -1,3 +1,4 @@
+import type { RepeatConditions } from './repeatConditions';
 import { daysBetween, validDate } from './dates';
 import { CARDS } from './plan/catalog';
 import { sessionMinutes, sessionTimingReady } from './plan/timing';
@@ -7,11 +8,11 @@ import { questionWarning, type Context } from './planReasons';
 
 // Only complete requests for one comparison are accepted. No question text,
 // health assertion, dose approval or editable plan crosses this boundary.
-export type ChatChange =
+export type ChatChange = {repeat?:RepeatConditions} & (
   | {scope:'session';objective:'shorten_session';targetMinutes:number}
   | {scope:'session';objective:'extend_aerobic';maxAddedAerobicMinutes:number}
   | {scope:'exercise';objective:'replace_exercise';exerciseId:string}
-  | {scope:'week';objective:'reschedule_week'};
+  | {scope:'week';objective:'reschedule_week'});
 
 type Reply={message:string;change?:ChatChange;askMinutes?:boolean};
 const selectDate='운동 일정에서 바꾸려는 회차를 먼저 선택하고 다시 요청해 주세요.';
