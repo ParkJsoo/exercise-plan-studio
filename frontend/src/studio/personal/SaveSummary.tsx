@@ -1,5 +1,5 @@
 import { PlanHandoff } from './PlanHandoff';
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement, type Ref } from 'react';
 import { X, Bookmark } from 'lucide-react';
 import type { Session } from '../bodyChat/session';
 import { fields, labels, type Field } from '../bodyChat/fields';
@@ -58,7 +58,7 @@ export function PasswordForm({action,submit,create=false,busy=false}:{
   </form>;
 }
 
-export function SaveSummary({session,enter}:{session:Session;enter:(screen:ReactElement)=>void}) {
+export function SaveSummary({session,enter,trigger}:{trigger:Ref<HTMLButtonElement>;session:Session;enter:(screen:ReactElement)=>void}) {
   const [includeBody,setIncludeBody]=useState(false);
   const dialog=useRef<HTMLDialogElement>(null);
   const [opened,setOpened]=useState(false);
@@ -89,7 +89,7 @@ export function SaveSummary({session,enter}:{session:Session;enter:(screen:React
   for(const field of hidden)delete shared[field];
   const question=session.turns.filter(turn=>turn.question && turn.topic!=='finish' && turn.topic!=='exercise').at(-1);
   return <>
-    <button type="button" onClick={()=>{setReview(false);setIncludeBody(false);setHidden([]);setExternal(false);setOpened(true);}} aria-haspopup="dialog"><Bookmark size={17} aria-hidden="true"/>요약·저장</button>
+    <button type="button" ref={trigger} onClick={()=>{setReview(false);setIncludeBody(false);setHidden([]);setExternal(false);setOpened(true);}} aria-haspopup="dialog"><Bookmark size={17} aria-hidden="true"/>요약·저장</button>
     {opened && <dialog className="ph-summary" ref={dialog} aria-label={review?'전문가와 함께 보기':'상담 요약'} data-review={review}
       onCancel={event=>{event.preventDefault();if(!saving)setOpened(false);}}>
       <div className="ph-row"><h2>{review?'운동 상담 검토용':'상담 요약'}</h2>

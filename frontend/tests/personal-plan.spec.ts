@@ -97,11 +97,12 @@ test('별도 동의한 체성분은 원문 메모를 제외하고 수치와 단�
   expect(()=>personalSeed(measurement(measured,null),[],true)).toThrow();
 });
 
-async function openReview(page:Page) {
+async function openReview(page:Page,continueToPlan=false) {
   const click=(name:string|RegExp)=>page.getByRole('button',{name,exact:typeof name==='string'}).click();
   await page.goto('/');
   await click(/운동 목표부터/);
-  for(const label of ['체력 키우기','생활 속 걷기','집','20분','운동 처음','여기까지 들을게요','요약·저장'])await click(label);
+  for(const label of ['체력 키우기','생활 속 걷기','집','20분','운동 처음','여기까지 들을게요'])await click(label);
+  await click(continueToPlan?'계획 상담에 쓸 답변 고르기':'요약·저장');
   await page.getByLabel('장소 함께 보기').uncheck();
   await click('전문가와 함께 보기');
   return click;
@@ -251,4 +252,61 @@ test('초안 대화는 질문만 보내며 중단·실패·편집 뒤 이전 답
   expect(questions).toEqual([indirect,indirect,indirect,'시간은요?']);
   await click('대화 지우기');
   await expect(log).toBeEmpty();
+});
+
+test('상담에서 공유한 여건으로 계획 설명·재검색·적용·전문가 검토와 회원 전달을 이어간다',async({page})=>{
+  await page.setViewportSize({width:834,height:1112});
+  const click=await openReview(page,true);
+  await click('전문가와 운동계획 준비');
+  const form=page.getByRole('dialog',{name:'전문가용 운동계획 준비'});
+  await form.getByLabel('만 나이').fill('43');
+  await form.getByLabel('주당 가능 횟수').selectOption('2');
+  await form.getByLabel('사용 장비').selectOption('none');
+  await form.getByLabel('계획 기간').selectOption('1');
+  for(const name of [/현재 불편 없음/,/운동 제한 없음/,/같은 사람의/])await form.getByRole('checkbox',{name}).check();
+  page.once('dialog',d=>d.accept());
+  await click('계획 초안 만들기');
+  await click('계획 상담 이어가기');
+  const chat=page.locator('.plan-reasons');
+  const panel=page.locator('.alternative-panel');
+  const ask=async(q:string)=>{await chat.getByLabel('운동계획 질문').fill(q);await click('묻기');};
+  await expect(chat.locator('.reason-body')).toBeFocused();
+  await expect(chat).toContainText('주 2회 가능');
+  await expect(chat).not.toContainText('장소 · 집');
+  await ask('왜 운동 시간이 20분이야?');
+  await expect(chat.getByRole('log')).toContainText('회당 20분');
+  await ask('5분으로 줄여 줘');await click('대안 비교 열기');
+  await expect(panel.getByLabel('다시 비교 질문')).toBeVisible();
+  await click('계획으로 복귀');
+  await expect(chat.locator('.reason-body')).toBeFocused();
+  await ask('17분으로 줄여 줘');await click('대안 비교 열기');
+  const floor=page.getByLabel('유지할 유산소 시간 (분 이상, 선택)',{exact:true});
+  await click('조건 수정');
+  await floor.click();
+  await expect(floor).toBeInViewport();
+  await floor.fill('5');
+  await expect(panel.getByLabel('우선순위 질문')).toBeVisible();
+  await expect(floor).toBeFocused();
+  await expect(floor).toBeInViewport();
+  await click('대안 찾기');
+  for(const label of ['세트와 유산소 둘 다 유지','세트 수 필수','유산소 시간 양보 가능','이 조건으로 다시 비교','18분으로 다시 찾기'])await click(label);
+  await click('후보의 변경 내용 묻기');
+  await expect(panel.getByLabel('대안 비교 질문')).toBeFocused();
+  await click('이 대안 선택');
+  await expect(page.getByRole('dialog')).toContainText('1분 54초');
+  await click('초안에 적용하고 재검토');
+  await expect(chat.locator('.reason-body')).toBeFocused();
+  await click('양보한 점은?');
+  await expect(chat.getByRole('log')).toContainText('검색 목표 17분 → 18분');
+  await click('전문가 검토로 이동');
+  const approve=page.getByRole('checkbox',{name:/실행량·제한·부하/});
+  await expect(approve).not.toBeChecked();
+  await expect(page.getByRole('button',{name:'회원용 계획 확정'})).toBeDisabled();
+  await page.getByLabel('계획 확인자',{exact:true}).fill('합성 확인자');
+  await approve.check();await click('회원용 계획 확정');
+  await expect(page.locator('.member-output')).not.toContainText(/검색 목표|양보한 점|17분으로 줄여|운동계획 상담/);
+  await page.getByLabel('확정본 회차 선택',{exact:true}).selectOption('0');
+  await click('회원에게 보여주기');
+  await expect(page.getByRole('dialog',{name:'회원용 회차 안내'}).getByRole('button',{name:/^\d+\. 걷기/})
+    .locator('.movement-dose strong')).toHaveText(/5분 6초|5\.1분/);
 });

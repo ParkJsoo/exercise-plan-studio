@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { ArrowUp, FilePlus2, MessagesSquare, X } from 'lucide-react';
 import { BodyInput } from './BodyInput';
 import { ReplyButtons } from './ReplyButtons';
 import { localDevice } from './consultationHttp';
 import { source } from './bodyAdvice';
+import { nextField } from './bodyChat/interview';
 import { ExercisePanel } from './bodyChat/ExercisePanel';
 import { initial as emptySession, type Session } from './bodyChat/session';
 import { useBodyChat } from './bodyChat/useBodyChat';
@@ -16,12 +17,13 @@ type Props = {
   start?:'question'|'measure'|'exercise';
   prompt?:string;
   initial?:Session;
-  renderActions?:(session:Session)=>ReactNode;
+  renderActions?:(session:Session,summary:Ref<HTMLButtonElement>)=>ReactNode;
 };
 
 export function BodyChat({close,start,prompt,initial,renderActions}:Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const chat = useRef<HTMLDivElement>(null);
+  const summary=useRef<HTMLButtonElement>(null);
   const back = useRef<HTMLButtonElement>(null);
   const [editing,setEditing] = useState(!initial && start==='measure');
   const [dirty,setDirty] = useState(false);
@@ -71,7 +73,7 @@ export function BodyChat({close,start,prompt,initial,renderActions}:Props) {
     <div className="bc-head">
       <h2>{exercise ? '운동 상담' : '체성분 상담'}</h2>
       <div className="bc-tools">
-        {!editing && !busy && renderActions?.(session)}
+        {!editing && !busy && renderActions?.(session,summary)}
         <button type="button" className="bc-close" aria-label="상담 닫기" onClick={leave}><X size={22} aria-hidden="true"/></button>
       </div>
     </div>
@@ -106,6 +108,9 @@ export function BodyChat({close,start,prompt,initial,renderActions}:Props) {
         {busy && <p role="status">로컬 AI가 질문을 읽고 있어요…</p>}
         {status && <p role="status">{status}</p>}
         <div className="bc-choices">
+          {renderActions && exercise && !busy && !input.trim() && !session.pending && !session.editing &&
+            (done || !nextField(session)) && Object.keys(session.answers).length>0 &&
+            <button type="button" aria-haspopup="dialog" onClick={()=>summary.current?.click()}>계획 상담에 쓸 답변 고르기</button>}
           {done ? <button type="button" onClick={resume}>대화 이어가기</button> : <>
             {!exercise && !held && button('운동 상담 이어가기')}
             {(turns.length>0 || exercise) && button('여기까지 들을게요')}

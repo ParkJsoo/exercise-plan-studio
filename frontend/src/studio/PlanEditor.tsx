@@ -64,7 +64,8 @@ const startingCues=new Map([
 
 export type PlanFocusTarget = { date?: boolean; circuit?: boolean; sessionId: string; exerciseId?: string; field?: ExerciseField };
 
-export function PlanEditor({ plan, originalDraft, applied, comparisonOpen, rehab, member, selectedId, onSelect, onEdit, onAlternative, focusTarget, onFocusHandled }: {
+export function PlanEditor({ plan, originalDraft, applied, guidance, comparisonOpen, rehab, member, selectedId, onSelect, onEdit, onAlternative, focusTarget, onFocusHandled }: {
+  guidance:{active:boolean;start:()=>void;stop:()=>void;review:()=>void};
   originalDraft:boolean; applied?:AppliedChange; comparisonOpen:boolean;
   focusTarget?: PlanFocusTarget | null; onFocusHandled?: () => void;
   plan: Plan; rehab: boolean; member: Member; selectedId: string; onSelect: (id: string) => void; onEdit: (fn: (p: Plan) => void) => void;
@@ -189,6 +190,12 @@ export function PlanEditor({ plan, originalDraft, applied, comparisonOpen, rehab
     onFocusHandled?.();
   }, [focusTarget, selected?.id, anchor]);
   return <div ref={editor} className="plan-editor" tabIndex={-1}>
+    {selected && !rehab && plan.origin==='generated' && !comparisonOpen && !guidance.active &&
+      <div className="consultation-bridge no-print">
+        <div><strong>운동계획 상담</strong>
+          <p>선정 이유를 묻고 대안을 비교한 뒤 전문가와 검토할 수 있어요.</p></div>
+        <button type="button" onClick={guidance.start}>계획 상담 이어가기</button>
+      </div>}
     <section className="session-nav" aria-label="회차 선택">
     <nav className="round-jump" aria-label="전체 일정에서 회차 이동">
       {hasPicker && <>
@@ -240,7 +247,7 @@ export function PlanEditor({ plan, originalDraft, applied, comparisonOpen, rehab
       {member.availableWeekdays && <p className="muted">가능 요일 · {member.availableWeekdays.map(d=>weekdayNames[d-1]).join('·') || '선택 필요'}
         {validDate(selected.date) && !member.availableWeekdays.includes(isoWeekday(selected.date)) && <strong> · 선택한 날짜는 가능 요일 밖입니다.</strong>}</p>}
       {!rehab && plan.origin==='generated' &&
-        <PlanReasonChat key={selected.id} today={today} member={member} plan={plan} session={selected} original={originalDraft}
+        <PlanReasonChat guidance={guidance.active?guidance:undefined} key={selected.id} today={today} member={member} plan={plan} session={selected} original={originalDraft}
           applied={applied?.sessionId===selected.id?applied:undefined} comparisonOpen={comparisonOpen} compare={change=>onAlternative(change,selected)}/>}
       {book && <PlaceSelect book={book} label="회차 운동 장소" value={selected.placeId} onChange={placeId=>changeSession({placeId})} />}
       {protocol && pendingComparison(protocol,selected) && <p className="studio-notice">가져온 운동과 지시를 먼저 대조하세요.</p>}

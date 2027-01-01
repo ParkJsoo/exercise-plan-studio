@@ -47,7 +47,11 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
   const request=useRef<AbortController|null>(null);
   const log=useRef<HTMLDivElement>(null);
   useLayoutEffect(()=>{
-    log.current?.closest('.comparison-chat')?.scrollIntoView({block:'nearest'});
+    // Debounced searches can mount a thread while a condition is still being edited.
+    const active=document.activeElement;
+    const editing=active?.matches('input,textarea,select') && active.closest('.alternative-panel') &&
+      !active.closest('.alternative-results');
+    if(!editing)log.current?.closest('.comparison-chat')?.scrollIntoView({block:'nearest'});
     setTurns([]);setNotice('');setBusy(false);
     return ()=>{request.current?.abort();request.current=null;};
   },[plan,member,subject]);

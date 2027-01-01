@@ -140,6 +140,9 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
   const [finals, setFinals] = useState<SavedPlan[]>([]);
   const [shownFinal, setShownFinal] = useState<string | null>(null);
   const [workspaceEpoch, setWorkspaceEpoch] = useState(0);
+  const [guidedKey,setGuidedKey]=useState<string>();
+  const editorKey=plan && plan.id+'-'+workspaceEpoch;
+  const guided=!!editorKey && guidedKey===editorKey;
   const [setupPanel, setSetupPanel] = useState(entry==='import'?'prepare':'member');
   const [showRequirements,setShowRequirements]=useState(false);
   const required = [
@@ -241,6 +244,11 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
   const blockers = review?.findings.filter(f => f.blocking) ?? [];
   const comparison=useComparison(member,plan,bodyRevision,goals[member.goal],setError,today);
   const {alternativeRequest}=comparison;
+  const guidedComparison=guided && !!comparison.chatDay;
+  function resumeChat(sessionId?:string){
+    if(sessionId)setSelectedId(sessionId);
+    movePanel('work','plan','.plan-reasons .reason-body');
+  }
   const output = finals.find(f => f.snapshot.id === shownFinal);
   // Follow changes of screen, leaving in-panel edits and field jumps alone.
   useLayoutEffect(() => {
@@ -414,6 +422,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
         report:comparison.note && searchReport(member,plan,option,{
           note:comparison.note,request:alternativeRequest,required:comparison.required??[]})} : undefined;
     setPrevious({previous:plan,next,member,bodyRevision,day:today,details}); setPlan(next); closeComparison(); runReview(next);
+    if (!goToReview && guidedComparison && details) {resumeChat(details.sessionId);return;}
     if (!goToReview) { movePanel('work','plan','.alternative-undo'); return; }
     if (next.origin==='imported' && !next.sourceConfirmed) {
       setPendingSource(next);
@@ -567,8 +576,10 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
   // Panel visibility and reviewer input do not change the schedule or editor callbacks.
   const originalDraft=!!plan && ((plan===initial?.plan && member===initial.member) || draftInputs.get(plan)?.member===member);
   const editor=useMemo(()=>plan && (
-    <PlanEditor key={`${plan.id}-${workspaceEpoch}`} plan={plan} member={member} originalDraft={originalDraft} applied={applied} comparisonOpen={!!alternativeRequest} rehab={member.rehab !== null || member.goal === 'rehab' || plan.goal === 'rehab'} selectedId={selectedId} focusTarget={focusTarget} onFocusHandled={() => setFocusTarget(null)} onSelect={id=>{ if(!id || id!==alternativeRequest?.sessionId) closeComparison(); setSelectedId(id); }} onEdit={changePlan} onAlternative={startAlternative} />
-  ),[plan,member,workspaceEpoch,selectedId,focusTarget,alternativeRequest,bodyRevision,originalDraft,applied,choicePending,today]);
+    <PlanEditor key={editorKey} plan={plan}
+      guidance={{active:guided,start:()=>{setGuidedKey(editorKey!);resumeChat();},stop:()=>setGuidedKey(undefined),
+        review:()=>attempt(reviewFromEditor)}} member={member} originalDraft={originalDraft} applied={applied} comparisonOpen={!!alternativeRequest} rehab={member.rehab !== null || member.goal === 'rehab' || plan.goal === 'rehab'} selectedId={selectedId} focusTarget={focusTarget} onFocusHandled={() => setFocusTarget(null)} onSelect={id=>{ if(!id || id!==alternativeRequest?.sessionId) closeComparison(); setSelectedId(id); }} onEdit={changePlan} onAlternative={startAlternative} />
+  ),[plan,member,workspaceEpoch,selectedId,focusTarget,alternativeRequest,bodyRevision,originalDraft,applied,choicePending,today,guided,editorKey,current]);
   const workMember=useMemo(()=>step==='work' && plan &&
     <MemberEditor key={workspaceEpoch} onPendingChange={setChoicePending} period={plan} member={member} onChange={modifyMember}/>,
     [step,plan,member,workspaceEpoch]);
@@ -777,7 +788,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
           <button className="panel-skip no-print" onClick={()=>movePanel('work','review')}>검토 의견으로 건너뛰기</button>
           {workPanel!=='review' && undo}
           {plan.origin === 'imported' && <section className="source-review" tabIndex={-1}><h3>계획 원문 대조</h3><pre>{plan.sourceText}</pre>{!plan.sourceConfirmed && plan.revision>1 && <p className="notice">편집한 운동 목록과 실행량·강도·부하·장비를 원문과 다시 대조하세요.</p>}{notices.map((text, i) => <p key={i} className="muted">{text}</p>)}<label className="check-line"><input type="checkbox" checked={plan.sourceConfirmed} onChange={e=>compareSource(e.target.checked)} />원문과 일정·항목·수치·단위{member.rehab?' 및 현재 재활 지시':''}를 대조하고 누락을 수정했습니다{pendingSource===plan && ' · 확인하면 재검토 후 검토 화면으로 이동합니다'}</label></section>}
-          <ComparisonPanel member={member} plan={plan} comparison={comparison}
+          <ComparisonPanel guided={guidedComparison} member={member} plan={plan} comparison={comparison}
             close={closeComparison} focus={target=>movePanel('work','plan',target)}
             attempt={attempt} chooseAlternative={chooseAlternative}/>
           {editor}

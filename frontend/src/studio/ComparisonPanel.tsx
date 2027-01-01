@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { SearchActions } from './SearchActions';
 import type { SearchAgain } from './requiredSearch';
 import { PriorityDisclosure, RetryDisclosure } from './ComparisonChat';
@@ -9,8 +9,8 @@ import { Field } from './EquipmentFields';
 import { alternativeObstacle, totals, type Alternative, type Member, type Plan, type AlternativeRequest } from './model';
 import type { useComparison } from './useComparison';
 
-export function ComparisonPanel({member,plan,comparison,close,focus,attempt,chooseAlternative}:{
-  member:Member; plan:Plan; comparison:ReturnType<typeof useComparison>;
+export function ComparisonPanel({guided,member,plan,comparison,close,focus,attempt,chooseAlternative}:{
+  guided:boolean; member:Member; plan:Plan; comparison:ReturnType<typeof useComparison>;
   close:()=>void; focus:(target:string)=>void; attempt:(action:()=>void)=>void;
   chooseAlternative:(choice:Alternative,goToReview:boolean)=>void;
 }) {
@@ -18,6 +18,13 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
     needsSessionTiming,ready,search,searchAgain,required,selectAlternativeObjective,showSpacing,spacing,updateAlternative}=comparison;
   const [chatId,setChatId]=useState<string|AlternativeRequest|Alternative[]>();
   const [pending,setPending]=useState<{options:Alternative[];index:number}>();
+  // Follow only a comparison opened by an explicit request in the guided chat.
+  // Opening the right panel never submits a question or selects a candidate.
+  useLayoutEffect(()=>{
+    if(!guided || !alternativeRequest || !alternatives)return;
+    setChatId(!alternatives.length ? (required?undefined:alternativeRequest) :
+      alternatives.length===1 ? alternatives[0].id : required?undefined:alternatives);
+  },[guided,alternativeRequest,alternatives,required]);
   function select(index:number){
     if(alternatives?.[index])setPending({options:alternatives,index});
   }
@@ -31,7 +38,7 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
   });
   const target=exercise?'[data-exercise-id="'+CSS.escape(exercise.id)+'"]':'.session-editor';
   const editLabel=exercise?'운동 직접 편집':weekly?'운동일 직접 편집':'회차 직접 편집';
-  function leave(editor=target) {
+  function leave(editor=guided?'.plan-reasons .reason-body':target) {
     close();
     focus(editor);
   }
@@ -176,6 +183,15 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
           <button type="button" onClick={()=>leave()}><ArrowLeft size={16} aria-hidden="true"/>계획으로 복귀</button>
         </div>
       </div>
+      {guided && <div className="consultation-step no-print">
+        <strong>운동계획 상담 · {alternatives.length?'대안 비교':'조건 다시 확인'}</strong>
+        {alternatives.length===1 ? <button type="button" onClick={()=>{
+          setChatId(alternatives[0].id);
+          focus('#comparison-chat-0 input[type="text"]');
+        }}>후보의 변경 내용 묻기</button> :
+          <p>{!alternatives.length?'조건을 조정하거나 돌아가서 다른 변경을 요청할 수 있어요.':
+            required?'필수 조건에 맞는 후보별로 차이를 확인하세요.':'어떤 조건이 중요한지 알려 주거나 후보 번호로 선택해 주세요.'}</p>}
+      </div>}
       {required && <p role="status">필수 조건 · {required.map(r=>r.must).join(' · ')} · {alternatives.length?'충족 후보만 표시':'모두 지키는 후보가 없어요.'}</p>}
       {alternativeRequest.objective==='shorten_session' && alternatives.length>1 && <nav className="compare-jump" aria-label="단축 방식별 결과로 이동">
         {alternatives.map((option,i)=>{

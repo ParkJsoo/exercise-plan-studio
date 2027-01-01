@@ -10,7 +10,7 @@ import './planReasonChat.css';
 type Turn={days:number[]|null;question:string;lines:string[];source:string};
 const prompts=['왜 이 요일인가요?', '시간은 어떻게 나눴나요?', '목표가 어떻게 반영됐나요?', '왜 이 운동들인가요?'];
 
-export function PlanReasonChat(context:Context & {today:string;applied?:AppliedChange;comparisonOpen:boolean;compare:(change:ChatChange)=>boolean}) {
+export function PlanReasonChat(context:Context & {today:string;guidance?:{stop:()=>void;review:()=>void};applied?:AppliedChange;comparisonOpen:boolean;compare:(change:ChatChange)=>boolean}) {
   const {plan,member,session,original,today,applied}=context;
   const [pending,setPending]=useState<ChatChange|'minutes'>();
   const confirmation=useRef<HTMLDivElement>(null);
@@ -118,7 +118,14 @@ export function PlanReasonChat(context:Context & {today:string;applied?:AppliedC
 
   return <details className="plan-reasons no-print" onToggle={e=>{if(!e.currentTarget.open)cancel();}}>
     <summary><MessageCircleQuestion size={19} aria-hidden="true"/>운동계획 선정 이유 묻기 · 변경 요청<ChevronDown size={18} aria-hidden="true"/></summary>
-    <div className="reason-body">
+    <div className="reason-body" tabIndex={-1}>
+      {context.guidance && <div className="consultation-step">
+        <strong>운동계획 상담 · {applied?'변경 결과 확인':'선택한 회차 살펴보기'}</strong>
+        <p>현재 운동 여건{member.daysPerWeek!=null && ' · 주 '+member.daysPerWeek+'회 가능'}
+          {member.minutes!=null && ' · 회당 최대 '+member.minutes+'분'}</p>
+        <p>{context.comparisonOpen?'열어 둔 비교에서 후보를 확인하거나 계획으로 돌아오세요.':
+          '계획이 맞으면 전문가 검토로 넘어가세요. 운동을 바꾸려면 아래에서 요청해 주세요.'}</p>
+      </div>}
       <p><strong>{session.date || '날짜 미확인'}</strong> · 선택한 회차 기준이에요. 회차나 초안, 회원 정보가 바뀌면 대화가 지워져요.</p>
       {applied && <div className="change-request">
         <strong>초안에 적용한 변경 · 확정본은 별도 관리</strong>
@@ -158,6 +165,10 @@ export function PlanReasonChat(context:Context & {today:string;applied?:AppliedC
           <button key="send" className="primary" type="submit" disabled={!text.trim()}>묻기</button>}
       </form>
       <p role="status">{busy?'질문에 맞는 설명을 고르고 있어요.':notice}</p>
+      {context.guidance && !context.comparisonOpen && <div className="button-row">
+        <button type="button" disabled={busy || !!pending || !!text.trim()} onClick={context.guidance.review}>전문가 검토로 이동</button>
+        <button type="button" onClick={context.guidance.stop}>상담 안내 끄기</button>
+      </div>}
       {turns.length>0 && <button type="button" disabled={busy} onClick={()=>{setTurns([]);setNotice('');setPending(undefined);}}>대화 지우기</button>}
     </div>
   </details>;

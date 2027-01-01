@@ -111,3 +111,13 @@
 .studio .confirm-alternative h4 {margin:14px 0 3px;color:#205746}
 .studio .confirm-alternative .button-row {margin-top:20px}
 .studio .confirm-alternative button {min-height:44px}
+.studio .consultation-bridge,.studio .consultation-step {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  gap:8px;padding:12px 14px;background:#e8f5ef;color:#205746;border-radius:10px;
+  word-break:keep-all;overflow-wrap:anywhere;line-height:1.5;
+}
+.studio .consultation-bridge {margin:0 0 12px;border:1px solid #c8ddd3}
+.studio .consultation-step {display:grid}
+.studio :is(.consultation-bridge,.consultation-step) p {font-size:14px;margin:0}
+.studio :is(.consultation-bridge,.consultation-step) button {min-height:44px;color:#205746}
+.studio .reason-body:focus-visible {outline:2px solid #287459;outline-offset:2px}
