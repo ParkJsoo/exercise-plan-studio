@@ -1,6 +1,17 @@
 # 계획과 상담이 처리되는 위치
 
-[프로젝트 소개](../../README.md) · [English](../en/technical-architecture.md) · [로컬 실행](getting-started.md)
+[프로젝트](../../README.md) · [전체 문서](index.md) · [English](../en/technical-architecture.md)
+
+<details>
+<summary>이 문서의 목차</summary>
+
+- [계획 대화의 처리 순서](#계획-대화의-처리-순서)
+- [메모에서 상담 초안까지](#메모에서-상담-초안까지)
+- [한 회차를 편집하면](#한-회차를-편집하면)
+- [상담과 결과물](#상담과-결과물)
+- [체성분 자동 읽기](#체성분-자동-읽기)
+
+</details>
 
 React와 TypeScript로 만든 상담 도구가 브라우저에서 기간 계획을 만들고 검토하며 상담 안내문과 PDF를 생성합니다. [FastAPI](../../backend/app/main.py)는 선택 기능인 로컬 AI 상담과 체성분 결과지 자동 읽기를 처리하고 서버 상태를 알려 줍니다.
 
@@ -29,6 +40,16 @@ flowchart TD
     K -->|원본 대조 후 확인| A
     J -->|수기 입력 후 확인| A
 ```
+
+## 계획 대화의 처리 순서
+
+1. [공유할 답변 확인](../../frontend/src/studio/personal/planBridge.ts) 후 일반 초안을 생성합니다. 계획 쪽에는 고른 답변과 확인한 값만 전달합니다.
+2. [계획 대화](../../frontend/src/studio/PlanReasonChat.tsx)가 여러 요청을 [변경 항목별로 구분](../../frontend/src/studio/changeDialogue.ts)합니다. 모호한 대상이나 충돌하는 값은 보류하고 같은 회차의 분명한 항목은 유지합니다.
+3. [변경 검사](../../frontend/src/studio/conversationChange.ts)는 원래 회차를 기준으로 각 항목을 확인하고 모두 반영한 예상 시간과 제한을 검사합니다. 표시한 제안은 사용자가 적용해야 한 판으로 반영됩니다. 입력이나 계획이 달라지면 이전 제안은 사용할 수 없습니다.
+4. 비교가 필요한 요청은 [비교 조건](../../frontend/src/studio/planChange.ts)으로 바꿔 [대안 비교](../../frontend/src/studio/ComparisonPanel.tsx)에서 처리합니다.
+5. 설명 기능을 켜면 [질문 주제 선택](../../backend/app/plan_question.py)에 현재 질문 한 건을 보낼 수 있습니다. 브라우저는 [응답의 주제 목록을 검사](../../frontend/src/studio/planReasons.ts)하고 현재 초안에서 수치를 읽습니다. 모델 응답을 계획 변경 명령으로 실행하지 않습니다.
+
+[변경과 적용 테스트](../../frontend/tests/plan-change.spec.ts) · [공유와 묶음 변경 테스트](../../frontend/tests/personal-plan.spec.ts)
 
 ## 메모에서 상담 초안까지
 
@@ -114,3 +135,5 @@ PDF를 만들 때만 앱 서버에서 글꼴 처리 모듈과 두 개의 한글 
 ## 체성분 자동 읽기
 
 - [체성분 입력](../../frontend/src/studio/BodyInput.tsx)에서 자동 읽기를 요청하면 [로컬 API](../../backend/app/body_input.py)가 `POST /api/v1/body-input/read`로 받은 원본을 [Swift 리더](../../backend/app/body_reader.swift)에 전달합니다. 반환값은 확인 전 후보입니다. [지원 형식과 수기 입력](body-input.md)을 참고하세요.
+
+[로컬 실행](getting-started.md)

@@ -1,6 +1,17 @@
 # Where planning and consultation run
 
-[Project overview](../../README.en.md) · [한국어](../ko/technical-architecture.md) · [Run locally](getting-started.md)
+[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/technical-architecture.md)
+
+<details>
+<summary>On this page</summary>
+
+- [How plan chat handles a request](#how-plan-chat-handles-a-request)
+- [From a note to a draft](#from-a-note-to-a-draft)
+- [What happens after a session edit](#what-happens-after-a-session-edit)
+- [Consultations and handouts](#consultations-and-handouts)
+- [Reading body composition reports](#reading-body-composition-reports)
+
+</details>
 
 The React and TypeScript workspace builds and reviews plans, prepares consultation guides, and generates PDFs in the browser. [FastAPI](../../backend/app/main.py) handles optional local AI assistance, body composition report reading and a server health check.
 
@@ -29,6 +40,16 @@ flowchart TD
     K -->|Compare with source and confirm| A
     J -->|Enter manually and confirm| A
 ```
+
+## How plan chat handles a request
+
+1. [Check the answers selected for sharing](../../frontend/src/studio/personal/planBridge.ts) and create a general draft. The plan receives selected answers and confirmed data.
+2. [Plan chat](../../frontend/src/studio/PlanReasonChat.tsx) [groups requests by item](../../frontend/src/studio/changeDialogue.ts). It holds ambiguous or conflicting values while keeping clear requests for the same session.
+3. [Change checks](../../frontend/src/studio/conversationChange.ts) bind each request to the original session and verify combined time and restrictions. Applying the preview creates one revision. Changing inputs or the plan invalidates the proposal.
+4. Requests that need comparison become [search criteria](../../frontend/src/studio/planChange.ts) for the [comparison panel](../../frontend/src/studio/ComparisonPanel.tsx).
+5. With local explanations enabled, the app may send one current question for [topic selection](../../backend/app/plan_question.py). The browser [validates the topic list](../../frontend/src/studio/planReasons.ts) and reads values from the current draft. Model responses cannot modify the plan.
+
+[Change and application tests](../../frontend/tests/plan-change.spec.ts) · [Sharing and grouped edit tests](../../frontend/tests/personal-plan.spec.ts)
 
 ## From a note to a draft
 
@@ -114,3 +135,5 @@ The build separates the PDF engine from the font processor. See `licenses/pdf-co
 ## Reading body composition reports
 
 - Requesting automatic reading from [BodyInput.tsx](../../frontend/src/studio/BodyInput.tsx) sends the source to the [local API](../../backend/app/body_input.py) using `POST /api/v1/body-input/read`. The API passes the document to the [Swift reader](../../backend/app/body_reader.swift) and returns candidates for confirmation. See [Supported formats and manual entry](body-input.md).
+
+[Run locally](getting-started.md)

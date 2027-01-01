@@ -1,6 +1,6 @@
 # Build a plan from confirmed rehabilitation orders
 
-[Exercise Plan Studio](../../README.en.md) · [한국어](../ko/rehabilitation.md) · [Create a general plan](plan-creation.md)
+[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/rehabilitation.md)
 
 Build sessions from the protocol, exercises and amounts confirmed by the responsible professional. You can combine these instructions with a general goal. Changing the goal keeps existing restrictions in effect. The app does not validate the protocol, assign stages, determine progression or grant exercise clearance. Do not fill gaps based on a diagnosis or time since surgery alone.
 
@@ -56,3 +56,5 @@ For [optional body composition data](body-input.md), use only measurements check
 ### When notes disagree with the order
 
 The studio checks supported prohibitions and aerobic time limits in functional status, concurrent care and progression notes as well as restrictions. If the order says five minutes of walking and the progression note limits walking to four, it keeps the order intact and asks for clarification. Notes cannot expand permission or advance a stage. Text matching has limits. Compare the original instructions before finalizing.
+
+[Create a general plan](plan-creation.md)

@@ -1,6 +1,22 @@
 # Single-visit consultation and action guide
 
-[Exercise Plan Studio](../../README.en.md) · [한국어](../ko/consultation.md) · [Sample guide with synthetic data (PDF, Korean)](../assets/sample-outputs/consultation.pdf)
+[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/consultation.md)
+
+<details>
+<summary>On this page</summary>
+
+- [Answer a question without agreeing on exercise](#answer-a-question-without-agreeing-on-exercise)
+- [Draft a guide from conversational notes](#draft-a-guide-from-conversational-notes)
+- [Enter the interview in one pass](#enter-the-interview-in-one-pass)
+- [From a question to a guide](#from-a-question-to-a-guide)
+- [Before selecting an exercise](#before-selecting-an-exercise)
+- [Select an edition and record delivery](#select-an-edition-and-record-delivery)
+- [Start the next visit](#start-the-next-visit)
+- [Follow-up questions](#follow-up-questions)
+- [Optional local AI assistance](#optional-local-ai-assistance)
+- [Start a multi-week plan from a consultation](#start-a-multi-week-plan-from-a-consultation)
+
+</details>
 
 Open **상담 도구** (Consultation tools) from the home page. Choose **상담 시작** (Start consultation) for [basic details and an interview](#follow-up-questions), **메모로 상담 시작** (Start with a note) to organize an existing note, or **항목별로 입력** (Enter by field) to start with the question. You can finish a visit without an account, a return appointment, an exercise log, a plan duration or a body composition report.
 
@@ -22,6 +38,10 @@ For a question such as “주말에 체육관을 이용할 수 있을까요?” 
 For a walking candidate or wording that requires individual checks, such as a health concern or restriction, follow the [interview steps](#enter-the-interview-in-one-pass).
 
 ## Draft a guide from conversational notes
+
+![Entering a synthetic note, checking quotations and approving the guide](../assets/demo/memo-guide.gif)
+
+[Draft screen](../assets/screenshots/memo-draft.png) · [Explanation and follow-up PDF](../assets/sample-outputs/memo-guide.pdf)
 
 After [local AI setup](getting-started.md#local-ai-setup), try this synthetic example. You can also use the [default fields](#enter-the-interview-in-one-pass) without AI.
 
@@ -188,3 +208,5 @@ The draft helps with wording. Remove unsupported prescriptions, exercise instruc
 4. Edit sessions, compare alternatives, review the entire plan and finalize it separately. **상담으로 돌아가기** reopens the original consultation in this tab. Save any plan changes you want to keep before returning.
 
 Save the consultation and plan separately. Saving the plan does not save the consultation. The source edition, sources and confirmation dates remain on file. Later edits do not sync automatically. Temporary interview text and previous reviews, approvals and delivery records stay out of the plan. Resolve handoffs, holds, conflicts and unsupported exercise restrictions first. Basic equipment can carry over. Recheck location-specific stock and loan conditions in the new plan.
+
+[Action guide preview](../assets/sample-outputs/consultation.png) · [Sample guide with synthetic data (PDF, Korean)](../assets/sample-outputs/consultation.pdf)

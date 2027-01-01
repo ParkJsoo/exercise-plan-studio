@@ -1,6 +1,17 @@
 # Equipment and exercise selection by location
 
-[Exercise Plan Studio](../../README.en.md) · [한국어](../ko/equipment.md) · [Create a plan](plan-creation.md) · [Single visits](consultation.md)
+[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/equipment.md)
+
+<details>
+<summary>On this page</summary>
+
+- [1. Register equipment and assign it to sessions](#1-register-equipment-and-assign-it-to-sessions)
+- [2. Settings for general drafts](#2-settings-for-general-drafts)
+- [3. Manually selected exercises](#3-manually-selected-exercises)
+- [4. Supervision and assistance](#4-supervision-and-assistance)
+- [5. Records excluded from member handouts](#5-records-excluded-from-member-handouts)
+
+</details>
 
 For one setup per equipment type at a single location, choose **사용 가능한 장비** (available equipment) in the member form. For multiple locations, configurations, loans, everyday items or facilities, select **장소별 장비 관리 시작** (manage equipment by location). Existing equipment and settings move to the default location.
 
@@ -95,3 +106,5 @@ For the following exercises, confirm space for one person at a time and instruct
 
 - Use **그룹 순환표 추가** (add group circuit) in a general plan session to assign exercises to teams. Check start times in seconds, use and transfer times, zone capacity and concurrent supervision. Assign one team per zone at a time. The staff schedule stays separate from member exercise amounts and handouts.
 - Open **보행 검사 TUG · 선택** (optional Timed Up and Go test) in the member form or **정보·측정** during a visit. Record test conditions and stopwatch readings separately. Check the actual conditions against the linked protocol. Mark any phases to revisit. Existing observations keep their original wording. For interrupted or incomplete tests, record a reason instead of a time. Saving the workspace or visit also stores unfinished tests and pre-correction records in this browser. Tests stay out of member handouts and exercise totals. The app does not assign fall risk or clearance. Separate test notes from exercise text before importing a plan.
+
+[Create a plan](plan-creation.md) · [Single visits](consultation.md)

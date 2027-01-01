@@ -1,6 +1,26 @@
 # Validation and limitations
 
-[Project overview](../../README.en.md) · [한국어](../ko/validation.md) · [Architecture](technical-architecture.md)
+[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/validation.md)
+
+<details>
+<summary>On this page</summary>
+
+- [What needs a human check?](#what-needs-a-human-check)
+- [Exercise science source catalogue](#exercise-science-source-catalogue)
+- [Exercise science knowledge database](#exercise-science-knowledge-database)
+- [Checking citations in Korean answers](#checking-citations-in-korean-answers)
+- [Finding evidence with a Korean question](#finding-evidence-with-a-korean-question)
+- [Checking consultation drafts](#checking-consultation-drafts)
+- [Simulating members](#simulating-members)
+- [Reading a finalized PDF](#reading-a-finalized-pdf)
+- [Compare manual and app workflows](#compare-manual-and-app-workflows)
+- [Compare tasks and outcomes by role](#compare-tasks-and-outcomes-by-role)
+- [Software regression tests](#software-regression-tests)
+- [Simulating restrictions and rehabilitation](#simulating-restrictions-and-rehabilitation)
+
+</details>
+
+For test commands, jump to [software regression tests](#software-regression-tests). The checks below cover the conversation and plan.
 
 ## What needs a human check?
 
@@ -208,3 +228,5 @@ Run `npm --prefix frontend run simulate:health` from the repository root. The [s
 Each run replaces `results.json` (settings, counts and failures) and `decisions.csv` (expected and actual permission per step) in `.cache/health-simulation/`. Profile IDs start at P0 in generation order. Missed restrictions and excessive blocks are counted separately. A mismatch or execution error fails the run. Decisions within a case are correlated. Synthetic orders are for software checks only and cannot establish clinical validity or guide prescriptions.
 
 [Note cases with N IDs](../../frontend/tests/health/notes.ts) check walking and cycling separately across five fields. For example, “걷기 허가를 기다리는 중” (awaiting permission to walk) puts walking on hold. “걷기는 허용되고 자전거는 금지” (walking allowed, cycling prohibited) blocks cycling. Each other activity must satisfy its own requirements. Compare the original text with current orders because phrasing outside the supported patterns can be missed.
+
+[Architecture](technical-architecture.md)

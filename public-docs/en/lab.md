@@ -1,6 +1,18 @@
 # Local LLM experiments
 
-[Project](../../README.en.md) · [한국어](../ko/lab.md) · [Training study](selector.md)
+[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/lab.md)
+
+<details>
+<summary>On this page</summary>
+
+- [Manual and AI search in the consultation UI](#manual-and-ai-search-in-the-consultation-ui)
+- [Answering with cited passages](#answering-with-cited-passages)
+- [A consultation agent that selects tools](#a-consultation-agent-that-selects-tools)
+- [LLMOps dashboard](#llmops-dashboard)
+
+</details>
+
+To use a local model in the app, follow [setup](getting-started.md#local-ai-setup). The experiments below compare retrieval and tool selection on synthetic cases.
 
 ## Manual and AI search in the consultation UI
 
@@ -72,3 +84,5 @@ python3.12 -m tools.llm_dashboard weekly.html --store .local/selector-pipeline
 - The first command uses published predictions and retrieval and agent traces. Switch between the original 64 and the separate 32 notes. Choose a model and inspect mistakes, gains or losses against the weekly candidate.
 - The second command also reads completed runs from the [weekly training](selector.md) store. Use a store created under the current registration rules. Conflicting historical decisions stop generation. It verifies the evaluation inputs, rescores labels and checks registration reasons. It does not inspect weights or scheduler health. App data and operational logs stay outside the report.
 - This Korean-language snapshot does not update automatically. Use a new filename after the next run. Existing files are never overwritten.
+
+[Training study](selector.md)

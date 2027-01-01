@@ -1,6 +1,19 @@
 # Compare exercise, session and weekly alternatives
 
-[Project overview](../../README.en.md) · [한국어](../ko/alternatives.md) · [Create a draft](plan-creation.md) · [Review and finalize](plan-review.md)
+[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/alternatives.md)
+
+<details>
+<summary>On this page</summary>
+
+- [Fit a session into a time limit](#fit-a-session-into-a-time-limit)
+- [Extend existing aerobic activity](#extend-existing-aerobic-activity)
+- [Replace an exercise](#replace-an-exercise)
+- [Move a week’s dates](#move-a-weeks-dates)
+- [Apply and review again](#apply-and-review-again)
+
+</details>
+
+You can also use [plan chat](plan-chat.md) for a generated general plan. “15분으로 줄여 줘” searches for a 15-minute session. “걷기를 6분으로 줄여 줘” previews a change to the walk alone.
 
 Choose a session above the exercise list. For session or weekly changes, expand **대안 비교** (Compare alternatives). Comparing options leaves the current plan intact. Decide what can change and what must stay the same before applying an option.
 
@@ -73,3 +86,5 @@ Applying or undoing an option creates a new revision and reruns checks on the en
 In ordinary generated plans with a confirmed aerobic priority, options retaining aerobic time appear first. When that strategy cuts sets from the lead exercise, the studio also compares a feasible cut to other adjustable movements that preserves both the lead sets and aerobic time. A movement split across entries is excluded from this extra comparison. Explicit volume requirements and time limits take precedence.
 
 Automatic rehabilitation substitutions stay within the same choice group in the order. If no option is available, check the order role and the constraints shown.
+
+[Create a draft](plan-creation.md) · [Review and finalize](plan-review.md)

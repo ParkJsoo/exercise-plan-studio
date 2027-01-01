@@ -1,8 +1,23 @@
 # Create a plan from a member’s circumstances
 
-[Project overview](../../README.en.md) · [한국어](../ko/plan-creation.md) · [Review an existing plan](plan-review.md)
+[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/plan-creation.md)
 
-Choose **새 운동계획 만들기** (Create an exercise plan). The case guides the questions. Verify the member’s actual circumstances yourself. The numbers and time windows below describe how the app compares records and drafts general adult plans. For [rehabilitation](rehabilitation.md), follow the professional’s confirmed list of permitted activities.
+<details>
+<summary>On this page</summary>
+
+- [Adjust the next plan from performance records](#adjust-the-next-plan-from-performance-records)
+- [Create a first draft](#create-a-first-draft)
+- [Compare a draft with references before applying it](#compare-a-draft-with-references-before-applying-it)
+- [Set frequency and workout days](#set-frequency-and-workout-days)
+- [Separate demonstrated movements, preferences and restrictions](#separate-demonstrated-movements-preferences-and-restrictions)
+- [Separate observations from agreed starting amounts](#separate-observations-from-agreed-starting-amounts)
+- [Understand the draft](#understand-the-draft)
+
+</details>
+
+Start with the [personal interview](first-consultation.md) to gather answers together. Follow the steps below to enter client details directly.
+
+From home, choose **상담 도구 → 새 운동계획 만들기** (Create an exercise plan). The case guides the questions. Verify the member’s actual circumstances yourself. The numbers and time windows below describe how the app compares records and drafts general adult plans. For [rehabilitation](rehabilitation.md), follow the professional’s confirmed list of permitted activities.
 
 For plans with multiple sessions, use **상담할 회차** (Session to discuss) above the exercises to select a session by date. Expand **운동 일정** (Exercise schedule) to add sessions or switch between day, week, month and full-plan views. **이전** (previous) and **다음** (next) cross week and month boundaries. Moving to another session updates the view date and preserves your edits.
 
@@ -144,6 +159,8 @@ In a general plan, first confirm **기본 정보·환경** (basic information an
 
 When time is tight, check that the draft preserves agreed amounts and avoids taking all reductions from a single exercise during the week. Revisit conflicting inputs. Time passing alone does not trigger progression.
 
-Continue to [compare alternatives](alternatives.md) and [review and finalize](plan-review.md). Before switching members, see [separate workspaces and saving](getting-started.md).
+Continue to [compare alternatives](alternatives.md) and [review and finalize](plan-review.md). Before switching members, see [separate workspaces and saving](storage.md).
 
 Check the source and scope when permission is still pending. For supported phrases, the studio distinguishes pending permission, a confirmed lifting of a ban and a conditional stop instruction. Neither a release nor a conditional stop grants permission on its own. A ban on another movement is checked separately. Record multiple conditions by movement.
+
+[Review an existing plan](plan-review.md)

@@ -1,6 +1,17 @@
 # 상담 메모에서 지금 답할 질문 하나 고르기
 
-[프로젝트 소개](../../README.md) · [English](../en/selector.md) · [학습 코드](../../evals/selector) · [사례별 예측](../../evals/selector/result.json)
+[프로젝트](../../README.md) · [전체 문서](index.md) · [English](../en/selector.md)
+
+<details>
+<summary>이 문서의 목차</summary>
+
+- [같은 메모 40건에서 무엇이 달라졌나](#같은-메모-40건에서-무엇이-달라졌나)
+- [마지막 가중치를 쓰지 않은 이유](#마지막-가중치를-쓰지-않은-이유)
+- [같은 실험을 다시 하려면](#같은-실험을-다시-하려면)
+- [합성 메모를 추가해 주기적으로 학습하기](#합성-메모를-추가해-주기적으로-학습하기)
+- [세 문장 중 두 번째 요청을 더 자주 학습하면 어떻게 될까](#세-문장-중-두-번째-요청을-더-자주-학습하면-어떻게-될까)
+
+</details>
 
 > 우천으로 취소된 테니스장 예약은 어떻게 환불받나요? 일단 이 질문은 보류해 주세요. 다음에 다시 여쭐게요.
 
@@ -135,3 +146,5 @@ PY
 python -m evals.selector.balance "$MODEL" "$RUN/comparison" .local/control-1227/runs/2026-12-27 .local/balance-01
 python -m evals.selector.analysis .local/balance-01/balanced-result.json
 ```
+
+[학습 코드](../../evals/selector) · [사례별 예측](../../evals/selector/result.json)

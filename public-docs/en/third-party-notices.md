@@ -1,6 +1,6 @@
 # Third-party software and font notices
 
-[Exercise Plan Studio](../../README.en.md) · [한국어](../ko/third-party-notices.md)
+[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/third-party-notices.md)
 
 Third-party materials remain the property of their respective rights holders. These terms apply to the individual components. The [versioned inventory](../../third-party/inventory.tsv) lists 71 npm and 22 Python entries, their declared licenses, direct or transitive relationships and distribution scope. Incorporated material can carry additional notices.
 

@@ -1,6 +1,17 @@
 # Finding the one question a client still wants answered
 
-[Project overview](../../README.en.md) · [한국어](../ko/selector.md) · [Training code](../../evals/selector) · [Per-case predictions](../../evals/selector/result.json)
+[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/selector.md)
+
+<details>
+<summary>On this page</summary>
+
+- [What changed on the same 40 notes?](#what-changed-on-the-same-40-notes)
+- [Why choose an earlier checkpoint?](#why-choose-an-earlier-checkpoint)
+- [Reproduce the experiment](#reproduce-the-experiment)
+- [Recurring training on synthetic notes](#recurring-training-on-synthetic-notes)
+- [What happens with more requests in the middle?](#what-happens-with-more-requests-in-the-middle)
+
+</details>
 
 > How do I get a refund for a tennis court reservation canceled due to rain? Please put this question on hold. I’ll ask again next time.
 
@@ -135,3 +146,5 @@ PY
 python -m evals.selector.balance "$MODEL" "$RUN/comparison" .local/control-1227/runs/2026-12-27 .local/balance-01
 python -m evals.selector.analysis .local/balance-01/balanced-result.json
 ```
+
+[Training code](../../evals/selector) · [Per-case predictions](../../evals/selector/result.json)
