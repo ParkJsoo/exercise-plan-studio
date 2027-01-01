@@ -3,6 +3,8 @@ import { stock } from '../src/studio/inventory';
 import { blankMember, generatePlan, makeExercise, proposeAlternatives, type AlternativeRequest } from '../src/studio/model';
 import { priorityFacts, priorityAnswer, priorityWarning } from '../src/studio/priorityAnswers';
 
+const both='세트와 유산소 둘 다 유지';
+const confirm='이 조건으로 다시 비교';
 const today='2027-01-04';
 function example(){
   const member={...blankMember(),age:43,minutes:20,daysPerWeek:2,equipment:['맨몸']};
@@ -77,6 +79,13 @@ test('주간 날짜 이동은 절댓값의 합으로 계산하고 교체는 미�
   for(const q of ['이동 일수가 제일 긴 후보','이동 일수가 가장 많은 것','회차 수를 많이 옮기고 싶어요'])
     expect(priorityAnswer(schedules,q,['distance']).matches,q).toEqual([]);
   expect(schedules.rows[0].text).toContain('합계 2일');
+  const tradeOff={...schedules,rows:[
+    {text:'한 회차 · 4일 이동',score:{moves:-1,distance:-4}},
+    {text:'두 회차 · 2일 이동',score:{moves:-2,distance:-2}},
+  ]};
+  const dates=priorityAnswer(tradeOff,'옮길 회차 수와 이동 일수 합 최소');
+  const distance=dates.followUp!.respond('이동 일수 필수');
+  expect(distance.followUp!.respond('이동 회차 수 양보 가능').followUp!.respond(confirm).matches).toEqual([1]);
   member.equipment.push('의자','덤벨');
   const exerciseId=session.exercises.find(e=>e.cardId==='squat')!.id;
   const swaps=find({scope:'exercise',objective:'replace_exercise',exerciseId});
@@ -88,6 +97,8 @@ test('주간 날짜 이동은 절댓값의 합으로 계산하고 교체는 미�
   expect(priorityAnswer(gear,'같은 장비 우선').matches).toEqual([]);
   expect(priorityAnswer(gear,'맨몸 운동 우선').lines[0].text).toContain('맞는 후보가 없어요');
   expect(priorityAnswer(gear,'가장 짧은 회차').matches).toEqual([]);
+  const chair=priorityAnswer(gear,'의자와 덤벨 둘 다 우선').followUp!.respond('의자 필수');
+  expect(chair.followUp!.respond('덤벨 양보 가능').followUp!.respond(confirm).matches).toEqual([0]);
 });
 
 test('장비 이름이 겹쳐도 해당 교체 후보 하나로 이동한다',()=>{
@@ -188,4 +199,114 @@ test('현재 질문만 보내고 위조된 후보·취소·늦은 응답을 차�
   await expect(log).not.toContainText(q);
   await expect(chat.getByRole('checkbox')).not.toBeChecked();
   expect(sent).toEqual([q,q,q,q]);
+});
+
+test('충돌한 기준은 명시적으로 확인한 뒤에만 다시 비교하고, 기존 분량을 필수 기준으로 삼는다',()=>{
+  const {plan,options,member,find}=example();
+  const facts=priorityFacts(plan,options,member);
+  const start=priorityAnswer(facts,both);
+  expect(start.matches).toEqual([]);
+  expect(start.lines[1].text).toContain('기존 6세트 유지');
+  expect(start.lines[1].text).toContain('기존 유산소 7분 유지');
+  const ask=start.followUp!.respond('유산소는 필수야');
+  expect(ask.matches).toEqual([]);
+  for(const q of ['네','양보할 수 없어요','세트는 양보 안 해요','세트 양보 가능？','세트만 필수','세트 양보? 아니요','세트는 양보하지만 유산소도 줄여',confirm]){
+    const unclear=ask.followUp!.respond(q);
+    expect(unclear.matches,q).toEqual([]);
+    expect(unclear.followUp?.prompts,q).toEqual(ask.followUp!.prompts);
+  }
+  const check=ask.followUp!.respond('세트는 양보할게요');
+  expect(check.matches).toEqual([]);
+  for(const q of ['이 조건으로 다시 비교?', '아니요, 세트도 필수로 정정', '세트는 양보할 수 없어요']){
+    const unclear=check.followUp!.respond(q);
+    expect(unclear.followUp?.prompts,q).toEqual(start.followUp?.prompts);
+    expect(unclear.followUp!.respond(confirm).matches).toEqual([]);
+  }
+  const reverse=priorityAnswer(facts,'유산소 시간이 가장 짧은 회차 우선',['shortest']);
+  expect(reverse.matches).toEqual([]);
+  expect(reverse.followUp).toBeUndefined();
+  const viaAI=priorityAnswer(facts,'웨이트 분량도 챙기고 심폐 운동도 많이 남겨두고 싶어요',['sets','aerobic']);
+  expect(viaAI.followUp?.prompts).toEqual(start.followUp?.prompts);
+  expect(check.followUp!.respond('필수 조건 다시 선택').followUp?.prompts).toEqual(start.followUp?.prompts);
+  const result=check.followUp!.respond(confirm);
+  expect(result.matches).toEqual([1]);
+  expect(result.lines[2].text).toContain('저항운동 3세트 감소');
+  expect(result.followUp).toBeUndefined();
+  const neither=start.followUp!.respond('둘 다 필수').followUp!.respond(confirm);
+  expect(neither.matches).toEqual([]);
+  expect(neither.lines[0].text).toContain('필수 조건을 모두 지키는 후보가 없어요');
+  const limited=priorityFacts(plan,find({targetMinutes:17,minAerobicMinutes:5}),member);
+  const required=priorityAnswer(limited,'세트와 유산소 둘 다 우선').followUp!.respond('세트 수 필수');
+  expect(required.followUp!.respond('유산소 시간 양보 가능').followUp!.respond(confirm).matches).toEqual([]);
+  const short=priorityAnswer(facts,'세트 수 유지와 가장 짧은 회차').followUp!.respond('최단 시간 필수');
+  expect(short.followUp!.respond('세트 수 양보 가능').followUp!.respond(confirm).matches).toEqual([1]);
+});
+
+test('필수 후보 안에서만 선호를 비교하며 복수의 선호 사이에 임의로 가중치를 두지 않는다',()=>{
+  const {plan,member,options}=example();
+  const facts=priorityFacts(plan,options,member);
+  facts.rows.push(...[[-17,5],[-16,5],[-16,5]].map(([shortest,aerobic])=>({
+    text:'합성 후보',score:{sets:6,shortest,aerobic},
+  })));
+  const start=priorityAnswer(facts,'세트와 유산소와 최단 시간 우선');
+  const required=start.followUp!.respond('세트 수 필수');
+  const second=required.followUp!.respond('유산소 시간 양보 가능');
+  const summary=second.followUp!.respond('최단 시간 양보 가능');
+  expect(summary.followUp!.respond(confirm).matches).toEqual([3,4]);
+  facts.rows.push({text:'합성 후보',score:{sets:6,shortest:-17,aerobic:6}});
+  const check=priorityAnswer(facts,'세트와 유산소와 최단 시간 우선').followUp!.respond('세트 수 필수')
+    .followUp!.respond('유산소 시간 양보 가능').followUp!.respond('최단 시간 양보 가능');
+  expect(check.followUp!.respond(confirm).matches).toEqual([3,4,5]);
+});
+
+test('조건 확인은 로컬 대화에서만 진행하고 취소·다시 선택·조건 변경 시 이전 선택을 쓰지 않는다',async({page})=>{
+  const sent:string[]=[];
+  await page.route('**/consultation/priority-topics',async route=>{
+    sent.push(route.request().postData()!);
+    if(sent.length===1)return route.abort();
+    await route.fulfill({json:{model:'mock',topics:['shortest']}});
+  });
+  const {chat,log,click,input,send,target}=await open(page);
+  const group=chat.getByRole('group',{name:'충돌 조건 확인'});
+  const link=chat.getByRole('group',{name:'해당 후보로 이동'});
+  const q='근력운동과 유산소 둘 다 중요해요';
+  await chat.getByRole('checkbox').check();
+  await send(q);
+  await expect(chat.getByRole('status')).toContainText('다시 보내');
+  await expect(input).toHaveValue(q);
+  await click('비교 질문 보내기');
+  await expect(group).toBeVisible();
+  await expect(log).toContainText('조건이 충돌');
+  await send('유산소는 필수야');
+  await send('무릎이 아파요');
+  await expect(chat.getByRole('status')).toContainText('전문가');
+  await send('세트는 양보 안 해요');
+  await expect(group).toContainText('세트 수 양보 가능');
+  await click('세트 수 양보 가능');
+  await expect(link).toHaveCount(0);
+  await send('세트는 5세트 미만 안 돼요');
+  await expect(log).not.toContainText('5세트 미만');
+  await expect(group).not.toContainText(confirm);
+  await input.fill('');
+  await click('유산소 시간 필수');
+  await click('필수 조건 다시 선택');
+  await click('둘 다 필수');
+  await click(confirm);
+  await expect(link).toHaveCount(0);
+  await expect(log).toContainText('필수 조건을 모두 지키는 후보가 없어요');
+  await click(both);await click('조정 취소');
+  await expect(group).toHaveCount(0);
+  await click(both);await click('유산소 시간 필수');await click('세트 수 양보 가능');
+  await click(confirm);
+  await expect(link.getByRole('button')).toHaveCount(1);
+  await click('후보 2 보기');
+  await expect(page.locator('#choice-1')).toBeFocused();
+  await expect(target).toHaveValue('17');
+  await click(both);await click('세트 수 필수');await click('유산소 시간도 필수');
+  await expect(link).toHaveCount(0);
+  await target.fill('18');
+  await click('내 조건에 맞는 후보 묻기');
+  await expect(group).toHaveCount(0);
+  await expect(log).not.toContainText('필수');
+  expect(sent).toEqual([q,q]);
 });

@@ -6,9 +6,10 @@ import { canAskLocal } from './bodyAdvice';
 import type { Alternative, Member, Plan } from './plan/types';
 import { askRetry, retryAdvice, retryAnswer, retryWarning, type RetryContext } from './retryAdvice';
 import { askPriority, priorityAnswer, priorityFacts, priorityWarning } from './priorityAnswers';
+import type { FollowUp } from './priorityConflict';
 import './planReasonChat.css';
 
-type Answer<T>={focus:T|undefined;matches?:number[];lines:{label:string;text:string}[]};
+type Answer<T>={focus:T|undefined;matches?:number[];followUp?:FollowUp;lines:{label:string;text:string}[]};
 type Turn<T>=Answer<T> & {question:string;source:string};
 type Props={member:Member;plan:Plan;option:Alternative;index:number};
 const prompts=['장단점은?', '유지되는 건?', '주간 합계는?', '원래대로 하면?'];
@@ -25,6 +26,7 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
   const [notice,setNotice]=useState('');
   const [busy,setBusy]=useState(false);
   const [turns,setTurns]=useState<Turn<T>[]>([]);
+  const followUp=turns.at(-1)?.followUp;
   const request=useRef<AbortController|null>(null);
   const log=useRef<HTMLDivElement>(null);
   useLayoutEffect(()=>{
@@ -48,7 +50,18 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
     if(!question || request.current)return;
     const hold=warning(question);
     setNotice(hold??'');
-    if(hold)return;
+    if(hold){
+      // Never echo blocked input into the transcript or keep an earlier
+      // concession live when the message could be a correction.
+      if(followUp)setTurns(old=>[...old.slice(-7),{question:'',source:'조건 확인 보류',...followUp.respond('')}]);
+      return;
+    }
+    if(followUp){
+      const reply=followUp.respond(question);
+      setTurns(old=>[...old.slice(-7),{question,source:'조건 확인 · 비교표 대조',...reply}]);
+      setText('');
+      return;
+    }
     let topics:T[]=[];
     let source='비교표 대조';
     let failed=false;
@@ -70,6 +83,10 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
       setBusy(false);
     }
     const reply=answer(question,topics,turns.at(-1)?.focus);
+    if(failed && reply.followUp){
+      setNotice('AI 응답이 없어요. 질문을 다시 보내거나 AI를 끄고 조건을 확인해 주세요.');
+      return;
+    }
     setTurns(old=>[...old.slice(-7),{question,source,...reply}]);
     if(!failed)setText('');
     else setNotice('질문을 다시 보내거나 AI를 끄고 이어가세요.');
@@ -81,7 +98,7 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
     <div role="log" aria-label={priority?'우선순위별 후보 비교':retry?'다시 비교 안내':'대안 설명 대화'} ref={log}>
       {initial}
       {turns.map(({question,source,lines},i)=><div key={i}>
-        <p className="reason-question">{question}</p>
+        {question && <p className="reason-question">{question}</p>}
         <small>{source}</small>
         {lines.map(({label,text})=><p key={label}><strong>{label}</strong><br/>{text}</p>)}
       </div>)}
@@ -91,14 +108,15 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
         onClick={()=>goTo(index)}>후보 {index+1} 보기</button>)}
     </div>}
     {children}
-    <div className="reason-prompts">{prompts.map(prompt=><button type="button" key={prompt}
+    <div className="reason-prompts" role="group" aria-label={followUp?'충돌 조건 확인':'추천 질문'}>
+      {(followUp?.prompts??prompts).map(prompt=><button type="button" key={prompt}
       disabled={busy || !!text.trim()} onClick={()=>{setText(prompt);void submit(prompt);}}>{prompt}</button>)}</div>
     {localDevice() && <label className="check-line"><input type="checkbox" checked={ai}
       onChange={e=>{cancel();setAI(e.target.checked);}}/>이 기기의 AI로 비교 설명 고르기</label>}
-    {ai && <p>현재 질문만 로컬 AI에 보내요. 이름과 건강 정보는 빼 주세요. 숫자가 든 질문은 여기서 처리해요.</p>}
+    {ai && <p>{followUp?'필수·양보 조건은 이 화면에서만 확인하고 AI에 보내지 않아요.':'현재 질문만 로컬 AI에 보내요. 이름과 건강 정보는 빼 주세요. 숫자가 든 질문은 여기서 처리해요.'}</p>}
     <form onSubmit={e=>{e.preventDefault();void submit(text);}}>
       <input aria-label={priority?'우선순위 질문':retry?'다시 비교 질문':'대안 비교 질문'} type="text" autoComplete="off" maxLength={160} value={text} readOnly={busy}
-        onChange={e=>{setText(e.target.value);setNotice('');}} placeholder={priority?'예) '+prompts[0]:retry?'예) 어디부터 손보면 될까요?':'예) 어떤 점을 포기해야 해요?'}/>
+        onChange={e=>{setText(e.target.value);setNotice('');}} placeholder={priority?'예) '+(followUp?.placeholder??prompts[0]):retry?'예) 어디부터 손보면 될까요?':'예) 어떤 점을 포기해야 해요?'}/>
       {busy?<button key="cancel" type="button" onClick={cancel}>질문 취소</button>:
         <button key="ask" type="submit" className="primary" disabled={!text.trim()}>비교 질문 보내기</button>}
     </form>

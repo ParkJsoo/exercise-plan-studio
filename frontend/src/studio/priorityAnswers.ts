@@ -3,9 +3,10 @@ import { briefMinutes, comparisonChanges, impactTotals } from './impactTotals';
 import { CARDS } from './plan/catalog';
 import type { Alternative, Member, Plan } from './plan/types';
 import { askTopics, questionWarning } from './planReasons';
+import { startConflict, type FollowUp } from './priorityConflict';
 
 const topics=['sets','aerobic','shortest','moves','distance','same','bodyweight'] as const;
-type Priority=typeof topics[number] | 'keepSets' | 'keepAerobic' | `gear:${string}`;
+export type Priority=typeof topics[number] | 'keepSets' | 'keepAerobic' | `gear:${string}`;
 const equipment=[...new Set(CARDS.map(c=>c.equipment).filter(e=>e && e!=='맨몸'))].sort((a,b)=>b.length-a.length);
 const gearKey=(name:string):Priority=>`gear:${name}`;
 export const askPriority=(q:string,signal:AbortSignal):Promise<Priority[]>=>askTopics('priority-topics',topics,q,signal);
@@ -33,15 +34,15 @@ export function priorityWarning(text:string){
 }
 
 type Row={text:string;cost?:string;score:Partial<Record<Priority,number>>};
-type Facts={prompts:string[];intro:string;rows:Row[];caution:string};
+export type PriorityFacts={original?:{sets:number;aerobicMinutes:number};prompts:string[];intro:string;rows:Row[];caution:string};
 const incomplete='일부 후보의 정보를 확인할 수 없어 순위를 정하지 않았어요. 각 비교표에서 빠진 내용을 확인해 주세요.';
 
-export function priorityFacts(plan:Plan,options:Alternative[],member:Member):Facts{
+export function priorityFacts(plan:Plan,options:Alternative[],member:Member):PriorityFacts{
   const rows:Row[]=[];
   const first=options[0];
   const shorten=first?.objective==='shorten_session';
   const week=first?.scope==='week';
-  const facts:Facts={rows,prompts:shorten?['세트 수 우선','유산소 시간 우선','가장 짧은 회차']:week?
+  const facts:PriorityFacts={rows,prompts:shorten?['세트 수 우선','유산소 시간 우선','가장 짧은 회차','세트와 유산소 둘 다 유지']:week?
     ['옮길 회차 수 최소','이동 일수 합 최소']:['같은 장비 우선','맨몸 운동 우선'],
     intro:shorten?'남기고 싶은 운동량이나 회차 시간을 기준으로 비교해요.':week?
       '날짜가 바뀌는 회차 수와 각 회차가 앞뒤로 이동한 일수의 합을 비교해요.':
@@ -72,6 +73,7 @@ export function priorityFacts(plan:Plan,options:Alternative[],member:Member):Fac
          b?.minutes==null || b.sets==null || b.aerobicMinutes==null)break;
       const summary=(minutes:number,sets:number,aerobic:number)=>
         `${briefMinutes(minutes)} · 저항 ${sets}세트 · 유산소 ${briefMinutes(aerobic)}`;
+      facts.original={sets:a.sets,aerobicMinutes:a.aerobicMinutes};
       facts.intro='기존 회차는 '+summary(a.minutes,a.sets,a.aerobicMinutes)+'입니다.';
       const loss=[a.sets>b.sets?`저항운동 ${a.sets-b.sets}세트`:'',
         a.aerobicMinutes-b.aerobicMinutes>1e-9?'유산소 '+briefMinutes(a.aerobicMinutes-b.aerobicMinutes):''];
@@ -103,11 +105,14 @@ function criteria(q:string,model:Priority[],previous?:Priority){
   if(/걷기|스쿼트|자전거운동|반복|강도|무게|휴식|재활/.test(q))return [];
   const volume=/세트|저항운동|근력운동|유산소/.test(q);
   if(volume){
-    if(/적[은게어을다지음고나]|최소|짧|줄|감소|생략|작은|덜|낮|최저|가벼|빨리|손실|삭감/.test(q))return [];
+    // Only a separate session objective may mean “shortest”. In
+    // “유산소 시간이 가장 짧은 회차” it modifies the aerobic amount.
+    const amount=q.replace(/(?:^|유지와|유지하고|유지하면서|남기고|남기면서|그리고|와|과|,)(?:가장|제일)?짧은회차|(?:전체|회차)시간(?:이|은)?(?:가장|제일)짧/g,'');
+    if(/적[은게어을다지음고나]|최소|짧|줄|감소|생략|작은|덜|낮|최저|가벼|빨리|손실|삭감/.test(amount))return [];
     // A bare follow-up can name the next metric. Longer statements must
     // express the direction explicitly, even if a model suggested this topic.
     const metricOnly=/^(?:그럼|그러면)?(?:세트수?|저항운동|근력운동|유산소(?:운동)?(?:시간)?)(?:은|는|도)?[?!.]*$/;
-    if(!metricOnly.test(q) && !/우선|중요|남기|남긴|남겨|유지|그대로|보존|많|최대한|선호|긴쪽|필수|지키|지켜/.test(q))return [];
+    if(!metricOnly.test(q) && !/우선|중요|남기|남긴|남겨|유지|그대로|보존|많|최대한|선호|긴쪽|둘다|필수|지키|지켜/.test(q))return [];
   }
   if(/이동|옮|날짜|회차수/.test(q) && /최대|많|멀|늘|크게|최장|긴|길/.test(q.replace(/최대한|옮길/g,'')))return [];
   const flexible=/최대한|가능한한|가능한만큼|될수있는대로|가급적|많이/.test(q);
@@ -135,7 +140,9 @@ function criteria(q:string,model:Priority[],previous?:Priority){
   return model;
 }
 
-export function priorityAnswer(facts:Facts,question:string,model:Priority[]=[],previous?:Priority){
+export function priorityAnswer(facts:PriorityFacts,question:string,model:Priority[]=[],previous?:Priority):{
+  focus:Priority|undefined;lines:{label:string;text:string}[];matches:number[];followUp?:FollowUp;
+}{
   const reply=(text:string)=>({focus:undefined,lines:[{label:'비교 기준 확인',text}],matches:[]});
   const {rows,prompts}=facts;
   if(!rows.length)return reply(incomplete);
@@ -171,8 +178,11 @@ export function priorityAnswer(facts:Facts,question:string,model:Priority[]=[],p
     }
     lines.push({label:labels[topic]!,text:result+advantage});
   }
-  if(selected.length>1)lines.push({label:'함께 보면',text:matches.length?
-    '모든 기준에서 앞서는 후보는 '+names(matches)+'입니다.':'모든 기준에서 함께 앞서는 후보는 없어요. 더 중요한 기준 하나로 다시 물어보세요.'});
+  if(selected.length>1 && !matches.length){
+    const flow=startConflict(facts,selected);
+    return {...flow,lines:[{label:'조건이 충돌해요',text:'모든 기준에서 함께 앞서는 후보는 없어요.'},...flow.lines,...lines]};
+  }
+  if(selected.length>1)lines.push({label:'함께 보면',text:'모든 기준에서 앞서는 후보는 '+names(matches)+'입니다.'});
   // Keep the original card numbers and show every alternative, including tied options.
   rows.forEach((row,i)=>lines.push({label:number(i),text:row.text}));
   const cost=matches.length===1?rows[matches[0]].cost:undefined;

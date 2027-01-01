@@ -69,6 +69,10 @@ For weekly schedules, compare the number of rescheduled sessions or the sum of t
 
 Enable **이 기기의 AI로 비교 설명 고르기** to let the local model identify criteria from the current question. The browser compares the actual options and shows differences for each criterion. Ties and conflicting priorities remain visible. **후보 1 보기** takes you to the first comparison card. Apply a change separately on the card.
 
+For example, choose **세트와 유산소 둘 다 유지** to keep both sets and aerobic time. If no candidate preserves both, the chat asks which condition is required. Choose **유산소 시간 필수** followed by **세트 수 양보 가능** or type “유산소는 필수야” and then “세트는 양보할게요”. Check the summary and select **이 조건으로 다시 비교**. Among candidates that preserve the original aerobic time, the chat shows those that retain the most sets.
+
+You can require both with **둘 다 필수**. The chat tells you if no candidate qualifies. Use **필수 조건 다시 선택** to start over or **조정 취소** to cancel. Your answers during this step stay in the browser. The comparison uses only the current candidates and leaves the time cap, exercise restrictions and plan unchanged.
+
 ### When none of the alternatives fit
 
 Open **후보가 없는 이유와 조정 방법 묻기** when there are no results or **원하는 대안이 없나요?** when the available options do not fit. Try “왜 후보가 없어요?” (Why are there no options?), “그럼 몇 분으로 바꾸면 좋을까요?” (What time target could I try?) or “세트를 유지할 수 있나요?” (Can I keep the same set count?). With **이 기기의 AI로 비교 설명 고르기** enabled, only the current question goes to the local model. The browser checks the conditions and values.
