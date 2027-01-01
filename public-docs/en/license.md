@@ -1,6 +1,6 @@
 # Copyright and permitted use
 
-[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/license.md)
+[Project](../../README.en.md) · [All guides](index.md) · [Third-party notices](third-party-notices.md) · [한국어](../ko/license.md)
 
 ## Original project materials
 

@@ -1,6 +1,6 @@
 # 로컬 LLM 실험
 
-[프로젝트](../../README.md) · [전체 문서](index.md) · [English](../en/lab.md)
+[프로젝트](../../README.md) · [설치와 개발](index.md#설치와-개발) · [사용 안내](index.md) · [English](../en/lab.md)
 
 <details>
 <summary>이 문서의 목차</summary>
@@ -72,7 +72,7 @@ python -m tools.consult_agent all --model "$MODEL"
 
 ## LLMOps 대시보드
 
-![합성 메모별 모델 평가와 주간 등록 보류 사유](../assets/screenshots/llm-dashboard.png)
+![합성 메모별 질문 선택 결과와 주간 학습 이력](../assets/screenshots/llm-dashboard.png)
 
 저장소 루트에서 Python 3.12로 실행하고 새 HTML 파일을 브라우저에서 엽니다. 모델과 서버 없이 사용할 수 있습니다.
 

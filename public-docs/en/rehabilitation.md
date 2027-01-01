@@ -1,6 +1,6 @@
 # Build a plan from confirmed rehabilitation orders
 
-[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/rehabilitation.md)
+[Project](../../README.en.md) · [Professional tools](index.md#professional-tools) · [Plan on your own](first-consultation.md) · [한국어](../ko/rehabilitation.md)
 
 Build sessions from the protocol, exercises and amounts confirmed by the responsible professional. You can combine these instructions with a general goal. Changing the goal keeps existing restrictions in effect. The app does not validate the protocol, assign stages, determine progression or grant exercise clearance. Do not fill gaps based on a diagnosis or time since surgery alone.
 

@@ -1,6 +1,6 @@
 # 상담 도구 실습과 키보드 사용법
 
-[프로젝트](../../README.md) · [전체 문서](index.md) · [English](../en/practice.md)
+[프로젝트](../../README.md) · [전문가용 상담 도구](index.md#전문가용-상담-도구) · [혼자 계획 만들기](first-consultation.md) · [English](../en/practice.md)
 
 <details>
 <summary>이 문서의 목차</summary>

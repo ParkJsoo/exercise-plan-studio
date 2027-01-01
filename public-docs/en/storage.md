@@ -1,25 +1,44 @@
 # Save conversations and plans
 
-[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/storage.md)
+[Project](../../README.en.md) · [My exercise plan](index.md#my-exercise-plan) · [All guides](index.md) · [한국어](../ko/storage.md)
+
+## Save and reopen your personal plan
+
+1. Apply your changes with **이대로 적용**, then choose **계획 저장** (Save plan). On the first save, enter a password of at least 12 characters twice. Use the same personal history password for future saves.
+2. Choose **이 브라우저에 저장** (Save in this browser) and wait for **저장됨** (Saved). Every save creates a new record. Look at the save time to find an earlier plan.
+3. Choose **상담으로** (Back to chat), then **×** at the top right to close the chat. From Home, select **내 운동** (My exercise), enter your personal history password and choose **기록 열기** (Unlock records).
+4. **계획 열기** opens the schedule and **상담 다시 열기** opens the initial chat. Reading the plan requires no further checks. [Confirm your current status before editing](plan-chat.md)
+
+<p align="center">
+  <a href="../assets/screenshots/store.png"><img src="../assets/screenshots/store.png" alt="Personal plan password dialog with a 12-character minimum" width="274" align="top"></a>
+  <a href="../assets/screenshots/library.png"><img src="../assets/screenshots/library.png" alt="Open the plan or return to the initial chat under My exercise" width="274" align="top"></a>
+  <a href="../assets/screenshots/reopen.png"><img src="../assets/screenshots/reopen.png" alt="Saved first session and status check before editing" width="274" align="top"></a>
+</p>
+
+> **Missing a plan?** Check your device, browser profile, address and port. The development server on 5174 and integrated app on 8002 use separate storage. Records do not sync automatically. Forgotten passwords and cleared site data cannot be recovered. Avoid saving on shared devices.
+
+## Personal history
+
+| Where you save | What the record includes |
+|---|---|
+| **요약·저장** (Summary and save) | Initial consultation questions and answers, confirmed readings and exercise details |
+| **계획 저장** (Save plan) | The same information plus age, status check date and applied weekly plan |
+
+The browser stores up to 100 encrypted personal records. Original files, unfinished inputs, routine plan edits in chat and unapplied suggestions are excluded. Professional backups exclude personal records.
+
+- **To save just the chat**, open **요약·저장** (Summary and save), enter your password under **개인 기록으로 저장** and choose **이 브라우저에 저장**. Wait for confirmation. If symptoms or restrictions put a plan on hold and you return to the interview and save the chat, the message that triggered the hold is included.
+- **전문가와 함께 보기** (View together) controls what you show. Exercise answers start selected, so uncheck anything private. The date and all confirmed readings are a separate optional group. These selections do not limit what goes into your personal records.
+- At the same address, enter your password in **상담 기록** (Consultation history) to reopen or delete records. **내 운동** shows exercise details. **내 체성분** lists measurements by date. Pick two dates to compare matching metrics and units side by side. Check conflicting readings against the original report.
+
+## Professional work and delivered files
 
 | What to reopen | Where to find it | Important detail |
 |---|---|---|
-| Personal conversation and weekly plan | Home → **내 운동 → 기록 열기 → 계획 열기** | Each **계획 저장** creates a separate record. |
 | Editable plan and finalized versions | 상담 도구 → **저장한 운동계획** | The plan chat transcript is excluded. |
 | Single visit and guide | 상담 도구 → **저장한 상담** | Save separately from the multi-week plan. |
 | Delivered PDF | Browser download location | Use **저장본·백업** for an editable backup. |
 
 If the final view warns that the saved plan cannot be verified, use **저장본·백업 → 백업·복원 → 내보내기** (Saved items and backup → Backup and restore → Export) to keep the open workspace before closing it.
-
-## Personal history
-
-- **계획 저장** keeps the initial chat, confirmed measurement information, age, date of the status check and applied weekly plan together. Questions asked while editing and unapplied proposals are excluded. Read the saved plan immediately or confirm your current status again to edit it.
-
-- **여기까지 들을게요** pauses the chat. Before closing, open **요약·저장** (Summary and save), select exercise answers and use **전문가와 함께 보기** (View with a professional). This shows any hold and the full text of the selected answers. Nothing is automatically sent to consultation tools. Select the measurement date and confirmed readings separately.
-- Saving is optional. Each save creates an encrypted record in this browser with your submitted questions, conversation, confirmed measurement information and exercise answers. Original files and unfinished inputs are excluded. Avoid shared devices. Records cannot be recovered if you forget the password (at least 12 characters) or clear site data. Professional backups exclude personal records.
-- At the same address, enter your password in **상담 기록** (Consultation history) to reopen or delete records. **내 운동** shows exercise details. **내 체성분** lists measurements by date. Pick two dates to compare matching metrics and units side by side. Check conflicting readings against the original report.
-
-> Use the same browser, profile, address and port used to save. For example, ports 5174 and 8002 have separate storage. Lost passwords cannot be recovered.
 
 ## Resume work or switch members
 

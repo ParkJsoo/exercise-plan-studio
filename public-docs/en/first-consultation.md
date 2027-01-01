@@ -1,27 +1,16 @@
-# Your first consultation and plan
+# Make a one-week exercise plan on your own
 
-[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/first-consultation.md)
+[Project](../../README.en.md) · [My exercise plan](index.md#my-exercise-plan) · [All guides](index.md) · [한국어](../ko/first-consultation.md)
 
-<details>
-<summary>On this page</summary>
+[Open the app](getting-started.md) and choose **운동계획 상담 바로 시작** (Start exercise planning). You can start without a report, account or AI setup. From [body composition chat](body-input.md), choose **운동 상담 이어가기** (Continue to exercise planning).
 
-- [1. Describe your circumstances](#1-describe-your-circumstances)
-- [Make your own weekly plan](#make-your-own-weekly-plan)
-- [2. Choose what to share](#2-choose-what-to-share)
-- [3. Check the details with a professional](#3-check-the-details-with-a-professional)
-- [4. Make changes and review](#4-make-changes-and-review)
-- [Changing answers or pausing](#changing-answers-or-pausing)
-- [With local AI enabled](#with-local-ai-enabled)
-
-</details>
-
-[Start the app](getting-started.md) and choose **운동계획 상담 바로 시작** (Start exercise planning) on the home page. You can start without measurements or [enter a report](body-input.md) first. Use Korean in the chat.
+[Exercise details](#describe-your-circumstances) · [Weekly plan](#make-your-own-weekly-plan) · [Ask and edit](#change-only-day-one) · [Save](#reopen-and-check) · [Share](#working-with-a-professional)
 
 ![Home page with controls for planning, entering measurements and asking about body composition](../assets/screenshots/tasks.png)
 
-## 1. Describe your circumstances
+## Describe your circumstances
 
-Try this synthetic example to learn the controls. These choices illustrate the software.
+This example follows a fictional 43-year-old starting at home. Choose answers that describe your own circumstances. The interface and chat use Korean.
 
 | Question | Answers to select |
 |---|---|
@@ -30,42 +19,48 @@ Try this synthetic example to learn the controls. These choices illustrate the s
 | Experience and weekly frequency | 운동 처음 → 주 2회 (beginner, twice a week) |
 | Available days and equipment | 월 → 금 → 요일 확인 → 장비 없음 (Monday, Friday, confirm days, no equipment) |
 
-You can also type “월요일과 금요일 주 2회, 도구 없이 할 수 있어요” (twice a week, Monday and Friday, no equipment). Select **확인** for each correct suggestion or **모두 맞아요** to accept all. **제외** leaves an earlier answer unchanged.
+After selecting your experience, you can answer the remaining questions together by typing “월요일과 금요일 주 2회, 도구 없이 할게요” (Twice a week on Monday and Friday, without equipment). Choose **확인** for each correct suggestion or **모두 맞아요** to accept all.
 
 ## Make your own weekly plan
 
-1. After answering the exercise questions, select **내 계획 만들기** or type “일주일 운동 계획을 짜 주세요” (Make me a weekly plan).
-2. Enter your age and check for current symptoms and exercise restrictions. Adults aged 18 or over who report neither can choose **일주일 계획 받기**. Symptoms, restrictions or uncertainty put planning on hold.
-3. In the first session, ask “왜 걷기가 들어갔어?” (Why include walking?). Type “첫날 걷기 6분, 스쿼트 한 세트로 바꿔 줘” (Six minutes of walking and one set of squats on day one). Check the new duration and changes, then choose **이대로 적용** (Apply).
-4. Select **계획 저장** and enter your personal history password. Reopen the plan under [내 운동 → 기록 열기 → 계획 열기](storage.md).
+1. Select **내 계획 만들기** (Make my plan) or type “일주일 운동 계획을 짜 주세요” (Make me a weekly plan).
+2. Enter your age. If you are 18 or older and have no current symptoms or exercise restrictions, select **둘 다 없어요 → 일주일 계획 받기** (Neither applies → Get a weekly plan). If either applies or you are unsure, choose **있거나 잘 모르겠어요** (Yes or unsure) and check with a professional first.
+3. Choose a date to switch sessions. Expand an exercise to read the instructions, intensity and adjustment guidance. Dates depend on when you create the plan and your available days.
 
-A personal draft carries no exercise clearance or professional approval. To review and finalize a plan with a professional, continue from step 2 below.
+<p align="center">
+  <a href="../assets/screenshots/answers.png"><img src="../assets/screenshots/answers.png" alt="Exercise answers and Make my plan" width="274" align="top"></a>
+  <a href="../assets/screenshots/check.png"><img src="../assets/screenshots/check.png" alt="Age and current status check" width="274" align="top"></a>
+  <a href="../assets/screenshots/week.png"><img src="../assets/screenshots/week.png" alt="Monday and Friday sessions in a one-week plan" width="274" align="top"></a>
+</p>
 
-## 2. Choose what to share
+## Change only day one
 
-To save just the conversation, choose **여기까지 들을게요 → 요약·저장** (Stop here → Summary and save).
+Select **1회차** (Session 1). Ask “걷기는 왜 들어가 있나요?” (Why include walking?). In this example walking fits the need for aerobic exercise without equipment at home. The screenshots show [local AI enabled](#with-local-ai-enabled).
 
-When a professional is present, select at least one answer under **계획 상담에 쓸 답변 고르기**. This shows the full text you typed for the selected answers. Choose confirmed readings and the measurement date separately. Select **전문가와 운동계획 준비** (Prepare a plan with a professional) to check the selected details. To show answers only, use **요약·저장 → 전문가와 함께 보기** (Summary and save → View together).
+> 첫날 걷기는 6분, 스쿼트는 한 세트로 바꿔 줘.
+>
+> On day one, make it six minutes of walking and one set of squats.
 
-> **Save your personal conversation first if you want to keep it.** Confirming the move to a draft clears the unsaved conversation and inputs. Selected values, units and dates may appear in the member handout. The raw conversation, report file and measurement notes stay out of the plan.
+<p align="center">
+  <a href="../assets/screenshots/reason.png"><img src="../assets/screenshots/reason.png" alt="Explanation for choosing a walk without equipment" width="314" align="top"></a>
+  <a href="../assets/screenshots/changes.png"><img src="../assets/screenshots/changes.png" alt="Two changes to the first session and its new duration" width="314" align="top"></a>
+</p>
 
-## 3. Check the details with a professional
+Check **7 → 6 minutes** of walking and **2 → 1 set** of bodyweight squats. Choose **이대로 적용** (Apply). The estimate changes from **19 min 54 sec to 17 min 30 sec**. Select **요청 취소** (Cancel request) before applying or **변경 되돌리기** (Undo change) immediately afterwards. [Compare shorter options](plan-chat.md)
 
-Use age 43, two sessions per week, no equipment and one week for the example. Check the goal, activity, experience, time and weekdays. Choosing three available days for two weekly sessions gives the planner three days to choose from.
+## Reopen and check
 
-The professional checks current discomfort, restrictions and consent directly. Repeat these checks if the date or conditions change. Signs of a hold or restriction can block generation even if excluded from sharing. Automated checks can miss wording.
+1. Choose **계획 저장** (Save plan). On the first save, enter a password of at least 12 characters twice and choose **이 브라우저에 저장** (Save in this browser).
+2. Wait for **저장됨** (Saved), choose **상담으로** (Back to chat) and close the chat with **×** at the top right.
+3. At the same address in the same browser, open **내 운동** (My exercise), enter your password and select **기록 열기 → 계획 열기** (Unlock records → Open plan). The first session now takes 17 min 30 sec and the second still takes 19 min 54 sec. [Saving and passwords](storage.md)
 
-Select **계획 초안 만들기** (Create draft) and confirm the transition. In this example the first session includes seven minutes of walking and takes an estimated 19 minutes 54 seconds.
+Your personal plan is ready. For professional approval or a PDF, follow the sharing steps below.
 
-## 4. Make changes and review
-
-Enter “걷기는 줄이고 스쿼트는 1세트로, 휴식은 45초로 바꿔 줘” (shorten walking, do one set of squats and change rest to 45 seconds). Reply **6분** for walking and select **벽 밀기** (wall push-ups). Check for **17 minutes 15 seconds** in the preview and select **이대로 적용** (Apply as shown). [Plan chat and alternatives](plan-chat.md)
-
-Resolve required items under **전체 계획 검토** (Review entire plan). After professional approval, choose **PDF 파일 받기** (Download PDF). [Save the workspace separately](storage.md) to reopen the draft and its finalized versions.
+**To keep just the chat**, open **요약·저장** (Summary and save) in the interview. Enter your password under **개인 기록으로 저장** (Save to personal history), select **이 브라우저에 저장** (Save in this browser) and wait for confirmation.
 
 ## Changing answers or pausing
 
-Skipped items stay unconfirmed. The interview pauses if it detects symptoms or restrictions. You can ask about body composition during the interview and then return to exercise planning.
+Skipped items appear under **나중에 확인** (Check later). If a missing answer blocks planning, use **상담으로** (Back to chat) and choose **수정** (Edit) beside the item. If you paused, first choose **대화 이어가기** (Resume chat). If symptoms or restrictions put the plan on hold, check with a professional first.
 
 During the exercise interview, you can combine past and present in one answer, such as “예전에는 수영했는데 요즘은 야근 때문에 거의 못 하고 있어요” (I used to swim, but lately I rarely manage to because I work late). When the time periods and reason are clear, the browser separates past experience, current activity and the obstacle for review. After confirmation it asks when exercise fits your schedule. If the periods are unclear, describe each in a separate sentence.
 
@@ -75,12 +70,30 @@ You can also correct just one item, for example “장소는 집 말고 공원�
 
 ## With local AI enabled
 
+The personal plan and interview share one AI setting. If you enable AI in your plan and return to the interview, your next answer may also go to the local model. Check the setting before sending.
+
 After [local AI setup](getting-started.md#local-ai-setup), enable **이 기기의 AI로 설명과 다음 질문 고르기**. The API on the same computer can select an explanation topic or suggest excerpts and the next topic. The browser checks suggestions against the original answer and remaining topics, then displays a prepared question. If question selection fails, the interview continues in the default order. For an explanation topic failure, resend the question or turn off the option.
 
 You can describe a current routine and past experience together. For example, with “주말마다 배드민턴을 쳐요. 한동안 클라이밍을 했어요.” (I play badminton on weekends. I used to climb.), local AI can select the source sentence for each item. For this step, the server waits up to five seconds for a model response. The browser skips AI for recognized body composition topics and when there is only one next question and no further answer to extract.
 
 The API receives one typed Korean message and, when needed, interview field names, completion status, scheduling cues and cues about difficulties with exercise. Omit names and identifiers. The model receives no report, separate measurement fields or earlier messages. The browser handles example buttons, messages with digits and some sensitive expressions directly.
 
----
+## Working with a professional
 
-[Change an exercise plan in chat →](plan-chat.md)
+Use **상담으로** (Back to chat) to choose answers. The professional starts a new plan from the selected answers and readings. Your edits to the personal plan do not carry over automatically.
+
+1. Open **계획 상담에 쓸 답변 고르기** (Choose answers to share). All exercise answers are initially checked, including anything you typed. Uncheck anything you want to keep private. Leave at least one answer selected to prepare a plan.
+2. **측정일과 확인한 수치도 함께 보기** is off by default. Enabling it shares the date and all confirmed readings together.
+3. Use **전문가와 운동계획 준비** (Prepare a plan with a professional) to check the selected information. To show answers only, check your selections again in **요약·저장** (Summary and save), then select **전문가와 함께 보기** (View together).
+
+> **Save your personal conversation first if you want to keep it.** Confirming the move to a draft clears the unsaved conversation and inputs. Selected values, units and dates may appear in the member handout. The raw conversation, report file and measurement notes stay out of the plan.
+
+Use age 43, two sessions per week, no equipment and one week for the example. Check the goal, activity, experience, time and weekdays. Choosing three available days for two weekly sessions gives the planner three days to choose from.
+
+The professional checks current discomfort, restrictions and consent directly. Repeat these checks if the date or conditions change. Signs of a hold or restriction can block generation even if excluded from sharing. Automated checks can miss wording.
+
+Select **계획 초안 만들기** (Create draft) and confirm the transition. In this example the first session includes seven minutes of walking and takes an estimated 19 minutes 54 seconds.
+
+Resolve required items under **전체 계획 검토** (Review entire plan). After professional approval, choose **PDF 파일 받기** (Download PDF). [Save the workspace separately](storage.md) to reopen the draft and its finalized versions.
+
+[Creating a plan with a professional →](plan-creation.md)

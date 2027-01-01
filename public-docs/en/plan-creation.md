@@ -1,6 +1,6 @@
 # Create a plan from a member’s circumstances
 
-[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/plan-creation.md)
+[Project](../../README.en.md) · [Professional tools](index.md#professional-tools) · [Plan on your own](first-consultation.md) · [한국어](../ko/plan-creation.md)
 
 <details>
 <summary>On this page</summary>

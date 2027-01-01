@@ -1,10 +1,12 @@
 # 계획과 상담이 처리되는 위치
 
-[프로젝트](../../README.md) · [전체 문서](index.md) · [English](../en/technical-architecture.md)
+[프로젝트](../../README.md) · [설치와 개발](index.md#설치와-개발) · [사용 안내](index.md) · [English](../en/technical-architecture.md)
 
 <details>
 <summary>이 문서의 목차</summary>
 
+- [개인 계획의 처리와 저장](#개인-계획의-처리와-저장)
+- [전문가용 계획과 안내문](#전문가용-계획과-안내문)
 - [계획 대화의 처리 순서](#계획-대화의-처리-순서)
 - [메모에서 상담 초안까지](#메모에서-상담-초안까지)
 - [한 회차를 편집하면](#한-회차를-편집하면)
@@ -12,6 +14,16 @@
 - [체성분 자동 읽기](#체성분-자동-읽기)
 
 </details>
+
+## 개인 계획의 처리와 저장
+
+[운동 상담](../../frontend/src/studio/BodyChat.tsx)에서 답변을 확인하면 [개인 계획 화면](../../frontend/src/studio/personal/WeekPanel.tsx)이 나이와 현재 상태를 묻습니다. [개인 응답 변환](../../frontend/src/studio/personal/planBridge.ts)은 본인 응답을 출처로 표시합니다. 브라우저가 일주일 초안을 만들고 회당 시간, 요일, 검토를 막는 조건을 확인합니다.
+
+- [계획 저장](../../frontend/src/studio/personal/records.ts)은 처음 상담과 적용한 계획을 묶어 개인 기록에 추가합니다. AES-GCM으로 암호화하고 같은 브라우저의 `exercise-plan-studio.personal.v1`에 보관합니다. Web Locks로 여러 탭의 쓰기를 조정합니다.
+- [기록 검사](../../frontend/src/studio/personal/recordsSchema.ts)는 개인 계획이 없는 기존 상담도 읽습니다. [내 운동](../../frontend/src/studio/personal/Library.tsx)에서 저장한 계획을 바로 열 수 있고, 편집 전 현재 상태를 다시 확인합니다. [개인 계획 회귀 테스트](../../frontend/tests/personal-week.spec.ts)
+- 공유를 선택하면 [전문가용 준비 화면](../../frontend/src/studio/personal/PlanHandoff.tsx)이 선택한 답변과 확인값을 받아 별도 계획을 준비합니다. 개인 계획의 수정 이력과 본인 응답은 전문가 확정으로 이어지지 않습니다.
+
+## 전문가용 계획과 안내문
 
 React와 TypeScript로 만든 상담 도구가 브라우저에서 기간 계획을 만들고 검토하며 상담 안내문과 PDF를 생성합니다. [FastAPI](../../backend/app/main.py)는 선택 기능인 로컬 AI 상담과 체성분 결과지 자동 읽기를 처리하고 서버 상태를 알려 줍니다.
 
@@ -43,10 +55,10 @@ flowchart TD
 
 ## 계획 대화의 처리 순서
 
-1. [공유할 답변 확인](../../frontend/src/studio/personal/planBridge.ts) 후 일반 초안을 생성합니다. 계획 쪽에는 고른 답변과 확인한 값만 전달합니다.
+1. [상담 답변](../../frontend/src/studio/personal/planBridge.ts)으로 만든 개인 계획 또는 전문가용 일반 초안에서 수정할 회차를 고릅니다.
 2. [계획 대화](../../frontend/src/studio/PlanReasonChat.tsx)가 여러 요청을 [변경 항목별로 구분](../../frontend/src/studio/changeDialogue.ts)합니다. 모호한 대상이나 충돌하는 값은 보류하고 같은 회차의 분명한 항목은 유지합니다.
 3. [변경 검사](../../frontend/src/studio/conversationChange.ts)는 원래 회차를 기준으로 각 항목을 확인하고 모두 반영한 예상 시간과 제한을 검사합니다. 표시한 제안은 사용자가 적용해야 한 판으로 반영됩니다. 입력이나 계획이 달라지면 이전 제안은 사용할 수 없습니다.
-4. 비교가 필요한 요청은 [비교 조건](../../frontend/src/studio/planChange.ts)으로 바꿔 [대안 비교](../../frontend/src/studio/ComparisonPanel.tsx)에서 처리합니다.
+4. [비교 조건](../../frontend/src/studio/planChange.ts)을 받아 개인 계획은 적용 가능한 후보를 같은 화면에 표시합니다. 전문가용 [대안 비교](../../frontend/src/studio/ComparisonPanel.tsx)는 추가 조건 조정과 재검색을 지원합니다.
 5. 설명 기능을 켜면 [질문 주제 선택](../../backend/app/plan_question.py)에 현재 질문 한 건을 보낼 수 있습니다. 브라우저는 [응답의 주제 목록을 검사](../../frontend/src/studio/planReasons.ts)하고 현재 초안에서 수치를 읽습니다. 모델 응답을 계획 변경 명령으로 실행하지 않습니다.
 
 [변경과 적용 테스트](../../frontend/tests/plan-change.spec.ts) · [공유와 묶음 변경 테스트](../../frontend/tests/personal-plan.spec.ts)

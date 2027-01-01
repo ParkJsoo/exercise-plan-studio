@@ -1,6 +1,6 @@
 # Enter and discuss body composition results
 
-[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/body-input.md)
+[Project](../../README.en.md) · [My exercise plan](index.md#my-exercise-plan) · [All guides](index.md) · [한국어](../ko/body-input.md)
 
 <details>
 <summary>On this page</summary>
@@ -19,9 +19,17 @@ Body composition input is optional. Confirm the person’s consent and your righ
 
 ## Read your results and ask questions
 
-1. Choose **체성분 상담 시작** (body composition Q&A) on the initial screen. Try a sample question without a report, or open **결과지 입력** and enter the measurement date and relevant items. For an image or PDF, compare the readings with the original as described below. Use your own data only.
+**Just curious about a term?** Choose **체성분 상담 시작** (Body composition chat) on the home page and ask “체지방량과 체지방률의 차이는?” (How do body fat mass and percentage differ?). No report is required. Choose **여기까지 들을게요** to finish or **운동 상담 이어가기** to [make a weekly plan](first-consultation.md).
+
+<p align="center">
+  <a href="../assets/screenshots/body.png"><img src="../assets/screenshots/body.png" alt="Body fat mass and percentage explained with a choice to continue or stop" width="320" align="top"></a>
+</p>
+
+**To ask about your own readings**
+
+1. Open **결과지 입력** (Enter report) and enter the measurement date and relevant items. Use only your own data and compare readings from an image or PDF with the original as described below.
 2. Confirm the comparison and select **확인하고 설명 보기**. Try synthetic values of 72 kg body weight, 18 kg body fat mass and 25% body fat. Ask “18이랑 25가 왜 달라요?” (Why are 18 and 25 different?) followed by “어떻게 계산해요?” (How is it calculated?). Use **결과지 입력 수정** for corrections. Numbers typed into chat do not overwrite measurements.
-3. Stop after the explanation or choose **운동 상담 이어가기** (Continue to exercise planning). [Discuss your circumstances and prepare a plan](first-consultation.md)
+3. To keep the chat, open **요약·저장** (Summary and save), enter your password and select **이 브라우저에 저장** (Save in this browser). [Check for confirmation](storage.md#personal-history) before closing.
 
 The browser combines prepared explanations based on [InBody’s description of the metrics](https://inbodyusa.com/blogs/inbodyblog/genetics-and-body-composition/) with values you confirm. Topics include fat mass, body fat percentage, skeletal muscle mass, weight and measurement comparisons. It does not assess individual reference ranges, diagnose conditions, clear exercise or issue prescriptions.
 
@@ -65,6 +73,8 @@ When the device label is recognized, the reader checks the header and graph area
 Distinguish measurements from axis labels, reference ranges, target weight and past readings. If labels, units and values do not align or multiple dates appear, verify the original and enter the values manually. Layout and image quality can cause omissions or misreads even for the same device. Check other table layouts and segmental metrics manually. The reader does not convert units or reconstruct decimal points.
 
 ## Runtime and data handling
+
+> Use automatic reading in the [integrated app](getting-started.md#optional-api-setup) on the same Mac. If the development server points `AUDITOR_API_URL` to another computer, automatic reading may forward the original file there. Enter the values manually in that case. The description below assumes the default setup on the same Mac.
 
 Automatic reading uses Swift, Vision, and PDFKit in the local server on the same Mac. It does not run OCR inside mobile browsers or automatically connect to another PC. Use manual comparison on Windows/Linux, phones, and tablets. Use manual confirmation when Swift tools are unavailable. PDF/image originals are processed in browser memory and through the local reader's standard input. They are not sent to external AI services or device manufacturers’ APIs, and are not saved as server files or in ordinary logs.
 

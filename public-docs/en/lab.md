@@ -1,6 +1,6 @@
 # Local LLM experiments
 
-[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/lab.md)
+[Project](../../README.en.md) · [Setup and development](index.md#setup-and-development) · [All guides](index.md) · [한국어](../ko/lab.md)
 
 <details>
 <summary>On this page</summary>
@@ -72,7 +72,7 @@ The first command requests literature and a separate one-week draft review. The 
 
 ## LLMOps dashboard
 
-![Model comparisons on synthetic notes and reasons for withholding registration](../assets/screenshots/llm-dashboard.png)
+![Question selection results for synthetic notes and weekly training history](../assets/screenshots/llm-dashboard.png)
 
 Run from the repository root with Python 3.12 and open the new HTML file in a browser. No model or server is needed.
 

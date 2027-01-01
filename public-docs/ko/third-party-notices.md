@@ -1,6 +1,6 @@
 # 제3자 소프트웨어와 글꼴 고지
 
-[프로젝트](../../README.md) · [전체 문서](index.md) · [English](../en/third-party-notices.md)
+[프로젝트](../../README.md) · [전체 문서](index.md) · [이용 범위](license.md) · [English](../en/third-party-notices.md)
 
 제3자 자료의 저작권은 각 권리자에게 있습니다. 아래 조건은 해당 구성요소에 적용됩니다. [버전별 목록](../../third-party/inventory.tsv)에 npm 71개와 Python 22개의 버전, 라이선스 선언, 직접·간접 관계와 배포 범위를 기록합니다. 선언 외에 구성요소 내부의 별도 고지도 적용될 수 있습니다.
 

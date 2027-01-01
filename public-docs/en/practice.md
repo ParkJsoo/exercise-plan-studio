@@ -1,6 +1,6 @@
 # Consultation tools walkthrough and keyboard controls
 
-[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/practice.md)
+[Project](../../README.en.md) · [Professional tools](index.md#professional-tools) · [Plan on your own](first-consultation.md) · [한국어](../ko/practice.md)
 
 <details>
 <summary>On this page</summary>

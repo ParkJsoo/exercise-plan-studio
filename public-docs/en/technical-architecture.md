@@ -1,10 +1,12 @@
 # Where planning and consultation run
 
-[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/technical-architecture.md)
+[Project](../../README.en.md) · [Setup and development](index.md#setup-and-development) · [All guides](index.md) · [한국어](../ko/technical-architecture.md)
 
 <details>
 <summary>On this page</summary>
 
+- [Personal planning and storage](#personal-planning-and-storage)
+- [Professional plans and handouts](#professional-plans-and-handouts)
 - [How plan chat handles a request](#how-plan-chat-handles-a-request)
 - [From a note to a draft](#from-a-note-to-a-draft)
 - [What happens after a session edit](#what-happens-after-a-session-edit)
@@ -12,6 +14,16 @@
 - [Reading body composition reports](#reading-body-composition-reports)
 
 </details>
+
+## Personal planning and storage
+
+After answers are confirmed in the [interview](../../frontend/src/studio/BodyChat.tsx), the [personal plan view](../../frontend/src/studio/personal/WeekPanel.tsx) asks for age and current status. The [input adapter](../../frontend/src/studio/personal/planBridge.ts) identifies the user as the source. The browser builds a one-week draft and checks session duration, weekdays and blocking review findings.
+
+- [Saving a plan](../../frontend/src/studio/personal/records.ts) adds the initial consultation and applied plan to personal history. The browser encrypts the records with AES-GCM and stores them under `exercise-plan-studio.personal.v1`. Web Locks coordinate writes across tabs.
+- [Record validation](../../frontend/src/studio/personal/recordsSchema.ts) accepts older consultations without a plan. [My exercise](../../frontend/src/studio/personal/Library.tsx) opens a saved plan immediately and requires a fresh status check for edits. [Personal plan tests](../../frontend/tests/personal-week.spec.ts)
+- When the user chooses to share, the [professional intake](../../frontend/src/studio/personal/PlanHandoff.tsx) uses selected answers and confirmed readings for a separate plan. Personal revisions and self-reports do not confer professional approval.
+
+## Professional plans and handouts
 
 The React and TypeScript workspace builds and reviews plans, prepares consultation guides, and generates PDFs in the browser. [FastAPI](../../backend/app/main.py) handles optional local AI assistance, body composition report reading and a server health check.
 
@@ -43,10 +55,10 @@ flowchart TD
 
 ## How plan chat handles a request
 
-1. [Check the answers selected for sharing](../../frontend/src/studio/personal/planBridge.ts) and create a general draft. The plan receives selected answers and confirmed data.
+1. Choose a session in a personal plan based on [interview answers](../../frontend/src/studio/personal/planBridge.ts) or in a general professional draft.
 2. [Plan chat](../../frontend/src/studio/PlanReasonChat.tsx) [groups requests by item](../../frontend/src/studio/changeDialogue.ts). It holds ambiguous or conflicting values while keeping clear requests for the same session.
 3. [Change checks](../../frontend/src/studio/conversationChange.ts) bind each request to the original session and verify combined time and restrictions. Applying the preview creates one revision. Changing inputs or the plan invalidates the proposal.
-4. Requests that need comparison become [search criteria](../../frontend/src/studio/planChange.ts) for the [comparison panel](../../frontend/src/studio/ComparisonPanel.tsx).
+4. Given [comparison criteria](../../frontend/src/studio/planChange.ts), the personal plan shows eligible options inline. The professional [comparison panel](../../frontend/src/studio/ComparisonPanel.tsx) also supports adjusting criteria and searching again.
 5. With local explanations enabled, the app may send one current question for [topic selection](../../backend/app/plan_question.py). The browser [validates the topic list](../../frontend/src/studio/planReasons.ts) and reads values from the current draft. Model responses cannot modify the plan.
 
 [Change and application tests](../../frontend/tests/plan-change.spec.ts) · [Sharing and grouped edit tests](../../frontend/tests/personal-plan.spec.ts)

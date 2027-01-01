@@ -1,6 +1,6 @@
 # Equipment and exercise selection by location
 
-[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/equipment.md)
+[Project](../../README.en.md) · [Professional tools](index.md#professional-tools) · [Plan on your own](first-consultation.md) · [한국어](../ko/equipment.md)
 
 <details>
 <summary>On this page</summary>

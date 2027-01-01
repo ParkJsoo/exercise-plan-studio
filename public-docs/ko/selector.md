@@ -1,6 +1,6 @@
 # 상담 메모에서 지금 답할 질문 하나 고르기
 
-[프로젝트](../../README.md) · [전체 문서](index.md) · [English](../en/selector.md)
+[프로젝트](../../README.md) · [설치와 개발](index.md#설치와-개발) · [사용 안내](index.md) · [English](../en/selector.md)
 
 <details>
 <summary>이 문서의 목차</summary>

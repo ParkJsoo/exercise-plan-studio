@@ -1,6 +1,6 @@
 # 저작권과 이용 범위
 
-[프로젝트](../../README.md) · [전체 문서](index.md) · [English](../en/license.md)
+[프로젝트](../../README.md) · [전체 문서](index.md) · [제3자 고지](third-party-notices.md) · [English](../en/license.md)
 
 ## 프로젝트 자체 자료
 

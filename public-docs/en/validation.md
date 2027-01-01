@@ -1,6 +1,8 @@
 # Validation and limitations
 
-[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/validation.md)
+[Project](../../README.en.md) · [Setup and development](index.md#setup-and-development) · [All guides](index.md) · [한국어](../ko/validation.md)
+
+The [personal plan tests](../../frontend/tests/personal-week.spec.ts) use synthetic answers to check edits to the first session, preservation of the second, saving, reopening and pausing after a reported restriction. Simulated browser sizes cannot establish physical device usability or exercise suitability. [Try the walkthrough](first-consultation.md)
 
 <details>
 <summary>On this page</summary>

@@ -1,6 +1,8 @@
 # 검증 방법과 지원 범위
 
-[프로젝트](../../README.md) · [전체 문서](index.md) · [English](../en/validation.md)
+[프로젝트](../../README.md) · [설치와 개발](index.md#설치와-개발) · [사용 안내](index.md) · [English](../en/validation.md)
+
+[개인 계획 테스트](../../frontend/tests/personal-week.spec.ts)는 합성 답변을 사용해 첫 회차 수정, 두 번째 회차 유지, 저장과 재열기, 제한을 알렸을 때의 보류를 확인합니다. 화면 크기를 바꾼 브라우저 테스트로 실기기 사용성이나 운동의 적합성을 판단할 수 없습니다. [직접 따라 하기](first-consultation.md)
 
 <details>
 <summary>이 문서의 목차</summary>

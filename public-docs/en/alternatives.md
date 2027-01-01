@@ -1,6 +1,6 @@
 # Compare exercise, session and weekly alternatives
 
-[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/alternatives.md)
+[Project](../../README.en.md) · [Professional tools](index.md#professional-tools) · [Plan on your own](first-consultation.md) · [한국어](../ko/alternatives.md)
 
 <details>
 <summary>On this page</summary>

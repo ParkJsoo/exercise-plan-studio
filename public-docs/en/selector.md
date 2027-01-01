@@ -1,6 +1,6 @@
 # Finding the one question a client still wants answered
 
-[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/selector.md)
+[Project](../../README.en.md) · [Setup and development](index.md#setup-and-development) · [All guides](index.md) · [한국어](../ko/selector.md)
 
 <details>
 <summary>On this page</summary>

@@ -1,6 +1,6 @@
 # Installation and local AI setup
 
-[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/getting-started.md)
+[Project](../../README.en.md) · [My exercise plan](index.md#my-exercise-plan) · [All guides](index.md) · [한국어](../ko/getting-started.md)
 
 <details>
 <summary>On this page</summary>
@@ -14,11 +14,13 @@
 
 </details>
 
-The interface and PDFs are in Korean. Planning, review, single visits and PDF export need only Node.js 22.12 or later and npm. After installation, these features work offline without an API key.
+The app and PDFs use Korean. **To create, edit and save your weekly plan**, install Node.js 22.12 or later and npm and [run the web app](#install-and-start). After installation, basic explanations and edits work without internet access or an API key.
+
+**To use local AI for explanations**, start with the integrated app. Personal records saved on port 5174 do not transfer automatically to port 8002. [Where records are stored](storage.md)
 
 | What you need | Setup | Where to open the app |
 |---|---|---|
-| Interview, edits, comparisons and PDFs | [Web app](#install-and-start) | [Home on 5174](http://127.0.0.1:5174/) |
+| Personal plans, chat edits, saving and consultation tools | [Web app](#install-and-start) | [Home on 5174](http://127.0.0.1:5174/) |
 | Automatic report reading on Mac | [Optional API](#optional-api-setup) | [Home on 8002](http://127.0.0.1:8002/) |
 | Local model for explanations and visit handouts | [Optional API](#optional-api-setup) → [Local AI](#local-ai-setup) | [Home on 8002](http://127.0.0.1:8002/) |
 
@@ -84,9 +86,13 @@ In another terminal, download only the model you need. The approximate download 
 
 Run `ollama ls` to check installed tags. The default port is 11434. With both models installed, the app defaults to Gemma for drafting and Qwen3 for excerpts.
 
-Set `STUDIO_OLLAMA_PORT` before starting the API to select the local Qwen3 4B server for excerpts, question location and tool selection. Drafting, body composition topic classification and follow-up selection use the same port by default. Set `STUDIO_WRITING_PORT` to override the port for those last three features only.
+Set `STUDIO_OLLAMA_PORT` before starting the API to specify the local server port for excerpts, question location and tool selection. If set, `STUDIO_WRITING_PORT` handles handout drafting, follow-up selection and topic selection for body composition, exercise plans, comparisons, retries and priorities. Otherwise these requests use the same port.
 
-### 3. Check with a synthetic note
+### 3. Check the connection
+
+**Check the connection in your plan** — From the [integrated home page](http://127.0.0.1:8002/), open a [weekly plan](first-consultation.md) and enable **이 기기의 AI로 설명 고르기** (Use local AI to select explanations). Choose a session with walking and type “걷기는 왜 들어가 있나요?” (Why include walking?). Look for **로컬 AI** in the response. The browser may handle questions containing digits and edit requests itself, so avoid those for this check.
+
+**Check professional handout drafting**
 
 In the [combined app home](http://127.0.0.1:8002/?view=tools), choose **메모로 상담 시작**. Enter the [consultation example](consultation.md#draft-a-guide-from-conversational-notes) and select **AI로 안내문 작성**. Look for the local model name above the draft. Loading the model can take longer on the first request. Omit real names, contact details and private records.
 

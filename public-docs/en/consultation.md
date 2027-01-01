@@ -1,6 +1,6 @@
 # Single-visit consultation and action guide
 
-[Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/consultation.md)
+[Project](../../README.en.md) · [Professional tools](index.md#professional-tools) · [Plan on your own](first-consultation.md) · [한국어](../ko/consultation.md)
 
 <details>
 <summary>On this page</summary>
@@ -39,7 +39,7 @@ For a walking candidate or wording that requires individual checks, such as a he
 
 ## Draft a guide from conversational notes
 
-![Entering a synthetic note, checking quotations and approving the guide](../assets/demo/memo-guide.gif)
+[Watch a synthetic visit from note to finalized handout · GIF](../assets/demo/memo-guide.gif)
 
 [Draft screen](../assets/screenshots/memo-draft.png) · [Explanation and follow-up PDF](../assets/sample-outputs/memo-guide.pdf)
 
@@ -49,9 +49,9 @@ After [local AI setup](getting-started.md#local-ai-setup), try this synthetic ex
 
 1. Choose **메모로 상담 시작** and enter the Korean note once in **회원이 한 말** (What the client said). Omit names, contact details and private records. Expand **AI · 원문 인용 · 문헌 근거** (AI, quotations and references). Selecting **AI로 안내문 작성** sends the entire note to the local API and Ollama on this computer.
 2. Under **방문 이유** (Reason for the visit), choose **현재 운동 조절** (Adjust current exercise). Check **회원의 질문** (question), **상담 요점** (summary) and **먼저 확인할 내용** (follow-up) against the note. Fill any empty fields.
-3. This draft quotes the statement before the question under **원문 인용**. Clarify what “the others” refers to and distinguish eight attempts from five full repetitions in the summary. Results can vary by model and environment.
+3. In this example the author clarified “the others” in the question and edited the summary to distinguish eight attempts from five full repetitions. Compare all three fields with the original before checking the box. Drafts vary by model and environment.
 
-![Draft quoting both counts from the Korean note with a checkbox to confirm the comparison](../assets/screenshots/memo-draft.png)
+![Edited question and summary checked against the original note](../assets/screenshots/memo-draft.png)
 
 - **Edited question**　팔굽혀펴기를 할 때 끝까지 내려가지 않은 경우도 횟수에 넣을까요? (Do push-ups count if I did not go all the way down?)
 - **Edited summary**　팔굽혀펴기를 여덟 번 시도했고, 영상으로 보니 끝까지 내려간 건 다섯 번이었다고 말씀하셨습니다. (You told us you attempted eight push-ups and, on reviewing the video, saw that you went all the way down five times.)
@@ -190,7 +190,7 @@ See [local AI setup](getting-started.md#local-ai-setup) for installation and sta
 
 - **AI로 안내문 작성** picks the first installed model in this order — `gemma4:e4b` → `qwen3.5:9b` → `qwen3:4b-instruct-2507-q4_K_M` → `qwen3:8b-q4_K_M` → `qwen3:14b-q4_K_M`. The draft shows the model used. Set `STUDIO_WRITING_MODEL` to one of these tags before starting the API to use that model exclusively. Manual editing remains available if it is missing or fails.
 - **로컬 AI로 정리** and **AI로 원문 질문 찾기** require Qwen3 4B. This model alone can run all three AI features.
-- The default port is 11434. Set `STUDIO_OLLAMA_PORT` before starting the API to use another local port. Set `STUDIO_WRITING_PORT` to run drafting on a separate local server. Use servers with locally installed models only. Run the web app and API [at the same address](getting-started.md#optional-api-setup) on the same computer. A separate tablet cannot access the PC model remotely.
+- The default port is 11434. Set `STUDIO_OLLAMA_PORT` before starting the API to use another local port. For [handout drafting and question classification](getting-started.md#local-ai-setup), set `STUDIO_WRITING_PORT` to run drafting on a separate local server. Use servers with locally installed models only. Run the web app and API [at the same address](getting-started.md#optional-api-setup) on the same computer. A separate tablet cannot access the PC model remotely.
 
 The AI options are also available in a blank visit under **항목별로 입력 → 회원의 말로 한 번에 입력**. Choose **로컬 AI로 정리** or press Ctrl/⌘ + Enter to find excerpts for empty fields only. Drafting and location skip model inference when the request check puts them on hold. AI drafting and excerpt extraction send the entire note up to 1,000 characters to the local API and Ollama. Question location sends one line up to 280 characters. Omit names, contact details and private records. The app does not persist this request separately. Check the runtime logging configuration independently.
 

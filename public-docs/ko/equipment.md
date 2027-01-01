@@ -1,6 +1,6 @@
 # 장소별 장비와 운동 선택
 
-[프로젝트](../../README.md) · [전체 문서](index.md) · [English](../en/equipment.md)
+[프로젝트](../../README.md) · [전문가용 상담 도구](index.md#전문가용-상담-도구) · [혼자 계획 만들기](first-consultation.md) · [English](../en/equipment.md)
 
 <details>
 <summary>이 문서의 목차</summary>
