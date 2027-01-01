@@ -192,7 +192,12 @@ test('대화로 바꾼 운동량은 확인 후 한 번만 적용하고 초안에
   await expect(input).toHaveValue('');
   await send('적용 후 뭐가 달라졌어?');
   await expect(chat.getByRole('log')).toContainText('걷기 · 7분 → 6분');
-  await click('대안 적용 전으로 되돌리고 재검토');
+  const review=page.locator('#work-review');
+  await review.getByRole('button',{name:'전체 계획 검토'}).click();
+  await expect(review.getByText('직전 변경 내용 · '+today)).toBeVisible();
+  await expect(review).toContainText('걷기 · 7분 → 6분');
+  await click('직전 변경 취소 후 재검토');
+  await expect(review).not.toContainText('직전 변경 내용');
   await expect(page.locator('.round-time')).toContainText('19분 54초');
   await send('스쿼트 1세트로 바꿔 줘');
   await expect(preview).toContainText('1세트');
@@ -227,7 +232,7 @@ for(const width of [390,834,1366])test(width+'px · 묶음 요청을 확인하�
   await expect(chat).toContainText('초안에 적용한 변경');
   await expect(chat).toContainText('2세트 → 1세트');
   await expect(page.locator('.round-time')).toContainText('17분 30초');
-  await click('대안 적용 전으로 되돌리고 재검토');
+  await click('직전 변경 취소 후 재검토');
   await expect(page.locator('.round-time')).toContainText('19분 54초');
   await send(text);
   await click('다음 회차');

@@ -126,7 +126,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
   const [message, setMessage] = useState<string | {saved: string}>('');
   const [pendingSource,setPendingSource]=useState<Plan|null>(null);
   const today = useSeoulDay();
-  const [lastChange,setPrevious]=useState<{previous:Plan;next:Plan;member:Member;day:string;bodyRevision:number;details?:AppliedChange}|null>(null);
+  const [lastChange,setPrevious]=useState<{previous:Plan;next:Plan;member:Member;day:string;bodyRevision:number;direct:boolean;details?:AppliedChange & {date?:string}}|null>(null);
   const previous=lastChange?.previous;
   const applied=lastChange && lastChange.next===plan && lastChange.member===member && lastChange.day===today &&
     lastChange.bodyRevision===bodyRevision ? lastChange.details : undefined;
@@ -429,7 +429,9 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
         repeat:repeatConditions(member,plan,option,alternativeRequest,comparison.required??comparison.confirmed),
         report:comparison.note && searchReport(member,plan,option,{
           note:comparison.note,request:alternativeRequest,required:comparison.required??[]})} : undefined;
-    setPrevious({previous:plan,next,member,bodyRevision,day:today,details}); setPlan(next); closeComparison(); runReview(next);
+    setPrevious({previous:plan,next,member,bodyRevision,day:today,direct:!!direct,
+      details:details && {...details,date:changes.length===1?changed.after.date:undefined}});
+    setPlan(next); closeComparison(); runReview(next);
     if (!goToReview && (direct || focused) && details) {resumeChat(details.sessionId);return true;}
     if (!goToReview) { movePanel('work','plan','.alternative-undo'); return; }
     if (next.origin==='imported' && !next.sourceConfirmed) {
@@ -437,7 +439,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
       movePanel('work','plan','.source-review');
     } else movePanel('work','review');
   }
-  const undo=plan && previous && <AlternativeUndo plan={plan} previous={previous}
+  const undo=plan && previous && <AlternativeUndo plan={plan} previous={previous} direct={lastChange.direct}
     onContinue={applied && !alternativeRequest && (!focused || selectedId!==applied.sessionId) ? ()=>{
       setSelectedId(applied.sessionId);
       movePanel('work','plan','.plan-reasons input[type="text"]');
@@ -848,13 +850,16 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
             }}>전체 계획 검토</button>
             {workPanel==='review' && undo}
           </div>
-          {guided && workPanel==='review' && plan.sessions.length>0 &&
-            !member.rehab && member.goal!=='rehab' && plan.goal!=='rehab' &&
+          {guided && plan.sessions.length>0 && (workPanel==='review' || (current && applied)) &&
             <div className="consultation-step no-print">
-              <strong>운동계획 상담 · 전문가 검토</strong>
-              <p>{!current?'현재 초안을 다시 검토하세요.':blockers.length?'아래 내용을 확인하고 수정한 뒤 다시 검토하세요.':
-                '실행량과 제한을 직접 확인하고 확정하면 회원용 안내와 PDF를 볼 수 있어요.'}</p>
-              <button type="button" onClick={()=>resumeChat(document.querySelector('#work-plan .plan-reasons')?undefined:plan.sessions[0].id)}>계획 상담으로 돌아가기</button>
+              {current && applied && <p className="review-changes">
+                <strong>직전 변경 내용{applied.date && ' · '+applied.date}</strong>{applied.facts.difference}
+              </p>}
+              {workPanel==='review' && <>
+                <p>{!current?'현재 초안을 다시 검토하세요.':blockers.length?'아래 내용을 확인하고 수정한 뒤 다시 검토하세요.':
+                  '전문가가 실행량과 제한을 확인하고 확정하면 PDF를 받을 수 있어요.'}</p>
+                <button type="button" onClick={()=>resumeChat(document.querySelector('#work-plan .plan-reasons')?undefined:plan.sessions[0].id)}>계획 상담으로 돌아가기</button>
+              </>}
             </div>}
           <RehabChanges finals={finals} plan={plan} member={member}/>
           {review && <>

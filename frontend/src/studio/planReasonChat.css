@@ -107,6 +107,8 @@
 }
 .studio .consultation-step p {font-size:14px;margin:0}
 .studio .consultation-step button {min-height:44px;color:#205746}
+.studio .consultation-step .review-changes {font-size:15px;color:var(--ink)}
+.studio .review-changes strong {margin-bottom:4px}
 .studio .reason-body:focus-visible {outline:2px solid #287459;outline-offset:2px}
 .studio .repeat-conditions {min-width:0;margin:6px 0;padding:8px 12px;border:1px solid #9ac4ad;border-radius:8px;background:white}
 .studio .repeat-conditions legend {font-weight:700;color:#205746;padding:0 4px}

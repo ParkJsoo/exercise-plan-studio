@@ -187,15 +187,15 @@ export function PlanReasonChat(context:Context & {today:string;bodyRevision:numb
   return <section className="plan-reasons no-print" aria-label="계획 대화">
     <div className="reason-body" tabIndex={-1} role="group" aria-label="운동계획 상담">
       <div className="consultation-step">
-        <strong><MessageCircleQuestion size={20} aria-hidden="true"/>{applied?'변경한 계획이에요':'어떤 점을 바꾸고 싶으세요?'}</strong>
+        <strong><MessageCircleQuestion size={20} aria-hidden="true"/>{applied?'변경한 계획이에요':'계획에 대해 묻거나 수정을 요청하세요'}</strong>
         <p>{GOAL_LABELS[plan.goal]} · {plan.weeks}주 계획{member.daysPerWeek!=null && ' · 주 '+member.daysPerWeek+'회 가능'}
           {member.minutes!=null && ' · 회당 최대 '+member.minutes+'분'}</p>
       </div>
-      <p className="chat-context">{session.date || '날짜 미확인'} 회차 · {context.comparisonOpen?'먼저 열린 비교를 마쳐 주세요.':'회차나 계획이 바뀌면 이전 답변은 지워져요.'}</p>
+      <p className="chat-context">{session.date || '날짜 미확인'} 회차
+        {context.comparisonOpen?' · 먼저 열린 비교를 마쳐 주세요.':turns.length>0?' · 회차나 계획이 바뀌면 이전 답변은 지워져요.':''}</p>
       {applied && <div className="change-request">
         <strong>초안에 적용한 변경 · 확정본은 별도 관리</strong>
         <p>{applied.facts.difference}</p>
-        <p>여기서 다시 변경을 요청하면 지금 초안을 기준으로 비교해요.</p>
       </div>}
       <div role="log" aria-label="운동계획 설명" ref={log}>
         {turns.map(({source,lines,question},i)=><div key={i}>
@@ -259,12 +259,12 @@ export function PlanReasonChat(context:Context & {today:string;bodyRevision:numb
       </div> : <div className="reason-prompts">{(applied?['적용 후 뭐가 달라졌어?',...(applied.repeat?['다시 쓸 조건은?']:[]),'양보한 점은?','주간 합계는?']:prompts).map(prompt=>
         <button type="button" key={prompt} disabled={busy || !!text.trim()} onClick={()=>{setText(prompt);void submit(prompt);}}>{prompt}</button>)}
       </div>}
-      {!pending && !proposal && !ask && !turns.length && <p>“걷기는 6분으로 줄이고 스쿼트는 1세트로 바꿔 줘”처럼 함께 요청할 수 있어요.</p>}
+      {!applied && !pending && !proposal && !ask && !turns.length && <p>한 번에 여러 가지를 요청해도 돼요.</p>}
       {!ask && !proposal && localDevice() && <label className="check-line"><input type="checkbox" checked={ai}
         onChange={e=>{cancel();setAI(e.target.checked);}}/>이 기기의 AI로 설명 고르기</label>}
       {!ask && !proposal && ai && <p>설명 질문만 로컬 AI에 보내요. 이름이나 건강 정보는 빼 주세요. 숫자가 든 질문과 인식한 변경 요청은 여기서 처리해요.</p>}
       <form hidden={!!proposal && !!originalRequest} onSubmit={e=>{e.preventDefault();void submit(text);}}>
-        <input type="text" aria-label="운동계획 질문" autoComplete="off" maxLength={160} placeholder={ask?ask.example:pending==='minutes'?'예) 15분':'예) 15분으로 줄여 줘'}
+        <input type="text" aria-label="운동계획 질문" autoComplete="off" maxLength={160} placeholder={ask?ask.example:pending==='minutes'?'예) 15분':applied?'추가 질문이나 변경 요청':'예) 걷기 6분, 스쿼트 1세트'}
           value={text} readOnly={busy} onChange={e=>{setProposal(undefined);if(!ask)setOriginalRequest('');setText(e.target.value);setNotice('');if(pending!=='minutes')setPending(undefined);}}/>
         {busy ? <button key="cancel" type="button" onClick={cancel}>취소</button> :
           <button key="send" className="primary" type="submit" disabled={!!proposal || !text.trim()}>묻기</button>}

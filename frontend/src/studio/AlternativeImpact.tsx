@@ -234,8 +234,8 @@ function replacementDose(plan:Plan,previous:Plan,findings:Finding[]) {
   }
 }
 
-export function AlternativeUndo({plan,previous,findings,onNavigate,onContinue,onUndo}: {
-  plan:Plan; previous:Plan; findings:Finding[];
+export function AlternativeUndo({plan,previous,direct,findings,onNavigate,onContinue,onUndo}: {
+  plan:Plan; previous:Plan; direct:boolean; findings:Finding[];
   onNavigate:(finding:Finding,field:ExerciseField)=>void;
   onContinue?:()=>void;
   onUndo:()=>void;
@@ -244,13 +244,13 @@ export function AlternativeUndo({plan,previous,findings,onNavigate,onContinue,on
   const labels={sets:'세트',reps:'반복',minutes:'시간',restSeconds:'휴식'};
   return <div className="alternative-undo" tabIndex={-1}>
     <div>
-      <strong>대안 적용됨{dose && ' · '+dose.name}</strong>
+      <strong>{direct?'요청한 변경 적용됨':'대안 적용됨'}{dose && ' · '+dose.name}</strong>
       {dose && <p>교체한 운동의 분량을 입력하고 {plan.origin==='imported'?'원문과 다시 대조하세요.':'다시 검토하세요.'}</p>}
     </div>
     {dose && <button type="button" className="replacement-dose" onClick={()=>onNavigate(dose.finding,dose.missing[0])}>
       {dose.missing.map(key=>labels[key]).join('·')} 입력
     </button>}
     {onContinue && <button type="button" onClick={onContinue}>변경 결과 묻기 · 추가 수정</button>}
-    <button type="button" onClick={onUndo}>대안 적용 전으로 되돌리고 재검토</button>
+    <button type="button" onClick={onUndo}>{direct?'직전 변경 취소 후 재검토':'대안 적용 전으로 되돌리고 재검토'}</button>
   </div>;
 }

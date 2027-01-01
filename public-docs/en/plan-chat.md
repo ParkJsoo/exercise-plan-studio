@@ -37,7 +37,7 @@ Repeating the same value for an item counts once. “15초 줄여 줘” (reduce
 
 ![Preview of changes to walking time, squat sets and wall push-up rest](../assets/screenshots/chat-preview.png)
 
-Check each change and the estimated duration. **이대로 적용** applies the whole group to the draft and runs the checks again. Select **대안 적용 전으로 되돌리고 재검토** (Undo and recheck) to revert the last group. Moves must preserve session order and remain in the same seven-day week counted from the plan start. Changes are held when further checks are needed.
+Check each change and the estimated duration. **이대로 적용** applies the whole group to the draft and runs the checks again. Select **직전 변경 취소 후 재검토** (Undo and recheck) to revert the last group. Moves must preserve session order and remain in the same seven-day week counted from the plan start. Changes are held when further checks are needed.
 
 ## Ask about the draft schedule and exercises
 

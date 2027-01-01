@@ -264,7 +264,14 @@ test('한 세트의 실제 휴식을 구분하고 운동 교체 후에는 빠진
   await request('스쿼트 1세트로 줄여 줘');
   await click('이대로 적용');
   await expect(page.locator('.exercise-card summary').filter({hasText:'스쿼트'})).toContainText('세트 간 휴식 없음 (설정 휴식 60초)');
-  await click('대안 적용 전으로 되돌리고 재검토');
+  await click('전체 계획 검토');
+  const review=page.locator('#work-review');
+  await expect(review).toContainText('요청한 변경 적용됨');
+  await expect(review).toContainText('직전 변경 내용 · '+seoulDate());
+  await expect(review).toContainText('2세트 → 1세트');
+  await expect(review).not.toContainText('대안 적용됨');
+  await click('직전 변경 취소 후 재검토');
+  await expect(page.locator('.exercise-card summary').filter({hasText:'스쿼트'})).toContainText('2세트');
   await request('버드독을 다른 운동으로 바꿔 줘');
   await click('대안 비교 열기');
   const card=page.locator('.alternative-card').filter({hasText:'데드버그'}).first();
