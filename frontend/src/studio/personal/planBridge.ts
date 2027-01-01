@@ -1,9 +1,7 @@
-import { aerobicNotes } from '../aerobicNotes';
+import { blocked, blockedTurn } from './planLimits';
 import { isPlanContrast, isProposalDecision } from '../bodyChat/correction';
-import { classify } from '../bodyAdvice';
-import { answerContext, clockWindow } from '../bodyChat/answerContext';
 import { choicePrompts } from '../exerciseChoicesModel';
-import { needsHealthReview, negativeHistory } from '../bodyChat/interview';
+import { negativeHistory } from '../bodyChat/interview';
 import { fields, type Field } from '../bodyChat/fields';
 import { equipmentValues, frequencyValue, parsePlanAnswers, weekdayValues } from '../bodyChat/planAnswers';
 import { firstWalk, type Session } from '../bodyChat/session';
@@ -20,33 +18,6 @@ import { pendingPlanFacts } from '../visit/planSeed';
 const goalOptions = new Map<string,Member['goal']>([
   ['체력 키우기','fitness'],['체지방 관리','body_composition'],['근력 키우기','strength'],['근비대','hypertrophy'],
 ]);
-
-function blocked(text:string) {
-  // These exact answers describe absence only. They never establish clearance.
-  if(!text || negativeHistory(text,'activity') || classify(text,null)==='restriction')return false;
-  const compact=text.normalize('NFKC').replace(/\s/g,'');
-  const context={...blankMember(),activity:text};
-  return needsHealthReview(text) || signals(text).hold ||
-    /하지마|하지말|할수없|제외|빼(?:줘|주|고|세요|자)|생략|안된|쉬어|못하게|최대|상한|(?:요일|주말|평일|번)만|\d+(?:분|초|회|세트)(?:이내|까지|이하|미만|만)/.test(compact) ||
-    choicePrompts(context).some(p=>p.kind!=='prefer') || aerobicNotes(context).length>0;
-}
-
-// Only fully parsed availability statements can distinguish an occasional
-// upper bound from a general restriction. Recheck it after later edits.
-function blockedTurn(text:string,answers:Session['answers']){
-  const source=text.normalize('NFKC');
-  if(!source.includes('까지'))return blocked(text);
-  const window=clockWindow(source);
-  if(window)return blocked(source.replace(window.source,'시간대'));
-  for(const field of ['minutes','frequency'] as const){
-    const limit=answerContext(field,source)?.ceiling;
-    if(!limit)continue;
-    const value=answers[field]??'';
-    const selected=field==='minutes'?minutesValue(value):frequencyValue(value);
-    return !selected || selected>limit || blocked(source.replace('까지',''));
-  }
-  return blocked(text);
-}
 
 // Preserve the original in the review summary. The plan engine treats
 // verbatim negative requests as exercise exclusions.

@@ -71,10 +71,18 @@ export function firstWalk(text:string){
   return /^(?:(?:일주일|1주일)?(?:운동)?계획(?:을)?(?:짜|만들어)(?:줘|주세요)[.,!。]?)?첫(?:날|회차)(?:에|은|는)?걷기(?:는|를)?([1-9]\d?)분(?:만|으로|로)?(?:할게요|해줘|해주세요|바꿔줘|하고싶어요)?[.!。]?$/.exec(text.normalize('NFKC').replace(/\s/g,''))?.[1];
 }
 
+function planHelp(q:string){
+  if(!/계획|루틴|운동표/.test(q))return;
+  if(/지워|삭제|없애/.test(q))return '여기서는 계획을 삭제할 수 없어요. 저장한 기록은 홈의 ‘상담 기록’에서 열어 삭제할 수 있어요.';
+  if(/수정|바꿔|변경|정정/.test(q))return '바꿀 항목과 새 답변을 함께 적어 주세요. ‘장소를 집으로 바꿔 줘’처럼요. 운동 동작은 내 계획에서 바꿀 수 있어요.';
+  if(/저장/.test(q))return '여기서는 계획을 저장할 수 없어요. 내 계획을 연 뒤 ‘계획 저장’을 눌러 주세요.';
+}
+
 export function asksForWeek(text:string){
   const q=text.normalize('NFKC').replace(/\s/g,'');
-  return !/체지방|측정|체성분|결과지|체중|근육량|골격근|%|kg|하지마|싫|원하지|말고|취소|나중|그만|않|안만들|안받|안짜|말아|지마|필요없|못|거절|보류|아니/.test(q) &&
-    /계획|루틴|운동표|무슨운동|어떤운동|운동.{0,6}(짜|추천|시작하면)|첫날.{0,8}분/.test(q);
+  return !/체지방|측정|체성분|결과지|체중|근육량|골격근|%|kg|하지마|싫|원하지|말고|취소|나중|그만|않|안만들|안받|안짜|말아|지마|필요없|못|거절|보류|아니/.test(q) && !planHelp(q) &&
+    (/^(?:일주일|이번주)?(?:운동)?(?:계획|루틴|운동표)[.!]*$/.test(q) ||
+     /(?:계획|루틴|운동표)(?:을|를|좀)?(?:받|짜|만들|생성|부탁|주세요|줘|추천|보여|열어)|무슨운동|어떤운동|운동.{0,6}(짜|추천|시작하면)|첫날.{0,8}분/.test(q));
 }
 
 export function prepare(state: Session, question: string) {
@@ -95,7 +103,7 @@ export function prepare(state: Session, question: string) {
   const correctionMarker=/아니라|아니고|정정|수정|바꿔|잘못|틀렸|취소/.test(q);
   const metricPattern=/수치|측정|인바디|체성분|체중|몸무게|골격근|근육|지방|결과지|신장|키(?:를|가|는|값)|%|kg|cm/i;
   const metric=metricPattern.test(q);
-  const exerciseTerms=/목표|경험|장소|일정|시간|운동|활동|요일|주당|횟수|장비|체력|근력|수영|걷기|야근|근무|기구|자세|집|공원|헬스장|야외|거실|퇴근|아침|저녁|점심|주말|오전|오후|\d+분/;
+  const exerciseTerms=/계획|루틴|운동표|목표|경험|장소|일정|시간|운동|활동|요일|주당|횟수|장비|체력|근력|수영|걷기|야근|근무|기구|자세|집|공원|헬스장|야외|거실|퇴근|아침|저녁|점심|주말|오전|오후|\d+분/;
   const exerciseContext=exerciseTerms.test(q);
   // Preserve the direct, exact "20분이 아니라 10분" shortcut. All other
   // replacements are reviewed independently of the currently asked question.
@@ -110,7 +118,7 @@ export function prepare(state: Session, question: string) {
     ? {kind:'ask',field:'equipment'} as const
     : !metric || goalEdit ? candidate : undefined;
   const correction=!!edit || correctionMarker;
-  const exerciseEdit=active && correction && (!!edit || goalEdit || (!metric && (exerciseContext ||
+  const exerciseEdit=active && (correction || !!planHelp(q)) && (!!edit || goalEdit || (!metric && (exerciseContext ||
     !!state.pending && /^(?:취소|틀렸어요|잘못답했어요)[.!]*$/.test(q))));
   // A duration in a separate clause must not mask a report correction.
   // Conversely, an exercise edit cannot invalidate a later glossary question.
@@ -123,7 +131,7 @@ export function prepare(state: Session, question: string) {
     parts.some(part=>!metricPattern.test(part) && exerciseTerms.test(part) && /바꿔|수정해|정정해|변경해/.test(part));
   const revoke=!exerciseEdit && (metricChange || (!separateEdit && correctsMeasurement(question)));
   if(revoke && topic==='exercise')topic='check';
-  if(!revoke)topic=interviewTopic(topic,field,metric,q);
+  if(active && !revoke)topic=interviewTopic(topic,metric,q);
   const clarifyField=!revoke && !schedule && !direct && !edit && !metric && (unrelatedTime || ambiguousAnswer(field,question)) ? field : undefined;
   const timeline=active && !edit && !metric ? exerciseTimeline(question) : undefined;
   // A schedule mentioned in a contrast belongs to its proposed barrier.
@@ -171,9 +179,15 @@ export type Plan=ReturnType<typeof prepare>;
 type Followup = { kind:'followup'; next?:Field; history:InterviewQuote[] };
 export type Assistance = {kind:'explanation'; topic:ExplanationTopic} | Followup;
 
-function exerciseReply(state:Session,plan:Plan,hint?:Followup):[Session,string,Field?] {
+export type Retry=Field|'review'|'complete';
+
+function exerciseReply(state:Session,plan:Plan,hint?:Followup):[Session,string,Retry?] {
   const {question,schedule,asked,correction,confirms,declines}=plan;
   let next:Session={...state,phase:'exercise'};
+  const compact=question.normalize('NFKC').replace(/\s/g,'');
+  const help=planHelp(compact);
+  if(help && !plan.edit && state.phase==='exercise' && !plan.schedule && !Object.keys(plan.proposals).length)
+    return [state,help,state.pending?'review':asked??'complete'];
   if(plan.clarifyField)return [next,clarify(plan.clarifyField,question),plan.clarifyField];
   if(plan.edit?.kind==='review'){
     const {decisions}=plan.edit;
@@ -240,12 +254,14 @@ function exerciseReply(state:Session,plan:Plan,hint?:Followup):[Session,string,F
     if(place)proposed.place=place;
   }
   const hasProposal=Object.keys(proposed).length>0;
+  const inquiry=/[?？]|(?:나요|까요|는지요)[.!]*$/.test(compact);
   if(state.pending && !hasProposal){
-    const compact=question.replace(/\s/g,'');
     const waiting=/^(?:음+|잠깐|잠시|조금만|생각|확인|기다려|제안)/.test(compact);
     const disputed=/아니|아닌|아뇨|않|말고|취소|틀려|다시답|지워|삭제|철회|(?:안|못)(?:걸|가요|다녀|배워|해봤)|안(?:해|하)/.test(compact);
-    if(correction || disputed || (!waiting && !plan.cues.length))
+    if(!inquiry && (correction || disputed))
       return [resolve(state,false),'앞서 제안한 내용은 반영하지 않았어요. 다시 알려 주세요.'];
+    if(!waiting && !plan.cues.length)
+      return [state,'어떤 제안을 확인하거나 바꿀지 알 수 없어요. 위에서 맞는 내용을 확인하거나 ‘다시 답하기’를 눌러 주세요.','review'];
     if(!plan.cues.length)return [next,'새로 기록한 내용은 없어요. 확인 중인 답변을 살펴봐 주세요.'];
   }
   const pending=hasProposal ? {...state.pending,...proposed} : state.pending;
@@ -261,7 +277,9 @@ function exerciseReply(state:Session,plan:Plan,hint?:Followup):[Session,string,F
   if(plan.cues.length)return [next,'운동을 이어가는 데 어떤 점을 고려하면 좋을지 함께 살펴볼게요.'];
   if(!nextField(next) && !pending){
     if(!Object.keys(next.answers).length)return [next,'운동 여건부터 알려 주세요. 답변할 항목 옆의 ‘수정’을 눌러 주세요.'];
-    if(/안만들|말아|지마|필요없|취소|나중|않/.test(question.replace(/\s/g,'')))return [next,'계획은 만들지 않았어요. 나중에 이어가려면 요약을 저장하세요.'];
+    if(!inquiry && /안만들|말아|지마|필요없|취소|나중|않/.test(compact))return [next,'계획은 만들지 않았어요. 나중에 이어가려면 요약을 저장하세요.'];
+    if(state.phase==='exercise' && !asksForWeek(question))
+      return [state,'요청을 이해하지 못했어요. ‘장소를 집으로 바꿔 줘’처럼 적거나 입력을 지우고 내 계획을 열어 주세요.','complete'];
     return [next,'운동 여건을 정리했어요. ‘내 계획 만들기’에서 일주일 계획을 받고 원하는 회차를 대화로 바꿀 수 있어요.'];
   }
   if(asked && state.phase==='exercise')return [state,clarify(asked,question),asked];
@@ -272,7 +290,7 @@ export function reply(state:Session, plan:Plan, assistance?:Assistance):Session 
   return respond(state,plan,assistance).session;
 }
 
-export function respond(state:Session,plan:Plan,assistance?:Assistance):{session:Session;retry?:Field}{
+export function respond(state:Session,plan:Plan,assistance?:Assistance):{session:Session;retry?:Retry}{
   if(state.done)return {session:state};
   const {question,revoke}=plan;
   const choice = assistance?.kind==='explanation' ? assistance.topic : undefined;
@@ -282,7 +300,7 @@ export function respond(state:Session,plan:Plan,assistance?:Assistance):{session
   let next=state.body && revoke ? measurement(state,null) : state;
   let answer=explain(topic,topic==='ratio' && /\d/.test(question.normalize('NFKC')) ? null : next.body);
   if(plan.safety || topic==='safety')next={...next,phase:'held',editing:undefined,pending:undefined,pendingConcerns:undefined,suggested:undefined};
-  let retry:Field|undefined;
+  let retry:Retry|undefined;
   if(topic==='exercise') [next,answer,retry]=exerciseReply(next,plan,assistance?.kind==='followup' ? assistance : undefined);
   const turn:Turn={question,topic,method,answer};
   if(isPlanField(plan.asked))turn.planField=plan.asked;

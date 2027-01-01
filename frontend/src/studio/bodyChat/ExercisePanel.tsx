@@ -32,7 +32,7 @@ export function ExercisePanel({session,retry,busy,select,confirm,exclude,skip,ch
   const held=phase==='held';
   if (phase==='questions' || (held && !Object.values(answers).some(Boolean))) return null;
   const next = nextField(session);
-  const times=retry==='minutes'?timeChoices(session.turns.at(-1)?.question??'').map(time=>time==='60분'?'1시간':time):[];
+  const times=retry?.target==='minutes'?timeChoices(retry.question).map(time=>time==='60분'?'1시간':time):[];
   const count=frequencyValue(answers.frequency??'');
   const days=weekdayValues(answers.weekdays??'');
   const activeEdit=!pending && !done && !held ? editing : undefined;

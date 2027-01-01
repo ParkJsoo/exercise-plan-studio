@@ -197,3 +197,55 @@ test('좁은 화면에서 실패 안내 다음의 새 선택지도 보인다',as
   for(const label of ['주 2회','월','금','요일 확인','장비 없음'])await click(label);
   await expect(page.getByRole('button',{name:'계획 상담에 쓸 답변 고르기'})).toBeInViewport();
 });
+
+test('입력 오류와 범위, 여러 시간, 알 수 없는 답을 구분하고 화면 안에서 다시 답한다',async({page})=>{
+  await page.setViewportSize({width:390,height:740});
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  await page.goto('/');
+  for(const name of ['운동계획 상담 바로 시작','체력 키우기','생활 속 걷기','집'])await click(name);
+  const input=page.getByLabel('운동 상담 답변');
+  const status=page.getByRole('status');
+  const panel=page.getByRole('region',{name:'운동 상담 내용'});
+  for(const [text,reason] of [['   ','공백'],['가'.repeat(161),'160자'],['ㄴㅇㄹ','시간을 파악하지 못했어요'],
+    ['오늘 비 올까요?','35분'],['999분','240분'],['30분 또는 50분','시간이 여러 개']]){
+    await input.fill(text);
+    if(!text.trim() || text.length>160)await expect(page.getByRole('button',{name:'질문 보내기'})).toBeDisabled();
+    else await input.press('Enter');
+    await expect(status).toContainText(reason);
+    await expect(status).toBeInViewport({ratio:1});
+    await expect(input).toHaveValue(text);
+    await expect(input).toHaveAccessibleDescription(/아직 반영하지 않았어요/);
+    await expect(panel).toContainText('기본 질문 4 / 5');
+    await expect(panel).toContainText('장소 · 집');
+  }
+  await click('50분');
+  await expect(input).toHaveValue('');
+  await expect(panel).toContainText('가능 시간 · 50분');
+  await expect(page.getByRole('log')).not.toContainText(/ㄴㅇㄹ|999분|30분 또는 50분/);
+  await expect(status).toHaveCount(0);
+  await click('운동 처음');
+  await input.fill('주 2회, 월수, 장비 없음');
+  await input.press('Enter');
+  await expect(panel).toContainText('모두 맞아요');
+  for(const text of ['??!', 'qwer','오늘 비 오지 않나요?','왜 그런지 설명해 줄 수 있지 않나요?']){
+    await input.fill(text);
+    await input.press('Enter');
+    await expect(status).toContainText('어떤 제안');
+    await expect(input).toHaveValue(text);
+    await expect(panel).toContainText('주당 횟수 · 주 2회');
+  }
+  await input.fill('계획을 지워 줘');
+  await input.press('Enter');
+  await expect(status).toContainText('삭제할 수 없어요');
+  await expect(panel).toContainText('주당 횟수 · 주 2회');
+  await click('모두 맞아요');
+  await expect(input).toHaveValue('');
+  await input.fill('asdf');
+  await input.press('Enter');
+  await expect(status).toContainText('요청을 이해하지 못했어요');
+  await click('입력 지우기');
+  await expect(input).toHaveValue('');
+  await expect(status).toHaveCount(0);
+  await click('내 계획 만들기');
+  await expect(page.getByLabel('만 나이')).toBeVisible();
+});

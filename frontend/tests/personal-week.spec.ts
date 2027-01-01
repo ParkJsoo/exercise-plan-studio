@@ -1,6 +1,7 @@
 import {test,expect,type Page} from '@playwright/test';
 import {initial,prepare,reply,respond,choose,type Session} from '../src/studio/bodyChat/session';
 import {timeChoices} from '../src/studio/bodyChat/answerContext';
+import {blockedTurn} from '../src/studio/personal/planLimits';
 import {weekMember} from '../src/studio/personal/planBridge';
 import {seoulDate} from '../src/studio/dates';
 import {validate} from '../src/studio/personal/recordsSchema';
@@ -58,6 +59,15 @@ test('운동 상담의 기준과 예외를 구분하고 조건이 모호하면 �
   const limitedTime=reply(active,prepare(active,limited));
   expect(weekMember(limitedTime,37,day).minutes).toBe(30);
   expect(()=>weekMember(choose(limitedTime,'minutes','60분'),37,day)).toThrow(/제한/);
+  for(const text of ['한 시간까지만 가능해요','한시간만 가능','1시간까지만','한 시간 반까지만']){
+    expect(blockedTurn(text,{}),text).toBe(true);
+    expect(blockedTurn(text,{minutes:'60분'}),text).toBe(false);
+    expect(blockedTurn(text,{minutes:'120분'}),text).toBe(true);
+  }
+  expect(blockedTurn('주 1번까지만',{})).toBe(true);
+  expect(blockedTurn('주 1번까지만',{frequency:'주 2회'})).toBe(true);
+  expect(blockedTurn('주 한 번까지만',{frequency:'주 1회'})).toBe(false);
+  expect(blockedTurn('한 시간까지만 가능해요. 통증이 있어요',{minutes:'20분'})).toBe(true);
   const weekly=choose(complete,'frequency','');
   const counts=reply(weekly,prepare(weekly,'보통 주 3회, 가끔 주 4회도 가능해요'));
   expect(counts.pending).toEqual({frequency:'주 3회'});
@@ -157,6 +167,17 @@ test('운동계획 요청과 측정값 정정, 보류를 구분한다',()=>{
     const result=reply(complete,prepare(complete,message));
     expect(result.phase).toBe('held');
     expect(()=>weekMember(result,43,day)).toThrow();
+  }
+  for(const text of ['계획 수정은 어떻게 하나요?','운동계획을 수정해 주세요','저장한 계획을 바꿔 줘']){
+    const plan=prepare(complete,text);
+    expect(plan.revoke).toBe(false);
+    expect(respond(complete,plan).retry,text).toBe('complete');
+  }
+  expect(prepare(complete,'계획을 바꿔 줘. 체중을 60kg으로 정정할게요').revoke).toBe(true);
+  expect(blockedTurn('계획은 왜 삭제할 수 없나요?',{})).toBe(false);
+  expect(blockedTurn('계획은 왜 삭제할 수 없나요? 10분까지만',{})).toBe(true);
+  for(const text of ['평소 20분 가끔 30분까지 가능해요','평소 주 2회 가끔 주 3회까지 가능해요']){
+    expect(blockedTurn(text,{}),text).toBe(true);
   }
   const preference=reply(complete,prepare(complete,'일주일 운동 계획을 짜 주세요. 첫날 걷기는 6분만 할게요.'));
   const updated=reply(preference,prepare(preference,'첫날 걷기는 5분만 할게요.'));
@@ -340,4 +361,39 @@ test('비교 중 새 제한을 알리면 이전 후보를 적용하거나 저장
   await expect(panel.getByRole('alert')).toContainText('보류');
   await expect(button('대안 1 적용')).toHaveCount(0);
   await expect(button('계획 저장')).toHaveCount(0);
+});
+
+test('처리하지 못한 요청은 저장한 계획을 유지하고 제한 단서는 재검사한다',async({page})=>{
+  const {button,click,say}=await exercise(page);
+  await click('내 계획 만들기');
+  const panel=page.getByRole('dialog',{name:'내 운동계획'});
+  await panel.getByLabel('만 나이').fill('43');
+  await panel.getByLabel('둘 다 없어요').check();
+  await click('일주일 계획 받기');
+  await click('계획 저장');
+  await page.getByLabel('개인 상담 비밀번호').fill(password);
+  await page.getByLabel('비밀번호 확인').fill(password);
+  await click('이 브라우저에 저장');
+  await expect(button('저장됨')).toBeVisible();
+  await click('상담으로');
+  for(const text of ['asdf','오늘 비 오지 않나요?','계획 저장은 어떻게 하나요?','계획을 지워 줘','계획은 왜 삭제할 수 없나요?','계획 수정은 어떻게 하나요?','운동계획을 수정해 주세요','저장한 계획을 바꿔 줘']){
+    await say(text);
+    await expect(panel).toHaveCount(0);
+    await expect(page.getByRole('status')).toContainText('아직 반영하지 않았어요');
+    await expect(page.getByLabel('운동 상담 답변')).toHaveValue(text);
+    await click('입력 지우기');
+    await expect(button('내 계획 열기')).toBeVisible();
+  }
+  await click('내 계획 열기');
+  await expect(panel.getByRole('region',{name:'선택한 회차'})).toBeVisible();
+  await click('상담으로');
+  await say('10분까지만');
+  await expect(button('내 계획 열기')).toHaveCount(0);
+  await click('입력 지우기');
+  await expect(button('내 계획 열기')).toHaveCount(0);
+  await click('내 계획 만들기');
+  await panel.getByLabel('만 나이').fill('43');
+  await panel.getByLabel('둘 다 없어요').check();
+  await click('일주일 계획 받기');
+  await expect(panel.getByRole('alert')).toContainText('제한');
 });

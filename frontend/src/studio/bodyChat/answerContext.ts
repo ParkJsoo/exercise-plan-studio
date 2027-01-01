@@ -5,8 +5,7 @@ import type { Field } from './fields';
 
 // Only explicit measurement questions belong to the report while answering
 // the interview. Safety, corrections and review decisions are handled separately.
-export function interviewTopic(topic:Topic, asked:Field|undefined, metric:boolean, text:string):Topic {
-  if(!asked)return topic;
+export function interviewTopic(topic:Topic, metric:boolean, text:string):Topic {
   const equipment=equipmentContext(text);
   const report=/수치|측정|검사|체중|몸무게|골격근|근육량|지방|인바디|체성분|결과지|체질량|BMI|허리둘레|%/i.test(text);
   if(report || (metric && !equipment))return topic;
@@ -21,28 +20,36 @@ export function equipmentContext(text:string){
     !/체중|몸무게|체지방|근육량|결과지|신장|골격근|%|cm/i.test(text);
 }
 
+// When nothing was understood, explain which answer is missing, and give
+// an example accepted at this step. Never infer why the user typed it.
 const prompts:Record<Field,string>={
-  goal:'운동으로 가장 바라는 변화 한 가지를 알려 주세요.',
-  activity:'요즘 평소에 얼마나 움직이는지 알려 주세요.',
-  place:'평소 운동할 장소 한 곳을 알려 주세요.',
-  minutes:'평소 한 번에 낼 수 있는 시간은 얼마인가요? 35분이나 한 시간처럼 한 가지 시간을 알려 주세요.',
-  experience:'해 본 운동을 알려 주세요. 처음이라면 ‘운동 처음’을 고르세요.',
-  frequency:'평소 일주일에 몇 번 가능한가요? 주 2회처럼 답해 주세요.',
-  weekdays:'운동할 수 있는 요일을 모두 골라 주세요.',
-  equipment:'사용할 수 있는 장비를 골라 주세요. 없으면 ‘장비 없음’을 눌러 주세요.',
-  support:'지금 가장 도움이 필요한 부분을 하나만 골라 주세요.',
-  availability:'시간을 내기 쉬운 때를 아침이나 퇴근 후처럼 알려 주세요.',
-  barrier:'운동을 이어가기 가장 어려웠던 이유를 하나만 알려 주세요.',
+  goal:'운동 목표를 파악하지 못했어요. 위에서 원하는 변화 한 가지를 골라 주세요.',
+  activity:'요즘 활동을 파악하지 못했어요. ‘평소에 산책해요’처럼 알려 주세요.',
+  place:'운동할 장소를 찾지 못했어요. ‘집’이나 ‘헬스장’처럼 한 곳만 적어 주세요.',
+  minutes:'한 번에 낼 수 있는 시간을 파악하지 못했어요. ‘35분’이나 ‘한 시간’처럼 적어 주세요.',
+  experience:'운동 경험을 파악하지 못했어요. ‘수영을 배웠어요’처럼 적거나 ‘운동 처음’을 고르세요.',
+  frequency:'주당 횟수를 파악하지 못했어요. ‘주 2회’처럼 적거나 위에서 골라 주세요.',
+  weekdays:'가능한 요일을 파악하지 못했어요. 위에서 요일을 고른 뒤 ‘요일 확인’을 누르세요.',
+  equipment:'사용할 장비를 파악하지 못했어요. 장비를 고르거나 ‘장비 없음’을 누르세요.',
+  support:'어떤 도움이 필요한지 파악하지 못했어요. 위에서 한 가지를 골라 주세요.',
+  availability:'시간을 내기 쉬운 때를 파악하지 못했어요. ‘아침’이나 ‘퇴근 후’처럼 알려 주세요.',
+  barrier:'운동을 이어가기 어려운 이유를 파악하지 못했어요. 위에서 가장 가까운 답을 골라 주세요.',
 };
 
 export function clarify(field:Field, text:string) {
+  const q=text.normalize('NFKC').trim();
   if(field==='minutes'){
-    const choices=timeChoices(text);
-    const window=clockWindow(text);
+    const choices=timeChoices(q);
+    const window=clockWindow(q);
     if(window && choices.length)return window.source+'는 '+window.minutes+'분이에요. 이 시간을 기준으로 할까요?';
-    if(choices.length && !isTimeDraft(text))return '평소 운동할 수 있는 시간을 골라 주세요. 다른 시간을 직접 입력해도 돼요.';
+    if(choices.length>1)return '시간이 여러 개라 기준을 정하지 못했어요. 평소에 가능한 한 가지 시간을 골라 주세요.';
+    if(choices.length)return choices[0]+'을 평소 기준으로 써도 될지 확인해 주세요. 위에서 고르거나 다른 시간을 적어 주세요.';
+    if(/^\d+\s*(?:분|시간)?[.!]?$/.test(q))return '입력 가능한 시간은 1분부터 240분까지예요. 범위 안에서 다시 적어 주세요.';
+    if(/\d\s+\d/.test(q))return '숫자가 떨어져 있어 시간을 구분하기 어려워요. ‘35분’처럼 붙여 적어 주세요.';
   }
-  return '아직 반영하지 않았어요. '+prompts[field];
+  if(field==='frequency' && /^(?:주\s*)?\d+\s*(?:회|번)[.!]?$/.test(q))
+    return '주당 횟수는 1회부터 7회까지 선택할 수 있어요. 위에서 횟수를 골라 주세요.';
+  return prompts[field];
 }
 
 function stripDurationEnding(q:string) {
@@ -81,6 +88,14 @@ function quantity(field:'minutes'|'frequency',value:string) {
   if(field==='frequency')return frequencyValue(value);
   const time=durationValue(value);
   return time && minutesValue(time);
+}
+
+// A cap alone constrains future answers without becoming a confirmed value.
+export function explicitCeiling(field:'minutes'|'frequency',text:string){
+  const value=stripDurationEnding(text.trim().replace(/[.!。]+$/,''));
+  const cap=value.match(/^(.+(?:시간(?:\s*반)?|분|회|번))\s*(?:까지\s*만?|만|이내|이하)$/);
+  if(!cap || (field==='frequency' && !/^(?:일주일|한\s*주|매주|주)/.test(value)))return;
+  return quantity(field,cap[1]);
 }
 
 function routine(field:'minutes'|'frequency',text:string) {
