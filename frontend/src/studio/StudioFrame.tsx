@@ -124,15 +124,18 @@ export function StudioFooter({hidden,start=false,status,save,restore,automatic,l
 }
 
 // A downloaded edition and a restorable workspace have different lifetimes.
-export function OutputSaveNotice({changed,bodyPending,save}:{
-  changed:boolean; bodyPending:boolean; save:()=>void;
+export function OutputSaveNotice({changed,bodyPending,save,collection,stale=false}:{
+  changed:boolean; bodyPending:boolean; save:()=>void; stale?:boolean; collection:'저장한 운동계획'|'저장한 상담';
 }) {
   return <aside className="output-save no-print" aria-label="확정 후 작업 보관">
     <div>
-      <strong>{changed ? '저장하지 않은 변경' : '마지막 저장 이후 작업 변경 없음'}</strong>
-      {changed && <p>PDF와 작업 저장은 별개입니다. 공용 기기에서는 저장하지 마세요.</p>}
+      {stale ? <p role="alert">저장본이 바뀌었거나 확인할 수 없습니다. 이 화면을 닫기 전에 ‘저장본·백업 → 백업·복원’에서 현재 작업을 내보내세요.</p> : <>
+        <strong>{changed ? '저장하지 않은 변경' : '마지막 저장 이후 작업 변경 없음'}</strong>
+        {changed ? <p>PDF 다운로드와 작업 저장은 별개예요. 공용 기기에서는 저장하지 마세요.</p>
+          : <p>이 브라우저에서 ‘상담 도구 → {collection}’으로 다시 열 수 있어요.</p>}
+      </>}
       {bodyPending && <p>체성분 원본과 확인 전 입력은 저장에서 제외됩니다.</p>}
     </div>
-    {changed && <button type="button" onClick={save}>이 브라우저에 저장</button>}
+    {changed && !stale && <button type="button" onClick={save}>이 브라우저에 저장</button>}
   </aside>;
 }

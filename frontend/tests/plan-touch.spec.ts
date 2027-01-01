@@ -123,6 +123,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     expect(await sheet.innerText()).toBe(text);
     await storageAction(page,'이 브라우저에 저장');
     await expect(notice).toContainText('마지막 저장 이후 작업 변경 없음');
+    await expect(notice).toContainText('상담 도구 → 저장한 운동계획');
     await page.reload();
     await storageAction(page,'저장한 운동계획');
     await hit('확정본 1');
@@ -153,16 +154,33 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await hit('저장본 영구 삭제');
     await expect(page.locator('.record-line')).toHaveCount(1);
     await hit('현재 작업 유지');
-    await hit('계획 상담으로 돌아가기');
-    await page.evaluate(()=>{
+    const dropPlan=()=>{
       const id=Object.keys(localStorage).find(k=>k.includes('.workspace.'))!;
       localStorage.removeItem(id);
-    });
+    };
+    if(width===1320){
+      await hit('이 작업 자동 저장 켜기');
+      await expect(page.getByText('자동 저장 완료',{exact:true})).toBeVisible();
+      const other=await page.context().newPage();
+      await other.goto('/');
+      await other.evaluate(dropPlan);
+      await other.close();
+      await expect(notice.getByRole('alert')).toContainText('백업·복원');
+      await expect(page.getByText('자동 저장 완료',{exact:true})).toHaveCount(0);
+      await expect(button('이 기기에 작업 저장')).toHaveCount(0);
+      await expect(button('이 기기에 저장')).toHaveCount(0);
+      await expect(button('백업·복원')).toBeVisible();
+      await expect(notice).not.toContainText('다시 열 수 있어요');
+    }
+    await hit('계획 상담으로 돌아가기');
+    if(width!==1320)await page.evaluate(dropPlan);
     page.once('dialog',d=>d.accept());
     await openStorage(page);
     await hit('같은 회원의 초안 복사');
     await expect(page.getByRole('alert')).toContainText('원본이 바뀌거나 삭제');
     await hit('확정본 1');
+    await expect(notice.getByRole('alert')).toContainText('저장본이 바뀌었거나');
+    await expect(notice).not.toContainText('다시 열 수 있어요');
     expect(await sheet.innerText()).toBe(text);
     await fits();
   });

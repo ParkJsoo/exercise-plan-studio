@@ -7,7 +7,7 @@ import { hasRecords, readRecords, removeRecord, type RecordEntry, storageKey } f
 
 const sections={
   '내 체성분':{start:'measure',action:'결과지 입력',view:'body',description:'직접 저장한 측정일별 수치와 단위를 확인하세요.'},
-  '내 운동':{start:'exercise',action:'운동 상담 시작',view:'exercise',description:'저장한 운동 목표와 여건을 살펴보고 상담을 이어가세요. 운동 처방은 전문가와 상의하세요.'},
+  '내 운동':{start:'exercise',action:'운동 상담 시작',view:'exercise',description:'저장한 목표와 여건으로 상담을 이어가세요. 전문가와 저장한 계획은 ‘상담 도구 → 저장한 운동계획’에서 열 수 있어요.'},
   '상담 기록':{start:'question',action:'새 상담 시작',view:'all',description:'이 브라우저에 직접 저장한 상담을 다시 열거나 삭제할 수 있어요.'},
 } as const;
 export type Collection=keyof typeof sections;

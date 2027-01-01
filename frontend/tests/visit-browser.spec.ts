@@ -75,6 +75,7 @@ for(const width of [390,820,1320])test.describe(width+'px',()=>{
     await expect(button('안내문 1판 · 미전달')).toBeVisible();
     await storageAction(page,'이 브라우저에 저장');
     await expect(notice).toContainText('마지막 저장 이후 작업 변경 없음');
+    await expect(notice).toContainText('상담 도구 → 저장한 상담');
     await hit('전달 기록으로 이동');
     const receipt=page.getByRole('heading',{name:'전달 기록',exact:true});
     await expect(receipt).toBeFocused();

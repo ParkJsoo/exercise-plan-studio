@@ -309,7 +309,8 @@ export function VisitStudio({ initialContext,onExit,onPlan,suspended=false,start
     setError('');setMessage('');
     void vault.run(async db=>{
       await persist(db);
-      if(currentRecord.current===record)setMessage('이 방문자의 상담·확정 이력·전달 기록을 이 브라우저에 저장했습니다. 작성 중인 TUG와 정정 이력도 저장했습니다. 체성분 원본과 확인 전 체성분 입력은 제외했습니다.');
+      if(currentRecord.current===record)setMessage('이 방문자의 상담·확정 이력·전달 기록을 이 브라우저에 저장했습니다.'+
+        (draft.member.assessments?.length?' TUG 기록도 포함합니다.':'')+' 체성분 원본과 확인 전 입력은 제외합니다.');
     },setError);
   }
   function resetState(next:VisitRecord, nextToken:string|null){
@@ -565,7 +566,7 @@ export function VisitStudio({ initialContext,onExit,onPlan,suspended=false,start
             })}>기간 계획 만들기 <ArrowRight size={17}/></button>}
         </section>}
         {view==='guide' && !guiding && !stale && !historicalPractice(record,index) && entry && !draft.handoff.active &&
-          <OutputSaveNotice changed={text!==saved} bodyPending={bodyDirty} save={save}/>}
+          <OutputSaveNotice collection="저장한 상담" changed={text!==saved} bodyPending={bodyDirty} save={save}/>}
       </div>
       {view==='guide' && !guiding && !stale && !historicalPractice(record,index) && entry && !draft.handoff.active && <>
         <VisitGuide final={entry.final} version={index+1}/>

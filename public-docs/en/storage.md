@@ -4,10 +4,12 @@
 
 | What to reopen | Where to find it | Important detail |
 |---|---|---|
-| Personal chat and exercise answers | Home → **상담 기록** | Save this separately from the plan. |
+| Personal chat and exercise answers | Home → **상담 기록** or **내 운동** for exercise answers | Save this separately from the plan. |
 | Editable plan and finalized versions | 상담 도구 → **저장한 운동계획** | The plan chat transcript is excluded. |
 | Single visit and guide | 상담 도구 → **저장한 상담** | Save separately from the multi-week plan. |
 | Delivered PDF | Browser download location | Use **저장본·백업** for an editable backup. |
+
+If the final view warns that the saved plan cannot be verified, use **저장본·백업 → 백업·복원 → 내보내기** (Saved items and backup → Backup and restore → Export) to keep the open workspace before closing it.
 
 ## Personal history
 

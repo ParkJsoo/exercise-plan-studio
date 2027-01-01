@@ -28,7 +28,7 @@ import { searchReport } from './searchReport';
 import { AlternativeUndo } from './AlternativeImpact';
 import { ComparisonPanel } from './ComparisonPanel';
 import { useComparison } from './useComparison';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { repeatedObservations, CARDS, needsResistanceDays, resistanceDayQuestion, blankMember, emptyPlan, generatePlan, editPlan, reviewPlan, reviewIsCurrent, applyAlternative, restorePlan, finalizePlan, seoulDate, type Finding, type Member, type Plan, type Review, type Alternative, type FinalizedPlan, type ExerciseField } from './model';
 import { MemberEditor, Field, goals } from './MemberEditor';
 import { RehabChanges } from './RehabChanges';
@@ -87,6 +87,17 @@ function StudioSession({entry,personalDraft}:StudioStart) {
       onVisit={(context,mode)=>{if(!releaseVisit())return;seed.current=context;reset(v=>v+1);setVisiting(mode);}} />}
   </>;
 }
+function watchStorage(notify:()=>void) {
+  window.addEventListener('storage',notify);
+  window.addEventListener('pageshow',notify);
+  document.addEventListener('visibilitychange',notify);
+  return ()=>{
+    window.removeEventListener('storage',notify);
+    window.removeEventListener('pageshow',notify);
+    document.removeEventListener('visibilitychange',notify);
+  };
+}
+
 function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,releaseVisit }: {
   entry?:Entry; onArchive:()=>void; onNew:()=>void; onVisit:(context:VisitContext|null,mode:VisitMode)=>void;
   initial?:VisitPlan|PersonalDraft;unsavedVisit:boolean;back:()=>void;releaseVisit:()=>boolean;
@@ -191,9 +202,15 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
     return true;
   }
   const dirty = choicePending || workspaceText !== savedText || bodyDraftDirty;
+  // A matching in-memory draft does not guarantee the saved edition still exists.
+  const staleOutput=useSyncExternalStore(watchStorage,()=>{
+    if(step!=='output' || baseline.current===null)return false;
+    try {return localStorage.getItem(workKey)!==baseline.current;}
+    catch {return true;}
+  });
   useEffect(()=>{
-    if (typeof message !== 'string' && (message.saved !== workspaceText || choicePending)) setMessage('');
-  },[message,workspaceText,choicePending]);
+    if (typeof message !== 'string' && (staleOutput || message.saved !== workspaceText || choicePending)) setMessage('');
+  },[message,workspaceText,choicePending,staleOutput]);
   const returning = useRef(false);
   useEffect(() => {
     const leaving = (event: BeforeUnloadEvent) => { if (dirty) event.preventDefault(); };
@@ -473,7 +490,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
     baseline.current=await db.write(workKey,serializeWorkspace(workspace),baseline.current);
     setSavedText(workspaceText);
   }
-  const automatic=useAutosave(workKey,workspaceText,workspaceText!==savedText,choicePending,persist);
+  const automatic=useAutosave(workKey,workspaceText,workspaceText!==savedText,choicePending,persist,staleOutput);
   function saveLocal() {
     if(pendingChoice())return;
     setError('');setMessage('');
@@ -740,7 +757,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
       })}/>}
     <StudioHeader home={personal?()=>window.location.assign('./'):step==='start'?undefined:()=>openStage('start')}
       newMember={personal || step==='start'?undefined:()=>setPicker([])}
-      save={step==='start'?undefined:saveLocal} dirty={dirty}
+      save={step==='start'||staleOutput?undefined:saveLocal} dirty={dirty}
       title={step==='start'?undefined:<>
         <strong>{step==='output' ? '확정한 운동계획' : step==='work' ? '운동계획 상담' : mode==='new' ? '계획 만들기' : '계획 검토'}</strong>
         {baseline.current && <small>작업 {workNumber(workKey)}</small>}
@@ -758,7 +775,8 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
         choose={item=>{setPicker(null);if(item)openWork(item);else {window.scrollTo(0,0);onNew();}}}/>}
       {typeof error === 'string' && error && <p id="setup-error" role="alert" className="studio-notice error">{error}</p>}
       {message && <p role="status" className="studio-notice">
-        {typeof message==='string'?message:'현재 초안·확정 이력·확인값을 이 브라우저에 저장했습니다. 작성 중인 TUG와 정정 이력도 포함합니다. 체성분 원본과 확인 전 체성분 입력은 제외합니다.'}
+        {typeof message==='string'?message:'현재 초안·확정 이력·확인값을 이 브라우저에 저장했습니다.'+
+          (member.assessments?.length?' TUG 기록도 포함합니다.':'')+' 체성분 원본과 확인 전 입력은 제외합니다.'}
       </p>}
       {step === 'start' && <>
         <div hidden={!!switching}><StartChoices begin={begin} chooseVisit={chooseVisit}
@@ -947,7 +965,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
               entries={performances} pending={vault.busy || vault.covered} blocked={followUpBlock}
               record={recordSession} apply={beginNextPeriod}/>}
           </section>
-          <OutputSaveNotice changed={workspaceText!==savedText} bodyPending={bodyDraftDirty} save={saveLocal}/>
+          <OutputSaveNotice collection="저장한 운동계획" stale={staleOutput} changed={workspaceText!==savedText} bodyPending={bodyDraftDirty} save={saveLocal}/>
         </div>
         <div className="delivery-sheet" key={output.snapshot.id}>
           <PlanOutput onSession={setOutputSession} document={projectPlan(output.snapshot,output.body,finals.indexOf(output)+1)}/>
@@ -960,9 +978,9 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
             : dirty ? '저장하지 않은 변경이 있습니다' : '현재 초안·확인값은 저장 이후 변경 없음'
           : undefined}
         save={step==='work' || step==='setup' || (step==='start' && (plan || dirty || baseline.current)) ||
-          (step==='output' && workspaceText===savedText) ? saveLocal : undefined}
+          (step==='output' && !staleOutput && workspaceText===savedText) ? saveLocal : undefined}
         archive={chooseArchive} restore={()=>restoreLocal()}
-        automatic={(step!=="start"||plan||dirty||baseline.current)&&automatic}
+        automatic={!staleOutput&&(step!=="start"||plan||dirty||baseline.current)&&automatic}
         backup={<>{(step!=='start' || vault.lock) && <button onClick={()=>restoreLocal(true)}>계획 저장본 관리</button>}
           {plan && baseline.current && !dirty && step==='work' && <button onClick={duplicateDraft}>같은 회원의 초안 복사</button>}
           {vault.manage}<BackupButton initialOpen={entry==='backup'} source={{kind:"plan",key:workKey,data:workspace}} canExport={!choicePending && (step!=="start" || !!plan || dirty || !!baseline.current)}/></>}/>

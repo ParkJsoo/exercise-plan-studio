@@ -110,6 +110,7 @@ test('확인한 수치와 보류 상태를 선택 저장하고 잠금, 재개, �
   await unlock();
   await expect(page.getByRole('article')).toContainText('24 %');
   await click('내 운동');
+  await expect(page.getByText(/상담 도구 → 저장한 운동계획/)).toBeVisible();
   await expect(page.getByRole('article')).toHaveCount(0);
   await unlock();
   await expect(page.getByRole('article')).toContainText('운동 상담 보류');
