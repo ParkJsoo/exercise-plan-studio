@@ -1,7 +1,7 @@
 import { ReplyButtons } from '../ReplyButtons';
 import { questions } from '../visit/interview/policy';
 import { fields, labels, nextField } from './interview';
-import { interviewFields, isPlanField } from './fields';
+import { core, interviewFields, isPlanField, planFields, type Field } from './fields';
 import { frequencyValue, weekdayValues } from './planAnswers';
 import { PlanQuestion } from './PlanQuestion';
 import type { Chat } from './useBodyChat';
@@ -16,6 +16,13 @@ const options:Record<typeof interviewFields[number],string[]>={
   minutes:['10분','20분','30분','아직 몰라요'],
   experience:questions.experience[2].slice(0,3),
 };
+
+function progress(field:Field,filled:Field[]) {
+  const step=(group:readonly Field[])=>1+group.filter(key=>filled.includes(key)).length+' / '+group.length;
+  if(isPlanField(field))return '일정과 장비 · 선택 '+step(planFields);
+  if(core.some(key=>key===field))return '기본 질문 '+step(core);
+  return '추가 질문';
+}
 
 export function ExercisePanel({session,busy,select,confirm,exclude,skip}:
   Pick<Chat,'session'|'busy'|'select'|'confirm'|'exclude'|'skip'>) {
@@ -41,9 +48,9 @@ export function ExercisePanel({session,busy,select,confirm,exclude,skip}:
       : pending && !done ? <ProposalReview session={session} busy={busy} confirm={confirm} exclude={exclude}/> : !done && next ? <>
         <small>{editing
           ? labels[next]+' 수정 중'+(answers[next] ? ' · 기존 답변 '+answers[next] : '')
-          : suggested===next ? '로컬 AI가 고른 다음 질문' : isPlanField(next) ? '운동계획 준비 · 선택' : '운동 상담'}</small>
+          : suggested===next ? '로컬 AI가 고른 다음 질문' : progress(next,filled)}</small>
         {isPlanField(next) ? <PlanQuestion key={next} field={next} session={session} busy={busy} select={select} skip={skip}/> : <>
-        {next==='goal' && !editing && <p>목표와 운동 여건을 알려 주세요. 답변을 고른 뒤 전문가와 함께 계획을 만들고 수정할 수 있어요.</p>}
+        {next==='goal' && !editing && <p>답변을 고르거나 직접 적어 주세요. 전문가와 함께 계획을 만들 수 있어요.</p>}
         <strong>{next==='goal'?'운동으로 가장 바라는 변화가 뭔가요?':questions[next][0]}</strong>
         {next!=='goal' && <p>{questions[next][1]}</p>}
         <div className="bc-choices">
@@ -51,7 +58,9 @@ export function ExercisePanel({session,busy,select,confirm,exclude,skip}:
           <button type="button" disabled={busy} onClick={skip}>{editing?'수정 취소':'이번 질문 건너뛰기'}</button>
         </div>
         </>}
-      </> : <p>전문가와 계획을 만들려면 함께 볼 답변을 골라 주세요. 여기서 상담을 마쳐도 괜찮아요.</p>}
+      </> : Object.keys(answers).length
+        ? <p>전문가와 함께라면 계획에 쓸 답변을 골라 주세요. 나중에 이어가려면 요약을 저장하세요.</p>
+        : <p>{done?'답변하려면 ‘대화 이어가기’를 눌러 주세요.':'답변할 항목 옆의 ‘수정’을 눌러 주세요.'}</p>}
   </section>;
 }
 

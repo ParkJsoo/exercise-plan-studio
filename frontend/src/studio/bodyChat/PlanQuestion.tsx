@@ -31,7 +31,7 @@ export function PlanQuestion({field,session,busy,select,skip}:
     <p>{help}</p>
     {field==='frequency' ? <div className="bc-choices">
       {times.map(time=><button type="button" key={time} disabled={busy} onClick={()=>save(time)}>{time}</button>)}
-    </div> : <div className="bc-choices bc-plan-options" role="group" aria-label={days?'가능한 요일':'사용 가능한 장비'}>
+    </div> : <div className="bc-choices bc-plan-options" data-days={days} role="group" aria-label={days?'가능한 요일':'사용 가능한 장비'}>
       {choices.map(value=><button type="button" key={value} disabled={busy} aria-pressed={selected.includes(value)}
         onClick={()=>toggle(value)}>{value}</button>)}
     </div>}

@@ -109,9 +109,48 @@ async function openReview(page:Page,continueToPlan=false) {
   for(const label of ['체력 키우기','생활 속 걷기','집','20분','운동 처음','여기까지 들을게요'])await click(label);
   await click(continueToPlan?'계획 상담에 쓸 답변 고르기':'요약·저장');
   await page.getByLabel('장소 함께 보기').uncheck();
-  await click('전문가와 함께 보기');
+  if(!continueToPlan)await click('전문가와 함께 보기');
   return click;
 }
+
+test('작은 화면에서 요일과 공유할 답변을 고르고 개인 메모 없이 바로 조건을 확인한다',async({page})=>{
+  await page.setViewportSize({width:360,height:740});
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  await page.goto('/');
+  await click('결과지 입력');
+  await page.locator('input[type=date]').fill('2025-11-11');
+  await page.getByLabel('체지방률 값').fill('24');
+  await page.getByLabel(/측정 조건 \/ 다음 비교/).fill('측정 환경 메모');
+  await page.getByLabel(/한 측정일/).check();
+  await click('확인하고 설명 보기');
+  for(const name of ['운동 상담 이어가기','체력 키우기','생활 속 걷기','집','20분','운동 처음','주 2회'])await click(name);
+  const options=page.getByRole('group',{name:'가능한 요일'}).getByRole('button');
+  await expect(options).toHaveCount(7);
+  const rows=await options.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().top));
+  expect(new Set(rows).size).toBe(1);
+  for(const name of ['월','금','요일 확인','장비 없음','계획 상담에 쓸 답변 고르기'])await click(name);
+  const picker=page.getByRole('dialog',{name:'계획에 쓸 답변'});
+  await expect(picker).not.toContainText(/측정 환경 메모|최근 질문|개인 상담 비밀번호/);
+  await expect(picker.getByLabel('측정일과 확인한 수치도 함께 보기')).not.toBeChecked();
+  for(const box of await picker.getByRole('checkbox',{name:/함께 보기$/}).all())await box.uncheck();
+  await expect(picker.getByRole('button',{name:'전문가와 운동계획 준비'})).toBeDisabled();
+  await picker.getByLabel('목표 함께 보기').check();
+  await click('전문가와 운동계획 준비');
+  const form=page.getByRole('dialog',{name:'운동 조건 확인'});
+  await expect(form).toContainText('목표 · 체력 키우기');
+  await expect(form).not.toContainText(/측정 환경 메모|체지방률|장소 · 집/);
+  await expect(form.getByRole('button',{name:'계획 초안 만들기'})).toBeDisabled();
+  page.once('dialog',dialog=>dialog.accept());
+  await click('공유 항목으로 돌아가기');
+  const shared=page.getByRole('dialog',{name:'전문가와 함께 보기'});
+  await expect(shared).not.toContainText(/측정 환경 메모|체지방률|장소/);
+  await click('답변 다시 고르기');
+  await expect(picker.getByLabel('장소 함께 보기')).not.toBeChecked();
+  await picker.getByLabel('측정일과 확인한 수치도 함께 보기').check();
+  await click('전문가와 운동계획 준비');
+  await expect(form).toContainText('체지방률 24%');
+  await expect(form).not.toContainText('측정 환경 메모');
+});
 
 for(const width of [390,834,1366])test(width+'px · 선택한 답변에서 계획 대화와 검토, 저장본 복원까지',async({page})=>{
   await page.setViewportSize({width,height:875});

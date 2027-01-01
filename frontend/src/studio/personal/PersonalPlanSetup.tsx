@@ -56,10 +56,11 @@ export function PersonalPlanSetup({seed,back,open}:{
       <h2 tabIndex={-1} ref={heading}>운동 조건 확인</h2>
       <section className="visit-plan-context">
         <strong>본인이 선택한 상담 내용</strong>
-        {fields.map(key=>seed.answers[key] && <p key={key}>{labels[key]} · {seed.answers[key]}</p>)}
+        <div className="ph-plan-answers">{fields.map(key=>seed.answers[key] && <p key={key}>{labels[key]} · {seed.answers[key]}</p>)}</div>
         {seed.body && <p>{seed.body.measuredOn} 측정 · {seed.body.values.map(row=>metricName(row.metric)+' '+row.value+row.unit).join(' · ')}</p>}
       </section>
-      <p>상담에서 확인한 목표·시간·일정·장비를 대조하고 빈칸을 채워 주세요. 시간대와 장소는 여건으로 기록하고, 어려움과 필요한 도움은 이 화면에서만 참고합니다.</p>
+      <p>선택한 답변과 아래 조건을 대조하고 빈칸을 채워 주세요.
+        {(seed.answers.barrier || seed.answers.support) && ' 어려움과 필요한 도움은 이 화면에서만 참고합니다.'}</p>
       <PlanFields personal original={seed.member} member={member} change={change}
         goal={goal} setGoal={value=>{invalidate();setGoal(value);}}
         equipment={equipment} setEquipment={setEquipment}

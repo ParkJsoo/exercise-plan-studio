@@ -104,6 +104,6 @@ export function PersonalHome() {
     </div>
     {loading && <p role="status" className="ph-banner">상담 화면을 열고 있어요.</p>}
     {failed && <p role="alert" className="ph-banner">상담을 열지 못했어요. 연결을 확인한 뒤 다시 시도하세요.<button onClick={()=>setFailed(false)}>닫기</button></p>}
-    {chat && <chat.View {...chat.props} close={close} renderActions={(session,summary)=><SaveSummary trigger={summary} session={session} enter={enter}/>}/>}
+    {chat && <chat.View {...chat.props} close={close} renderActions={(session,chooseAnswers)=><SaveSummary chooseAnswers={chooseAnswers} session={session} enter={enter}/>}/>}
   </main>;
 }

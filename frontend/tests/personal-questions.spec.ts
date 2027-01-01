@@ -154,3 +154,19 @@ test('요일 수 부족 안내, 수정, 저장 후 재개와 계획 입력을 �
   await expect(form.getByLabel('사용 장비',{exact:true})).toHaveValue('none');
   await expect(form.getByLabel('운동 가능한 요일').locator('[aria-pressed=true]')).toHaveCount(2);
 });
+
+test('모두 건너뛰면 없는 버튼 대신 답변을 다시 시작할 방법을 안내한다',async({page})=>{
+  await page.goto('/');
+  const button=(name:string)=>page.getByRole('button',{name,exact:true});
+  await button('운동계획 상담 바로 시작').click();
+  for(let n=0;n<5;n++)await button('이번 질문 건너뛰기').click();
+  await expect(page.getByRole('log')).toContainText('답변할 항목 옆의 ‘수정’');
+  await expect(button('요약·저장')).toHaveCount(0);
+  await expect(button('계획 상담에 쓸 답변 고르기')).toHaveCount(0);
+  await button('여기까지 들을게요').click();
+  await expect(page.getByRole('log')).toContainText('답변하려면 ‘대화 이어가기’');
+  await button('대화 이어가기').click();
+  await button('목표 수정').click();
+  await button('체력 키우기').click();
+  await expect(button('요약·저장')).toBeVisible();
+});

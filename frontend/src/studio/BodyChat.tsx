@@ -17,13 +17,13 @@ type Props = {
   start?:'question'|'measure'|'exercise';
   prompt?:string;
   initial?:Session;
-  renderActions?:(session:Session,summary:Ref<HTMLButtonElement>)=>ReactNode;
+  renderActions?:(session:Session,chooseAnswers:Ref<()=>void>)=>ReactNode;
 };
 
 export function BodyChat({close,start,prompt,initial,renderActions}:Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const chat = useRef<HTMLDivElement>(null);
-  const summary=useRef<HTMLButtonElement>(null);
+  const chooseAnswers=useRef<()=>void>(null);
   const back = useRef<HTMLButtonElement>(null);
   const [editing,setEditing] = useState(!initial && start==='measure');
   const [dirty,setDirty] = useState(false);
@@ -73,7 +73,7 @@ export function BodyChat({close,start,prompt,initial,renderActions}:Props) {
     <div className="bc-head">
       <h2>{exercise ? '운동 상담' : '체성분 상담'}</h2>
       <div className="bc-tools">
-        {!editing && !busy && renderActions?.(session,summary)}
+        {!editing && !busy && renderActions?.(session,chooseAnswers)}
         <button type="button" className="bc-close" aria-label="상담 닫기" onClick={leave}><X size={22} aria-hidden="true"/></button>
       </div>
     </div>
@@ -110,7 +110,7 @@ export function BodyChat({close,start,prompt,initial,renderActions}:Props) {
         <div className="bc-choices">
           {renderActions && exercise && !busy && !input.trim() && !session.pending && !session.editing &&
             (done || !nextField(session)) && Object.keys(session.answers).length>0 &&
-            <button type="button" className="bc-continue" aria-haspopup="dialog" onClick={()=>summary.current?.click()}>계획 상담에 쓸 답변 고르기</button>}
+            <button type="button" className="bc-continue" aria-haspopup="dialog" onClick={()=>chooseAnswers.current?.()}>계획 상담에 쓸 답변 고르기</button>}
           {done ? <button type="button" onClick={resume}>대화 이어가기</button> : <>
             {!exercise && !held && button('운동 상담 이어가기')}
             {(turns.length>0 || exercise) && button('여기까지 들을게요')}

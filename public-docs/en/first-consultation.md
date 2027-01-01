@@ -35,7 +35,7 @@ You can also type “주 2회, 월요일과 금요일에 가능하고 장비 없
 
 If you are on your own, stop at **여기까지 들을게요 → 요약·저장** (Stop here → Summary and save). Reopen [personal history](storage.md) in the same browser.
 
-When a professional is present, select at least one answer under **계획 상담에 쓸 답변 고르기**. This shows the full text you typed for the selected answers. Choose confirmed readings and the measurement date separately. Select **전문가와 함께 보기 → 전문가와 운동계획 준비** (View together → Prepare a plan with a professional).
+When a professional is present, select at least one answer under **계획 상담에 쓸 답변 고르기**. This shows the full text you typed for the selected answers. Choose confirmed readings and the measurement date separately. Select **전문가와 운동계획 준비** (Prepare a plan with a professional) to check the selected details. To show answers only, use **요약·저장 → 전문가와 함께 보기** (Summary and save → View together).
 
 > **Save your personal conversation first if you want to keep it.** Confirming the move to a draft clears the unsaved conversation and inputs. Selected values, units and dates may appear in the member handout. The raw conversation, report file and measurement notes stay out of the plan.
 

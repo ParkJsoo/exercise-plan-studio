@@ -136,3 +136,12 @@ main.personal {
 @media (max-width:600px) {
   .personal .ph-plan-start {width:100%;border:1px solid #bbd8cb;border-radius:14px;background:white;font-size:15px}
 }
+
+.personal .ph-summary[data-choosing=true] dl div { padding-block:1px }
+.personal .ph-summary[data-choosing=true] p { line-height:1.5 }
+.personal .ph-summary[data-choosing=true] button.ph-primary { margin-bottom:0 }
+.ph-plan-answers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 12px; margin-top:8px }
+.personal .ph-plan-answers p { margin:0; color:#154f47; overflow-wrap:anywhere }
+@media(max-width:360px) {
+  .ph-plan-answers { grid-template-columns:1fr }
+}
