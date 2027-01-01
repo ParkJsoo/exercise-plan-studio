@@ -1,5 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
-import {initial,prepare,reply,choose,type Session} from '../src/studio/bodyChat/session';
+import {initial,prepare,reply,respond,choose,type Session} from '../src/studio/bodyChat/session';
+import {timeChoices} from '../src/studio/bodyChat/answerContext';
 import {weekMember} from '../src/studio/personal/planBridge';
 import {seoulDate} from '../src/studio/dates';
 import {validate} from '../src/studio/personal/recordsSchema';
@@ -31,6 +32,86 @@ test('한 번에 낼 수 있는 시간만 분으로 환산하고 다른 질문�
   expect(limited.turns.at(-1)?.question).toBe('30분까지');
   expect(()=>weekMember(choose(limited,'minutes','60분'),43,day)).toThrow(/제한/);
   expect(send(active,'한 시간 운동하면 무릎이 아파요').phase).toBe('held');
+});
+
+test('운동 상담의 기준과 예외를 구분하고 조건이 모호하면 시간만 다시 확인한다',()=>{
+  const active=choose(complete,'minutes','');
+  for(const [text,value] of Object.entries({
+    '한 시간. 가끔 한 시간 이상 가능해요.':'60분','평소 45분이고 가끔 90분도 가능':'45분',
+    '보통 35분, 시간 되는 날에는 1시간':'35분','한 시간 반. 여유가 있을 때 두 시간도 가능해요.':'90분',
+  })){
+    const result=reply(active,prepare(active,text));
+    expect(result.answers.minutes,text).toBe(value);
+    expect(result.turns.at(-1)?.answer).toContain('평소');
+    expect(weekMember(result,37,day).minutes).toBe(parseInt(value));
+  }
+  for(const text of ['가끔 1시간 이상 가능','1시간, 가끔 20분','평소 40분, 가끔 못 가요','퇴근하면 1시간쯤?','2시간은 아니에요']){
+    const {session,retry}=respond(active,prepare(active,text));
+    expect(session.answers.minutes,text).toBe('20분');
+    expect(session.pending?.minutes,text).toBeUndefined();
+    expect(session.turns.at(-1)?.topic,text).not.toBe('check');
+    expect(retry,text).toBe('minutes');
+  }
+  expect(timeChoices('한 시간 15분 정도요')).toEqual(['75분']);
+  expect(timeChoices('2시간 5분이나 한 시간 반')).toEqual(['125분','90분']);
+  const limited='평소 30분, 가끔 45분까지 가능해요';
+  const limitedTime=reply(active,prepare(active,limited));
+  expect(weekMember(limitedTime,37,day).minutes).toBe(30);
+  expect(()=>weekMember(choose(limitedTime,'minutes','60분'),37,day)).toThrow(/제한/);
+  const weekly=choose(complete,'frequency','');
+  const counts=reply(weekly,prepare(weekly,'보통 주 3회, 가끔 주 4회도 가능해요'));
+  expect(counts.pending).toEqual({frequency:'주 3회'});
+  expect(counts.answers.frequency).toBe('주 2회');
+});
+
+test('숫자의 단위, 시점과 측정값 질문을 구분하고 운동 제한이 우선한다',()=>{
+  const active=choose(complete,'minutes','');
+  const send=(text:string)=>reply(active,prepare(active,text));
+  const measured=send('검사지에 체지방률 27%라고 써 있는데 무슨 뜻인지 궁금해요');
+  expect(measured.turns.at(-1)?.topic).toBe('ratio');
+  expect(measured.editing).toBe('minutes');
+  expect(measured.body).toBeNull();
+  expect(send('체중 70kg을 잘못 적었어요').turns.at(-1)?.topic).toBe('check');
+  expect(send('1시간. 가끔 2시간도 가능하지만 통증이 있어요').phase).toBe('held');
+  const clock=send('저녁 6시 30분부터 7시 10분까지 가능해요.');
+  expect(clock.turns.at(-1)?.answer).toContain('40분');
+  expect(clock.answers.minutes).toBe('20분');
+  expect(weekMember(choose(clock,'minutes','40분'),37,day).minutes).toBe(40);
+  expect(()=>weekMember(choose(send('25분까지'),'minutes','40분'),37,day)).toThrow(/제한/);
+  for(const field of ['activity','experience','place','weekdays'] as const){
+    const current=choose(complete,field,'');
+    const result=respond(current,prepare(current,'30분씩'));
+    expect(result.retry).toBe(field);
+    expect(result.session.answers.minutes).toBe('20분');
+    expect(result.session.pending).toBeUndefined();
+  }
+  const history=send('지금은 매일 4000보 정도 걸어요. 예전엔 자전거를 탔는데 그만뒀어요.');
+  expect(history.done).toBe(false);
+  expect(history.pending).toMatchObject({activity:'지금은 매일 4000보 정도 걸어요',experience:'예전엔 자전거를 탔는데 그만뒀어요'});
+  const weekly=choose(complete,'frequency','');
+  const plan=prepare(weekly,'수요일과 금요일 두 번요. 3kg짜리 덤벨이 있어요.');
+  expect(reply(weekly,plan).pending).toEqual({frequency:'주 2회',weekdays:'수·금',equipment:'덤벨'});
+});
+
+test('먼저 답한 운동 조건을 유지하고 긴 문장에서 평소 기준을 선택해 다음 질문으로 간다',async({page})=>{
+  const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+  await page.goto('/');
+  for(const name of ['운동계획 상담 바로 시작','근력 키우기','생활 속 걷기','야외'])await click(name);
+  const input=page.getByLabel('운동 상담 답변');
+  const text='평소에는 35분 정도요. 시간이 많이 남는 날이면 55분도 돼요.';
+  await input.fill(text);
+  await input.press('Enter');
+  await expect(input).toHaveValue(text);
+  await expect(page.getByRole('status')).toContainText('평소');
+  await click('35분');
+  await expect(input).toHaveValue('');
+  await click('가능 시간 수정');
+  await input.fill('1시간. 가끔 90분 이상 가능');
+  await input.press('Enter');
+  const panel=page.getByRole('region',{name:'운동 상담 내용'});
+  await expect(panel).toContainText('가능 시간 · 60분');
+  await expect(panel).toContainText('기본 질문 5 / 5');
+  await expect(page.getByRole('log')).not.toContainText('측정값을 바꾸지');
 });
 
 test('시간 선택지 아래에서 다시 입력하고 5번 질문과 생성된 계획까지 이어진다',async({page})=>{

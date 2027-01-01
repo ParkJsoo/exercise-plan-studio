@@ -29,7 +29,7 @@ export function classify(text: string, body: BodyMeasurement | null, previous?: 
   if (/^(?:운동)?(?:제한|통증|불편한곳)(?:은|는|이|가)?(?:없어요|없습니다|없음)[.!]*$/.test(q)) return 'restriction';
   if (/통증|아프|아파|아픈|아픔|의료|불편|금지|제한|수술|처방|질환|진단|질병|부상|허가|허용|병원|운동해도|어지럽|어지럼|흉통|재활|주치의/.test(q)) return 'safety';
   if (correctsMeasurement(text)) return 'check';
-  if (/그만|마칠|여기까지|이것만궁금|설명만들을/.test(q)) return 'finish';
+  if (/그만(?!뒀|두었|둔)|마칠|여기까지|이것만궁금|설명만들을/.test(q)) return 'finish';
   if (/정상|비만|심각|높|낮|많|적은|건강|괜찮|평균|표준|위험|부족/.test(q)) return 'range';
   if (/지난|변화|늘었|줄었|달라졌|어제|이전|빠졌|쪘|전보다|측정조건|언제재/.test(q)) return 'change';
   if (/운동.{0,8}(싫|말고|안할|않|원하지|필요없|됐어)|운동안|안하|안할/.test(q)) return 'finish';
@@ -40,6 +40,7 @@ export function classify(text: string, body: BodyMeasurement | null, previous?: 
   const ratio = /지방률|지방율|퍼센트|비율|비중|pbf|%/.test(q);
   // A definition can be explained without adopting a typed measurement.
   if (/^(?:\d{4}년\d{1,2}월\d{1,2}일에?)?(?:제|내)?체지방률(?:이|은|는)?\d{1,3}(?:\.\d+)?%(?:라는데|인데|가|는|이)?(?:그게)?(?:무슨뜻|뭐|어떤의미)(?:이에요|인가요|예요|죠|야)?[?？.]*$/.test(q))return 'ratio';
+  if (asksMetric && ratio && numbers.length===1 && !mass && !/체중|골격근|근육량|비교|증가|감소/.test(q))return 'ratio';
   if (numbers.length) {
     const matches = (id: string, n: number) => body?.values.some(v => v.metric === id && v.value === n);
     const [first, second] = numbers;

@@ -59,6 +59,17 @@ function separateSchedule(line:string):Schedule|undefined {
 // Unsupported contrasts must not fall through to single-fact extraction.
 export function exerciseTimeline(text:string):Timeline|undefined {
   const sentences=text.split(/[.!。]/).map(s=>s.trim()).filter(Boolean);
+  // Two complete answers in distinct time periods can be reviewed together.
+  // Keep the entire statement (including any stop) on its original side.
+  if(sentences.length===2 && !signals(text).privateNote && !aboutSomeoneElse(text) &&
+    !/[?？]|아니|정정|못|없|않|말고|거나|또는|안\s*(?:해|하|가|타)|주민|전화|취소/.test(text)){
+    const activity=sentences.find(s=>currentMarker.test(compact(s)) &&
+      /(?:걸어요|걷습니다|타요|뛰어요|다녀요|쳐요|합니다|해요)$/.test(compact(s)) &&
+      /걸어요|걷습니다|산책|자전거|운동|수영|러닝/.test(s));
+    const experience=sentences.find(s=>new RegExp('^'+earlier).test(compact(s)) &&
+      sport.test(s) && /(?:했|탔|쳐봤|배웠|다녔|뒀|두었)(?:고요|어요|습니다)$/.test(compact(s)));
+    if(activity && experience)return {kind:'clear',answers:{activity,experience}};
+  }
   const mixed=sentences.find(s=>boundary.test(s) && sport.test(compact(s)));
   if(!mixed)return;
   const unclear={kind:'unclear'} as const;

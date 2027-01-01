@@ -1,3 +1,4 @@
+import { answerContext, ambiguousAnswer, clarify, equipmentContext, interviewTopic, quantityDraft } from './answerContext';
 import type { BodyMeasurement } from '../bodyMeasurement';
 import { classify, correctsMeasurement, explain, setting, type ExplanationTopic, type Topic } from '../bodyAdvice';
 import { remaining, projected, nextField, planResponses, propose, expressesGoal, needsHealthReview, negativeHistory, labels, type Field, type InterviewQuote, type Interview } from './interview';
@@ -76,31 +77,6 @@ export function asksForWeek(text:string){
     /계획|루틴|운동표|무슨운동|어떤운동|운동.{0,6}(짜|추천|시작하면)|첫날.{0,8}분/.test(q);
 }
 
-function stripDurationEnding(q:string) {
-  return q.replace(/(?:이요|요|이에요|입니다|가능해요|할\s*수\s*있어요|(?:운동\s*)?(?:하고\s*싶어요|할래요))$/,'')
-    .trim().replace(/씩$/,'').trim();
-}
-
-// Only a direct answer to the duration question can omit the unit (minutes).
-function durationAnswer(text:string) {
-  const q=text.normalize('NFKC').trim().replace(/[.!。]+$/,'').trim();
-  if(/^[1-9]\d{0,2}$/.test(q))return q+'분';
-  const value=stripDurationEnding(q);
-  const minutes=value.match(/^([1-9]\d{0,2})\s*분$/);
-  if(minutes)return minutes[1]+'분';
-  const hours=value.match(/^([1-4]|한|두|세|네)\s*시간(?:\s*(반|[0-5]?\d\s*분))?$/);
-  if(!hours)return;
-  const count=Number(hours[1]) || ['한','두','세','네'].indexOf(hours[1])+1;
-  const rest=hours[2]==='반'?30:parseInt(hours[2]??'0',10);
-  return (count*60+rest)+'분';
-}
-
-export function isTimeDraft(text:string) {
-  const q=stripDurationEnding(text.normalize('NFKC').replace(/\s/g,'').replace(/[.!。]+$/,''));
-  return /^(?:[\d.,!?？~∼～–—-]|분|시간?|반|한|두|세|네|부터|까지|이나|또는?|에서|아니면|혹은|정도|요|이)+$/.test(q) &&
-    /시간|\d/.test(q);
-}
-
 export function prepare(state: Session, question: string) {
   let topic = classify(question,state.body,state.turns.at(-1)?.topic);
   const active=state.phase==='exercise';
@@ -109,16 +85,13 @@ export function prepare(state: Session, question: string) {
   if(endsConversation(q))topic='finish';
   else if(topic==='finish' && describesRepeatedStop(q))topic='unknown';
   const current=state.pending?.minutes || state.answers.minutes;
-  const answeringTime=asked==='minutes' && !state.pending;
-  const duration=answeringTime ? durationAnswer(question) : undefined;
-  const settingAnswer=duration ? {time:duration,place:undefined} : setting(question,current);
+  const field=state.pending ? undefined : asked;
+  const direct=answerContext(field,question);
+  const unrelatedTime=field && field!=='minutes' && quantityDraft(question) && !/가능|할수있/.test(q);
+  const settingAnswer=unrelatedTime ? undefined :
+    direct?.field==='minutes' ? {time:direct.value,place:undefined} : setting(question,current);
   const schedule=settingAnswer && (active || q.includes('운동')) && minutesValue(settingAnswer.time)
     ? settingAnswer : undefined;
-  // Reject ambiguous time-only answers as a whole, preserving the original
-  // turn for later checks (including an upper bound such as "30분까지").
-  const invalidDuration=answeringTime && !schedule &&
-    (isTimeDraft(question) || /\d\s+\d+\s*분/.test(question.normalize('NFKC')));
-  if(invalidDuration && (topic==='check' || topic==='unknown'))topic='exercise';
   const correctionMarker=/아니라|아니고|정정|수정|바꿔|잘못|틀렸|취소/.test(q);
   const metricPattern=/수치|측정|인바디|체성분|체중|몸무게|골격근|근육|지방|결과지|신장|키(?:를|가|는|값)|%|kg|cm/i;
   const metric=metricPattern.test(q);
@@ -150,6 +123,8 @@ export function prepare(state: Session, question: string) {
     parts.some(part=>!metricPattern.test(part) && exerciseTerms.test(part) && /바꿔|수정해|정정해|변경해/.test(part));
   const revoke=!exerciseEdit && (metricChange || (!separateEdit && correctsMeasurement(question)));
   if(revoke && topic==='exercise')topic='check';
+  if(!revoke)topic=interviewTopic(topic,field,metric,q);
+  const clarifyField=!revoke && !schedule && !direct && !edit && !metric && (unrelatedTime || ambiguousAnswer(field,question)) ? field : undefined;
   const timeline=active && !edit && !metric ? exerciseTimeline(question) : undefined;
   // A schedule mentioned in a contrast belongs to its proposed barrier.
   // Derive the follow-up only if that item survives review.
@@ -164,8 +139,8 @@ export function prepare(state: Session, question: string) {
   const declines=!!state.pending && (/^(?:아니요|아뇨|아니에요|취소|틀렸어요|다시답하기|다시답할게요|다시답하고싶어요)[.!]*$/.test(q)
     || (!metric && !/[?？]|않|말아|지마/.test(q) && /(?:지워|빼|삭제해|제외해|철회해)(?:줘요?|주세요)[.!]*$|^(?:전부|모두)?(?:삭제|철회|취소)[.!]*$/.test(q)));
 
-  const planning=active && !edit && !metric && !schedule && !revoke
-    ? planResponses(question,asked) : undefined;
+  const planning=active && !edit && (!metric || equipmentContext(question)) && !schedule && !revoke
+    ? (direct?.field==='frequency' ? {frequency:direct.value} : planResponses(question,asked)) : undefined;
   const ambiguousCount=active && !metric && topic==='check' && /\d+(?:회|번)/.test(q);
   const replacement=edit?.kind==='replace' || (edit?.kind==='batch' && !/그만|마칠|여기까지|설명만/.test(q));
   if(topic!=='restriction' && topic!=='safety' && !revoke && (topic!=='finish' || absence || specific || (replacement && !endsConversation(q)))){
@@ -178,7 +153,7 @@ export function prepare(state: Session, question: string) {
   if((safety && topic!=='finish') || (state.phase==='held' && (topic==='restriction' || topic==='exercise')))topic='safety';
 
   const proposals:Interview['answers']={};
-  if(topic==='exercise' && !invalidDuration){
+  if(topic==='exercise' && !clarifyField){
     if(edit?.kind==='replace')proposals[edit.field]=edit.value;
     else if(edit?.kind==='batch')Object.assign(proposals,edit.changes);
     else if(planning)Object.assign(proposals,planning);
@@ -189,19 +164,17 @@ export function prepare(state: Session, question: string) {
       }
     }else if(!timeline && !edit && !exerciseEdit)Object.assign(proposals,propose(question,asked));
   }
-  return {question,topic,schedule,duration,invalidDuration,revoke,asked,proposals,cues,safety,correction,confirms,declines,timeline,edit};
+  return {question,topic,schedule,direct,clarifyField,revoke,asked,proposals,cues,safety,correction,confirms,declines,timeline,edit};
 }
 export type Plan=ReturnType<typeof prepare>;
 
 type Followup = { kind:'followup'; next?:Field; history:InterviewQuote[] };
 export type Assistance = {kind:'explanation'; topic:ExplanationTopic} | Followup;
 
-export const retryDuration='35분이나 한 시간처럼 한 가지 시간만 입력해 주세요. (1~240분)';
-
-function exerciseReply(state:Session,plan:Plan,hint?:Followup):[Session,string] {
+function exerciseReply(state:Session,plan:Plan,hint?:Followup):[Session,string,Field?] {
   const {question,schedule,asked,correction,confirms,declines}=plan;
   let next:Session={...state,phase:'exercise'};
-  if(plan.invalidDuration)return [next,retryDuration];
+  if(plan.clarifyField)return [next,clarify(plan.clarifyField,question),plan.clarifyField];
   if(plan.edit?.kind==='review'){
     const {decisions}=plan.edit;
     const missing=decisions.find(({field})=>!state.pending?.[field]);
@@ -256,10 +229,11 @@ function exerciseReply(state:Session,plan:Plan,hint?:Followup):[Session,string] 
     const {place,time}=schedule;
     const conflict=(place && state.answers.place && state.answers.place!==place)
       || (state.answers.minutes && state.answers.minutes!==time);
-    if(!state.pending && (!conflict || correction || (plan.duration && state.editing==='minutes'))){
+    if(!state.pending && (!conflict || correction || (plan.direct && state.editing==='minutes'))){
       if(place)next=choose(next,'place',place);
       next=choose(next,'minutes',time);
-      if(plan.duration)return [next,'한 번에 최대 '+time+'까지 운동할 수 있다고 기록했어요.'];
+      if(plan.direct?.extra)return [next,'가끔 더 길게 운동할 수 있어도 평소에 맞춰 한 번에 '+time+' 이내로 계획할게요.'];
+      if(plan.direct)return [next,'한 번에 최대 '+time+'까지 운동할 수 있다고 기록했어요.'];
       return [next,'말씀하신 운동 여건을 반영했어요. 다르면 해당 항목을 수정해 주세요.'];
     }
     proposed.minutes=time;
@@ -282,6 +256,7 @@ function exerciseReply(state:Session,plan:Plan,hint?:Followup):[Session,string] 
     pendingConcerns:pending ? preview.concerns : undefined};
   if(pending && !hasProposal)return [next,'말씀하신 여건도 다음 질문에 반영할게요. 앞선 답변을 먼저 확인해 주세요.'];
   if(usedQuote)return [next,'로컬 AI가 답변에서 찾은 내용을 확인해 주세요.'];
+  if(pending && plan.direct?.extra)return [next,'평소 횟수인 '+plan.direct.value+'를 기준으로 계획하면 될까요?'];
   if(pending)return [next,'답변에서 운동 상담에 필요한 내용을 찾았어요.'];
   if(plan.cues.length)return [next,'운동을 이어가는 데 어떤 점을 고려하면 좋을지 함께 살펴볼게요.'];
   if(!nextField(next) && !pending){
@@ -289,14 +264,16 @@ function exerciseReply(state:Session,plan:Plan,hint?:Followup):[Session,string] 
     if(/안만들|말아|지마|필요없|취소|나중|않/.test(question.replace(/\s/g,'')))return [next,'계획은 만들지 않았어요. 나중에 이어가려면 요약을 저장하세요.'];
     return [next,'운동 여건을 정리했어요. ‘내 계획 만들기’에서 일주일 계획을 받고 원하는 회차를 대화로 바꿀 수 있어요.'];
   }
-  if(asked==='minutes')return [next,retryDuration];
-  if(isPlanField(asked))return [next,'아직 반영하지 않았어요. 주 2회, 월·목, 장비 없음처럼 알려 주거나 아래에서 골라 주세요.'];
-  if(state.phase==='exercise')return [next,'아직 기록하지 않았어요. 아래 질문에 짧게 답하거나 선택지를 눌러 주세요.'];
+  if(asked && state.phase==='exercise')return [state,clarify(asked,question),asked];
   return [next,explain('exercise',state.body)];
 }
 
 export function reply(state:Session, plan:Plan, assistance?:Assistance):Session {
-  if(state.done)return state;
+  return respond(state,plan,assistance).session;
+}
+
+export function respond(state:Session,plan:Plan,assistance?:Assistance):{session:Session;retry?:Field}{
+  if(state.done)return {session:state};
   const {question,revoke}=plan;
   const choice = assistance?.kind==='explanation' ? assistance.topic : undefined;
   const accepted = choice && choice!=='unknown' && (plan.topic==='unknown' || plan.topic===choice);
@@ -305,8 +282,9 @@ export function reply(state:Session, plan:Plan, assistance?:Assistance):Session 
   let next=state.body && revoke ? measurement(state,null) : state;
   let answer=explain(topic,topic==='ratio' && /\d/.test(question.normalize('NFKC')) ? null : next.body);
   if(plan.safety || topic==='safety')next={...next,phase:'held',editing:undefined,pending:undefined,pendingConcerns:undefined,suggested:undefined};
-  if(topic==='exercise') [next,answer]=exerciseReply(next,plan,assistance?.kind==='followup' ? assistance : undefined);
+  let retry:Field|undefined;
+  if(topic==='exercise') [next,answer,retry]=exerciseReply(next,plan,assistance?.kind==='followup' ? assistance : undefined);
   const turn:Turn={question,topic,method,answer};
   if(isPlanField(plan.asked))turn.planField=plan.asked;
-  return {...next,done:topic==='finish',turns:[...next.turns,turn]};
+  return {session:{...next,done:topic==='finish',turns:[...next.turns,turn]},retry};
 }

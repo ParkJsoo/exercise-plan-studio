@@ -84,7 +84,7 @@ export function planResponses(text:string,asked?:Field):Answers|undefined {
     const clause=part.trim();
     const schedule=setting(clause);
     const parsed:Answers=schedule ? {minutes:schedule.time,...(schedule.place?{place:schedule.place}:{})}
-      : parsePlanAnswers(clause);
+      : parsePlanAnswers(clause,asked==='frequency'?'frequency':undefined);
     if(!Object.keys(parsed).length || Object.keys(parsed).some(key=>key in answers))return;
     Object.assign(answers,parsed);
   }

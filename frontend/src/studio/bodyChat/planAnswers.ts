@@ -50,6 +50,9 @@ export function equipmentValues(text:string):string[]|undefined {
 
 function single(text:string,asked?:PlanField):[PlanField,string]|undefined {
   const q=compact(text);
+  // A statement of ownership identifies a tool, not its prescribed load.
+  const owned=/^(?:집에|집에는|저는)?(?:\d+(?:\.\d+)?kg(?:짜리)?)?(아령|덤벨|바벨|밴드|매트|의자)(?:한쌍|한개|두개)?(?:이|가)?(?:있어요|있습니다|보유중이에요)$/i.exec(q);
+  if(owned)return ['equipment',owned[1]==='아령'?'덤벨':owned[1]];
   const n=frequencyValue(q);
   if(n && (asked==='frequency' || q.includes('주')))return ['frequency','주 '+n+'회'];
   if(flexible.test(q))return ['weekdays','요일 상관없음'];
@@ -78,7 +81,8 @@ export function parsePlanAnswers(text:string,asked?:PlanField):Proposals {
     let found=false;
     for(const end of [rest.length,...ends.reverse()]){
       const standalone=end===rest.length && !Object.keys(result).length;
-      const item=single(rest.slice(0,end),standalone?asked:undefined);
+      const context=standalone || (asked==='frequency' && result.weekdays?.includes('·')) ? asked : undefined;
+      const item=single(rest.slice(0,end),context);
       if(!item)continue;
       const [field,value]=item;
       if(result[field])return {};

@@ -1,6 +1,7 @@
 import { aerobicNotes } from '../aerobicNotes';
 import { isPlanContrast, isProposalDecision } from '../bodyChat/correction';
 import { classify } from '../bodyAdvice';
+import { answerContext, clockWindow } from '../bodyChat/answerContext';
 import { choicePrompts } from '../exerciseChoicesModel';
 import { needsHealthReview, negativeHistory } from '../bodyChat/interview';
 import { fields, type Field } from '../bodyChat/fields';
@@ -30,6 +31,23 @@ function blocked(text:string) {
     choicePrompts(context).some(p=>p.kind!=='prefer') || aerobicNotes(context).length>0;
 }
 
+// Only fully parsed availability statements can distinguish an occasional
+// upper bound from a general restriction. Recheck it after later edits.
+function blockedTurn(text:string,answers:Session['answers']){
+  const source=text.normalize('NFKC');
+  if(!source.includes('까지'))return blocked(text);
+  const window=clockWindow(source);
+  if(window)return blocked(source.replace(window.source,'시간대'));
+  for(const field of ['minutes','frequency'] as const){
+    const limit=answerContext(field,source)?.ceiling;
+    if(!limit)continue;
+    const value=answers[field]??'';
+    const selected=field==='minutes'?minutesValue(value):frequencyValue(value);
+    return !selected || selected>limit || blocked(source.replace('까지',''));
+  }
+  return blocked(text);
+}
+
 // Preserve the original in the review summary. The plan engine treats
 // verbatim negative requests as exercise exclusions.
 function activityHistory(text:string) {
@@ -47,7 +65,7 @@ export function personalSeed(session:Session,hidden:Field[],includeBody:boolean)
     throw Error('운동 상담 보류나 수정 중인 답변을 먼저 확인하세요.');
   if(blocked(session.body?.conditions??'') || session.turns.some(t=>t.topic==='safety' ||
       (!isProposalDecision(t.question) && !isPlanContrast(t.question) &&
-        !Object.keys(parsePlanAnswers(t.question,t.planField)).length && blocked(t.question))) ||
+        !Object.keys(parsePlanAnswers(t.question,t.planField)).length && blockedTurn(t.question,session.answers))) ||
       Object.values(session.answers).some(blocked))
     throw Error('상담에 운동 보류나 제한 단서가 있어요. 전문가와 먼저 확인하세요.');
   const answers={...session.answers};

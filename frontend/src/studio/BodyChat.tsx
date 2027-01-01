@@ -8,7 +8,7 @@ import { nextField } from './bodyChat/interview';
 import { ExercisePanel } from './bodyChat/ExercisePanel';
 import {storageKey, type PersonalWeek} from './personal/records';
 import type {WeekPanel} from './personal/WeekPanel';
-import { asksForWeek, initial as emptySession, retryDuration, type Session } from './bodyChat/session';
+import { asksForWeek, initial as emptySession, type Session } from './bodyChat/session';
 import { useBodyChat } from './bodyChat/useBodyChat';
 import './bodyChat.css';
 
@@ -41,10 +41,9 @@ export function BodyChat({close,start,prompt,initial,initialWeek,renderActions}:
   const [planning,setPlanning]=useState(!!initialWeek);
   const [loadError,setLoadError]=useState(false);
   const [dirty,setDirty] = useState(false);
-  const {session,busy,ai,setAI,input,status,cancel,changeBody,type,send,quick,select,resume,hold,confirm,exclude,skip}=
+  const {session,busy,ai,setAI,input,status,retry,cancel,changeBody,type,send,quick,select,resume,hold,confirm,exclude,skip}=
     useBodyChat(initial ?? (start==='exercise' ? {...emptySession,phase:'exercise'} : emptySession),initial ? undefined : prompt);
   const {body,turns,done}=session;
-  const lastTurn=useRef(turns.at(-1));
   const held=session.phase==='held';
   const exercise=session.phase==='exercise';
   const welcome=!turns.length && !exercise && !held && !done;
@@ -62,15 +61,6 @@ export function BodyChat({close,start,prompt,initial,initialWeek,renderActions}:
     if(chat.current) {
       const panel=chat.current;
       panel.scrollTop=welcome ? 0 : panel.scrollHeight;
-      // Keep an unrecognized response in view even above a long answer list.
-      const latest=turns.at(-1);
-      const added=latest!==lastTurn.current;
-      lastTurn.current=latest;
-      if(added && latest?.answer.startsWith('아직 ') && !session.pending){
-        const last=panel.querySelectorAll<HTMLElement>('.bc-answer:not(.bc-interview)');
-        const row=last[last.length-1];
-        if(row)panel.scrollTop+=Math.min(0,row.getBoundingClientRect().top-panel.getBoundingClientRect().top-8);
-      }
       if(document.activeElement===document.body) chat.current.focus({preventScroll:true});
     }
   },[session,editing,busy,status,welcome,ai]);
@@ -122,9 +112,11 @@ export function BodyChat({close,start,prompt,initial,initialWeek,renderActions}:
           {busy ? <button type="button" key="cancel" onClick={cancel}>중단</button> :
             <button className="primary" type="submit" key="send" disabled={!input.trim()} aria-label="질문 보내기">{exercise?'보내기':<ArrowUp size={20}/>}</button>}
         </div>
-        {busy && <p role="status">로컬 AI가 질문을 읽고 있어요…</p>}
-        {status && <p role="status">{status}</p>}
-        {complete && !ready && <p role="status">작성 중인 내용을 보내거나 지우면 내 계획을 열 수 있어요.</p>}
+        {(busy || status || retry || (complete && !ready)) && <p role="status">
+          {busy?'로컬 AI가 질문을 읽고 있어요…':[
+            status,retry && turns.at(-1)?.answer,complete && !ready && '작성 중인 내용을 보내거나 지우면 내 계획을 열 수 있어요.',
+          ].filter(Boolean).join(' ')}
+        </p>}
       </form>;
   return <dialog className="body-chat" ref={dialog} aria-label={exercise?'운동 상담 및 체성분 상담':'체성분 상담'} onCancel={event=>{
     if (event.target!==event.currentTarget) return;
@@ -157,7 +149,7 @@ export function BodyChat({close,start,prompt,initial,initialWeek,renderActions}:
           <p>결과지가 없어도 괜찮아요. 질문을 직접 쓰거나 아래에서 골라 보세요.</p>
           <div className="bc-choices"><ReplyButtons options={suggestions} disabled={busy} onSelect={quick}/></div>
         </div>}
-        {turns.map((turn,i)=>status===retryDuration && i===turns.length-1 ? null : <div key={i}>
+        {turns.map((turn,i)=>retry && i===turns.length-1 ? null : <div key={i}>
           {turn.question && <p className="bc-question">{turn.question}</p>}
           <div className="bc-answer">
             <small>{turn.method}</small>
@@ -165,7 +157,7 @@ export function BodyChat({close,start,prompt,initial,initialWeek,renderActions}:
             {turn.method==='이전 질문' && <button type="button" disabled={busy} onClick={()=>{if(!input || window.confirm('작성 중인 질문을 바꿀까요?'))type(turn.question);}}>질문 불러오기</button>}
           </div>
         </div>)}
-        <ExercisePanel session={session} busy={busy} select={select} confirm={confirm} exclude={exclude} skip={skip}>
+        <ExercisePanel session={session} retry={retry} busy={busy} select={select} confirm={confirm} exclude={exclude} skip={skip}>
           {exercise && composer}
         </ExercisePanel>
         <div className="bc-choices">

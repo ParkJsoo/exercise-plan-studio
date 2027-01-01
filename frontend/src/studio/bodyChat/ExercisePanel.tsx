@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { timeChoices } from './answerContext';
 import { ReplyButtons } from '../ReplyButtons';
 import { questions } from '../visit/interview/policy';
 import { fields, labels, nextField } from './interview';
@@ -25,12 +26,13 @@ function progress(field:Field,filled:Field[]) {
   return '추가 질문';
 }
 
-export function ExercisePanel({session,busy,select,confirm,exclude,skip,children}:
-  Pick<Chat,'session'|'busy'|'select'|'confirm'|'exclude'|'skip'> & {children:ReactNode}) {
+export function ExercisePanel({session,retry,busy,select,confirm,exclude,skip,children}:
+  Pick<Chat,'session'|'retry'|'busy'|'select'|'confirm'|'exclude'|'skip'> & {children:ReactNode}) {
   const {answers,phase,done,pending,skipped,editing,suggested}=session;
   const held=phase==='held';
   if (phase==='questions' || (held && !Object.values(answers).some(Boolean))) return null;
   const next = nextField(session);
+  const times=retry==='minutes'?timeChoices(session.turns.at(-1)?.question??'').map(time=>time==='60분'?'1시간':time):[];
   const count=frequencyValue(answers.frequency??'');
   const days=weekdayValues(answers.weekdays??'');
   const activeEdit=!pending && !done && !held ? editing : undefined;
@@ -53,9 +55,9 @@ export function ExercisePanel({session,busy,select,confirm,exclude,skip,children
         {isPlanField(next) ? <PlanQuestion key={next} field={next} session={session} busy={busy} select={select} skip={skip}/> : <>
         {next==='goal' && !editing && <p>답변을 고르거나 직접 적어 주세요. 혼자 일주일 계획을 받거나 전문가와 함께 계획을 만들 수 있어요.</p>}
         <strong>{next==='goal'?'운동으로 가장 바라는 변화가 뭔가요?':questions[next][0]}</strong>
-        {next!=='goal' && <p>{next==='minutes'?'가능한 최대 시간을 고르거나 직접 입력하세요.':questions[next][1]}</p>}
+        {next!=='goal' && <p>{next==='minutes'?'평소에 낼 수 있는 시간을 기준으로 계획을 만들어요.':questions[next][1]}</p>}
         <div className="bc-choices" data-duration={next==='minutes'}>
-          <ReplyButtons options={options[next]} disabled={busy} onSelect={option=>select(next,next==='minutes' && option==='1시간'?'60분':option)}/>
+          <ReplyButtons options={times.length && next==='minutes'?[...new Set([...times,...options[next]])]:options[next]} disabled={busy} onSelect={option=>select(next,next==='minutes' && option==='1시간'?'60분':option)}/>
           <button type="button" disabled={busy} onClick={skip}>{editing?'수정 취소':'이번 질문 건너뛰기'}</button>
         </div>
         </>}
