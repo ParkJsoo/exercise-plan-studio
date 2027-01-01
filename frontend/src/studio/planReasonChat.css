@@ -1,0 +1,45 @@
+.studio .plan-reasons {
+  margin:10px 0;
+  border:1px solid #c8ddd3;
+  border-radius:12px;
+  background:#f3f8f5;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}
+.studio .plan-reasons > summary {
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:10px 14px;
+  color:#205746;
+  font-size:16px;
+  font-weight:700;
+}
+.plan-reasons > summary::-webkit-details-marker {display:none}
+.plan-reasons > summary svg:last-child {margin-left:auto}
+.plan-reasons[open] > summary svg:last-child {transform:rotate(180deg)}
+.studio .reason-body {padding:0 14px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.studio .reason-body > p {font-size:14px;color:#435e54}
+.reason-body :is([role=log],[role=status]):empty {display:none}
+.reason-body [role=log] {max-height:min(38vh,350px);overflow:auto;padding:12px;background:white;border-radius:9px;line-height:1.65}
+.reason-body [role=log] strong {font-size:13px;color:#246049}
+.studio .reason-body [role=log] p {margin:4px 0 8px}
+.studio .reason-body p.reason-question {
+  margin:4px 0 8px auto;
+  background:#e3efea;
+  border-radius:12px 12px 2px 12px;
+  width:fit-content;
+  max-width:95%;
+  padding:7px 12px;
+}
+.reason-prompts,.reason-body form {display:flex;gap:6px}
+.reason-prompts {flex-wrap:wrap}
+.studio .reason-body button {padding:8px 10px;font-size:14px;justify-self:start}
+.studio .reason-body form button {flex:none;min-width:62px}
+.studio .reason-body .check-line {width:fit-content;min-height:44px;font-size:15px;cursor:pointer}
+@container sheet (max-width:480px) {
+  .studio .reason-body {padding:0 10px 10px;gap:7px}
+  .studio .reason-prompts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .studio .reason-prompts button {width:100%;padding:5px}
+}

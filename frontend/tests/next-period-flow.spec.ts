@@ -116,6 +116,12 @@ for(const [width,height] of [[390,844],[834,1112],[1366,880]])test.describe('수
     await expect(button('수행 기록 · 다음 계획')).toHaveCount(0);
     expect(await handout.textContent()).toBe(original);
     await checkMemberView(page,1,today,7);
+    await hit('초안 이어서 편집');
+    await page.locator('.plan-reasons summary').click();
+    await hit('시간은 어떻게 나눴나요?');
+    const explanation=page.getByRole('log',{name:'운동계획 설명'});
+    await expect(explanation).toContainText('걷기 시간은 5분');
+    await expect(explanation).not.toContainText('최대 20분까지 배정');
   });
 });
 

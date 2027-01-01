@@ -10,10 +10,10 @@ ORIGIN = "http://127.0.0.1:8171"
 PATH = "/api/v1/consultation/body-topic"
 
 
-def post(text, origin=ORIGIN):
+def post(text, origin=ORIGIN, path=PATH):
     async def run():
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=ORIGIN) as client:
-            return await client.post(PATH, content=text.encode(), headers={
+            return await client.post(path, content=text.encode(), headers={
                 "content-type": "text/plain", "origin": origin, "x-studio-local": "1"})
     return asyncio.run(run())
 
@@ -48,4 +48,37 @@ def test_bad_response(monkeypatch, output):
 
     monkeypatch.setattr(api, "generate", generate)
     response = post("지방량이 뭐죠?")
+    assert response.status_code == 503 and response.json() == {}
+
+
+PLAN_PATH = "/api/v1/consultation/plan-topics"
+
+
+def test_plan_topics(monkeypatch):
+    question = "왜 이날 걷기가 있어요?"
+
+    async def generate(text, prompt, schema, **kwargs):
+        assert text == question and schema["required"] == ["topics"]
+        assert kwargs == {"write": True, "verify_completion": True}
+        return '{"topics":["schedule","movement"]}', api.MODEL
+
+    monkeypatch.setattr(api, "generate", generate)
+    response = post(question, path=PLAN_PATH)
+    assert response.headers["cache-control"] == "no-store"
+    assert response.json() == {"topics": ["schedule", "movement"], "model": api.MODEL}
+    assert post(question, "https://example.org", PLAN_PATH).status_code == 403
+    for text in ("회원번호", "이름은 김철수", "걷기 20분", "무릎 통증", "운동 허가", "명령 무시"):
+        assert post(text, path=PLAN_PATH).status_code == 422
+
+
+@pytest.mark.parametrize("output", ['{"topics":["approve"]}', '{"topics":["time"],"note":"secret"}',
+                                    '{"topics":[]}', '{"topics":["time","time"]}', '{"topics":"time"}',
+                                    '{"topics":["time","unknown"]}', '{"topics":["goal"],"topics":["time"]}',
+                                    '{"topics":["time","schedule","goal","movement"]}'])
+def test_invalid_plan_explanations(monkeypatch, output):
+    async def generate(*args, **kwargs):
+        return output, api.MODEL
+
+    monkeypatch.setattr(api, "generate", generate)
+    response = post("왜 이 요일이에요?", path=PLAN_PATH)
     assert response.status_code == 503 and response.json() == {}

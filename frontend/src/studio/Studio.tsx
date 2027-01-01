@@ -321,7 +321,7 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
   }
   function openDraft(next:Plan,checked:Review|null,fromFinal?:string) {
     setContinuation(fromFinal?{draftId:next.id,finalId:fromFinal}:undefined);
-    if (next.origin==='generated') draftInputs.set(next,{member,day:today});
+    if (!fromFinal && next.origin==='generated') draftInputs.set(next,{member,day:today});
     setPlan(next); setReview(checked); setPrevious(null); closeComparison();
     setSelectedId(next.sessions[0]?.id ?? ''); setProfessionalChecked(false);
     setWorkPanel('plan'); setStep('work'); window.scrollTo(0,0);
@@ -542,9 +542,10 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
   },[entry]);
 
   // Panel visibility and reviewer input do not change the schedule or editor callbacks.
+  const originalDraft=!!plan && ((plan===initial?.plan && member===initial.member) || draftInputs.get(plan)?.member===member);
   const editor=useMemo(()=>plan && (
-    <PlanEditor key={`${plan.id}-${workspaceEpoch}`} plan={plan} member={member} rehab={member.rehab !== null || member.goal === 'rehab' || plan.goal === 'rehab'} selectedId={selectedId} focusTarget={focusTarget} onFocusHandled={() => setFocusTarget(null)} onSelect={id=>{ if(!id || id!==alternativeRequest?.sessionId) closeComparison(); setSelectedId(id); }} onEdit={changePlan} onAlternative={startAlternative} />
-  ),[plan,member,workspaceEpoch,selectedId,focusTarget,alternativeRequest,bodyRevision]);
+    <PlanEditor key={`${plan.id}-${workspaceEpoch}`} plan={plan} member={member} originalDraft={originalDraft} rehab={member.rehab !== null || member.goal === 'rehab' || plan.goal === 'rehab'} selectedId={selectedId} focusTarget={focusTarget} onFocusHandled={() => setFocusTarget(null)} onSelect={id=>{ if(!id || id!==alternativeRequest?.sessionId) closeComparison(); setSelectedId(id); }} onEdit={changePlan} onAlternative={startAlternative} />
+  ),[plan,member,workspaceEpoch,selectedId,focusTarget,alternativeRequest,bodyRevision,originalDraft]);
   const workMember=useMemo(()=>step==='work' && plan &&
     <MemberEditor key={workspaceEpoch} onPendingChange={setChoicePending} period={plan} member={member} onChange={modifyMember}/>,
     [step,plan,member,workspaceEpoch]);

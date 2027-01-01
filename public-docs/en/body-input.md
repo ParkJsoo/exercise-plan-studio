@@ -39,6 +39,14 @@ Select at least one exercise answer, then choose **전문가와 함께 보기 �
 3. Choose **계획 초안 만들기** (Create draft). Confirming the switch clears unsaved personal chat and input data. Selected readings, units, measurement date and confirmation details accompany the plan and may appear in client materials. The full transcript, original file and measurement notes stay out of the draft.
 4. In the professional workspace, review and edit the generated plan. Review it again after edits and share only the version separately approved by the professional.
 
+## Ask about the draft schedule and exercises
+
+In the professional workspace, select a session in an automatically generated non-rehabilitation plan and open **운동계획 선정 이유 묻기**. Ask “왜 월요일과 금요일에 걷기가 들어갔어?” (Why is walking scheduled on Monday and Friday?), then “그럼 시간은?” (What about the duration?). Weekdays refer to the plan week containing the selected session. Select another session to discuss a different week.
+
+With **이 기기의 AI로 설명 고르기** enabled, the local model receives only the current question and selects explanation topics and their order. Leave out names and health information. The browser compares the draft with the current inputs to explain dates, movement purposes, equipment, available versus estimated time and the goal. Basic explanations work for questions containing digits and when AI is unavailable. You can resend a question after cancellation or a connection failure.
+
+After an edit or reopening a saved plan, the app avoids inferring the original reasons. Changing the session, draft or client information clears previous replies. The conversation stays out of saved records and client materials. Chat cannot edit a plan or grant exercise clearance.
+
 ## Input and confirmation
 
 1. Enter values without a file or use **결과지 선택** (select report) to open a PNG, JPEG or single-page PDF up to 10 MB.

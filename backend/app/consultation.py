@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 
 from .local_http import consultation_body, reply, while_connected
 from .local_model import MODEL, generate
-from . import body_question
+from . import body_question, plan_question
 from . import consultation_agent as agent
 from . import consultation_next as followup
 from . import consultation_text as signals
@@ -122,6 +122,15 @@ async def run_inference(timeout: float, operation: Callable[[], Awaitable[JSONRe
 
 @router.post("/api/v1/consultation/body-topic", include_in_schema=False)
 async def body_topic(request: Request) -> JSONResponse:
+    return await explain_topics(request, plan=False)
+
+
+@router.post("/api/v1/consultation/plan-topics", include_in_schema=False)
+async def plan_topics(request: Request) -> JSONResponse:
+    return await explain_topics(request, plan=True)
+
+
+async def explain_topics(request: Request, *, plan: bool) -> JSONResponse:
     raw = await consultation_body(request, "text/plain")
     if isinstance(raw, JSONResponse):
         return raw
@@ -133,8 +142,11 @@ async def body_topic(request: Request) -> JSONResponse:
         return reply(422)
 
     async def classify() -> JSONResponse:
+        spec = plan_question if plan else body_question
         content, model = await while_connected(request, lambda: generate(
-            question, body_question.PROMPT, body_question.SCHEMA, write=True, verify_completion=True))
+            question, spec.PROMPT, spec.SCHEMA, write=True, verify_completion=True))
+        if plan:
+            return reply(200, topics=plan_question.parse(content), model=model)
         return reply(200, topic=body_question.parse(content), model=model)
 
     return await run_inference(10, classify)

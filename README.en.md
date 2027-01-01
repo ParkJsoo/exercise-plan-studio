@@ -6,7 +6,7 @@
 
 Use [**체성분 상담 시작** (body composition Q&A)](public-docs/en/body-input.md) to check measurements from an InBody report and ask about topics such as the difference between fat mass and body fat percentage. You can describe your goals and usual activity in Korean without a report. Review the extracted answers and continue with the remaining questions. An optional local model can select the next question. This screen does not provide individual prescriptions or exercise clearance.
 
-Choose **요약·저장 → 전문가와 함께 보기 → 전문가와 운동계획 준비** (Summary and save → View with a professional → Prepare a plan together) to use selected answers in a draft with a professional. Measurements are opt-in. Opening the draft clears unsaved personal chat data.
+Choose **요약·저장 → 전문가와 함께 보기 → 전문가와 운동계획 준비** (Summary and save → View with a professional → Prepare a plan together) to use selected answers in a draft with a professional. Measurements are opt-in. Opening the draft clears unsaved personal chat data. [Ask about the draft schedule and exercises](public-docs/en/body-input.md#ask-about-the-draft-schedule-and-exercises)
 
 The core features run in the browser. For a single visit, an optional local model on the same computer can help draft the client’s question, a summary and a follow-up. The professional checks these against the note and confirms what the client agreed to.
 
