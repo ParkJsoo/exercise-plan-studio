@@ -62,6 +62,8 @@ flowchart TD
 | AI 응답 처리 | [요청 관리](../../frontend/src/studio/chat/useChatRequest.ts)는 취소와 시간 초과를 구분합니다. [브라우저 API](../../frontend/src/studio/consultationHttp.ts)와 [서버 요청 검사](../../backend/app/local_http.py)가 통신을 담당합니다. [계획 설명 주제](../../backend/app/plan_question.py)는 모델 요청과 결과 검사에 같은 목록을 씁니다. |
 | 기간 계획 작성 | [계획 준비](../../frontend/src/studio/workspace/PlanSetup.tsx)는 [작성 조건](../../frontend/src/studio/workspace/usePlanSetup.ts)과 [패널 이동](../../frontend/src/studio/workspace/usePlanPanels.ts)을 사용합니다. [계획 생성](../../frontend/src/studio/plan/generate.ts)과 [검토](../../frontend/src/studio/plan/review.ts)는 화면과 별개로 실행할 수 있습니다. |
 | 확정과 전달 | [확정 화면](../../frontend/src/studio/workspace/PlanApproval.tsx)은 현재 검토에 대한 확인을 관리합니다. [전달 화면](../../frontend/src/studio/workspace/PlanDelivery.tsx)은 선택한 확정본을 화면과 PDF에 함께 사용합니다. |
+| 계획 저장과 복원 | [저장과 전환](../../frontend/src/studio/workspace/useWorkspaceStorage.ts)에서 다른 탭의 변경을 확인합니다. [복원](../../frontend/src/studio/restoreDraft.ts)은 확정 이력을 대조하고 [초안 복사](../../frontend/src/studio/workspace/copyWorkspace.ts)는 새 작업을 만듭니다. |
+| 검토와 대안 비교 | [검토 단계](../../frontend/src/studio/plan/checks)는 입력, 회차, 운동, 주간 일정을 차례로 검사합니다. [대안 검색](../../frontend/src/studio/plan/options/search.ts)은 변경 범위에 맞춰 후보를 만들고 [공통 검사](../../frontend/src/studio/plan/options/candidates.ts)에서 원안과 대조합니다. |
 
 ## 계획 대화의 처리 순서
 

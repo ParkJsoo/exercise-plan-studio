@@ -15,6 +15,23 @@ function example() {
   return { member, plan, session, options };
 }
 
+test('비교 범위가 바뀌면 이전 회차의 조건과 후보를 재사용하지 않는다', () => {
+  const {member, plan, options} = example();
+  const original = structuredClone(plan);
+  const first = options();
+  expect(first.length).toBeGreaterThan(0);
+  const week = {scope:'week', week:0, targetFirstDate:'2026-12-15'} as const;
+  expect(options(week)).toEqual([]); // 회차 단축 목표 30분이 남아 있음
+  expect(options({...week, targetMinutes:undefined, objective:'shorten_session'})).toEqual([]);
+  const moved = options({...week, targetMinutes:undefined});
+  expect(moved).toHaveLength(1);
+  expect(moved[0].objective).toBe('reschedule_week');
+  expect(moved[0].plan.sessions[0].date).toBe(week.targetFirstDate);
+  expect(() => applyAlternative(member, plan, first[0], 1)).toThrow(/다시 비교/);
+  expect(options().map(item => item.plan)).toEqual(first.map(item => item.plan));
+  expect(plan).toEqual(original);
+});
+
 test('단축 비교 · 30분 안에서 세트 또는 유산소를 지키는 두 구성의 실제 회차와 주 합계', () => {
   const { member, plan, session, options } = example();
   const snapshot = structuredClone(plan);
