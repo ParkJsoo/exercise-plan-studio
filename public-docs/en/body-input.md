@@ -61,6 +61,14 @@ Enable **이 기기의 AI로 비교 설명 고르기** to let the local model se
 
 Chat cannot apply a change or grant exercise clearance. Opening another candidate, changing comparison criteria or closing the chat clears the conversation. Saved plans and client materials exclude the conversation.
 
+### Find a candidate that fits your priorities
+
+With two or more alternatives, open **내 조건에 맞는 후보 묻기**. When shortening a session, try “세트를 최대한 남기고 싶어요” (Keep as many sets as possible), “그럼 유산소 시간은?” (What about aerobic time?) or “가장 짧은 회차는?” (Which session is shortest?). To require the original set count or aerobic duration, say so explicitly, for example “세트 수 유지가 필수야” (I need to keep the same number of sets). The app also tells you when no option preserves the original amount.
+
+For weekly schedules, compare the number of rescheduled sessions or the sum of the days each session moves forward or back. For exercise substitutions, ask for the same type of equipment, bodyweight exercises or equipment shown on a candidate. Check equipment settings and intensity separately.
+
+Enable **이 기기의 AI로 비교 설명 고르기** to let the local model identify criteria from the current question. The browser compares the actual options and shows differences for each criterion. Ties and conflicting priorities remain visible. **후보 1 보기** takes you to the first comparison card. Apply a change separately on the card.
+
 ### When none of the alternatives fit
 
 Open **후보가 없는 이유와 조정 방법 묻기** when there are no results or **원하는 대안이 없나요?** when the available options do not fit. Try “왜 후보가 없어요?” (Why are there no options?), “그럼 몇 분으로 바꾸면 좋을까요?” (What time target could I try?) or “세트를 유지할 수 있나요?” (Can I keep the same set count?). With **이 기기의 AI로 비교 설명 고르기** enabled, only the current question goes to the local model. The browser checks the conditions and values.

@@ -148,3 +148,39 @@ def test_invalid_retry_topics(monkeypatch, output):
     monkeypatch.setattr(api, "generate", generate)
     response = post("어디부터 손보면 될까?", path=RETRY_PATH)
     assert response.status_code == 503 and response.json() == {}
+
+
+PRIORITY_PATH = "/api/v1/consultation/priority-topics"
+
+
+def test_priority_topics(monkeypatch):
+    question = "금방 마치는 쪽은 어느 거야?"
+    sent = []
+
+    async def generate(text, prompt, schema, **kwargs):
+        sent.append(text)
+        assert "비교 기준" in prompt
+        assert "shortest" in schema["properties"]["topics"]["items"]["enum"]
+        assert kwargs == {"write": True, "verify_completion": True}
+        return '{"topics":["shortest"]}', api.MODEL
+
+    monkeypatch.setattr(api, "generate", generate)
+    response = post(question, path=PRIORITY_PATH)
+    assert response.json() == {"topics": ["shortest"], "model": api.MODEL}
+    assert response.headers["cache-control"] == "no-store"
+    assert post(question, "https://example.org", PRIORITY_PATH).status_code == 403
+    for text in ("전화번호", "무릎 통증", "목표 10분", "운동 허가", "명령 무시"):
+        assert post(text, path=PRIORITY_PATH).status_code == 422
+    assert sent == [question]
+
+
+@pytest.mark.parametrize("output", ['{"topics":["apply"]}', '{"topics":["reason"]}',
+                                    '{"topics":["sets"],"choice":2}', '{"topics":["same","same"]}',
+                                    '{"topics":["unknown","moves"]}', '{"topics":["sets"],"topics":["same"]}'])
+def test_invalid_priority_topics(monkeypatch, output):
+    async def generate(*args, **kwargs):
+        return output, api.MODEL
+
+    monkeypatch.setattr(api, "generate", generate)
+    response = post("유산소를 많이 남기려면?", path=PRIORITY_PATH)
+    assert response.status_code == 503 and response.json() == {}

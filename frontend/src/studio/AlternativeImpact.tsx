@@ -159,8 +159,8 @@ function AlternativeImpact({plan,member,option,changes}: Comparison & {changes:R
   </div>;
 }
 
-export function AlternativeCard({index,member,plan,option:base,editedGoal,chatOpen,onChat,onChoose}:Comparison & {
-  editedGoal?:boolean; chatOpen:boolean; onChat:()=>void;
+export function AlternativeCard({index,member,plan,option:base,editedGoal,numbered,onRecordChange,chatOpen,onChat,onChoose}:Comparison & {
+  editedGoal?:boolean; numbered:boolean; onRecordChange:()=>void; chatOpen:boolean; onChat:()=>void;
   index:number; onChoose:(goToReview:boolean,option:Alternative)=>void;
 }) {
   const id='choice-'+index;
@@ -190,10 +190,11 @@ export function AlternativeCard({index,member,plan,option:base,editedGoal,chatOp
   const review=<button type="button" className={needsDose?undefined:'primary'} onClick={()=>onChoose(true,option)}>적용하고 검토로 이동</button>;
   const keepEditing=<button type="button" className={needsDose?'primary':undefined} onClick={()=>onChoose(false,option)}>적용하고 계속 편집</button>;
   return <article id={id} tabIndex={-1} className="alternative-card" aria-labelledby={id+'-title'}>
+    {numbered && <strong className="candidate-number">후보 {index+1}</strong>}
     <h3 id={id+'-title'}>{option.title}</h3>
     {record && <div className="observed-option">
       <strong>교체 운동의 실제 수행</strong><p>{record.description}</p>
-      {record.plan ? <label className="check-line"><input type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>
+      {record.plan ? <label className="check-line"><input type="checkbox" checked={checked} onChange={e=>{setChecked(e.target.checked);onRecordChange();}}/>
         장비 설정·부하·동작 범위와 현재 반응을 확인했습니다. 이번 회차에만 이 분량 사용</label>
         : <p>{record.unavailable}</p>}
     </div>}

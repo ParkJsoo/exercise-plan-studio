@@ -140,7 +140,14 @@ async def retry_topics(request: Request) -> JSONResponse:
     return await explain_topics(request, kind="retry")
 
 
-async def explain_topics(request: Request, *, kind: Literal["body", "plan", "comparison", "retry"]) -> JSONResponse:
+@router.post("/api/v1/consultation/priority-topics", include_in_schema=False)
+async def priority_topics(request: Request) -> JSONResponse:
+    return await explain_topics(request, kind="priority")
+
+
+async def explain_topics(
+    request: Request, *, kind: Literal["body", "plan", "comparison", "retry", "priority"]
+) -> JSONResponse:
     raw = await consultation_body(request, "text/plain")
     if isinstance(raw, JSONResponse):
         return raw
@@ -158,6 +165,8 @@ async def explain_topics(request: Request, *, kind: Literal["body", "plan", "com
             "comparison": (plan_question.COMPARISON_PROMPT, plan_question.COMPARISON_SCHEMA,
                            plan_question.COMPARISON_TOPICS),
             "retry": (plan_question.RETRY_PROMPT, plan_question.RETRY_SCHEMA, plan_question.RETRY_TOPICS),
+            "priority": (plan_question.PRIORITY_PROMPT, plan_question.PRIORITY_SCHEMA,
+                         plan_question.PRIORITY_TOPICS),
         }[kind]
         content, model = await while_connected(request, lambda: generate(
             question, prompt, schema, write=True, verify_completion=True))

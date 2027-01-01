@@ -89,8 +89,8 @@
   .studio .comparison-chat .reason-body form {display:grid;grid-template-columns:minmax(0,1fr)}
   .studio .comparison-chat .reason-body form button {width:100%}
 }
-.studio .retry-chat {container-type:inline-size}
-.studio .retry-chat .reason-body {font-size:15px}
+.studio :is(.retry-chat,.priority-chat) {container-type:inline-size}
+.studio :is(.retry-chat,.priority-chat) .reason-body {font-size:15px}
 .studio .retry-actions {
   display:flex;
   gap:6px;
@@ -99,3 +99,6 @@
   border-bottom:1px solid #c8ddd3;
 }
 .studio .retry-actions button {color:#205746;background:#e3efea;min-height:44px}
+.studio .priority-chat {background:#e8f5ef;border-color:#88bca9}
+.studio .candidate-number {display:block;color:var(--accent);font-size:14px;margin-bottom:4px}
+.studio .priority-chat .reason-prompts button {min-height:44px}

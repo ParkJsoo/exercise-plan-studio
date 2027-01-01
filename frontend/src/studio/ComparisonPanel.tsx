@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { RetryDisclosure } from './ComparisonChat';
+import { PriorityDisclosure, RetryDisclosure } from './ComparisonChat';
 import { ArrowLeft, SlidersHorizontal } from 'lucide-react';
 import { AlternativeCard, briefMinutes } from './AlternativeImpact';
 import { sessionEnvironment } from './sessionEquipment';
@@ -14,7 +14,7 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
 }) {
   const {alternativeRequest,alternativeSession,alternatives,canCompareStart,confirmation,needsNewEquipment,manual,editedGoal,
     needsSessionTiming,ready,search,selectAlternativeObjective,showSpacing,spacing,updateAlternative}=comparison;
-  const [chatId,setChatId]=useState<string|AlternativeRequest>();
+  const [chatId,setChatId]=useState<string|AlternativeRequest|Alternative[]>();
   if(!alternativeRequest)return null;
   const exercise=alternativeSession?.exercises.find(ex=>ex.id===alternativeRequest.exerciseId);
   const weekly=alternativeRequest.scope==='week';
@@ -183,10 +183,13 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
         ? <button id="comparison-purpose" type="button" onClick={()=>leave(target+' input[id$="-purpose"]')}>운동 목적 입력</button>
         : <button type="button" onClick={edit}>{editLabel}</button>}
     </div>}
+    {alternatives.length>1 && <PriorityDisclosure plan={plan} member={member} options={alternatives}
+      open={chatId===alternatives} toggle={()=>setChatId(id=>id===alternatives?undefined:alternatives)} focus={focus}/>}
     <RetryDisclosure plan={plan} member={member} request={alternativeRequest} options={alternatives}
       spacingCount={spacing?.options.length??0} needsConfirmation={!!confirmation && confirmation.key!==alternativeRequest.aerobicConfirmationKey}
       focus={focus} open={chatId===alternativeRequest} toggle={()=>setChatId(id=>id===alternativeRequest?undefined:alternativeRequest)}/>
     {alternatives.map((option,i) => <AlternativeCard key={option.id} index={i} member={member} plan={plan} option={option}
+      numbered={alternatives.length>1} onRecordChange={()=>setChatId(id=>id===alternatives?undefined:id)}
       chatOpen={chatId===option.id} onChat={()=>setChatId(id=>id===option.id?undefined:option.id)}
       editedGoal={editedGoal} onChoose={(goToReview,choice)=>attempt(()=>chooseAlternative(choice,goToReview))}/>)}
     </div>}
