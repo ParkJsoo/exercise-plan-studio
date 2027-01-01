@@ -50,7 +50,7 @@ export function ExercisePanel({session,busy,select,confirm,exclude,skip}:
           ? labels[next]+' 수정 중'+(answers[next] ? ' · 기존 답변 '+answers[next] : '')
           : suggested===next ? '로컬 AI가 고른 다음 질문' : progress(next,filled)}</small>
         {isPlanField(next) ? <PlanQuestion key={next} field={next} session={session} busy={busy} select={select} skip={skip}/> : <>
-        {next==='goal' && !editing && <p>답변을 고르거나 직접 적어 주세요. 전문가와 함께 계획을 만들 수 있어요.</p>}
+        {next==='goal' && !editing && <p>답변을 고르거나 직접 적어 주세요. 혼자 일주일 계획을 받거나 전문가와 함께 계획을 만들 수 있어요.</p>}
         <strong>{next==='goal'?'운동으로 가장 바라는 변화가 뭔가요?':questions[next][0]}</strong>
         {next!=='goal' && <p>{questions[next][1]}</p>}
         <div className="bc-choices">
@@ -59,7 +59,7 @@ export function ExercisePanel({session,busy,select,confirm,exclude,skip}:
         </div>
         </>}
       </> : Object.keys(answers).length
-        ? <p>전문가와 함께라면 계획에 쓸 답변을 골라 주세요. 나중에 이어가려면 요약을 저장하세요.</p>
+        ? <p>내 계획을 만들고 대화로 바꿀 수 있어요. 전문가와 함께라면 공유할 답변을 골라 주세요.</p>
         : <p>{done?'답변하려면 ‘대화 이어가기’를 눌러 주세요.':'답변할 항목 옆의 ‘수정’을 눌러 주세요.'}</p>}
   </section>;
 }

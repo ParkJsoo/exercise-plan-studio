@@ -7,13 +7,13 @@ import { hasRecords, readRecords, removeRecord, type RecordEntry, storageKey } f
 
 const sections={
   '내 체성분':{start:'measure',action:'결과지 입력',view:'body',description:'직접 저장한 측정일별 수치와 단위를 확인하세요.'},
-  '내 운동':{start:'exercise',action:'운동 상담 시작',view:'exercise',description:'저장한 목표와 여건으로 상담을 이어가세요. 전문가와 저장한 계획은 ‘상담 도구 → 저장한 운동계획’에서 열 수 있어요.'},
+  '내 운동':{start:'exercise',action:'운동 상담 시작',view:'exercise',description:'저장한 개인 계획을 열거나 상담을 이어가세요. 전문가와 저장한 계획은 ‘상담 도구 → 저장한 운동계획’에서 열 수 있어요.'},
   '상담 기록':{start:'question',action:'새 상담 시작',view:'all',description:'이 브라우저에 직접 저장한 상담을 다시 열거나 삭제할 수 있어요.'},
 } as const;
 export type Collection=keyof typeof sections;
 
 export function Library({screen,open}:{
-  screen:Collection;open:(props:{start?:'question'|'exercise'|'measure';initial?:Session})=>void;
+  screen:Collection;open:(props:{start?:'question'|'exercise'|'measure';initial?:Session;initialWeek?:RecordEntry['week']})=>void;
 }) {
   const {start,action,view,description}=sections[screen];
   const [entries,setEntries]=useState<RecordEntry[]>();
@@ -55,11 +55,15 @@ export function Library({screen,open}:{
           const records=await readRecords(password);
           if(revision===generation.current)setEntries(records);
         }}/>
-      </div> : visible?.map(({id,session,savedAt})=>
+      </div> : visible?.map(({id,session,savedAt,week})=>
         <article className="ph-card" key={id}>
           <small>{new Date(savedAt).toLocaleString('ko-KR')} 저장</small>
           {view==='all' && <h2>{session.turns.find(t=>t.question && t.topic!=='finish')?.question || (session.phase==='questions'?'체성분 상담':'운동 상담')}</h2>}
-          <Summary session={session} view={view}/>
+          {week && view!=='body' ? <>
+            <h2>내 운동계획 · {week.plan.startDate}부터 1주</h2>
+            <p>{session.answers.goal} · {week.plan.sessions.length}회 · {session.answers.minutes} 이내</p>
+            <button className="ph-primary" onClick={()=>open({initial:session,initialWeek:week})}>계획 열기</button>
+          </>:<Summary session={session} view={view}/>}
           <div className="ph-row">
             <button onClick={()=>open({initial:session})}>상담 다시 열기</button>
             {view==='all' && <button disabled={removing} onClick={()=>setDeleting(deleting===id?undefined:id)}>{deleting===id?'삭제 취소':'기록 삭제'}</button>}

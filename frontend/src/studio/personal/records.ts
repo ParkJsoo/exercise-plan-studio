@@ -1,7 +1,10 @@
 import type { Session } from '../bodyChat/session';
 import { derive } from '../encryption';
 
-export type RecordEntry={id:string;savedAt:string;session:Session};
+import type { Plan } from '../plan/types';
+
+export type PersonalWeek={age:number;checkedOn:string;plan:Plan};
+export type RecordEntry={id:string;savedAt:string;session:Session;week?:PersonalWeek};
 export const storageKey='exercise-plan-studio.personal.v1';
 const encoder=new TextEncoder();
 const additionalData=encoder.encode(storageKey);
@@ -80,12 +83,12 @@ async function update(password:string,edit:(entries:RecordEntry[])=>RecordEntry[
   }).catch(error=>{throw error instanceof DOMException ? denied() : error;});
 }
 
-export async function saveRecord(password:string,session:Session):Promise<void> {
+export async function saveRecord(password:string,session:Session,week?:PersonalWeek):Promise<void> {
   // Explicit allowlist. Neither pending proposals nor editor/AI state resume as facts.
   const {body,turns,answers,skipped,concerns,phase,done}=session;
   const snapshot={body,turns,answers,skipped,concerns,phase,done};
   await update(password,entries=>[
-    {id:crypto.randomUUID(),savedAt:new Date().toISOString(),session:snapshot},...entries,
+    {id:crypto.randomUUID(),savedAt:new Date().toISOString(),session:snapshot,...(week?{week}:{})},...entries,
   ]);
 }
 

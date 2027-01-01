@@ -64,6 +64,18 @@ export function measurement(state: Session, body: BodyMeasurement | null): Sessi
   return {...state,body,turns};
 }
 
+// Only carry an explicit first-day walking preference to the preview. Do
+// not strip arbitrary limits from the history used for health checks.
+export function firstWalk(text:string){
+  return /^(?:(?:일주일|1주일)?(?:운동)?계획(?:을)?(?:짜|만들어)(?:줘|주세요)[.,!。]?)?첫(?:날|회차)(?:에|은|는)?걷기(?:는|를)?([1-9]\d?)분(?:만|으로|로)?(?:할게요|해줘|해주세요|바꿔줘|하고싶어요)?[.!。]?$/.exec(text.normalize('NFKC').replace(/\s/g,''))?.[1];
+}
+
+export function asksForWeek(text:string){
+  const q=text.normalize('NFKC').replace(/\s/g,'');
+  return !/체지방|측정|체성분|결과지|체중|근육량|골격근|%|kg|하지마|싫|원하지|말고|취소|나중|그만|않|안만들|안받|안짜|말아|지마|필요없|못|거절|보류|아니/.test(q) &&
+    /계획|루틴|운동표|무슨운동|어떤운동|운동.{0,6}(짜|추천|시작하면)|첫날.{0,8}분/.test(q);
+}
+
 export function prepare(state: Session, question: string) {
   let topic = classify(question,state.body,state.turns.at(-1)?.topic);
   const active=state.phase==='exercise';
@@ -125,7 +137,7 @@ export function prepare(state: Session, question: string) {
   const ambiguousCount=active && !metric && topic==='check' && /\d+(?:회|번)/.test(q);
   const replacement=edit?.kind==='replace' || (edit?.kind==='batch' && !/그만|마칠|여기까지|설명만/.test(q));
   if(topic!=='restriction' && topic!=='safety' && !revoke && (topic!=='finish' || absence || specific || (replacement && !endsConversation(q)))){
-    if(planning || ambiguousCount || timeline || confirms || declines || difficulty || schedule || absence || history || exerciseEdit || expressesGoal(question) ||
+    if((!metric && asksForWeek(question) && (topic==='unknown' || topic==='check')) || planning || ambiguousCount || timeline || confirms || declines || difficulty || schedule || absence || history || exerciseEdit || expressesGoal(question) ||
       (active && (topic==='unknown' || topic==='check' && /\d+분/.test(q))
         && !/[?？]|궁금/.test(q)))topic='exercise';
   }
@@ -236,6 +248,11 @@ function exerciseReply(state:Session,plan:Plan,hint?:Followup):[Session,string] 
   if(usedQuote)return [next,'로컬 AI가 답변에서 찾은 내용을 확인해 주세요.'];
   if(pending)return [next,'답변에서 운동 상담에 필요한 내용을 찾았어요.'];
   if(plan.cues.length)return [next,'운동을 이어가는 데 어떤 점을 고려하면 좋을지 함께 살펴볼게요.'];
+  if(!nextField(next) && !pending){
+    if(!Object.keys(next.answers).length)return [next,'운동 여건부터 알려 주세요. 답변할 항목 옆의 ‘수정’을 눌러 주세요.'];
+    if(/안만들|말아|지마|필요없|취소|나중|않/.test(question.replace(/\s/g,'')))return [next,'계획은 만들지 않았어요. 나중에 이어가려면 요약을 저장하세요.'];
+    return [next,'운동 여건을 정리했어요. ‘내 계획 만들기’에서 일주일 계획을 받고 원하는 회차를 대화로 바꿀 수 있어요.'];
+  }
   if(isPlanField(asked))return [next,'아직 반영하지 않았어요. 주 2회, 월·목, 장비 없음처럼 알려 주거나 아래에서 골라 주세요.'];
   if(state.phase==='exercise')return [next,'아직 기록하지 않았어요. 아래 질문에 짧게 답하거나 선택지를 눌러 주세요.'];
   return [next,explain('exercise',state.body)];

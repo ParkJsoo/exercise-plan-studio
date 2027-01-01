@@ -6,6 +6,7 @@
 <summary>On this page</summary>
 
 - [1. Describe your circumstances](#1-describe-your-circumstances)
+- [Make your own weekly plan](#make-your-own-weekly-plan)
 - [2. Choose what to share](#2-choose-what-to-share)
 - [3. Check the details with a professional](#3-check-the-details-with-a-professional)
 - [4. Make changes and review](#4-make-changes-and-review)
@@ -31,9 +32,18 @@ Try this synthetic example to learn the controls. These choices illustrate the s
 
 You can also type “월요일과 금요일 주 2회, 도구 없이 할 수 있어요” (twice a week, Monday and Friday, no equipment). Select **확인** for each correct suggestion or **모두 맞아요** to accept all. **제외** leaves an earlier answer unchanged.
 
+## Make your own weekly plan
+
+1. After answering the exercise questions, select **내 계획 만들기** or type “일주일 운동 계획을 짜 주세요” (Make me a weekly plan).
+2. Enter your age and check for current symptoms and exercise restrictions. Adults aged 18 or over who report neither can choose **일주일 계획 받기**. Symptoms, restrictions or uncertainty put planning on hold.
+3. In the first session, ask “왜 걷기가 들어갔어?” (Why include walking?). Type “첫날 걷기 6분, 스쿼트 한 세트로 바꿔 줘” (Six minutes of walking and one set of squats on day one). Check the new duration and changes, then choose **이대로 적용** (Apply).
+4. Select **계획 저장** and enter your personal history password. Reopen the plan under [내 운동 → 기록 열기 → 계획 열기](storage.md).
+
+A personal draft carries no exercise clearance or professional approval. To review and finalize a plan with a professional, continue from step 2 below.
+
 ## 2. Choose what to share
 
-If you are on your own, stop at **여기까지 들을게요 → 요약·저장** (Stop here → Summary and save). Reopen [personal history](storage.md) in the same browser.
+To save just the conversation, choose **여기까지 들을게요 → 요약·저장** (Stop here → Summary and save).
 
 When a professional is present, select at least one answer under **계획 상담에 쓸 답변 고르기**. This shows the full text you typed for the selected answers. Choose confirmed readings and the measurement date separately. Select **전문가와 운동계획 준비** (Prepare a plan with a professional) to check the selected details. To show answers only, use **요약·저장 → 전문가와 함께 보기** (Summary and save → View together).
 

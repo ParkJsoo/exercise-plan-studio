@@ -6,7 +6,9 @@ import { localDevice } from './consultationHttp';
 import { source } from './bodyAdvice';
 import { nextField } from './bodyChat/interview';
 import { ExercisePanel } from './bodyChat/ExercisePanel';
-import { initial as emptySession, type Session } from './bodyChat/session';
+import {storageKey, type PersonalWeek} from './personal/records';
+import type {WeekPanel} from './personal/WeekPanel';
+import { asksForWeek, initial as emptySession, type Session } from './bodyChat/session';
 import { useBodyChat } from './bodyChat/useBodyChat';
 import './bodyChat.css';
 
@@ -17,17 +19,29 @@ type Props = {
   start?:'question'|'measure'|'exercise';
   prompt?:string;
   initial?:Session;
+  initialWeek?:PersonalWeek;
   renderActions?:(session:Session,chooseAnswers:Ref<()=>void>)=>ReactNode;
 };
 
-export function BodyChat({close,start,prompt,initial,renderActions}:Props) {
+export function BodyChat({close,start,prompt,initial,initialWeek,renderActions}:Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const chat = useRef<HTMLDivElement>(null);
   const chooseAnswers=useRef<()=>void>(null);
   const back = useRef<HTMLButtonElement>(null);
   const [editing,setEditing] = useState(!initial && start==='measure');
+  const [weekView,setWeekView]=useState<{Panel:typeof WeekPanel}>();
+  const [lastSave,setLastSave]=useState(initialWeek && initial ? {week:initialWeek,session:initial,valid:true}:undefined);
+  useEffect(()=>{
+    const invalidate=(e:StorageEvent)=>{
+      if(!e.key || e.key===storageKey)setLastSave(prev=>prev && {...prev,valid:false});
+    };
+    window.addEventListener('storage',invalidate);
+    return ()=>window.removeEventListener('storage',invalidate);
+  },[]);
+  const [planning,setPlanning]=useState(!!initialWeek);
+  const [loadError,setLoadError]=useState(false);
   const [dirty,setDirty] = useState(false);
-  const {session,busy,ai,setAI,input,status,cancel,changeBody,type,send,quick,select,resume,confirm,exclude,skip}=
+  const {session,busy,ai,setAI,input,status,cancel,changeBody,type,send,quick,select,resume,hold,confirm,exclude,skip}=
     useBodyChat(initial ?? (start==='exercise' ? {...emptySession,phase:'exercise'} : emptySession),initial ? undefined : prompt);
   const {body,turns,done}=session;
   const lastTurn=useRef(turns.at(-1));
@@ -61,8 +75,29 @@ export function BodyChat({close,start,prompt,initial,renderActions}:Props) {
     }
   },[session,editing,busy,status,welcome,ai]);
 
-  const changed=Boolean(input || dirty || (initial ? initial!==session :
-    body || turns.length || session.skipped.length || Object.keys(session.answers).length));
+  const savedWeek=lastSave?.session===session?lastSave.week:undefined;
+  const ready=!!renderActions && exercise && !busy && !input.trim() && !session.pending && !session.editing &&
+    (done || !nextField(session)) && Object.keys(session.answers).length>0;
+  const prior=useRef(turns.at(-1));
+  useEffect(()=>{
+    const latest=turns.at(-1);
+    if(latest!==prior.current && ready && latest?.topic==='exercise' && asksForWeek(latest.question) && !nextField(session))
+      setPlanning(true);
+    prior.current=latest;
+  },[session,turns,ready]);
+  useEffect(()=>{
+    if(!planning || weekView)return;
+    let active=true;
+    setLoadError(false);
+    // Resolve the validator before editing so a later offline save needs no new chunk.
+    Promise.all([import('./personal/WeekPanel'),import('./personal/recordsSchema')]).then(([{WeekPanel}])=>{
+      if(active)setWeekView({Panel:WeekPanel});
+    }).catch(()=>{if(active){setLoadError(true);setPlanning(false);}});
+    return ()=>{active=false;};
+  },[planning,weekView]);
+
+  const changed=Boolean(input || dirty || (savedWeek && !lastSave?.valid) || (!savedWeek && (initial ? initial!==session :
+    body || turns.length || session.skipped.length || Object.keys(session.answers).length)));
   useEffect(()=>{
     if(!changed)return;
     const protect=(event:BeforeUnloadEvent)=>event.preventDefault();
@@ -119,14 +154,18 @@ export function BodyChat({close,start,prompt,initial,renderActions}:Props) {
         {busy && <p role="status">로컬 AI가 질문을 읽고 있어요…</p>}
         {status && <p role="status">{status}</p>}
         <div className="bc-choices">
-          {renderActions && exercise && !busy && !input.trim() && !session.pending && !session.editing &&
-            (done || !nextField(session)) && Object.keys(session.answers).length>0 &&
-            <button type="button" className="bc-continue" aria-haspopup="dialog" onClick={()=>chooseAnswers.current?.()}>계획 상담에 쓸 답변 고르기</button>}
+          {ready && <>
+            <button type="button" className="bc-continue" disabled={planning} aria-haspopup="dialog" onClick={()=>setPlanning(true)}>
+              {planning?'계획 여는 중…':savedWeek?'내 계획 열기':'내 계획 만들기'}
+            </button>
+            <button type="button" aria-haspopup="dialog" onClick={()=>chooseAnswers.current?.()}>계획 상담에 쓸 답변 고르기</button>
+          </>}
           {done ? <button type="button" onClick={resume}>대화 이어가기</button> : <>
             {!exercise && !held && button('운동 상담 이어가기')}
             {(turns.length>0 || exercise) && button('여기까지 들을게요')}
           </>}
         </div>
+        {loadError && <p role="alert">계획을 열지 못했어요. 연결을 확인한 뒤 다시 시도하세요.</p>}
       </div>
       {!done && <form className="bc-form" onSubmit={event=>{event.preventDefault();void send();}}>
         <div className="bc-compose">
@@ -143,5 +182,10 @@ export function BodyChat({close,start,prompt,initial,renderActions}:Props) {
       <div className="bc-foot"><span>닫으면 저장하지 않은 대화와 입력 자료가 지워져요.</span>
         <a href={source} target="_blank" rel="noopener noreferrer">인바디 지표 설명 근거 ↗</a></div>
     </>}
+    {planning && weekView && ready && <weekView.Panel session={session} initial={savedWeek} saved={lastSave?.valid?savedWeek:undefined} onSave={week=>setLastSave({week,session,valid:true})}
+      ai={ai} setAI={setAI} back={()=>setPlanning(false)} onHold={question=>{
+        setPlanning(false);
+        hold(question);
+      }}/>}
   </dialog>;
 }

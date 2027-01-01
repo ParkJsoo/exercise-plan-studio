@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { MessageCircleQuestion } from 'lucide-react';
+import { needsHealthReview } from './bodyChat/interview';
+import { classify } from './bodyAdvice';
 import { localDevice } from './consultationHttp';
 import { askReasons, canAskReasons, explainPlan, questionDays, type Context } from './planReasons';
 import { applicable, floorLabel } from './repeatConditions';
@@ -14,7 +16,7 @@ import './planReasonChat.css';
 type Turn={days:number[]|null;question:string;lines:string[];source:string};
 const prompts=['왜 이 운동들인가요?', '왜 이 요일인가요?', '운동 시간을 줄여 줘'];
 
-export function PlanReasonChat(context:Context & {today:string;bodyRevision:number;apply:(proposal:Proposal)=>boolean;applied?:AppliedChange;comparisonOpen:boolean;compare:(change:ChatChange)=>boolean}) {
+export function PlanReasonChat(context:Context & {personal?:{ai:boolean;setAI:(enabled:boolean)=>void;hold:(question:string)=>void};today:string;bodyRevision:number;apply:(proposal:Proposal)=>boolean;applied?:AppliedChange;comparisonOpen:boolean;compare:(change:ChatChange)=>boolean}) {
   const {plan,member,session,original,today,applied}=context;
   const [pending,setPending]=useState<ChatChange|'minutes'>();
   const [proposal,setProposal]=useState<Proposal>();
@@ -24,7 +26,9 @@ export function PlanReasonChat(context:Context & {today:string;bodyRevision:numb
   const repeat=pending && pending!=='minutes' && applicable(applied?.repeat,pending.objective)?applied?.repeat:undefined;
   const confirmation=useRef<HTMLDivElement>(null);
   const [text,setText]=useState('');
-  const [ai,setAI]=useState(false);
+  const [localAI,setLocalAI]=useState(false);
+  const ai=context.personal?.ai??localAI;
+  const setAI=context.personal?.setAI??setLocalAI;
   const [busy,setBusy]=useState(false);
   const [turns,setTurns]=useState<Turn[]>([]);
   const [notice,setNotice]=useState('');
@@ -105,9 +109,33 @@ export function PlanReasonChat(context:Context & {today:string;bodyRevision:numb
   }
 
   async function submit(input:string){
-    const question=input.trim();
+    let question=input.trim();
     if(!question || request.current)return;
     setNotice('');
+    if(context.personal){
+      const topic=classify(question,null);
+      const budget=/^(?:오늘은?(?:시간이)?|시간이|운동할시간이)?[1-9]\d{0,2}분밖에안(?:돼요?|됩니다)[.!]?$/.test(question.replace(/\s/g,''));
+      const healthText=question.replace(/요일\s*회차/g,'요일의 회차');
+      if(topic==='safety' || /증상|의사|금기|부어|저림|다쳤|다친|부상|골절|흉통/.test(question) ||
+        (topic!=='restriction' && !budget && needsHealthReview(healthText))){
+        context.personal.hold(question);
+        return;
+      }
+      if(topic==='restriction'){
+        setNotice('이 대화로 건강 상태를 변경하지 않아요. 선택한 회차에서 바꿀 운동과 분량을 알려 주세요.');
+        return;
+      }
+      question=question.replace(/(^|[\s,，])([한두세네])\s*세트/g,(_,space:string,count:string)=>
+        space+('한두세네'.indexOf(count)+1)+'세트');
+      const selected=plan.sessions.indexOf(session)+1;
+      const prefix=/^(첫\s*날|첫\s*회차|둘째\s*날|두\s*번째\s*회차|[1-7]\s*회차)(?:에|의|은|는|만)?\s*/.exec(question);
+      if(prefix){
+        const index=prefix[1].startsWith('첫')?1:/^[두둘]/.test(prefix[1])?2:Number(prefix[1][0]);
+        if(index!==selected){setNotice(index>plan.sessions.length?'계획에 없는 회차예요.':index+'회차를 먼저 선택한 뒤 다시 보내 주세요.');return;}
+        question=question.slice(prefix[0].length);
+      }
+      question=question.replace(/^((?:맨몸\s*)?[가-힣]+?[은는을를]?\s*\d+\s*(?:분|세트|회|초))(?:만|으로|로)?(?:\s*(?:할게요|하고 싶어요|부탁해요))?[.!]?$/,'$1으로 바꿔 줘');
+    }
     if(ask){clarify(question);return;}
     const changes=startChanges(context,question,context.bodyRevision);
     if(changes){showChanges(changes,question);return;}
@@ -188,11 +216,11 @@ export function PlanReasonChat(context:Context & {today:string;bodyRevision:numb
     <div className="reason-body" tabIndex={-1} role="group" aria-label="운동계획 상담">
       <div className="consultation-step">
         <strong><MessageCircleQuestion size={20} aria-hidden="true"/>{applied?'변경한 계획이에요':'계획에 대해 묻거나 수정을 요청하세요'}</strong>
-        <p>{GOAL_LABELS[plan.goal]} · {plan.weeks}주 계획{member.daysPerWeek!=null && ' · 주 '+member.daysPerWeek+'회 가능'}
-          {member.minutes!=null && ' · 회당 최대 '+member.minutes+'분'}</p>
+        {!context.personal && <p>{GOAL_LABELS[plan.goal]} · {plan.weeks}주 계획{member.daysPerWeek!=null && ' · 주 '+member.daysPerWeek+'회 가능'}
+          {member.minutes!=null && ' · 회당 최대 '+member.minutes+'분'}</p>}
       </div>
-      <p className="chat-context">{session.date || '날짜 미확인'} 회차
-        {context.comparisonOpen?' · 먼저 열린 비교를 마쳐 주세요.':turns.length>0?' · 회차나 계획이 바뀌면 이전 답변은 지워져요.':''}</p>
+      {(!context.personal || context.comparisonOpen || turns.length>0) && <p className="chat-context">{session.date || '날짜 미확인'} 회차
+        {context.comparisonOpen?' · 먼저 열린 비교를 마쳐 주세요.':turns.length>0?' · 회차나 계획이 바뀌면 이전 답변은 지워져요.':''}</p>}
       {applied && <div className="change-request">
         <strong>초안에 적용한 변경 · 확정본은 별도 관리</strong>
         <p>{applied.facts.difference}</p>
@@ -259,7 +287,7 @@ export function PlanReasonChat(context:Context & {today:string;bodyRevision:numb
       </div> : <div className="reason-prompts">{(applied?['적용 후 뭐가 달라졌어?',...(applied.repeat?['다시 쓸 조건은?']:[]),'양보한 점은?','주간 합계는?']:prompts).map(prompt=>
         <button type="button" key={prompt} disabled={busy || !!text.trim()} onClick={()=>{setText(prompt);void submit(prompt);}}>{prompt}</button>)}
       </div>}
-      {!applied && !pending && !proposal && !ask && !turns.length && <p>한 번에 여러 가지를 요청해도 돼요.</p>}
+      {!context.personal && !applied && !pending && !proposal && !ask && !turns.length && <p>한 번에 여러 가지를 요청해도 돼요.</p>}
       {!ask && !proposal && localDevice() && <label className="check-line"><input type="checkbox" checked={ai}
         onChange={e=>{cancel();setAI(e.target.checked);}}/>이 기기의 AI로 설명 고르기</label>}
       {!ask && !proposal && ai && <p>설명 질문만 로컬 AI에 보내요. 이름이나 건강 정보는 빼 주세요. 숫자가 든 질문과 인식한 변경 요청은 여기서 처리해요.</p>}

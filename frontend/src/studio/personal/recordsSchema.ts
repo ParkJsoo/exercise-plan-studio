@@ -1,7 +1,7 @@
 import { topics } from '../bodyAdvice';
 import { conditional } from '../bodyChat/concerns';
 import { fields, planFields } from '../bodyChat/fields';
-import { confirmationTime, seoulDate } from '../dates';
+import { confirmationTime, seoulDate, validDate } from '../dates';
 import { MAX_WORKSPACE_BYTES, storageSchema as s } from '../storage';
 import type { RecordEntry } from './records';
 
@@ -17,12 +17,13 @@ const session=s.object({
   concerns:s.optional(s.array(s.enumeration(...conditional),conditional.length)),
   phase:s.enumeration('questions','exercise','held'),done:s.boolean,
 });
-const records=s.array(s.object({id:s.short,savedAt:s.short,session}),100);
+const week=s.object({age:s.number,checkedOn:s.short,plan:s.plan});
+const records=s.array(s.object({id:s.short,savedAt:s.short,session,week:s.optional(week)}),100);
 
 export function validate(input:unknown):RecordEntry[] {
   const entries=records(input,{bytes:MAX_WORKSPACE_BYTES}) as RecordEntry[];
   const ids=new Set<string>();
-  for(const {id,savedAt,session} of entries){
+  for(const {id,savedAt,session,week} of entries){
     const {body,turns,phase,answers,skipped}=session;
     s.confirmedMeasurement(body);
     if(!id.trim() || ids.has(id) || !confirmationTime(savedAt) ||
@@ -31,6 +32,15 @@ export function validate(input:unknown):RecordEntry[] {
       new Set(skipped).size!==skipped.length || skipped.some(k=>answers[k]) ||
       Object.values(answers).some(answer=>!answer.trim()))
       throw new Error('개인 상담 기록의 확인 정보를 읽을 수 없어요.');
+    if(week){
+      const {age,checkedOn,plan}=week;
+      if(phase!=='exercise' || !Number.isInteger(age) || age<18 || age>120 ||
+          !validDate(checkedOn) || checkedOn>seoulDate(new Date(savedAt)) ||
+          plan.origin!=='generated' || plan.goal==='rehab' || plan.weeks!==1 || !validDate(plan.startDate) ||
+          !plan.sessions.length || plan.sessions.length>7 || new Set(plan.sessions.map(row=>row.id)).size!==plan.sessions.length ||
+          plan.sessions.some(row=>!validDate(row.date) || !row.exercises.length))
+        throw Error('개인 계획의 날짜와 상담 조건을 확인할 수 없어요.');
+    }
     ids.add(id);
   }
   s.enforceSize(JSON.stringify(entries));

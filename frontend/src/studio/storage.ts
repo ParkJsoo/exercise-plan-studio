@@ -337,4 +337,4 @@ export function loadWorkspace(storage: Pick<Storage,"getItem">,key=WORKSPACE_STO
 }
 
 // Consultation records use a separate key and schema but share the same bounded value decoders.
-export const storageSchema = { sideDose, requirement, allocation, object, array, optional, nullable, enumeration, counter, number, boolean, text, short, string, member, body, confirmedMeasurement, deepFreeze, enforceSize };
+export const storageSchema = { plan, sideDose, requirement, allocation, object, array, optional, nullable, enumeration, counter, number, boolean, text, short, string, member, body, confirmedMeasurement, deepFreeze, enforceSize };

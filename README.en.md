@@ -2,7 +2,7 @@
 
 [한국어](README.md) · [Quick start](#quick-start) · [First consultation](public-docs/en/first-consultation.md) · [All guides](public-docs/en/index.md)
 
-Discuss your goals and available time, then work with a professional on a **one- to eight-week exercise plan**. Ask why a movement is in the plan, change how much you do or move a session. You can also stop after discussing your body composition results.
+Adults can get a **one-week exercise plan** on their own by describing their goals and available time. Ask why a movement was chosen, adjust the amount in chat and save the plan. You can also work with a professional on a one- to eight-week plan or stop after discussing body composition.
 
 > “걷기는 줄이고 스쿼트는 1세트로, 휴식은 45초로 바꿔 줘.”
 >
@@ -42,7 +42,7 @@ Basic interviews, plan changes, comparisons and PDF export work in the browser. 
 
 - The browser calculates amounts and times. A professional checks health information, restrictions and exercise clearance, then approves the final plan.
 - For single visits, **AI로 안내문 작성** (draft) and **로컬 AI로 정리** (extract quotations) send the full note to the local model. Leave out names, contact information and internal records. [Data flow by feature](public-docs/en/technical-architecture.md)
-- **Save personal conversations and plans separately.** Save any conversation you want to keep before opening a draft. Devices do not sync automatically. [Saving and backups](public-docs/en/storage.md)
+- **내 계획 만들기 → 계획 저장** saves your personal draft and initial conversation together. Reopen it in **내 운동** on the home page. Save professional plans separately. Devices do not sync automatically. [Saving and backups](public-docs/en/storage.md)
 
 ## Screens and outputs
 

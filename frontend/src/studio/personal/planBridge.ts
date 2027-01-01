@@ -5,7 +5,7 @@ import { choicePrompts } from '../exerciseChoicesModel';
 import { needsHealthReview, negativeHistory } from '../bodyChat/interview';
 import { fields, type Field } from '../bodyChat/fields';
 import { equipmentValues, frequencyValue, parsePlanAnswers, weekdayValues } from '../bodyChat/planAnswers';
-import type { Session } from '../bodyChat/session';
+import { firstWalk, type Session } from '../bodyChat/session';
 import { measurementWarning, type BodyMeasurement } from '../bodyMeasurement';
 import { validDate, seoulDate } from '../dates';
 import { generatePlan } from '../plan/generate';
@@ -104,12 +104,34 @@ export function composePersonalPlan(seed:PersonalSeed,inputs:Member,goal:Member[
   if([inputs.activity,inputs.experience].some(text=>blocked(text) || signals(text).privateNote))
     throw Error('현재 활동과 경험에서 개인정보와 운동 제한 단서를 확인하세요.');
   const member=structuredClone({...inputs,goal,activity:activityHistory(inputs.activity)});
-  const source='본인 면담 · 전문가 대조';
+  recordResponses(seed,member,today,'본인 면담 · 전문가 대조');
+  return {member,body:seed.body,plan:generatePlan(member,start,weeks)};
+}
+
+function recordResponses(seed:PersonalSeed,member:Member,today:string,source:string){
   const context=[seed.answers.place,seed.answers.availability].filter(Boolean).join(' · ');
   member.information={status:'confirmed',value:context || [member.activity,member.experience].join(' · '),source,confirmedAt:today};
   member.health={status:'confirmed',value:'현재 불편 없음',source,confirmedAt:today};
   member.restrictions={status:'not_applicable',value:'',source,confirmedAt:today};
   const problem=pendingPlanFacts(member) || memberExerciseGate(member,today)?.detail;
   if(problem)throw Error(problem);
-  return {member,body:seed.body,plan:generatePlan(member,start,weeks)};
+}
+
+// Self-report stays in the personal record. It cannot create a professional
+// workspace, a clearance, a review, or a finalized plan.
+export function weekMember(session:Session,age:number,checkedOn:string) {
+  if(!validDate(checkedOn) || checkedOn>seoulDate())throw Error('확인 날짜를 다시 확인해 주세요.');
+  const turns=session.turns.filter(turn=>turn.topic!=='exercise' || !firstWalk(turn.question));
+  const seed=personalSeed({...session,turns},[],false);
+  const {goal,answers,member}=seed;
+  if(!Number.isInteger(age) || age<18 || age>120)throw Error('개인 계획은 만 18세 이상 성인만 만들 수 있어요.');
+  if(!goal || !answers.place || !member.activity || !member.experience || !member.minutes ||
+      !member.daysPerWeek || !member.equipment.length || (!member.availableWeekdays && answers.weekdays!=='요일 상관없음'))
+    throw Error('운동 목표와 여건이 더 필요해요. 상담에서 건너뛴 항목이나 미정인 답변을 수정해 주세요.');
+  if(member.availableWeekdays && member.daysPerWeek>member.availableWeekdays.length)
+    throw Error('주당 횟수보다 가능한 요일이 적어요. 상담에서 횟수나 요일을 수정해 주세요.');
+  member.goal=goal;
+  member.age=age;
+  recordResponses(seed,member,checkedOn,'본인 응답 · 개인 계획');
+  return member;
 }

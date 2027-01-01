@@ -74,7 +74,7 @@ export function PersonalHome() {
             <div className="ph-intro">
               <span className="ph-eyebrow"><MessageCircle size={17} aria-hidden="true"/> AI 운동 상담</span>
               <h1 tabIndex={-1} ref={heading}>나에게 맞는 운동을<br/>함께 찾아볼까요?</h1>
-              <p>목표와 가능한 시간부터 이야기해요.<br/>결과지 없이도 시작할 수 있어요.</p>
+              <p>목표와 가능한 시간부터 이야기해요.<br/>결과지 없이도 일주일 계획을 만들고 바꿀 수 있어요.</p>
               <button className="ph-primary ph-plan-start" onClick={()=>open({start:'exercise'})}>
                 운동계획 상담 바로 시작<ArrowRight size={18} aria-hidden="true"/>
               </button>

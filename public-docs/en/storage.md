@@ -4,7 +4,7 @@
 
 | What to reopen | Where to find it | Important detail |
 |---|---|---|
-| Personal chat and exercise answers | Home → **상담 기록** or **내 운동** for exercise answers | Save this separately from the plan. |
+| Personal conversation and weekly plan | Home → **내 운동 → 기록 열기 → 계획 열기** | Each **계획 저장** creates a separate record. |
 | Editable plan and finalized versions | 상담 도구 → **저장한 운동계획** | The plan chat transcript is excluded. |
 | Single visit and guide | 상담 도구 → **저장한 상담** | Save separately from the multi-week plan. |
 | Delivered PDF | Browser download location | Use **저장본·백업** for an editable backup. |
@@ -12,6 +12,8 @@
 If the final view warns that the saved plan cannot be verified, use **저장본·백업 → 백업·복원 → 내보내기** (Saved items and backup → Backup and restore → Export) to keep the open workspace before closing it.
 
 ## Personal history
+
+- **계획 저장** keeps the initial chat, confirmed measurement information, age, date of the status check and applied weekly plan together. Questions asked while editing and unapplied proposals are excluded. Read the saved plan immediately or confirm your current status again to edit it.
 
 - **여기까지 들을게요** pauses the chat. Before closing, open **요약·저장** (Summary and save), select exercise answers and use **전문가와 함께 보기** (View with a professional). This shows any hold and the full text of the selected answers. Nothing is automatically sent to consultation tools. Select the measurement date and confirmed readings separately.
 - Saving is optional. Each save creates an encrypted record in this browser with your submitted questions, conversation, confirmed measurement information and exercise answers. Original files and unfinished inputs are excluded. Avoid shared devices. Records cannot be recovered if you forget the password (at least 12 characters) or clear site data. Professional backups exclude personal records.

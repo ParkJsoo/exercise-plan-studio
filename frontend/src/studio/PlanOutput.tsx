@@ -159,7 +159,7 @@ function Movement({row,index,expanded,toggle}:{row:ExerciseRow;index:number;expa
       <span>{index+1}. {row.name}{row.hand && ' · '+row.hand}</span>
       <span className="movement-dose">
         <strong>{row.dose}</strong>
-        <span className="movement-rest">{row.singleSet?'세트 간 휴식 없음 (설정 휴식 '+row.rest+')':'휴식 '+row.rest}</span>
+        <span className="movement-rest">{row.singleSet?'세트 간 휴식 없음':'휴식 '+row.rest}</span>
       </span>
       <ChevronDown size={18} aria-hidden="true"/>
     </button>

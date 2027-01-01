@@ -8,7 +8,7 @@ New here? [Set up the app](getting-started.md), [try a first consultation](first
 
 | What you need | Start here | What to check |
 |---|---|---|
-| Fit exercise into your schedule | [Personal interview](first-consultation.md) | Days, place, time, equipment and answers to share |
+| Plan on your own | [Weekly plan](first-consultation.md#make-your-own-weekly-plan) | Schedule, exercise amounts, editing and saving |
 | Understand a report | [Body composition](body-input.md) | Original date, values and units |
 | Make a change | [Plan chat](plan-chat.md) | Edit the selected session or search for alternatives |
 | Find a better fit | [Adjust the search](plan-chat.md#when-none-of-the-alternatives-fit) | Requirements, available time and first exercise day |
@@ -16,7 +16,7 @@ New here? [Set up the app](getting-started.md), [try a first consultation](first
 
 ## Consultation tools
 
-Select **상담 도구** on the home page. If you already opened a draft from a personal interview, continue to [full plan review](plan-review.md#check-before-finalizing).
+Select **상담 도구** on the home page. If you opened a draft with a professional, continue to [full plan review](plan-review.md#check-before-finalizing).
 
 - [Prepare a single-visit handout](consultation.md) · [Try a short note](consultation.md#draft-a-guide-from-conversational-notes)
 - [Create a multi-week plan](plan-creation.md) · [Locations and equipment](equipment.md) · [Record confirmed rehabilitation instructions](rehabilitation.md)

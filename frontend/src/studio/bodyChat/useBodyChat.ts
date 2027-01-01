@@ -65,6 +65,8 @@ export function useBodyChat(seed=initial,prompt?:string) {
     exclude:(field:Field)=>setSession(old=>exclude(old,field)),
     confirm:(accept:boolean,field?:Field)=>setSession(old=>resolve(old,accept,field)),
     skip:()=>setSession(skip),
+    hold:(question:string)=>setSession(old=>({...old,phase:'held',done:false,
+      turns:[...old.turns,{topic:'safety',method:'기본 안내',question,answer:'운동계획을 보류했어요. 불편과 제한을 전문가와 먼저 확인하세요.'}]})),
     resume:()=>setSession(old=>({...old,done:false})),
   };
 }
