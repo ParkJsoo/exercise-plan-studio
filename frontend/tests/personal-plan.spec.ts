@@ -1,7 +1,9 @@
+import {conversationChange} from '../src/studio/conversationChange';
 import {expect,test,type Page} from '@playwright/test';
 import {initial, measurement, prepare, reply, resolve, type Session} from '../src/studio/bodyChat/session';
 import {personalSeed,composePersonalPlan} from '../src/studio/personal/planBridge';
-import {seoulDate} from '../src/studio/dates';
+import {isoWeekday} from '../src/studio/weekdays';
+import {addDays,seoulDate} from '../src/studio/dates';
 import {generatePlan} from '../src/studio/plan/generate';
 import {reviewPlan} from '../src/studio/plan/review';
 
@@ -314,4 +316,49 @@ test('상담에서 공유한 여건으로 계획 설명·재검색·적용·전�
   await click('회원에게 보여주기');
   await expect(page.getByRole('dialog',{name:'회원용 회차 안내'}).getByRole('button',{name:/^\d+\. 걷기/})
     .locator('.movement-dose strong')).toHaveText(/5분 6초|5\.1분/);
+});
+
+test('요청한 한 항목만 미리 바꾸고 불명확한 요청·제한·다른 회차를 보호한다',()=>{
+  const seed=personalSeed(example,[],false);
+  const monday=addDays(day,8-isoWeekday(day));
+  const {member,plan}=composePersonalPlan(seed,{...seed.member,age:43,daysPerWeek:2,equipment:['맨몸']},seed.goal,monday,1,checks);
+  const session=plan.sessions[0];
+  const before=structuredClone(plan);
+  const proposal=(q:string)=>conversationChange({member,plan,session,original:true},q);
+  const changed=(q:string)=>{
+    const value=proposal(q);
+    if(!value || typeof value==='string')throw Error(q+' · '+value);
+    expect(value.option.plan.sessions[1]).toEqual(plan.sessions[1]);
+    return value.option.plan.sessions[0];
+  };
+  expect(changed('걷기를 6분으로 바꿔 줘').exercises.find(e=>e.name==='걷기')?.minutes).toBe(6);
+  expect(changed('스쿼트 1세트로 줄여줘').exercises.find(e=>e.name.includes('스쿼트'))?.sets).toBe(1);
+  expect(changed('벽 밀기 휴식 45초로 바꿔 줘').exercises.find(e=>e.name==='벽 밀기')?.restSeconds).toBe(45);
+  expect(changed('월요일을 화요일로 옮겨 줘').date).toBe(addDays(monday,1));
+  for(const q of ['걷기 6분으로 바꾸지 마','걷기 6분으로 늘려줘','걷기 6분으로 바꿔 줘?','걷기 6분으로 바꾸고 운동을 줄여 줘',
+    '걷기 6분으로 바꿔줘 무릎이 아파','걷기 22분으로 바꿔 줘','스쿼트 휴식 2분으로 바꿔 줘','수요일을 일요일로 바꿔 줘'])
+    expect(typeof proposal(q),q).not.toBe('object');
+  expect(plan).toEqual(before);
+  const friday=addDays(monday,4);
+  const shifted=generatePlan(member,friday,1);
+  const move=conversationChange({member,plan:shifted,session:shifted.sessions[1],original:true},'월요일을 일요일로 옮겨 줘');
+  expect(move).toMatchObject({option:{plan:{sessions:[{date:friday},{date:addDays(friday,2)}]}}});
+  const privateInfo=structuredClone(member);
+  privateInfo.information.value='회원코드ABC 걷기 최대 5분';
+  const refusal=conversationChange({member:privateInfo,plan,session,original:true},'화요일로 옮겨 줘');
+  expect(typeof refusal).toBe('string');
+  expect(refusal).not.toContain('회원코드');
+  for(const note of ['스쿼트 휴식 최소 60초','저항운동 휴식 최소 60초','스쿼트 휴식은 1분 유지','스쿼트 휴식 1분 꼭 지켜 주세요']){
+    privateInfo.information.value=note;
+    expect(typeof conversationChange({member:privateInfo,plan,session,original:true},'스쿼트 휴식 30초로 바꿔 줘')).toBe('string');
+  }
+  for(const [note,request] of [['걷기 시간은 그대로 유지','걷기 6분으로 줄여 줘'],['스쿼트 세트 수 유지','스쿼트 1세트로 줄여 줘'],
+    ['화요일 불가','화요일로 옮겨 줘'],['월요일과 목요일만 가능','화요일로 옮겨 줘']]){
+    privateInfo.information.value=note;
+    expect(typeof conversationChange({member:privateInfo,plan,session,original:true},request)).toBe('string');
+  }
+  member.availableWeekdays=[1,4];
+  expect(proposal('월요일을 화요일로 옮겨 줘')).toContain('가능한 요일');
+  session.exercises.push({...session.exercises.find(e=>e.name==='걷기')!,id:'another'});
+  expect(proposal('걷기 6분으로 바꿔 줘')).toContain('하나');
 });

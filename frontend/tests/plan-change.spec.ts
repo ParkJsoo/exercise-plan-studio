@@ -175,3 +175,27 @@ test('대화에서 연 비교는 자정을 넘기면 직접 수정한 조건을 
   await expect(apply).toBeVisible();
   await expect(reason).toHaveValue('직접 입력한 이유');
 });
+
+test('대화로 바꾼 운동량은 확인 후 한 번만 적용하고 초안에서 되돌릴 수 있다',async({page})=>{
+  const {send,click,input,chat}=await openChat(page);
+  const preview=chat.getByRole('group',{name:'변경 미리보기'});
+  await send('걷기 6분으로 바꿔 줘');
+  await expect(preview).toContainText('7분 → 6분');
+  await expect(preview).toContainText('18분 54초');
+  await click('요청 취소');
+  await expect(input).toHaveValue('걷기 6분으로 바꿔 줘');
+  await expect(page.locator('.round-time')).toContainText('19분 54초');
+  await click('묻기');
+  await click('이대로 적용');
+  await expect(page.locator('.round-time')).toContainText('18분 54초');
+  await expect(preview).toHaveCount(0);
+  await expect(input).toHaveValue('');
+  await send('적용 후 뭐가 달라졌어?');
+  await expect(chat.getByRole('log')).toContainText('걷기 · 7분 → 6분');
+  await click('대안 적용 전으로 되돌리고 재검토');
+  await expect(page.locator('.round-time')).toContainText('19분 54초');
+  await send('스쿼트 1세트로 바꿔 줘');
+  await expect(preview).toContainText('1세트');
+  await click('다음 회차');
+  await expect(preview).toHaveCount(0);
+});

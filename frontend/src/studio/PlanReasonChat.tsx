@@ -5,6 +5,7 @@ import { askReasons, canAskReasons, explainPlan, questionDays, type Context } fr
 import { applicable, floorLabel } from './repeatConditions';
 import { appliedAnswer, type AppliedChange } from './appliedAnswers';
 import { planChange, type ChatChange } from './planChange';
+import { conversationChange, type Proposal } from './conversationChange';
 import { GOAL_LABELS } from './plan/types';
 import { seoulDate } from './dates';
 import './planReasonChat.css';
@@ -12,9 +13,10 @@ import './planReasonChat.css';
 type Turn={days:number[]|null;question:string;lines:string[];source:string};
 const prompts=['왜 이 요일인가요?', '시간은 어떻게 나눴나요?', '목표가 어떻게 반영됐나요?', '왜 이 운동들인가요?'];
 
-export function PlanReasonChat(context:Context & {today:string;guidance?:{stop:()=>void;review:()=>void};applied?:AppliedChange;comparisonOpen:boolean;compare:(change:ChatChange)=>boolean}) {
+export function PlanReasonChat(context:Context & {today:string;bodyRevision:number;apply:(proposal:Proposal)=>boolean;guidance?:{stop:()=>void;review:()=>void};applied?:AppliedChange;comparisonOpen:boolean;compare:(change:ChatChange)=>boolean}) {
   const {plan,member,session,original,today,applied}=context;
   const [pending,setPending]=useState<ChatChange|'minutes'>();
+  const [proposal,setProposal]=useState<Proposal>();
   const [omit,setOmit]=useState<string[]>([]);
   const repeat=pending && pending!=='minutes' && applicable(applied?.repeat,pending.objective)?applied?.repeat:undefined;
   const confirmation=useRef<HTMLDivElement>(null);
@@ -27,6 +29,7 @@ export function PlanReasonChat(context:Context & {today:string;guidance?:{stop:(
   const log=useRef<HTMLDivElement>(null);
   // A restored or undone plan may reuse IDs. Bind replies to the actual inputs.
   useLayoutEffect(()=>{
+    setProposal(undefined);
     setTurns([]);
     setPending(undefined);
     setNotice('');
@@ -35,7 +38,8 @@ export function PlanReasonChat(context:Context & {today:string;guidance?:{stop:(
       request.current?.abort();
       request.current=null;
     };
-  },[plan,member,session,original,today,applied]);
+  },[plan,member,session,original,today,applied,context.bodyRevision]);
+  useLayoutEffect(()=>{if(context.comparisonOpen)setProposal(undefined);},[context.comparisonOpen]);
   useLayoutEffect(()=>{
     const panel=log.current;
     if(panel?.lastElementChild)panel.scrollTop=panel.lastElementChild.getBoundingClientRect().top-panel.getBoundingClientRect().top+panel.scrollTop-8;
@@ -43,10 +47,10 @@ export function PlanReasonChat(context:Context & {today:string;guidance?:{stop:(
 
   useLayoutEffect(()=>{
     // WebKit can scroll the previously focused session between pointer down and up.
-    if(!pending || pending==='minutes')return;
+    if(!proposal && (!pending || pending==='minutes'))return;
     confirmation.current?.focus({preventScroll:true});
     confirmation.current?.scrollIntoView({block:'nearest'});
-  },[pending]);
+  },[pending,proposal]);
 
   function cancel(){
     if(!request.current)return;
@@ -65,6 +69,14 @@ export function PlanReasonChat(context:Context & {today:string;guidance?:{stop:(
       setPending(undefined);
       setTurns(previous=>[...previous.slice(-9),{question,days:[],lines:updated,source:'적용 전후 비교'}]);
       setText('');
+      return;
+    }
+    const direct=conversationChange(context,question,context.bodyRevision);
+    if(direct){
+      if(typeof direct==='string'){setNotice(direct);return;}
+      if(context.comparisonOpen){setNotice('진행 중인 비교를 마친 뒤 다시 요청해 주세요.');return;}
+      setPending(undefined);
+      setProposal(direct);
       return;
     }
     const reply=planChange(context,question,today,pending==='minutes');
@@ -148,7 +160,21 @@ export function PlanReasonChat(context:Context & {today:string;guidance?:{stop:(
           {lines.map((line,j)=><p key={j}>{line}</p>)}
         </div>)}
       </div>
-      {pending ? <div ref={confirmation} tabIndex={-1} className="change-request" role="group" aria-label="변경 요청 확인">
+      {proposal ? <div ref={confirmation} tabIndex={-1} role="group" aria-label="변경 미리보기" className="change-request">
+        <strong>{proposal.option.changed}</strong>
+        <p>{session.date} 회차만 변경 · 예상 {proposal.total}</p>
+        <div className="button-row">
+          <button type="button" className="primary" onClick={()=>{
+            if(today!==seoulDate() || context.comparisonOpen){
+              setNotice('날짜와 비교 조건을 확인한 뒤 다시 요청해 주세요.');
+              setProposal(undefined);
+              return;
+            }
+            if(context.apply(proposal))setText('');
+          }}>이대로 적용</button>
+          <button type="button" onClick={()=>{setProposal(undefined);setNotice('변경하지 않았어요. 요청을 고쳐 다시 보낼 수 있어요.');}}>요청 취소</button>
+        </div>
+      </div> : pending ? <div ref={confirmation} tabIndex={-1} className="change-request" role="group" aria-label="변경 요청 확인">
         <strong>{session.date} · {pending==='minutes'?'목표 시간 입력':pending.scope==='week'?'선택한 회차가 속한 주':'선택한 회차만'}</strong>
         {pending!=='minutes' && <p>{context.comparisonOpen?'열어 둔 비교 조건을 보존했어요. 위의 대안 비교를 닫고 다시 시도하세요.':
           '대안을 선택해 적용하기 전까지 계획은 그대로예요.'}</p>}
@@ -183,16 +209,16 @@ export function PlanReasonChat(context:Context & {today:string;guidance?:{stop:(
       {ai && <p>설명 질문만 로컬 AI에 보내요. 이름이나 건강 정보는 빼 주세요. 숫자가 든 질문과 인식한 변경 요청은 여기서 처리해요.</p>}
       <form onSubmit={e=>{e.preventDefault();void submit(text);}}>
         <input type="text" aria-label="운동계획 질문" autoComplete="off" maxLength={160} placeholder={pending==='minutes'?'예) 15분':'예) 15분으로 줄여 줘'}
-          value={text} readOnly={busy} onChange={e=>{setText(e.target.value);setNotice('');if(pending!=='minutes')setPending(undefined);}}/>
+          value={text} readOnly={busy} onChange={e=>{setProposal(undefined);setText(e.target.value);setNotice('');if(pending!=='minutes')setPending(undefined);}}/>
         {busy ? <button key="cancel" type="button" onClick={cancel}>취소</button> :
-          <button key="send" className="primary" type="submit" disabled={!text.trim()}>묻기</button>}
+          <button key="send" className="primary" type="submit" disabled={!!proposal || !text.trim()}>묻기</button>}
       </form>
       <p role="status">{busy?'질문에 맞는 설명을 고르고 있어요.':notice}</p>
       {context.guidance && !context.comparisonOpen && <div className="button-row">
         <button type="button" disabled={busy || !!pending || !!text.trim()} onClick={context.guidance.review}>전문가 검토로 이동</button>
         <button type="button" onClick={context.guidance.stop}>상담 안내 끄기</button>
       </div>}
-      {turns.length>0 && <button type="button" disabled={busy} onClick={()=>{setTurns([]);setNotice('');setPending(undefined);}}>대화 지우기</button>}
+      {turns.length>0 && <button type="button" disabled={busy} onClick={()=>{setTurns([]);setNotice('');setProposal(undefined);setPending(undefined);setText('');}}>대화 지우기</button>}
     </div>
   </details>;
 }

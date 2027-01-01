@@ -45,7 +45,9 @@ In the professional workspace, select a session in an automatically generated no
 
 With **이 기기의 AI로 설명 고르기** enabled, the local model receives only the current question and selects explanation topics and their order. Leave out names and health information. The browser compares the draft with the current inputs to explain dates, movement purposes, equipment, available versus estimated time and the goal. Basic explanations work for questions containing digits and when AI is unavailable. You can resend a question after cancellation or a connection failure.
 
-After an edit or reopening a saved plan, the app avoids inferring the original reasons. Changing the session, draft or client information clears previous replies. The conversation stays out of saved records and client materials. Chat cannot edit a plan or grant exercise clearance.
+After an edit or reopening a saved plan, the app avoids inferring the original reasons. Changing the session, draft or client information clears previous replies. The conversation stays out of saved records and client materials. Exercise clearance and final approval remain with the professional.
+
+Request one change for the selected session, such as “걷기를 6분으로 바꿔 줘” (six minutes of walking), “스쿼트 1세트로 줄여 줘” (one squat set), “벽 밀기 휴식 45초로 바꿔 줘” (45 seconds of rest between wall push-up sets), or “월요일을 화요일로 옮겨 줘” (move Monday to Tuesday). Check the before and after values and estimated duration. Only **이대로 적용** changes the draft and runs the checks again. Moves must preserve session order and remain in the same seven-day week counted from the plan start. Changes are held when further checks are needed.
 
 ### Open the comparison from chat
 

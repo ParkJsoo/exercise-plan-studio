@@ -419,13 +419,17 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
     const next=applyAlternative(member,plan,option,bodyRevision);
     const changes=comparisonChanges(plan,option);
     const changed=changes.find(c=>c.after.id===alternativeRequest?.sessionId)??changes[0];
-    const details=changed && alternativeRequest && plan.origin==='generated' && !member.rehab && member.goal!=='rehab' && plan.goal!=='rehab'
+    const direct=changed && !alternativeRequest && option.objective==='manual';
+    const details=direct ? {sessionId:changed.after.id,facts:{
+      ...comparisonFacts(plan,option,member),difference:option.changed,keep:option.preserved,
+      benefit:'요청한 조건을 반영했어요.',cost:option.tradeoff,
+    }} : changed && alternativeRequest && plan.origin==='generated' && !member.rehab && member.goal!=='rehab' && plan.goal!=='rehab'
       ? {sessionId:changed.after.id,facts:comparisonFacts(plan,option,member),
         repeat:repeatConditions(member,plan,option,alternativeRequest,comparison.required??comparison.confirmed),
         report:comparison.note && searchReport(member,plan,option,{
           note:comparison.note,request:alternativeRequest,required:comparison.required??[]})} : undefined;
     setPrevious({previous:plan,next,member,bodyRevision,day:today,details}); setPlan(next); closeComparison(); runReview(next);
-    if (!goToReview && guidedComparison && details) {resumeChat(details.sessionId);return;}
+    if (!goToReview && (direct || guidedComparison) && details) {resumeChat(details.sessionId);return true;}
     if (!goToReview) { movePanel('work','plan','.alternative-undo'); return; }
     if (next.origin==='imported' && !next.sourceConfirmed) {
       setPendingSource(next);
@@ -579,7 +583,12 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
   // Panel visibility and reviewer input do not change the schedule or editor callbacks.
   const originalDraft=!!plan && ((plan===initial?.plan && member===initial.member) || draftInputs.get(plan)?.member===member);
   const editor=useMemo(()=>plan && (
-    <PlanEditor key={editorKey} plan={plan}
+    <PlanEditor key={editorKey} plan={plan} bodyRevision={bodyRevision}
+      apply={({option})=>{
+        let applied=false;
+        attempt(()=>{if(!alternativeRequest)applied=!!chooseAlternative(option,false);});
+        return applied;
+      }}
       guidance={{active:guided,start:()=>{setGuidedKey(editorKey!);resumeChat();},stop:()=>setGuidedKey(undefined),
         review:()=>attempt(reviewFromEditor)}} member={member} originalDraft={originalDraft} applied={applied} comparisonOpen={!!alternativeRequest} rehab={member.rehab !== null || member.goal === 'rehab' || plan.goal === 'rehab'} selectedId={selectedId} focusTarget={focusTarget} onFocusHandled={() => setFocusTarget(null)} onSelect={id=>{ if(!id || id!==alternativeRequest?.sessionId) closeComparison(); setSelectedId(id); }} onEdit={changePlan} onAlternative={startAlternative} />
   ),[plan,member,workspaceEpoch,selectedId,focusTarget,alternativeRequest,bodyRevision,originalDraft,applied,choicePending,today,guided,editorKey,current]);
