@@ -1,0 +1,13 @@
+.input-feedback {
+  display:grid; grid-template-columns:auto 1fr auto; align-items:start; gap:8px;
+  margin-top:10px; border-radius:12px; background:#fff5df; color:#703c0a; padding:10px 12px;
+}
+.input-feedback svg { margin-top:3px }
+.studio .input-feedback p[role=status] { color:inherit; margin:0; line-height:1.55; font-size:15px; word-break:keep-all; overflow-wrap:anywhere }
+.input-feedback b { display:block }
+.studio .input-feedback button { color:inherit; background:transparent; border:0; text-decoration:underline; padding:0 6px; font-size:14px }
+.studio .chat-composer input[aria-invalid=true] { border-color:#ad6717 }
+@media(max-width:550px){
+  .input-feedback { grid-template-columns:auto 1fr; row-gap:0; padding-bottom:4px }
+  .input-feedback button { grid-column:2; justify-self:start }
+}

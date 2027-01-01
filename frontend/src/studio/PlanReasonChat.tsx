@@ -1,3 +1,6 @@
+import { ChatComposer } from './chat/ChatComposer';
+import { canSubmit } from './chat/question';
+import { useExplanation } from './chat/useExplanation';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { MessageCircleQuestion } from 'lucide-react';
 import { needsHealthReview } from './bodyChat/interview';
@@ -29,12 +32,9 @@ export function PlanReasonChat(context:Context & {personal?:{ai:boolean;setAI:(e
   const [localAI,setLocalAI]=useState(false);
   const ai=context.personal?.ai??localAI;
   const setAI=context.personal?.setAI??setLocalAI;
-  const [busy,setBusy]=useState(false);
   const [turns,setTurns]=useState<Turn[]>([]);
   const [notice,setNotice]=useState('');
-  const request=useRef<AbortController|null>(null);
-  const log=useRef<HTMLDivElement>(null);
-  // A restored or undone plan may reuse IDs. Bind replies to the actual inputs.
+  const {busy, pending: inFlight, cancel: abort, run, log}=useExplanation(turns);
   useLayoutEffect(()=>{
     setProposal(undefined);
     setAsk(undefined);
@@ -42,21 +42,13 @@ export function PlanReasonChat(context:Context & {personal?:{ai:boolean;setAI:(e
     setTurns([]);
     setPending(undefined);
     setNotice('');
-    setBusy(false);
-    return ()=>{
-      request.current?.abort();
-      request.current=null;
-    };
-  },[plan,member,session,original,today,applied,context.bodyRevision]);
+    abort();
+  },[plan,member,session,original,today,applied,context.bodyRevision,abort]);
   useLayoutEffect(()=>{if(context.comparisonOpen){
       setProposal(undefined);
       setAsk(undefined);
       setOriginalRequest('');
     }},[context.comparisonOpen]);
-  useLayoutEffect(()=>{
-    const panel=log.current;
-    if(panel?.lastElementChild)panel.scrollTop=panel.lastElementChild.getBoundingClientRect().top-panel.getBoundingClientRect().top+panel.scrollTop-8;
-  },[turns]);
 
   useLayoutEffect(()=>{
     // WebKit can scroll the previously focused session between pointer down and up.
@@ -66,10 +58,7 @@ export function PlanReasonChat(context:Context & {personal?:{ai:boolean;setAI:(e
   },[pending,proposal,ask]);
 
   function cancel(){
-    if(!request.current)return;
-    request.current.abort();
-    request.current=null;
-    setBusy(false);
+    if(!abort())return;
     setNotice('질문을 그대로 두었어요. 다시 보내거나 AI를 끄고 확인하세요.');
   }
 
@@ -110,7 +99,7 @@ export function PlanReasonChat(context:Context & {personal?:{ai:boolean;setAI:(e
 
   async function submit(input:string){
     let question=input.trim();
-    if(!question || request.current)return;
+    if(!canSubmit(input) || inFlight())return;
     setNotice('');
     if(context.personal){
       const topic=classify(question,null);
@@ -170,23 +159,15 @@ export function PlanReasonChat(context:Context & {personal?:{ai:boolean;setAI:(e
     let retry=false;
     const days=questionDays(question,turns.at(-1)?.days);
     if(days && ai && canAskReasons(question)){
-      const controller=new AbortController();
-      request.current=controller;
-      setBusy(true);
-      const timeout=window.setTimeout(()=>controller.abort(),11000);
-      try {
-        order=await askReasons(question,controller.signal);
-        controller.signal.throwIfAborted();
+      const result=await run(signal=>askReasons(question,signal));
+      if(result.kind==='cancelled')return;
+      if(result.kind==='success'){
+        order=result.value;
         source=order.length?'로컬 AI · 초안 대조':'AI 주제 미확인 · 초안 대조';
-      } catch {
+      }else{
         source='AI 응답 없음 · 초안 대조';
         retry=true;
-      } finally {
-        clearTimeout(timeout);
       }
-      if(request.current!==controller)return;
-      request.current=null;
-      setBusy(false);
     }
     const lines=explainPlan(context,question,order,days);
     setTurns(previous=>[...previous.slice(-9),{question,days,lines,source}]);
@@ -291,14 +272,16 @@ export function PlanReasonChat(context:Context & {personal?:{ai:boolean;setAI:(e
       {!ask && !proposal && localDevice() && <label className="check-line"><input type="checkbox" checked={ai}
         onChange={e=>{cancel();setAI(e.target.checked);}}/>이 기기의 AI로 설명 고르기</label>}
       {!ask && !proposal && ai && <p>설명 질문만 로컬 AI에 보내요. 이름이나 건강 정보는 빼 주세요. 숫자가 든 질문과 인식한 변경 요청은 여기서 처리해요.</p>}
-      <form hidden={!!proposal && !!originalRequest} onSubmit={e=>{e.preventDefault();void submit(text);}}>
-        <input type="text" aria-label="운동계획 질문" autoComplete="off" maxLength={160} placeholder={ask?ask.example:pending==='minutes'?'예) 15분':applied?'추가 질문이나 변경 요청':'예) 걷기 6분, 스쿼트 1세트'}
-          value={text} readOnly={busy} onChange={e=>{setProposal(undefined);if(!ask)setOriginalRequest('');setText(e.target.value);setNotice('');if(pending!=='minutes')setPending(undefined);}}/>
-        {busy ? <button key="cancel" type="button" onClick={cancel}>취소</button> :
-          <button key="send" className="primary" type="submit" disabled={!!proposal || !text.trim()}>묻기</button>}
-      </form>
-      <p role="status">{busy?'질문에 맞는 설명을 고르고 있어요.':notice}</p>
-
+      <ChatComposer label="운동계획 질문" value={text} busy={busy} disabled={!!proposal}
+        hidden={!!proposal && !!originalRequest} status={notice} sendLabel="묻기" cancelLabel="취소"
+        placeholder={ask?ask.example:pending==='minutes'?'예) 15분':applied?'추가 질문이나 변경 요청':'예) 걷기 6분, 스쿼트 1세트'}
+        onSend={submit} onCancel={cancel} onChange={value=>{
+          setProposal(undefined);
+          if(!ask)setOriginalRequest('');
+          setText(value);
+          setNotice('');
+          if(pending!=='minutes')setPending(undefined);
+        }}/>
       {turns.length>0 && <button type="button" disabled={busy} onClick={()=>{setTurns([]);setNotice('');setAsk(undefined);setOriginalRequest('');setProposal(undefined);setPending(undefined);setText('');}}>대화 지우기</button>}
     </div>
   </section>;

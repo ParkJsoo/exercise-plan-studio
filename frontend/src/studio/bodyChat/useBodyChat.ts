@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { BodyMeasurement } from '../bodyMeasurement';
+import { canSubmit } from '../chat/question';
+import { useChatRequest } from '../chat/useChatRequest';
 import { blockedTurn } from '../personal/planLimits';
 import { quantityDraft } from './answerContext';
 import type { Field } from './interview';
@@ -12,50 +14,34 @@ export function useBodyChat(seed=initial,prompt?:string) {
   const [input,setInput] = useState('');
   const [status,setStatus] = useState('');
   const [retry,setRetry] = useState<{target:Retry;message:string;question:string;recorded:boolean}>();
-  const [busy,setBusy] = useState(false);
   const [ai,setAI] = useState(false);
-  const pending = useRef<AbortController | null>(null);
-
-  useEffect(()=>()=>{ pending.current?.abort(); pending.current=null; },[]);
+  const {busy, cancel: abort, pending, run} = useChatRequest(12_000);
   function cancel() {
-    pending.current?.abort();
-    pending.current=null;
-    setBusy(false);
+    if (!abort()) return;
     setStatus('대기를 중단했어요. 입력한 질문은 그대로 두었어요.');
   }
   function changeBody(value: BodyMeasurement | null) {
-    if (pending.current) cancel();
+    abort();
     setStatus('');
     setRetry(undefined);
     setSession(old=>measurement(old,value));
   }
   async function submit(text:string, quick=false) {
     const question=text.trim();
-    if (!question || (!quick && input.length>160) || pending.current || session.done) return;
+    if (!canSubmit(text) || pending() || session.done) return;
     setStatus('');
     setRetry(undefined);
     const plan=prepare(session,question);
     let assistance: Assistance | undefined;
     const request = ai && !quick ? assistanceRequest(session,plan) : null;
     if (request) {
-      const controller = new AbortController();
-      pending.current=controller;
-      setBusy(true);
-      const timer = window.setTimeout(()=>controller.abort(),12000);
-      try {
-        assistance=await request.run(controller.signal);
-        if (pending.current!==controller || controller.signal.aborted) return;
-      } catch {
-        if (pending.current!==controller) return;
-        if (request.kind==='explanation') {
-          setStatus('로컬 AI가 질문을 처리하지 못했어요. 다시 보내거나 기본 안내로 물어보세요.');
-          return;
-        }
-        setStatus('로컬 AI 응답을 확인하지 못해 기본 질문으로 이어갑니다.');
-      } finally {
-        clearTimeout(timer);
-        if (pending.current===controller) { pending.current=null; setBusy(false); }
-      }
+      const result = await run(request.run);
+      if (result.kind === 'cancelled') return;
+      if (result.kind === 'success') assistance = result.value;
+      else if (request.kind === 'explanation') {
+        setStatus('로컬 AI가 질문을 처리하지 못했어요. 다시 보내거나 기본 안내로 물어보세요.');
+        return;
+      } else setStatus('로컬 AI 응답을 확인하지 못해 기본 질문으로 이어갑니다.');
     }
     const {session:result,retry:again}=respond(session,plan,assistance);
     if(!quick && again){

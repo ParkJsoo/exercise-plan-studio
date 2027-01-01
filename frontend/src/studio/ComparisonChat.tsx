@@ -1,4 +1,7 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ChatComposer } from './chat/ChatComposer';
+import { canSubmit } from './chat/question';
+import { useExplanation } from './chat/useExplanation';
+import { useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { ChevronDown, MessageCircleQuestion } from 'lucide-react';
 import { askComparison, comparisonAnswer, comparisonFacts, comparisonWarning, type Focus } from './comparisonAnswers';
 import { localDevice } from './consultationHttp';
@@ -30,7 +33,6 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
   const [ai,setAI]=useState(false);
   const [text,setText]=useState('');
   const [notice,setNotice]=useState('');
-  const [busy,setBusy]=useState(false);
   const [turns,setTurns]=useState<Turn<T>[]>([]);
   const followUp=turns.at(-1)?.followUp;
   const unmet=turns.at(-1)?.unmet;
@@ -44,31 +46,22 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
   const lastQuestion=turns.at(-1)?.question;
   const general=!lastQuestion || prompts.includes(lastQuestion) ||
     /^(그럼)?(몇분으로바꾸면좋을까요|어떻게다시비교해요|첫운동일은|시간은|일정은)[?!.]*$/.test(lastQuestion.replace(/\s/g,''));
-  const request=useRef<AbortController|null>(null);
-  const log=useRef<HTMLDivElement>(null);
+  const {busy, pending: inFlight, cancel: abort, run, log}=useExplanation(turns);
   useLayoutEffect(()=>{
     // Debounced searches can mount a thread while a condition is still being edited.
     const active=document.activeElement;
     const editing=active?.matches('input,textarea,select') && active.closest('.alternative-panel') &&
       !active.closest('.alternative-results');
     if(!editing)log.current?.closest('.comparison-chat')?.scrollIntoView({block:'nearest'});
-    setTurns([]);setNotice('');setBusy(false);
-    return ()=>{request.current?.abort();request.current=null;};
-  },[plan,member,subject]);
-  useLayoutEffect(()=>{
-    const panel=log.current;
-    if(panel?.lastElementChild)panel.scrollTop=panel.lastElementChild.getBoundingClientRect().top-panel.getBoundingClientRect().top+panel.scrollTop-8;
-  },[turns]);
+    setTurns([]);setNotice('');abort();
+  },[plan,member,subject,abort]);
   function cancel(){
-    if(!request.current)return;
-    request.current.abort();
-    request.current=null;
-    setBusy(false);
+    if(!abort())return;
     setNotice('질문은 그대로 두었어요. 다시 보내거나 AI를 끄고 확인하세요.');
   }
   async function submit(input:string){
     const question=input.trim();
-    if(!question || request.current)return;
+    if(!canSubmit(input) || inFlight())return;
     // Selection is an explicit local command. A model reply is never a vote.
     if(choice && !checking && !followUp){
       const q=question.normalize('NFKC').replace(/\s/g,'').replace(/[.!]+$/,'');
@@ -128,21 +121,15 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
     let source='비교표 대조';
     let failed=false;
     if(ai && !/세트|반복/.test(question.replace(/\s/g,'')) && canAskLocal(question,'unknown')){
-      const controller=new AbortController();
-      request.current=controller;
-      setBusy(true);
-      const timer=window.setTimeout(()=>controller.abort(),11000);
-      try{
-        topics=await ask(question,controller.signal);
-        controller.signal.throwIfAborted();
+      const result=await run(signal=>ask(question,signal));
+      if(result.kind==='cancelled')return;
+      if(result.kind==='success'){
+        topics=result.value;
         source=topics.length?'로컬 AI · 비교표 대조':'AI 주제 미확인 · 비교표 대조';
-      }catch{
+      }else{
         failed=true;
         source='AI 응답 없음 · 비교표 대조';
-      }finally{clearTimeout(timer);}
-      if(request.current!==controller)return;
-      request.current=null;
-      setBusy(false);
+      }
     }
     const reply=answer(question,topics,turns.at(-1)?.focus);
     if(reply.followUp || !reply.matches?.length || reply.confirmed)recovery?.confirmConditions?.(reply.confirmed);
@@ -185,13 +172,10 @@ function Thread<T extends string>({id,subject,plan,member,initial,prompts,ask,wa
     {localDevice() && <label className="check-line"><input type="checkbox" checked={ai}
       onChange={e=>{cancel();setAI(e.target.checked);}}/>이 기기의 AI로 비교 설명 고르기</label>}
     {ai && <p>{followUp || checking?'필수·양보 조건은 이 화면에서만 확인하고 AI에 보내지 않아요.':'현재 질문만 로컬 AI에 보내요. 이름과 건강 정보는 빼 주세요. 숫자가 든 질문은 여기서 처리해요.'}</p>}
-    <form onSubmit={e=>{e.preventDefault();void submit(text);}}>
-      <input aria-label={priority?'우선순위 질문':retry?'다시 비교 질문':'대안 비교 질문'} type="text" autoComplete="off" maxLength={160} value={text} readOnly={busy}
-        onChange={e=>{setText(e.target.value);setNotice('');}} placeholder={checking?displayed[0]:priority?'예) '+(followUp?.placeholder??prompts[0]):retry?'예) 어디부터 손보면 될까요?':'예) 어떤 점을 포기해야 해요?'}/>
-      {busy?<button key="cancel" type="button" onClick={cancel}>질문 취소</button>:
-        <button key="ask" type="submit" className="primary" disabled={!text.trim()}>비교 질문 보내기</button>}
-    </form>
-    <p role="status">{busy?'질문에 맞는 설명을 고르고 있어요.':notice}</p>
+    <ChatComposer label={priority?'우선순위 질문':retry?'다시 비교 질문':'대안 비교 질문'}
+      value={text} busy={busy} status={notice} sendLabel="비교 질문 보내기" cancelLabel="질문 취소"
+      placeholder={checking?displayed[0]:priority?'예) '+(followUp?.placeholder??prompts[0]):retry?'예) 어디부터 손보면 될까요?':'예) 어떤 점을 포기해야 해요?'}
+      onSend={submit} onCancel={cancel} onChange={value=>{setText(value);setNotice('');}}/>
     {turns.length>0 && <button type="button" disabled={busy} onClick={()=>{recovery?.confirmConditions?.();setTurns([]);setNotice('');}}>비교 대화 지우기</button>}
   </div>;
 }

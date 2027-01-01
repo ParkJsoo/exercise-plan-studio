@@ -1,3 +1,4 @@
+import { QUESTION_LIMIT } from '../chat/question';
 import rules from '../../../../data/consultation-history.json' with {type:'json'};
 import { signals } from '../visit/interview/extract';
 import { thirdParty } from '../visit/transcriptSignals';
@@ -25,7 +26,7 @@ export function historyEvidence(text:string):Evidence {
   const q=text.replace(/\s/g,'');
   const flags=signals(text);
   if(flags.privateNote || flags.hold || flags.caution || flags.safety ||
-    aboutSomeoneElse(q) || disputed.test(q) || interrupted.test(q) || text.length>160)return {};
+    aboutSomeoneElse(q) || disputed.test(q) || interrupted.test(q) || text.length>QUESTION_LIMIT)return {};
   const sentences=text.split(/[.!。]/).map(s=>s.trim()).filter(Boolean);
   if(sentences.length>6)return {};
   const eligible:Evidence={};

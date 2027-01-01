@@ -1,7 +1,7 @@
 import { floorLabel, type RepeatConditions } from './repeatConditions';
 import type { comparisonFacts } from './comparisonAnswers';
 import type { searchReport } from './searchReport';
-import { questionWarning } from './planReasons';
+import { questionWarning } from './chat/questionWarning';
 
 export type AppliedChange={
   sessionId:string;

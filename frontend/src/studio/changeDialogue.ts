@@ -1,5 +1,6 @@
 import { prepareChange, proposeChanges, restricted, type Change, type Proposal } from './conversationChange';
-import { questionWarning, type Context } from './planReasons';
+import type { Context } from './planReasons';
+import { questionWarning } from './chat/questionWarning';
 import { isoWeekday, weekdayNames } from './weekdays';
 import { CARDS } from './plan/catalog';
 

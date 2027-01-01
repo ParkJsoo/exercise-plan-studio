@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { ArrowUp, CircleAlert, FilePlus2, MessagesSquare, X } from 'lucide-react';
+import { ArrowUp, FilePlus2, MessagesSquare, X } from 'lucide-react';
+import { ChatComposer } from './chat/ChatComposer';
 import { BodyInput } from './BodyInput';
 import { ReplyButtons } from './ReplyButtons';
 import { localDevice } from './consultationHttp';
@@ -26,8 +27,6 @@ type Props = {
 export function BodyChat({close,start,prompt,initial,initialWeek,renderActions}:Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const chat = useRef<HTMLDivElement>(null);
-  const entry=useRef<HTMLInputElement>(null);
-  const feedback=useRef<HTMLDivElement>(null);
   const chooseAnswers=useRef<()=>void>(null);
   const back = useRef<HTMLButtonElement>(null);
   const [editing,setEditing] = useState(!initial && start==='measure');
@@ -48,9 +47,6 @@ export function BodyChat({close,start,prompt,initial,initialWeek,renderActions}:
   const {body,turns,done}=session;
   const held=session.phase==='held';
   const exercise=session.phase==='exercise';
-  const inputError=input.length>160 ? '답변이 160자를 넘었어요. 내용을 나눠서 보내 주세요.' :
-    input && !input.trim() ? '공백만 입력했어요. 답변을 적어 주세요.' : '';
-  const issue=inputError || retry?.message;
   const welcome=!turns.length && !exercise && !held && !done;
 
   useEffect(()=>{
@@ -68,8 +64,7 @@ export function BodyChat({close,start,prompt,initial,initialWeek,renderActions}:
       panel.scrollTop=welcome ? 0 : panel.scrollHeight;
       if(document.activeElement===document.body) chat.current.focus({preventScroll:true});
     }
-    if(issue)feedback.current?.scrollIntoView({block:'nearest'});
-  },[session,editing,busy,status,welcome,ai,issue,retry]);
+  },[session,editing,busy,status,welcome,ai,retry]);
 
   const savedWeek=lastSave?.session===session?lastSave.week:undefined;
   const complete=!!renderActions && exercise && !busy && !session.pending && !session.editing &&
@@ -109,26 +104,16 @@ export function BodyChat({close,start,prompt,initial,initialWeek,renderActions}:
   }
   const button = (label:string) => <button type="button" key={label} disabled={busy} onClick={()=>void quick(label)}>{label}</button>;
   const answering=exercise && !session.pending ? nextField(session) : undefined;
-  const composer=!done && <form className={exercise?"bc-inline":"bc-form"} onSubmit={event=>{event.preventDefault();void send();}}>
-        {exercise && <label htmlFor="bc-answer-input">{answering?'직접 답하기':'질문하거나 답변 바꾸기'}</label>}
-        <div className="bc-compose">
-          <input id="bc-answer-input" ref={entry} aria-label={exercise?'운동 상담 답변 또는 체성분 질문':'체성분 질문'}
-            aria-invalid={issue?true:undefined} aria-describedby={issue?'bc-feedback':undefined} readOnly={busy} value={input} autoComplete="off"
-            onKeyDown={e=>{if(e.key==='Enter' && e.nativeEvent.isComposing)e.preventDefault();}}
-            placeholder={answering==='minutes'?'예) 35분, 한 시간':exercise?'여기에 입력하세요':'체성분에 대해 물어보세요'} onChange={event=>{type(event.target.value);}}/>
-          {busy ? <button type="button" key="cancel" onClick={cancel}>중단</button> :
-            <button className="primary" type="submit" key="send" disabled={!input.trim() || !!inputError} aria-label="질문 보내기">{exercise?'보내기':<ArrowUp size={20}/>}</button>}
-        </div>
-        {issue ? <div className="bc-feedback" ref={feedback}>
-          <CircleAlert size={19} aria-hidden="true"/>
-          <p id="bc-feedback" role="status" aria-atomic="true">
-            <b>아직 반영하지 않았어요.</b> {issue}{status && ' '+status}
-          </p>
-          <button type="button" onClick={()=>{type('');entry.current?.focus();}}>입력 지우기</button>
-        </div> : (busy || status || (complete && !ready)) && <p role="status">
-          {busy?'로컬 AI가 질문을 읽고 있어요…':status || '작성 중인 내용을 보내거나 지우면 내 계획을 열 수 있어요.'}
-        </p>}
-      </form>;
+  const composer=!done && <div className={exercise?'bc-inline':'bc-form'}>
+    <ChatComposer className="bc-compose" value={input} busy={busy} onChange={type} onSend={send} onCancel={cancel}
+      caption={exercise ? (answering?'직접 답하기':'질문하거나 답변 바꾸기') : undefined}
+      label={exercise?'운동 상담 답변 또는 체성분 질문':'체성분 질문'}
+      placeholder={answering==='minutes'?'예) 35분, 한 시간':exercise?'여기에 입력하세요':'체성분에 대해 물어보세요'}
+      sendLabel="질문 보내기" sendContent={exercise?'보내기':<ArrowUp size={20}/>} cancelLabel="중단"
+      pendingText="로컬 AI가 질문을 읽고 있어요…"
+      rejection={retry && {kind:'unrecognized',message:retry.message}}
+      status={status || (!retry && complete && !ready?'작성 중인 내용을 보내거나 지우면 내 계획을 열 수 있어요.':'')}/>
+  </div>;
   return <dialog className="body-chat" ref={dialog} aria-label={exercise?'운동 상담 및 체성분 상담':'체성분 상담'} onCancel={event=>{
     if (event.target!==event.currentTarget) return;
     event.preventDefault();

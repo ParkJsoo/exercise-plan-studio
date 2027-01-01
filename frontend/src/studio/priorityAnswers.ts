@@ -2,7 +2,8 @@ import { daysBetween, validDate } from './dates';
 import { briefMinutes, comparisonChanges, impactTotals } from './impactTotals';
 import { CARDS } from './plan/catalog';
 import type { Alternative, Member, Plan } from './plan/types';
-import { askTopics, questionWarning } from './planReasons';
+import { askTopics } from './consultationHttp';
+import { questionWarning } from './chat/questionWarning';
 import { startConflict, explicitLimit, requiredVolume, type Requirement, type FollowUp } from './priorityConflict';
 
 const topics=['sets','aerobic','shortest','moves','distance','same','bodyweight'] as const;

@@ -23,7 +23,7 @@ For time per session, choose **45분** (45 minutes) or **1시간** (one hour), o
 
 If your available time varies, try “평소 40분, 가끔 한 시간도 가능해요” (Usually 40 minutes, sometimes an hour). The plan uses the usual 40 minutes. If the usual duration is unclear, choose a time from your answer or edit what you typed.
 
-If you see **아직 반영하지 않았어요** (Not applied yet), check the explanation below the input. Edit your answer and send it again or select an option. **입력 지우기** clears only the input field.
+If you see **아직 반영하지 않았어요** (Not applied yet), check the explanation below the input. Edit your answer and send it again or select an option. **입력 지우기** clears only the input field. Exercise, plan and comparison chats accept up to 160 characters per message. If a question is too long, the full draft stays in the field so you can split it into shorter messages.
 
 After selecting your experience, you can answer the remaining questions together by typing “월요일과 금요일 주 2회, 도구 없이 할게요” (Twice a week on Monday and Friday, without equipment). Choose **확인** for each correct suggestion or **모두 맞아요** to accept all.
 

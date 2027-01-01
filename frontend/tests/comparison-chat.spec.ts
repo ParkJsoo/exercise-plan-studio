@@ -1,3 +1,4 @@
+import { checkQuestionRecovery } from './chatComposer';
 import { expect, test, type Page } from '@playwright/test';
 import { comparisonAnswer, comparisonFacts, comparisonWarning } from '../src/studio/comparisonAnswers';
 import { blankMember, generatePlan, proposeAlternatives, type AlternativeRequest } from '../src/studio/model';
@@ -153,4 +154,9 @@ test('후보마다 독립된 대화에서 질문만 보내고 조건 수정, 취
   await expect(log).not.toContainText('기존 계획을 유지하면');
   await page.locator('.alternative-panel').getByRole('button',{name:'닫기',exact:true}).click();
   await expect(page.locator('.alternative-undo')).toHaveCount(0);
+});
+
+test('공백과 긴 질문을 잘라 보내지 않고 입력칸에서 바로 수정한다',async({page})=>{
+  const {chat,input}=await open(page);
+  await checkQuestionRecovery(chat,input,'비교 질문 보내기');
 });

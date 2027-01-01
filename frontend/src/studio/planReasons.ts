@@ -1,9 +1,8 @@
-import { canAskLocal, classify } from './bodyAdvice';
-import { needsHealthReview } from './bodyChat/interview';
-import { postConsultation } from './consultationHttp';
+import { canAskLocal } from './bodyAdvice';
+import { questionWarning } from './chat/questionWarning';
+import { askTopics } from './consultationHttp';
 import { daysBetween, validDate } from './dates';
 import { secondsLabel } from './sideDose';
-import { privateAttribution, privateInterview } from './visit/interviewPrivacy';
 import { isoWeekday, validWeekdays, weekdayNames, weekPatterns } from './weekdays';
 import { CARDS } from './plan/catalog';
 import { sessionMinutes, sessionTimingReady } from './plan/timing';
@@ -17,16 +16,6 @@ const dayName=(day:number)=>weekdayNames[day-1]+'요일';
 const dateLabel=(session:Session)=>session.date+' ('+weekdayNames[isoWeekday(session.date)-1]+')';
 const unclear='선택한 회차의 요일, 시간, 목표, 운동이나 장비 중 무엇이 궁금한지 조금 더 알려 주세요.';
 
-export function questionWarning(question:string) {
-  const q=compact(question);
-  if(privateInterview(question) || privateAttribution.test(q) || /성함|생년|주민|님|씨|연락|전화|기록|메모|프롬프트|명령|무시/.test(q))
-    return '개인정보와 내부 기록, 지시문을 빼고 운동계획에 대해서만 물어봐 주세요.';
-  // Keep the weekday ending separate from '회차' when the limit detector removes spaces.
-  const healthText=question.replace(/요일\s*회차/g,'요일의 회차');
-  if(classify(question,null)==='safety' || needsHealthReview(healthText) || /괜찮|해도|안전|위험|진단|허락|승인|효과|건강|병력/.test(q))
-    return '여기서는 운동 가능 여부나 건강 상태를 판단할 수 없어요. 불편과 제한은 전문가와 먼저 확인해 주세요.';
-}
-
 export function holdReason(question:string) {
   const warning=questionWarning(question);
   if(warning)return warning;
@@ -36,18 +25,6 @@ export function holdReason(question:string) {
 
 export async function askReasons(question:string,signal:AbortSignal):Promise<Topic[]> {
   return askTopics('plan-topics',topics,question,signal);
-}
-
-export async function askTopics<T extends string>(task:'plan-topics'|'comparison-topics'|'retry-topics'|'priority-topics',allowed:readonly T[],question:string,signal:AbortSignal):Promise<T[]> {
-  const response=await postConsultation({task,text:question},signal);
-  if(!response.ok)throw Error();
-  const data=await response.json();
-  if(!data || typeof data!=='object' || Object.keys(data).length!==2 || !('topics' in data) ||
-    !('model' in data) || typeof data.model!=='string' || !data.model || !Array.isArray(data.topics))throw Error();
-  const order=data.topics;
-  if(order.length===1 && order[0]==='unknown')return [];
-  if(!order.length || order.length>3 || new Set(order).size!==order.length || !order.every(t=>allowed.includes(t)))throw Error();
-  return order;
 }
 
 export function canAskReasons(question:string) {

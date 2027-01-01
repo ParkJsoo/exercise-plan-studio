@@ -6,7 +6,8 @@ import { weekForMove } from './plan/weekly';
 import type { Alternative, AlternativeRequest, Member, Plan } from './plan/types';
 import { isoWeekday, validWeekdays } from './weekdays';
 import { validDate } from './dates';
-import { askTopics, questionWarning } from './planReasons';
+import { askTopics } from './consultationHttp';
+import { questionWarning } from './chat/questionWarning';
 
 const topics=['reason','adjust','time','volume','equipment','schedule','manual'] as const;
 type Topic=typeof topics[number];

@@ -4,7 +4,8 @@ import { CARDS } from './plan/catalog';
 import { sessionMinutes, sessionTimingReady } from './plan/timing';
 import { secondsLabel } from './sideDose';
 import { isoWeekday, weekdayNames } from './weekdays';
-import { questionWarning, type Context } from './planReasons';
+import type { Context } from './planReasons';
+import { questionWarning } from './chat/questionWarning';
 
 // Only complete requests for one comparison are accepted. No question text,
 // health assertion, dose approval or editable plan crosses this boundary.

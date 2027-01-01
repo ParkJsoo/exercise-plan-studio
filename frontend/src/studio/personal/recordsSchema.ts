@@ -1,3 +1,4 @@
+import { QUESTION_LIMIT } from '../chat/question';
 import { topics } from '../bodyAdvice';
 import { conditional } from '../bodyChat/concerns';
 import { fields, planFields } from '../bodyChat/fields';
@@ -7,7 +8,7 @@ import type { RecordEntry } from './records';
 
 const turn=s.object({
   planField:s.optional(s.enumeration(...planFields)),
-  question:s.string(160),method:s.short,answer:s.text,
+  question:s.string(QUESTION_LIMIT),method:s.short,answer:s.text,
   topic:s.enumeration(...topics,'check','restriction','safety','exercise','range','finish','overview'),
 });
 const session=s.object({

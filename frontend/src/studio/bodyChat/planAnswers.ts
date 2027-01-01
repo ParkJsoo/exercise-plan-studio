@@ -1,3 +1,4 @@
+import { QUESTION_LIMIT } from '../chat/question';
 import { weekdayNames } from '../weekdays';
 
 import type { PlanField } from './fields';
@@ -69,7 +70,7 @@ function single(text:string,asked?:PlanField):[PlanField,string]|undefined {
 // Consume complete clauses only. If a qualifier or conflicting value remains,
 // don't offer a partial interpretation of the statement for confirmation.
 export function parsePlanAnswers(text:string,asked?:PlanField):Proposals {
-  if(!text.trim() || text.length>160)return {};
+  if(!text.trim() || text.length>QUESTION_LIMIT)return {};
   if(asked==='equipment' && /^(?:없음|없어요|없습니다)$/.test(compact(text)))return {equipment:'장비 없음'};
   const result:Proposals={};
   let rest=text.trim().replace(/가능하고/g,'가능,').replace(/있고/g,'있어요,')

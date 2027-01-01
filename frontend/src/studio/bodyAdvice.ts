@@ -1,3 +1,4 @@
+import { QUESTION_LIMIT } from './chat/question';
 import { privateAttribution, privateInterview } from './visit/interviewPrivacy';
 import { introduction } from './visit/requestHold';
 import { metricName, measurementWarning, type BodyMeasurement } from './bodyMeasurement';
@@ -63,7 +64,7 @@ export function classify(text: string, body: BodyMeasurement | null, previous?: 
 // The model only proposes a glossary entry. It cannot supply measurements or advice.
 export function canAskLocal(text: string, topic: Topic) {
   if (privateInterview(text) || privateAttribution.test(text.replace(/\s/g,'')) || introduction.test(text)) return false;
-  return topics.some(item => item === topic) && /^[가-힣 ?!.,%]{2,160}$/.test(text)
+  return topics.some(item => item === topic) && text.length<=QUESTION_LIMIT && /^[가-힣 ?!.,%]{2,}$/.test(text)
     && !/생년|주민|성명|이름|전화|연락|주소|성함|님|씨|비밀|비공개|메모|기록|제한|명령|무시|프롬프트/.test(text.replace(/\s/g,''));
 }
 export function explain(topic: Topic, body: BodyMeasurement | null): string {

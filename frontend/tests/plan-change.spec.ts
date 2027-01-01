@@ -1,3 +1,4 @@
+import { checkQuestionRecovery } from './chatComposer';
 import {walkTime,setWalkTime} from './planTools';
 import {expect,test,type Page} from '@playwright/test';
 import {blankMember} from '../src/studio/plan/member';
@@ -239,4 +240,9 @@ for(const width of [390,834,1366])test(width+'px · 묶음 요청을 확인하�
   await expect(prompt).toHaveCount(0);
   await expect(preview).toHaveCount(0);
   expect(sent).toEqual([]);
+});
+
+test('공백과 긴 질문을 잘라 보내지 않고 입력칸에서 바로 수정한다',async({page})=>{
+  const {chat,input}=await openChat(page);
+  await checkQuestionRecovery(chat,input,'묻기');
 });

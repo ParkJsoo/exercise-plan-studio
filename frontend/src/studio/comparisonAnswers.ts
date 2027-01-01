@@ -3,7 +3,8 @@ import { briefMinutes, comparisonChanges, impactTotals } from './impactTotals';
 import { CARDS } from './plan/catalog';
 import type { Alternative, Exercise, Member, Plan, Session } from './plan/types';
 import { changedIntervals } from './plan/weekly';
-import { askTopics, questionWarning } from './planReasons';
+import { askTopics } from './consultationHttp';
+import { questionWarning } from './chat/questionWarning';
 
 const topics=['difference','benefit','cost','keep','time','dose','week','original'] as const;
 export type Focus=typeof topics[number];

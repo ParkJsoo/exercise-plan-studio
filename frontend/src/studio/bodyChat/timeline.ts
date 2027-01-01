@@ -1,3 +1,4 @@
+import { QUESTION_LIMIT } from '../chat/question';
 import rules from '../../../../data/consultation-history.json' with {type:'json'};
 import { aboutSomeoneElse } from './history';
 import { setting } from '../bodyAdvice';
@@ -73,7 +74,7 @@ export function exerciseTimeline(text:string):Timeline|undefined {
   const mixed=sentences.find(s=>boundary.test(s) && sport.test(compact(s)));
   if(!mixed)return;
   const unclear={kind:'unclear'} as const;
-  if(sentences.length>2 || text.length>160 || signals(text).privateNote || aboutSomeoneElse(text))return unclear;
+  if(sentences.length>2 || text.length>QUESTION_LIMIT || signals(text).privateNote || aboutSomeoneElse(text))return unclear;
   const parts=mixed.split(boundary);
   const [left,right]=parts;
   if(parts.length!==2 || !left || !right)return unclear;

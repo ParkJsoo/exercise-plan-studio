@@ -63,19 +63,6 @@ body:has(.body-chat[open]) { overflow:hidden }
 .bc-inline label { display:block; margin-bottom:6px; font-size:15px; font-weight:600 }
 .studio .bc-inline .bc-compose button { padding-inline:16px; border-radius:14px }
 .studio .body-chat .bc-inline p[role=status] { margin-top:6px; color:var(--accent); font-size:15px }
-.bc-feedback {
-  display:grid; grid-template-columns:auto 1fr auto; align-items:start; gap:8px;
-  margin-top:10px; border-radius:12px; background:#fff5df; color:#703c0a; padding:10px 12px;
-}
-.bc-feedback svg { margin-top:3px }
-.studio .body-chat .bc-feedback p[role=status] { color:inherit; margin:0; line-height:1.55; font-size:15px; word-break:keep-all; overflow-wrap:anywhere }
-.bc-feedback b { display:block }
-.studio .body-chat .bc-feedback button { color:inherit; background:transparent; border:0; text-decoration:underline; padding:0 6px; font-size:14px }
-.studio .bc-compose input[aria-invalid=true] { border-color:#ad6717 }
-@media(max-width:550px){
-  .bc-feedback { grid-template-columns:auto 1fr; row-gap:0; padding-bottom:4px }
-  .bc-feedback button { grid-column:2; justify-self:start }
-}
 .bc-settings { padding-inline:var(--gutter); flex-shrink:0 }
 .bc-settings label { display:flex; width:fit-content; align-items:center; gap:8px; min-height:var(--target); font-size:14px; cursor:pointer }
 .studio .bc-settings input[type=checkbox] { margin:0 }
