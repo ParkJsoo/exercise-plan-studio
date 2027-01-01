@@ -10,7 +10,7 @@ import httpx
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from .local_http import consultation_body, reply, while_connected
+from .local_http import consultation_payload, consultation_text, reply, while_connected
 from .local_model import MODEL, generate
 from . import body_question, plan_question
 from . import consultation_agent as agent
@@ -21,7 +21,7 @@ from . import consultation_location as location
 from .consultation_requests import request_hold, separate_question
 from tools.check_answer import library
 
-router = APIRouter()
+router = APIRouter(prefix="/api/v1/consultation")
 NEXT_TIMEOUT_SECONDS = 2
 HISTORY_TIMEOUT_SECONDS = 5
 AGENT_TIMEOUT_SECONDS = 12
@@ -70,17 +70,17 @@ async def compose(text: str) -> tuple[dict, str]:
     return writing.wording(text, content), model
 
 
-@router.post("/api/v1/consultation/excerpts")
+@router.post("/excerpts")
 async def excerpts(request: Request) -> JSONResponse:
     return await assist(request, "excerpts")
 
 
-@router.post("/api/v1/consultation/wording")
+@router.post("/wording")
 async def wording(request: Request) -> JSONResponse:
     return await assist(request, "wording")
 
 
-@router.get("/api/v1/consultation/library")
+@router.get("/library")
 def evidence_library() -> JSONResponse:
     # No member data is required for the browser to search the local catalogue.
     try:
@@ -89,7 +89,7 @@ def evidence_library() -> JSONResponse:
         return reply(503)
 
 
-@router.post("/api/v1/consultation/locate")
+@router.post("/locate")
 async def locate(request: Request) -> JSONResponse:
     return await assist(request, "locate")
 
@@ -120,74 +120,50 @@ async def run_inference(timeout: float, operation: Callable[[], Awaitable[JSONRe
         slot.release()
 
 
-@router.post("/api/v1/consultation/body-topic", include_in_schema=False)
-async def body_topic(request: Request) -> JSONResponse:
-    return await explain_topics(request, kind="body")
-
-
-@router.post("/api/v1/consultation/plan-topics", include_in_schema=False)
-async def plan_topics(request: Request) -> JSONResponse:
-    return await explain_topics(request, kind="plan")
-
-
-@router.post("/api/v1/consultation/comparison-topics", include_in_schema=False)
-async def comparison_topics(request: Request) -> JSONResponse:
-    return await explain_topics(request, kind="comparison")
-
-
-@router.post("/api/v1/consultation/retry-topics", include_in_schema=False)
-async def retry_topics(request: Request) -> JSONResponse:
-    return await explain_topics(request, kind="retry")
-
-
-@router.post("/api/v1/consultation/priority-topics", include_in_schema=False)
-async def priority_topics(request: Request) -> JSONResponse:
-    return await explain_topics(request, kind="priority")
-
-
-async def explain_topics(
-    request: Request, *, kind: Literal["body", "plan", "comparison", "retry", "priority"]
-) -> JSONResponse:
-    raw = await consultation_body(request, "text/plain")
-    if isinstance(raw, JSONResponse):
-        return raw
-    try:
-        question = raw.decode().strip()
-    except UnicodeError:
-        return reply(400)
+async def explain_topics(request: Request, topics: plan_question.TopicSet | None = None) -> JSONResponse:
+    question = await consultation_text(request)
+    if isinstance(question, JSONResponse):
+        return question
     if not body_question.permitted(question):
         return reply(422)
 
     async def classify() -> JSONResponse:
-        prompt, schema, allowed = {
-            "body": (body_question.PROMPT, body_question.SCHEMA, None),
-            "plan": (plan_question.PROMPT, plan_question.SCHEMA, plan_question.TOPICS),
-            "comparison": (plan_question.COMPARISON_PROMPT, plan_question.COMPARISON_SCHEMA,
-                           plan_question.COMPARISON_TOPICS),
-            "retry": (plan_question.RETRY_PROMPT, plan_question.RETRY_SCHEMA, plan_question.RETRY_TOPICS),
-            "priority": (plan_question.PRIORITY_PROMPT, plan_question.PRIORITY_SCHEMA,
-                         plan_question.PRIORITY_TOPICS),
-        }[kind]
+        prompt = topics.prompt if topics else body_question.PROMPT
+        schema = topics.schema if topics else body_question.SCHEMA
         content, model = await while_connected(request, lambda: generate(
             question, prompt, schema, write=True, verify_completion=True))
-        if allowed is not None:
-            return reply(200, topics=plan_question.parse(content, allowed), model=model)
-        return reply(200, topic=body_question.parse(content), model=model)
+        result = topics.result(content) if topics else {"topic": body_question.parse(content)}
+        return reply(200, model=model, **result)
 
     return await run_inference(10, classify)
 
 
-@router.post("/api/v1/consultation/agent", include_in_schema=False)
+@router.post("/body-topic", include_in_schema=False)
+async def body_topic(request: Request) -> JSONResponse:
+    return await explain_topics(request)
+
+
+def register_topics(path: str, topics: plan_question.TopicSet) -> None:
+    # Keep the vocabulary server-side and expose only literal routes.
+    @router.post("/" + path, name=path.replace("-", "_"), include_in_schema=False)
+    async def handler(request: Request) -> JSONResponse:
+        return await explain_topics(request, topics)
+
+
+register_topics("plan-topics", plan_question.PLAN)
+register_topics("comparison-topics", plan_question.COMPARISON)
+register_topics("retry-topics", plan_question.RETRY)
+register_topics("priority-topics", plan_question.PRIORITY)
+
+
+@router.post("/agent", include_in_schema=False)
 async def choose_tool(request: Request) -> JSONResponse:
-    raw = await consultation_body(request, "application/json")
-    if isinstance(raw, JSONResponse):
-        return raw
     try:
-        task = agent.parse(raw)
-    except (ValueError, RecursionError):
-        return reply(400)
+        task = await consultation_payload(request, "application/json", agent.parse)
     except agent.Withheld:
         return reply(422)
+    if isinstance(task, JSONResponse):
+        return task
 
     async def decide() -> JSONResponse:
         lib = await asyncio.to_thread(library) if task.ids else None
@@ -200,15 +176,11 @@ async def choose_tool(request: Request) -> JSONResponse:
     return await run_inference(AGENT_TIMEOUT_SECONDS, decide)
 
 
-@router.post("/api/v1/consultation/next", include_in_schema=False)
+@router.post("/next", include_in_schema=False)
 async def next_question(request: Request) -> JSONResponse:
-    raw = await consultation_body(request, "application/json")
-    if isinstance(raw, JSONResponse):
-        return raw
-    try:
-        turn = followup.read_turn(raw)
-    except (ValueError, RecursionError):
-        return reply(400)
+    turn = await consultation_payload(request, "application/json", followup.read_turn)
+    if isinstance(turn, JSONResponse):
+        return turn
     if not followup.permitted(turn):
         return reply(422)
 
@@ -225,13 +197,9 @@ async def next_question(request: Request) -> JSONResponse:
 async def assist(request: Request, task: Literal["wording", "locate", "excerpts"]) -> JSONResponse:
     write = task == "wording"
     locate_question = task == "locate"
-    raw = await consultation_body(request, "text/plain")
-    if isinstance(raw, JSONResponse):
-        return raw
-    try:
-        text = raw.decode().strip()
-    except UnicodeError:
-        return reply(400)
+    text = await consultation_text(request)
+    if isinstance(text, JSONResponse):
+        return text
     if not text or len(text) > (280 if locate_question else 1000):
         return reply(400)
     if signals.PRIVATE.search(signals.compact(text)) or (write and signals.PERSON.search(text)):

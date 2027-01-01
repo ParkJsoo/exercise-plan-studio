@@ -1,4 +1,5 @@
 """Arrange verified explanations without sending plan data to the model."""
+from dataclasses import dataclass
 import json
 
 from .consultation_json import unique_object
@@ -76,12 +77,6 @@ def schema(topics: tuple[str, ...]) -> dict:
                                     "items": {"enum": list(topics)}}}}
 
 
-SCHEMA = schema(TOPICS)
-COMPARISON_SCHEMA = schema(COMPARISON_TOPICS)
-RETRY_SCHEMA = schema(RETRY_TOPICS)
-PRIORITY_SCHEMA = schema(PRIORITY_TOPICS)
-
-
 def parse(content: str, allowed: tuple[str, ...] = TOPICS) -> list[str]:
     result = json.loads(content, object_pairs_hook=unique_object)
     if not isinstance(result, dict) or set(result) != {"topics"}:
@@ -92,3 +87,23 @@ def parse(content: str, allowed: tuple[str, ...] = TOPICS) -> list[str]:
             or ("unknown" in topics and len(topics) > 1)):
         raise ValueError
     return topics
+
+
+@dataclass(frozen=True)
+class TopicSet:
+    """One vocabulary governs both model generation and response validation."""
+    prompt: str
+    allowed: tuple[str, ...]
+
+    @property
+    def schema(self) -> dict:
+        return schema(self.allowed)
+
+    def result(self, content: str) -> dict[str, list[str]]:
+        return {"topics": parse(content, self.allowed)}
+
+
+PLAN = TopicSet(PROMPT, TOPICS)
+COMPARISON = TopicSet(COMPARISON_PROMPT, COMPARISON_TOPICS)
+RETRY = TopicSet(RETRY_PROMPT, RETRY_TOPICS)
+PRIORITY = TopicSet(PRIORITY_PROMPT, PRIORITY_TOPICS)
