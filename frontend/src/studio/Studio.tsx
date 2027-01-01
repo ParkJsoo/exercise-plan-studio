@@ -385,14 +385,20 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
     else movePanel('work', 'plan', finding.planField === 'source' ? '.source-review' : finding.planField === 'period' ? '.period-notes' : '.plan-editor');
   }
   function startAlternative(...args:Parameters<typeof comparison.start>) {
+    if(typeof args[0]==='object' && pendingChoice())return false;
     setPendingSource(null);
     const selector=comparison.start(...args);
     if (selector) movePanel('work','plan',selector);
+    return !!selector;
   }
   function runReview(next = plan) { if(pendingChoice())return; if (next) { setReview(reviewPlan(member, next, bodyRevision)); setProfessionalChecked(false); setMessage(''); } }
   function chooseAlternative(option:Alternative,goToReview:boolean) {
     if(pendingChoice())return;
     if (!plan) return;
+    if(comparison.chatDay && comparison.chatDay!==seoulDate()){
+      setError('날짜가 바뀌었습니다. 대상 회차와 비교 조건을 다시 확인하세요.');
+      return;
+    }
     const next=applyAlternative(member,plan,option,bodyRevision);
     setPrevious(plan); setPlan(next); closeComparison(); runReview(next);
     if (!goToReview) { movePanel('work','plan','.alternative-undo'); return; }
@@ -544,8 +550,8 @@ function PlanStudio({ entry,onVisit,onNew,onArchive,initial,unsavedVisit,back,re
   // Panel visibility and reviewer input do not change the schedule or editor callbacks.
   const originalDraft=!!plan && ((plan===initial?.plan && member===initial.member) || draftInputs.get(plan)?.member===member);
   const editor=useMemo(()=>plan && (
-    <PlanEditor key={`${plan.id}-${workspaceEpoch}`} plan={plan} member={member} originalDraft={originalDraft} rehab={member.rehab !== null || member.goal === 'rehab' || plan.goal === 'rehab'} selectedId={selectedId} focusTarget={focusTarget} onFocusHandled={() => setFocusTarget(null)} onSelect={id=>{ if(!id || id!==alternativeRequest?.sessionId) closeComparison(); setSelectedId(id); }} onEdit={changePlan} onAlternative={startAlternative} />
-  ),[plan,member,workspaceEpoch,selectedId,focusTarget,alternativeRequest,bodyRevision,originalDraft]);
+    <PlanEditor key={`${plan.id}-${workspaceEpoch}`} plan={plan} member={member} originalDraft={originalDraft} comparisonOpen={!!alternativeRequest} rehab={member.rehab !== null || member.goal === 'rehab' || plan.goal === 'rehab'} selectedId={selectedId} focusTarget={focusTarget} onFocusHandled={() => setFocusTarget(null)} onSelect={id=>{ if(!id || id!==alternativeRequest?.sessionId) closeComparison(); setSelectedId(id); }} onEdit={changePlan} onAlternative={startAlternative} />
+  ),[plan,member,workspaceEpoch,selectedId,focusTarget,alternativeRequest,bodyRevision,originalDraft,choicePending,today]);
   const workMember=useMemo(()=>step==='work' && plan &&
     <MemberEditor key={workspaceEpoch} onPendingChange={setChoicePending} period={plan} member={member} onChange={modifyMember}/>,
     [step,plan,member,workspaceEpoch]);

@@ -17,7 +17,7 @@ const dayName=(day:number)=>weekdayNames[day-1]+'요일';
 const dateLabel=(session:Session)=>session.date+' ('+weekdayNames[isoWeekday(session.date)-1]+')';
 const unclear='선택한 회차의 요일, 시간, 목표, 운동이나 장비 중 무엇이 궁금한지 조금 더 알려 주세요.';
 
-export function holdReason(question:string) {
+export function questionWarning(question:string) {
   const q=compact(question);
   if(privateInterview(question) || privateAttribution.test(q) || /성함|생년|주민|님|씨|연락|전화|기록|메모|프롬프트|명령|무시/.test(q))
     return '개인정보와 내부 기록, 지시문을 빼고 운동계획에 대해서만 물어봐 주세요.';
@@ -25,7 +25,12 @@ export function holdReason(question:string) {
   const healthText=question.replace(/요일\s*회차/g,'요일의 회차');
   if(classify(question,null)==='safety' || needsHealthReview(healthText) || /괜찮|해도|안전|위험|진단|허락|승인|효과|건강|병력/.test(q))
     return '여기서는 운동 가능 여부나 건강 상태를 판단할 수 없어요. 불편과 제한은 전문가와 먼저 확인해 주세요.';
-  if(/바꿔|수정해|추가해|빼줘|늘려|줄여|확정해|삭제해/.test(q))
+}
+
+export function holdReason(question:string) {
+  const warning=questionWarning(question);
+  if(warning)return warning;
+  if(/바꿔|수정해|추가해|빼줘|늘려|줄여|확정해|삭제해/.test(compact(question)))
     return '대화로 계획이 바뀌지는 않아요. 전문가와 회차를 편집하고 다시 검토해 주세요.';
 }
 

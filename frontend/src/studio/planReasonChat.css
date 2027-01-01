@@ -43,3 +43,17 @@
   .studio .reason-prompts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .studio .reason-prompts button {width:100%;padding:5px}
 }
+.studio .change-request {
+  display:grid;
+  gap:6px;
+  padding:12px;
+  border:1px solid #9ac4ad;
+  background:#e5f2e9;
+  border-radius:10px;
+}
+.studio .change-request p {font-size:14px}
+.studio .change-request .button-row {margin-top:4px}
+.studio .reason-prompts button:last-child {color:#205746;background:#e3efea}
+@container sheet (max-width:480px) {
+  .studio .reason-prompts button:last-child {grid-column:1/-1}
+}

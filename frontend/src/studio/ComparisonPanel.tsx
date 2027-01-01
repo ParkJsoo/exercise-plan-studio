@@ -141,7 +141,11 @@ export function ComparisonPanel({member,plan,comparison,close,focus,attempt,choo
       search();
       focus('.alternative-results');
     })} disabled={!ready}>대안 찾기</button>
-    {alternatives && <div className="alternative-results" tabIndex={-1}>
+    {comparison.changedDay && <div className="studio-notice">
+      <p role="status">대화 후 날짜가 바뀌었어요. {alternativeSession?.date} 회차와 비교 조건을 다시 확인해 주세요.</p>
+      <button type="button" onClick={comparison.recheckDate}>날짜와 조건 확인 후 다시 비교</button>
+    </div>}
+    {!comparison.changedDay && alternatives && <div className="alternative-results" tabIndex={-1}>
       <div className="comparison-header">
         <div>
           <h4 aria-live="polite">{spacing?'기존 간격을 유지하는 후보 없음':'비교 가능한 대안 '+alternatives.length+'개'}</h4>

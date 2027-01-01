@@ -1,14 +1,18 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronDown, MessageCircleQuestion } from 'lucide-react';
 import { localDevice } from './consultationHttp';
-import { askReasons, canAskReasons, explainPlan, holdReason, questionDays, type Context } from './planReasons';
+import { askReasons, canAskReasons, explainPlan, questionDays, type Context } from './planReasons';
+import { planChange, type ChatChange } from './planChange';
+import { seoulDate } from './dates';
 import './planReasonChat.css';
 
 type Turn={days:number[]|null;question:string;lines:string[];source:string};
 const prompts=['왜 이 요일인가요?', '시간은 어떻게 나눴나요?', '목표가 어떻게 반영됐나요?', '왜 이 운동들인가요?'];
 
-export function PlanReasonChat(context:Context) {
-  const {plan,member,session,original}=context;
+export function PlanReasonChat(context:Context & {today:string;comparisonOpen:boolean;compare:(change:ChatChange)=>boolean}) {
+  const {plan,member,session,original,today}=context;
+  const [pending,setPending]=useState<ChatChange|'minutes'>();
+  const confirmation=useRef<HTMLDivElement>(null);
   const [text,setText]=useState('');
   const [ai,setAI]=useState(false);
   const [busy,setBusy]=useState(false);
@@ -19,17 +23,25 @@ export function PlanReasonChat(context:Context) {
   // A restored or undone plan may reuse IDs. Bind replies to the actual inputs.
   useLayoutEffect(()=>{
     setTurns([]);
+    setPending(undefined);
     setNotice('');
     setBusy(false);
     return ()=>{
       request.current?.abort();
       request.current=null;
     };
-  },[plan,member,session,original]);
+  },[plan,member,session,original,today]);
   useLayoutEffect(()=>{
     const panel=log.current;
     if(panel?.lastElementChild)panel.scrollTop=panel.lastElementChild.getBoundingClientRect().top-panel.getBoundingClientRect().top+panel.scrollTop-8;
   },[turns]);
+
+  useLayoutEffect(()=>{
+    // WebKit can scroll the previously focused session between pointer down and up.
+    if(!pending || pending==='minutes')return;
+    confirmation.current?.focus({preventScroll:true});
+    confirmation.current?.scrollIntoView({block:'nearest'});
+  },[pending]);
 
   function cancel(){
     if(!request.current)return;
@@ -43,8 +55,16 @@ export function PlanReasonChat(context:Context) {
     const question=input.trim();
     if(!question || request.current)return;
     setNotice('');
-    const hold=holdReason(question);
-    if(hold){setNotice(hold);return;}
+    const reply=planChange(context,question,today,pending==='minutes');
+    setPending(undefined);
+    if(reply){
+      if(!reply.change && !reply.askMinutes){setNotice(reply.message);return;}
+      const turn:Turn={question,source:'변경 요청 · 적용 전',days:[],lines:[reply.message]};
+      setTurns(previous=>[...previous.slice(-9),turn]);
+      setPending(reply.change??'minutes');
+      setText('');
+      return;
+    }
     let source='초안 대조';
     let order:Awaited<ReturnType<typeof askReasons>>=[];
     let retry=false;
@@ -74,8 +94,22 @@ export function PlanReasonChat(context:Context) {
     else setNotice('질문을 다시 보내거나 AI를 끄고 이어가세요.');
   }
 
+  function openComparison(){
+    if(!pending || pending==='minutes' || context.comparisonOpen)return;
+    if(today!==seoulDate()){
+      setPending(undefined);
+      setNotice('날짜가 바뀌었어요. 회차를 확인하고 다시 요청해 주세요.');
+      return;
+    }
+    try {
+      if(context.compare(pending))setPending(undefined);
+    } catch {
+      setNotice('대안을 열지 못했어요. 조건을 확인하고 다시 시도해 주세요.');
+    }
+  }
+
   return <details className="plan-reasons no-print" onToggle={e=>{if(!e.currentTarget.open)cancel();}}>
-    <summary><MessageCircleQuestion size={19} aria-hidden="true"/>운동계획 선정 이유 묻기<ChevronDown size={18} aria-hidden="true"/></summary>
+    <summary><MessageCircleQuestion size={19} aria-hidden="true"/>운동계획 선정 이유 묻기 · 변경 요청<ChevronDown size={18} aria-hidden="true"/></summary>
     <div className="reason-body">
       <p><strong>{session.date || '날짜 미확인'}</strong> · 선택한 회차 기준이에요. 회차나 초안, 회원 정보가 바뀌면 대화가 지워져요.</p>
       <div role="log" aria-label="운동계획 설명" ref={log}>
@@ -85,20 +119,33 @@ export function PlanReasonChat(context:Context) {
           {lines.map((line,j)=><p key={j}>{line}</p>)}
         </div>)}
       </div>
-      <div className="reason-prompts">{prompts.map(prompt=>
+      {pending ? <div ref={confirmation} tabIndex={-1} className="change-request" role="group" aria-label="변경 요청 확인">
+        <strong>{session.date} · {pending==='minutes'?'목표 시간 입력':pending.scope==='week'?'선택한 회차가 속한 주':'선택한 회차만'}</strong>
+        {pending!=='minutes' && <p>{context.comparisonOpen?'열어 둔 비교 조건을 보존했어요. 위의 대안 비교를 닫고 다시 시도하세요.':
+          '대안을 선택해 적용하기 전까지 계획은 그대로예요.'}</p>}
+        <div className="button-row">
+          {pending!=='minutes' && <button type="button" className="primary" disabled={context.comparisonOpen}
+            onClick={openComparison}>대안 비교 열기</button>}
+          <button type="button" onClick={()=>{
+            setPending(undefined);
+            setNotice('요청을 취소했어요. 계획은 그대로예요.');
+          }}>요청 취소</button>
+        </div>
+      </div> : <div className="reason-prompts">{[...prompts,'운동 시간을 줄여 줘'].map(prompt=>
         <button type="button" key={prompt} disabled={busy || !!text.trim()} onClick={()=>{setText(prompt);void submit(prompt);}}>{prompt}</button>)}
-      </div>
+      </div>}
+      {!pending && !turns.length && <p>“걷기를 바꿔 줘”, “유산소를 3분 늘려 줘”, “주간 일정을 바꿔 줘”처럼 요청할 수 있어요.</p>}
       {localDevice() && <label className="check-line"><input type="checkbox" checked={ai}
         onChange={e=>{cancel();setAI(e.target.checked);}}/>이 기기의 AI로 설명 고르기</label>}
-      {ai && <p>현재 질문만 로컬 AI에 보내요. 이름이나 건강 정보는 빼 주세요. 숫자가 든 질문은 여기서 바로 답해요.</p>}
+      {ai && <p>설명 질문만 로컬 AI에 보내요. 이름이나 건강 정보는 빼 주세요. 숫자가 든 질문과 인식한 변경 요청은 여기서 처리해요.</p>}
       <form onSubmit={e=>{e.preventDefault();void submit(text);}}>
-        <input type="text" aria-label="운동계획 질문" autoComplete="off" maxLength={160} placeholder="왜 이날 걷기가 있나요?"
-          value={text} readOnly={busy} onChange={e=>{setText(e.target.value);setNotice('');}}/>
+        <input type="text" aria-label="운동계획 질문" autoComplete="off" maxLength={160} placeholder={pending==='minutes'?'예) 15분':'예) 15분으로 줄여 줘'}
+          value={text} readOnly={busy} onChange={e=>{setText(e.target.value);setNotice('');if(pending!=='minutes')setPending(undefined);}}/>
         {busy ? <button key="cancel" type="button" onClick={cancel}>취소</button> :
           <button key="send" className="primary" type="submit" disabled={!text.trim()}>묻기</button>}
       </form>
       <p role="status">{busy?'질문에 맞는 설명을 고르고 있어요.':notice}</p>
-      {turns.length>0 && <button type="button" disabled={busy} onClick={()=>{setTurns([]);setNotice('');}}>대화 지우기</button>}
+      {turns.length>0 && <button type="button" disabled={busy} onClick={()=>{setTurns([]);setNotice('');setPending(undefined);}}>대화 지우기</button>}
     </div>
   </details>;
 }

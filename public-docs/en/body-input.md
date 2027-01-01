@@ -41,11 +41,17 @@ Select at least one exercise answer, then choose **전문가와 함께 보기 �
 
 ## Ask about the draft schedule and exercises
 
-In the professional workspace, select a session in an automatically generated non-rehabilitation plan and open **운동계획 선정 이유 묻기**. Ask “왜 월요일과 금요일에 걷기가 들어갔어?” (Why is walking scheduled on Monday and Friday?), then “그럼 시간은?” (What about the duration?). Weekdays refer to the plan week containing the selected session. Select another session to discuss a different week.
+In the professional workspace, select a session in an automatically generated non-rehabilitation plan and open **운동계획 선정 이유 묻기 · 변경 요청**. Ask “왜 월요일과 금요일에 걷기가 들어갔어?” (Why is walking scheduled on Monday and Friday?), then “그럼 시간은?” (What about the duration?). Weekdays refer to the plan week containing the selected session. Select another session to discuss a different week.
 
 With **이 기기의 AI로 설명 고르기** enabled, the local model receives only the current question and selects explanation topics and their order. Leave out names and health information. The browser compares the draft with the current inputs to explain dates, movement purposes, equipment, available versus estimated time and the goal. Basic explanations work for questions containing digits and when AI is unavailable. You can resend a question after cancellation or a connection failure.
 
 After an edit or reopening a saved plan, the app avoids inferring the original reasons. Changing the session, draft or client information clears previous replies. The conversation stays out of saved records and client materials. Chat cannot edit a plan or grant exercise clearance.
+
+### Open the comparison from chat
+
+Make one request at a time. Try “15분으로 줄여 줘” (shorten this session to 15 minutes), “걷기를 바꿔 줘” (replace walking), or “유산소를 3분 늘려 줘” (add up to three minutes of aerobic activity). Use “주간 일정을 바꿔 줘” to move the selected plan week's sessions together. If you select **운동 시간을 줄여 줘**, reply with the target duration for the whole session, such as “15분”.
+
+The browser recognizes supported Korean phrases and prepares comparison criteria even when AI is off. Check the date and criteria, then select **대안 비교 열기**. You can adjust the criteria or close the comparison. The draft changes only when you apply a candidate. The usual review and confirmation steps still apply. To change a different session, select it first.
 
 ## Input and confirmation
 

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useReducer } from 'react';
+import type { ChatChange } from './planChange';
 import { editionState } from './plan/evidence';
 import { comparisonGoal, comparisonReducer } from './comparisonState';
 import { sessionEnvironment } from './sessionEquipment';
@@ -7,8 +8,10 @@ import { aerobicConfirmation, differentStart, compareAlternatives, proposeAltern
 
 export function useComparison(member:Member,plan:Plan|null,bodyRevision:number,goalLabel:string,setError:(value:string)=>void,today:string) {
   const [state,dispatch]=useReducer(comparisonReducer,null);
+  const chatDay=state?.chatDay;
+  const changedDay=!!chatDay && chatDay!==today;
   const edition=editionState(today);
-  useLayoutEffect(()=>dispatch({type:'invalidate'}),[edition]);
+  useLayoutEffect(()=>dispatch({type:'invalidate'}),[edition,changedDay]);
   const alternativeRequest=state?.request;
   const manual=!!state?.manual;
   const alternatives=state?.results?.options??null;
@@ -20,7 +23,7 @@ export function useComparison(member:Member,plan:Plan|null,bodyRevision:number,g
     (!alternativeSession || !sessionTimingReady(alternativeSession,member.rehab));
   const needsNewEquipment=alternativeRequest?.objective==='replace_exercise' && alternativeRequest.reason.trim()==='장비 변경' &&
     (!alternativeRequest.targetEquipment || alternativeRequest.targetEquipment===alternativeSession?.exercises.find(ex=>ex.id===alternativeRequest.exerciseId)?.equipment);
-  const ready=!manual && !needsNewEquipment && !!alternativeRequest && !needsSessionTiming && !!alternativeRequest.reason.trim() && !!alternativeRequest.goal.trim() &&
+  const ready=!changedDay && !manual && !needsNewEquipment && !!alternativeRequest && !needsSessionTiming && !!alternativeRequest.reason.trim() && !!alternativeRequest.goal.trim() &&
     (alternativeRequest.objective!=='extend_aerobic' || !!alternativeRequest.maxAddedAerobicMinutes);
   const confirmation=ready && plan && alternativeRequest?.objective==='extend_aerobic'
     ? aerobicConfirmation(member,plan,alternativeRequest) : undefined;
@@ -34,8 +37,15 @@ export function useComparison(member:Member,plan:Plan|null,bodyRevision:number,g
     },300);
     return ()=>window.clearTimeout(timer);
   },[ready,alternativeRequest,plan,alternatives,member,bodyRevision,spacingGoal,setError]);
-  function start(scope: AlternativeRequest['scope'], session: Session, exercise?: Exercise, useStart=false, extend=false, fitLimit=false) {
+  function start(input: AlternativeRequest['scope']|ChatChange, session: Session, exercise?: Exercise, useStart=false, extend=false, fitLimit=false) {
     if (!plan) return;
+    const change=typeof input==='object'?input:undefined;
+    const scope=typeof input==='string'?input:input.scope;
+    if (change) {
+      if(state || !plan.sessions.includes(session))return;
+      if(change.scope==='exercise')exercise=session.exercises.find(e=>e.id===change.exerciseId);
+      extend=change.objective==='extend_aerobic';
+    }
 
     if (useStart) {
       const request:AlternativeRequest={scope,sessionId:session.id,exerciseId:exercise?.id,
@@ -56,6 +66,16 @@ export function useComparison(member:Member,plan:Plan|null,bodyRevision:number,g
       ...(scope==='session' && sessionTimingReady(session,member.rehab)
         ? {targetMinutes:extend || fitLimit ? member.minutes??undefined : Math.max(1, Math.floor(sessionMinutes(session)*0.75))} : {}),
     };
+    if(change){
+      request.reason=change.scope==='week'?'주간 일정 변경 요청':change.scope==='exercise'?'운동 교체 요청':
+        change.objective==='shorten_session'?'회차 시간 단축 요청':'유산소 시간 추가 요청';
+      if(change.objective==='shorten_session')request.targetMinutes=change.targetMinutes;
+      if(change.objective==='extend_aerobic')request.maxAddedAerobicMinutes=change.maxAddedAerobicMinutes;
+      const spacingGoal=scope==='week'?comparisonGoal(goalLabel,'redistribute_week'):undefined;
+      const results=compareAlternatives(member,plan,request,bodyRevision,spacingGoal);
+      dispatch({type:'open',request,results,chatDay:today});
+      return '.alternative-results';
+    }
     const results=fitLimit?proposeAlternatives(member,plan,request,bodyRevision):null;
     dispatch({type:'open',request,results:results ? {options:results} : undefined});
     return results?'.alternative-results':'.alternative-panel';
@@ -79,7 +99,7 @@ export function useComparison(member:Member,plan:Plan|null,bodyRevision:number,g
     if (!plan || !ready || !alternativeRequest || alternatives) return;
     dispatch({type:'results',request:alternativeRequest,results:compareAlternatives(member,plan,alternativeRequest,bodyRevision,spacingGoal)});
   }
-  return {start,search,manual,editedGoal:state?.editedGoal,close:()=>dispatch({type:'close'}),showSpacing:()=>dispatch({type:'spacing'}),
+  return {start,search,manual,chatDay,changedDay,recheckDate:()=>dispatch({type:'invalidate',chatDay:today}),editedGoal:state?.editedGoal,close:()=>dispatch({type:'close'}),showSpacing:()=>dispatch({type:'spacing'}),
     alternativeRequest,alternatives,spacing,alternativeSession,needsNewEquipment,canCompareStart,
     needsSessionTiming,ready,confirmation,updateAlternative,selectAlternativeObjective};
 }
