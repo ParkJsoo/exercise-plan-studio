@@ -249,7 +249,7 @@ export function reply(state:Session, plan:Plan, assistance?:Assistance):Session 
   const topic = accepted ? choice : plan.topic;
   const method = accepted ? '로컬 AI가 고른 설명' : '기본 안내';
   let next=state.body && revoke ? measurement(state,null) : state;
-  let answer=explain(topic,next.body);
+  let answer=explain(topic,topic==='ratio' && /\d/.test(question.normalize('NFKC')) ? null : next.body);
   if(plan.safety || topic==='safety')next={...next,phase:'held',editing:undefined,pending:undefined,pendingConcerns:undefined,suggested:undefined};
   if(topic==='exercise') [next,answer]=exerciseReply(next,plan,assistance?.kind==='followup' ? assistance : undefined);
   const turn:Turn={question,topic,method,answer};

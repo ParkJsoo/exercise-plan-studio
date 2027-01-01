@@ -131,9 +131,10 @@ export function SaveSummary({session,enter,chooseAnswers}:{chooseAnswers:Ref<()=
           metricName(row.metric)+' '+row.value+row.unit).join(' · ')}</p>}
         {session.body && !measurementWarning(session.body) && <p>측정일과 수치를 선택하면 전문가와 만든 회원용 계획과 PDF에도 표시돼요.</p>}
         {choosing ? <>
-          <p>다음 단계는 전문가가 진행해요. 대화를 남기려면 먼저 ‘요약·저장’을 이용하세요.</p>
+          <p>선택한 답변은 전문가가 확인해요. 전체 상담을 개인 기록으로 남길 수도 있어요.</p>
           {!Object.keys(shared).length && <p role="status">운동 답변을 하나 이상 선택해 주세요.</p>}
-          <button type="button" className="ph-primary" disabled={!Object.keys(shared).length} onClick={()=>show('prepare')}>전문가와 운동계획 준비</button>
+          <button type="button" className="ph-primary" disabled={saving || !Object.keys(shared).length} onClick={()=>show('prepare')}>전문가와 운동계획 준비</button>
+          <button type="button" onClick={()=>show('summary')}>요약·저장</button>
         </> : <>
           <p>‘함께 보기’를 눌러도 개인 기록에 자동 저장되지 않아요.</p>
           <button type="button" disabled={saving || !Object.keys(shared).length} onClick={()=>show('review')}>전문가와 함께 보기</button>

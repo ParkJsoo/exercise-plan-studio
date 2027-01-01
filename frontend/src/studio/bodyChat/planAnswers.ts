@@ -20,7 +20,7 @@ export function weekdayValues(text:string):number[]|undefined {
   const q=compact(text).replace(/^(?:가능한)?요일[은이]?/,'').replace(available,'').replace(ending,'');
   if(/^주말만?$/.test(q))return [6,7];
   if(/^평일만?$/.test(q))return [1,2,3,4,5];
-  const parts=q.replace(/만$/,'').split(separator);
+  const parts=q.replace(/(?:에|에는|만)$/,'').split(separator);
   if(!parts.every(part=>/^(?:[월화수목금토일](?:요일)?)+$/.test(part)))return;
   const days=[...parts.join('').replace(/요일/g,'')].map(day=>weekdayNames.findIndex(name=>day===name)+1);
   if(new Set(days).size===days.length)return days.sort((a,b)=>a-b);
@@ -33,7 +33,7 @@ const gear=new Map([
   ['밴드','밴드'],['저항밴드','밴드'],['덤벨','덤벨'],['바벨','바벨'],
   ['스텝박스','스텝박스'],['메디슨볼','메디슨볼'],
 ]);
-const noGear=/^(?:운동)?(?:장비|기구|도구)[는은이가]?(?:없음|없어요|없습니다)$/;
+const noGear=/^(?:운동)?(?:장비|기구|도구)[는은이가]?(?:없음|없어요|없습니다|없이(?:도)?(?:운동)?(?:가능(?:해요|합니다)?|할수있어요|할수있습니다|해요|해볼게요)?)$/;
 export function equipmentValues(text:string):string[]|undefined {
   const q=compact(text);
   if(noGear.test(q) || /^(?:장비없이)?맨몸(?:으로)?만?(?:이요|요|이에요|입니다)?$/.test(q))return ['맨몸'];

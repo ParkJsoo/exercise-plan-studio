@@ -37,6 +37,8 @@ export function classify(text: string, body: BodyMeasurement | null, previous?: 
   const numbers = q.match(/\d+(?:\.\d+)?/g)?.map(Number) ?? [];
   const mass = /지방량|지방무게|지방의무게|bfm/.test(q);
   const ratio = /지방률|지방율|퍼센트|비율|비중|pbf|%/.test(q);
+  // A definition can be explained without adopting a typed measurement.
+  if (/^(?:\d{4}년\d{1,2}월\d{1,2}일에?)?(?:제|내)?체지방률(?:이|은|는)?\d{1,3}(?:\.\d+)?%(?:라는데|인데|가|는|이)?(?:그게)?(?:무슨뜻|뭐|어떤의미)(?:이에요|인가요|예요|죠|야)?[?？.]*$/.test(q))return 'ratio';
   if (numbers.length) {
     const matches = (id: string, n: number) => body?.values.some(v => v.metric === id && v.value === n);
     const [first, second] = numbers;

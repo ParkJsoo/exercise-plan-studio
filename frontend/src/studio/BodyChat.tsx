@@ -30,6 +30,7 @@ export function BodyChat({close,start,prompt,initial,renderActions}:Props) {
   const {session,busy,ai,setAI,input,status,cancel,changeBody,type,send,quick,select,resume,confirm,exclude,skip}=
     useBodyChat(initial ?? (start==='exercise' ? {...emptySession,phase:'exercise'} : emptySession),initial ? undefined : prompt);
   const {body,turns,done}=session;
+  const lastTurn=useRef(turns.at(-1));
   const held=session.phase==='held';
   const exercise=session.phase==='exercise';
   const welcome=!turns.length && !exercise && !held && !done;
@@ -45,7 +46,17 @@ export function BodyChat({close,start,prompt,initial,renderActions}:Props) {
   },[editing]);
   useEffect(()=>{
     if(chat.current) {
-      chat.current.scrollTop=welcome ? 0 : chat.current.scrollHeight;
+      const panel=chat.current;
+      panel.scrollTop=welcome ? 0 : panel.scrollHeight;
+      // Keep an unrecognized response in view even above a long answer list.
+      const latest=turns.at(-1);
+      const added=latest!==lastTurn.current;
+      lastTurn.current=latest;
+      if(added && latest?.answer.startsWith('아직 ') && !session.pending){
+        const last=panel.querySelectorAll<HTMLElement>('.bc-answer:not(.bc-interview)');
+        const row=last[last.length-1];
+        if(row)panel.scrollTop+=Math.min(0,row.getBoundingClientRect().top-panel.getBoundingClientRect().top-8);
+      }
       if(document.activeElement===document.body) chat.current.focus({preventScroll:true});
     }
   },[session,editing,busy,status,welcome,ai]);

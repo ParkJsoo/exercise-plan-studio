@@ -93,6 +93,10 @@ test('장비 무게 수정과 측정값 질문이 상담 중인 다른 값을 �
     expect(next.pending).toBeUndefined();
   }
   expect(send(measured,'장비는 2kg 덤벨로 바꾸고 체중은 60kg으로 정정해줘').body).toBeNull();
+  const definition=send(measured,'체지방률 25%가 무슨 뜻인가요?');
+  expect(definition.body).toBe(measured.body);
+  expect(definition.turns.at(-1)?.answer).toContain('전체 체중');
+  expect(definition.turns.at(-1)?.answer).not.toMatch(/24|25/);
   const draft=send(measured,combined);
   expect(send(draft,'24가 뭔지 알려 주세요').pending).toEqual(draft.pending);
 });
@@ -169,4 +173,27 @@ test('모두 건너뛰면 없는 버튼 대신 답변을 다시 시작할 방법
   await button('목표 수정').click();
   await button('체력 키우기').click();
   await expect(button('요약·저장')).toBeVisible();
+});
+
+test('자연스러운 요일·장비 답변과 수치가 든 지표 질문을 분리한다',()=>{
+  for(const text of ['화요일과 토요일 주 2회, 도구 없이 할 수 있어요','화요일과 토요일에 주 2회, 기구 없이 운동해요']){
+    const proposed=send(core,text);
+    expect(proposed.pending).toEqual({frequency:'주 2회',weekdays:'화·토',equipment:'장비 없음'});
+    expect(personalSeed(resolve(proposed,true),[],false).member.equipment).toEqual(['맨몸']);
+  }
+  for(const text of ['도구 없이 할 수 없어요','기구 없이 하다가 아파요','덤벨 또는 기구 없이'])expect(send(core,text).pending?.equipment).toBeUndefined();
+  const response=send(initial,'2026년 12월 14일에 체지방률 24%라는데 그게 무슨 뜻인가요?');
+  expect(response.turns[0].topic).toBe('ratio');
+  expect(response.body).toBeNull();
+  expect(send(initial,'체지방률 24%가 아니라 25%').turns[0].topic).toBe('check');
+});
+
+test('좁은 화면에서 실패 안내 다음의 새 선택지도 보인다',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  const click=await interview(page);
+  await page.getByLabel('운동 상담 답변').fill('날마다 달라요');
+  await click('질문 보내기');
+  await expect(page.getByText(/아직 반영하지 않았어요/)).toBeInViewport();
+  for(const label of ['주 2회','월','금','요일 확인','장비 없음'])await click(label);
+  await expect(page.getByRole('button',{name:'계획 상담에 쓸 답변 고르기'})).toBeInViewport();
 });

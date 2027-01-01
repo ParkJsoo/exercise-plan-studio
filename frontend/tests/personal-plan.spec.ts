@@ -132,6 +132,10 @@ test('작은 화면에서 요일과 공유할 답변을 고르고 개인 메모 
   const picker=page.getByRole('dialog',{name:'계획에 쓸 답변'});
   await expect(picker).not.toContainText(/측정 환경 메모|최근 질문|개인 상담 비밀번호/);
   await expect(picker.getByLabel('측정일과 확인한 수치도 함께 보기')).not.toBeChecked();
+  await picker.getByRole('button',{name:'요약·저장'}).click();
+  await expect(page.getByLabel('개인 상담 비밀번호')).toBeVisible();
+  await click('요약 닫기');
+  await click('계획 상담에 쓸 답변 고르기');
   for(const box of await picker.getByRole('checkbox',{name:/함께 보기$/}).all())await box.uncheck();
   await expect(picker.getByRole('button',{name:'전문가와 운동계획 준비'})).toBeDisabled();
   await picker.getByLabel('목표 함께 보기').check();

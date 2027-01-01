@@ -29,7 +29,7 @@ Try this synthetic example to learn the controls. These choices illustrate the s
 | Experience and weekly frequency | 운동 처음 → 주 2회 (beginner, twice a week) |
 | Available days and equipment | 월 → 금 → 요일 확인 → 장비 없음 (Monday, Friday, confirm days, no equipment) |
 
-You can also type “주 2회, 월요일과 금요일에 가능하고 장비 없음” (twice a week, Monday and Friday, no equipment). Select **확인** for each correct suggestion or **모두 맞아요** to accept all. **제외** leaves an earlier answer unchanged.
+You can also type “월요일과 금요일 주 2회, 도구 없이 할 수 있어요” (twice a week, Monday and Friday, no equipment). Select **확인** for each correct suggestion or **모두 맞아요** to accept all. **제외** leaves an earlier answer unchanged.
 
 ## 2. Choose what to share
 
