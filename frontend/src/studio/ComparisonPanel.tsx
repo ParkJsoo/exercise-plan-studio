@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState } from 'react';
+import { floorLabel } from './repeatConditions';
 import { SearchActions } from './SearchActions';
 import type { SearchAgain } from './requiredSearch';
 import { PriorityDisclosure, RetryDisclosure } from './ComparisonChat';
@@ -31,6 +32,9 @@ export function ComparisonPanel({guided,member,plan,comparison,close,focus,attem
   if(!alternativeRequest)return null;
   const exercise=alternativeSession?.exercises.find(ex=>ex.id===alternativeRequest.exerciseId);
   const weekly=alternativeRequest.scope==='week';
+  const floor=alternativeRequest.objective==='shorten_session' ? alternativeRequest.minAerobicMinutes : undefined;
+  const resultConditions=required?.map(rule=>rule.must) ?? [];
+  if(floor && floor>0)resultConditions.push(floorLabel(floor));
   const again:SearchAgain=(conditions,change,preferred)=>attempt(()=>{
     searchAgain(conditions,change,preferred);
     setChatId(undefined);
@@ -82,7 +86,7 @@ export function ComparisonPanel({guided,member,plan,comparison,close,focus,attem
       <strong>필수 조건 · {required.map(r=>r.must).join(' · ')}</strong>
       <p>조건을 모두 지키는 후보만 표시합니다. {weekly?'주간 이동 방식을 바꿔도 이 한도는 유지됩니다.':'비교 기준을 바꾸면 이 선택은 해제됩니다.'}</p>
       <button type="button" onClick={()=>{searchAgain([]);setChatId(undefined);focus('.alternative-results');}}
-        disabled={!alternatives}>대화 조건 해제하고 전체 후보 보기</button>
+        disabled={!alternatives}>{floor && floor>0?floorLabel(floor)+'은 유지하고 대화 조건 해제':'대화 조건 해제하고 전체 후보 보기'}</button>
     </div>}
     {alternativeRequest.objective === 'replace_exercise' && <label className="studio-field">
       <span>바꿀 장비 (선택)</span>
@@ -192,7 +196,7 @@ export function ComparisonPanel({guided,member,plan,comparison,close,focus,attem
           <p>{!alternatives.length?'조건을 조정하거나 돌아가서 다른 변경을 요청할 수 있어요.':
             required?'필수 조건에 맞는 후보별로 차이를 확인하세요.':'어떤 조건이 중요한지 알려 주거나 후보 번호로 선택해 주세요.'}</p>}
       </div>}
-      {required && <p role="status">필수 조건 · {required.map(r=>r.must).join(' · ')} · {alternatives.length?'충족 후보만 표시':'모두 지키는 후보가 없어요.'}</p>}
+      {resultConditions.length>0 && <p role="status">필수 조건 · {resultConditions.join(' · ')} · {alternatives.length?'충족 후보만 표시':'모두 지키는 후보가 없어요.'}</p>}
       {alternativeRequest.objective==='shorten_session' && alternatives.length>1 && <nav className="compare-jump" aria-label="단축 방식별 결과로 이동">
         {alternatives.map((option,i)=>{
           const target=option.plan.sessions.find(s=>s.id===alternativeRequest.sessionId)!;

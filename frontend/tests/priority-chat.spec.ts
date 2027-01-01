@@ -360,7 +360,8 @@ test('필수 조건을 유지한 새 검색은 직접 지정한 목표·최소�
   await expect(target).toHaveValue('17');
   await target.fill('19');await click('대안 찾기');
   await expect(cards).toHaveCount(1);
-  await click('대화 조건 해제하고 전체 후보 보기');
+  await click('유산소 최소 5분은 유지하고 대화 조건 해제');
+  await expect(page.locator('.alternative-results')).toContainText('필수 조건 · 유산소 최소 5분 · 충족 후보만 표시');
   await expect(cards).toHaveCount(2);
   await expect(target).toHaveValue('19');
   await expect(page.getByRole('group',{name:'검색에 유지하는 필수 조건'})).toHaveCount(0);
@@ -464,11 +465,13 @@ test('재검색 후 다시 단축할 때 선택한 필수 기준과 유산소 �
   await expect(rules).not.toContainText('7분');
   await click('선택한 조건으로 비교');
   await expect(target).toHaveValue('15');await expect(floor).toHaveValue('5');
-  await expect(page.locator('.alternative-results')).toContainText('모두 지키는 후보가 없어요');
+  const results=page.locator('.alternative-results');
+  await expect(results).toContainText('기존 6세트 유지 · 유산소 최소 5분 · 모두 지키는 후보가 없어요');
   await click('계획으로 복귀');
   await ask();await rules.getByLabel('유산소 최소 5분').uncheck();
   await click('선택한 조건으로 비교');
   await expect(floor).toHaveValue('');
+  await expect(results).not.toContainText('유산소 최소 5분');
   await expect(page.locator('.alternative-card')).toHaveCount(1);
   await expect(page.locator('.alternative-card')).toContainText('6세트 유지');
   await click('계획으로 복귀');await ask();
@@ -477,6 +480,7 @@ test('재검색 후 다시 단축할 때 선택한 필수 기준과 유산소 �
   await expect(floor).toHaveValue('5');
   await expect(page.locator('.alternative-card').first()).toBeVisible();
   await expect(page.getByRole('group',{name:'검색에 유지하는 필수 조건'})).toHaveCount(0);
+  await expect(results).toContainText('필수 조건 · 유산소 최소 5분 · 충족 후보만 표시');
   await click('계획으로 복귀');await ask();
   await rules.getByLabel('기존 6세트 유지').uncheck();
   await rules.getByLabel('유산소 최소 5분').uncheck();
