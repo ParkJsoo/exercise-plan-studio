@@ -87,6 +87,7 @@ export function followingWeek(week:PersonalWeek,today:string){
   plan.checkpoint=addDays(plan.checkpoint,7);
   const reduced:string[]=[];
   for(const row of plan.sessions){
+    const previousDate=row.date;
     const reduce=shouldReduce(week.checkIns!.find(r=>r.sessionId===row.id)!);
     row.id=createEntryId();
     row.date=addDays(row.date,7);
@@ -101,7 +102,7 @@ export function followingWeek(week:PersonalWeek,today:string){
       changed=true;
     }
     if(changed)reduced.push(row.date.slice(5).replace('-','/'));
-    else if(reduce)throw Error(row.date+' 회차는 더 줄일 수 없어요. 상담에서 운동 조건을 다시 확인해 주세요.');
+    else if(reduce)throw Error(previousDate+' 회차는 더 줄일 수 없어요. 다음 주 '+row.date+' 회차를 만들기 전에 상담에서 운동 조건을 다시 확인해 주세요.');
   }
   return {plan,reduced};
 }

@@ -24,6 +24,8 @@ import {hasRecords,saveRecord,type PersonalWeek} from './records';
 import {PasswordForm} from './SaveSummary';
 import './week.css';
 
+const savedNotice='저장했어요. 홈의 ‘내 운동’에서 계획을 다시 열 수 있어요.';
+
 type Props={session:Session;saved?:PersonalWeek;onSave:(week:PersonalWeek)=>void;initial?:PersonalWeek;ai:boolean;setAI:(enabled:boolean)=>void;back:()=>void;onHold:(question:string)=>void};
 
 function checkPlan(plan:Plan,member:Member){
@@ -234,10 +236,11 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
           onResult={updateResult} onNext={nextWeek}/>
       </section>
       {initial && !saved && <p role="alert">다른 창에서 기록이 바뀌었어요. 이 계획을 보관하려면 다시 저장해 주세요.</p>}
-      {message && <p role="status" className="pw-status">{message}</p>}
+      {message && (message!==savedNotice || (!locked && week===saved)) &&
+        <p role="status" className="pw-status">{message}</p>}
       {undo && !locked && <button onClick={()=>{setWeek(undo);setUndo(undefined);setChoices(undefined);setMessage('직전 변경을 되돌렸어요.');setError('');}}><Undo2 size={16}/>변경 되돌리기</button>}
       {locked ? <div className="pw-day">
-        <h3>저장한 계획이에요</h3>
+        <h3>{week===saved?'저장한 계획이에요':'저장하지 않은 변경이 있어요'}</h3>
         <p>수정하거나 PDF를 받으려면 오늘도 불편한 증상과 운동 제한이 모두 없는지 확인해 주세요.</p>
         <button onClick={()=>{
           try{
@@ -276,7 +279,7 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
         current();
         if(locked || hold || limit)throw Error('오늘 상태와 계획의 분량을 다시 확인해 주세요.');
         setSaving(true);
-        try{await saveRecord(password,session,week);onSave(week);setMessage('저장했어요. 홈의 ‘내 운동’에서 계획을 다시 열 수 있어요.');setSaveOpen(false);}
+        try{await saveRecord(password,session,week);onSave(week);setMessage(savedNotice);setSaveOpen(false);}
         finally{setSaving(false);}
       }}/>
     </dialog>}
