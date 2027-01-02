@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { catalog, type Topic } from './evidence';
+import { EvidenceView } from './EvidenceView';
 import { IntentReview } from './IntentReview';
 import { topics, type Interests } from './intent';
 import { metricName, type Metric } from './bodyMeasurement';
@@ -48,11 +50,13 @@ const labels = {
   unsupported: '개인별 해석은 지원 밖', single: '항목의 의미', ratio: '무게와 비율의 차이',
 };
 
-function Answer({ report, question }: { report: BodyMeasurement; question: Question }) {
+function Answer({ report, question, stop }: { report: BodyMeasurement; question: Question | Topic; stop: Props['stop'] }) {
+  if (question === 'swimming' || question === 'conversion') return <article aria-label="검색 범위 확인">
+    <h2>{catalog.questions[question].title}</h2>
+    <EvidenceView report={report} question={question} stop={stop} />
+  </article>;
   const answer = explain(report, question);
-  return <article aria-label="질문에 대한 설명">
-    <h2>{questions[question]}</h2>
-    {!!answer.rows.length && <Values rows={answer.rows} />}
+  const fixed = <>
     <h3>{labels[answer.kind]}</h3>
     <p>{answer.text.replaceAll(' kg', '\u00a0kg')}</p>
     {answer.kind === 'ratio' && <div className="calculation">
@@ -73,6 +77,12 @@ function Answer({ report, question }: { report: BodyMeasurement; question: Quest
       </div>)}
       <small>설명 자료 {edition} · 원문은 외부 사이트에서 새 탭으로 열려요.</small>
     </details>}
+  </>;
+  return <article aria-label="질문에 대한 설명">
+    <h2>{questions[question]}</h2>
+    {!!answer.rows.length && <Values rows={answer.rows} />}
+    {answer.evidence.length && (question === 'ratio' || question === 'skeletalMuscle' || question === 'visceral') ?
+      <EvidenceView report={report} question={question} stop={stop}>{fixed}</EvidenceView> : fixed}
   </article>;
 }
 
@@ -84,7 +94,7 @@ type Props = {
 export function Explanation({ report, edit, finish, stop, recheck }: Props) {
   const [writing, compose] = useState(false);
   const [text, write] = useState('');
-  const [question, choose] = useState<Question | null>(null);
+  const [question, choose] = useState<Question | Topic | null>(null);
   const [interests, change] = useState(initial);
   const panel = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -108,7 +118,7 @@ export function Explanation({ report, edit, finish, stop, recheck }: Props) {
         compose(false);
         write('');
         recheck(id);
-      }} /> : question ? <Answer report={report} question={question} /> : <>
+      }} /> : question ? <Answer key={report.revision + question} report={report} question={question} stop={stop} /> : <>
       <h2>어떤 점이 가장 궁금하세요?</h2>
       <button className="compose" onClick={() => compose(true)}>문장으로 질문하기</button>
       <InterestsForm value={interests} change={change} />
@@ -122,8 +132,15 @@ export function Explanation({ report, edit, finish, stop, recheck }: Props) {
           {metricName(row.metric)} <strong>{row.value} {row.unit}</strong>
         </button>)}
       </div>
+      <details>
+        <summary>검색 자료의 한계 확인하기</summary>
+        <div className="options">
+          {(['conversion','swimming'] as const).map(q =>
+            <button key={q} onClick={() => choose(q)}>{catalog.questions[q].title}</button>)}
+        </div>
+      </details>
     </>}
-    {!!context.length && <div className="context">
+    {question !== 'conversion' && question !== 'swimming' && !!context.length && <div className="context">
       <strong>내가 선택한 내용</strong> {context.join(' · ')}
       {question && interests.topics.includes('허벅지 근육 키우기') &&
         <p>이번 검사 한 장으로는 허벅지 근육이 얼마나 변했는지 알 수 없어요.</p>}

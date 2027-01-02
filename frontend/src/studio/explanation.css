@@ -39,3 +39,14 @@
 .intent .span b {color:var(--accent)}
 .intent .warning {background:#fff2ed;border-radius:8px;padding:14px;margin:12px 0}
 .intent .warning a {color:inherit;display:inline-block;padding:10px 0}
+.retrieval {scroll-margin-top:86px;outline:none}
+.retrieval .lookup {display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;margin:16px 0}
+.retrieval .lookup small {flex:1 1 290px}
+.retrieval .claim {border-bottom:1px solid var(--line);padding:4px 0}
+.retrieval .claim summary {color:var(--label);font-weight:500}
+.retrieval .claim span {color:var(--accent);font-size:14px;font-weight:700;white-space:nowrap}
+.retrieval .claim a {display:inline-flex;align-items:center;min-height:44px;scroll-margin-top:82px}
+.retrieval small {display:block}
+.retrieval .trace {margin:8px 0 16px}
+.retrieval .trace ol {padding-left:22px;font-size:15px}
+.retrieval .trace li {margin:6px 0}

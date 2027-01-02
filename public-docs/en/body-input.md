@@ -30,3 +30,10 @@ With the [local model](getting-started.md) enabled, select **문장으로 질문
 - Compare the quoted spans with the proposed question before accepting. The model can miss or misclassify details. For withdrawals, negation, other people or conflicts with existing choices, use **관심사와 질문 직접 선택** to select what applies to you.
 - For a measurement or date correction, select **다시 대조** for the item and check the original. Numbers in the text never update the report automatically.
 - After a connection failure you can edit or retry. **분석 취소** discards results. Inference already in progress may continue locally. Follow any emergency guidance or symptom prompts first. You can view explanations or finish without analysis.
+
+## Inspect individual claims
+
+The questions about fat mass and percentage, muscle mass and strength, and visceral fat level start with fixed explanations. Enable the [retrieval API](getting-started.md) and select **로컬 근거 검색** to inspect two reviewed statements and their sources. Expand each statement for the source location and exclusions. **검색 순위와 채택 이유** shows the query, candidates and selection. Scores measure lexical relevance.
+
+- Recheck missing or inconsistent fields first. Use **검색 취소** to cancel, **검색 다시 시도** to retry or **기본 설명 보기** to return to the fixed explanation with your input intact. After cancellation the model may remain busy until inference finishes.
+- Under **다른 질문 보기 → 검색 자료의 한계 확인하기**, try converting visceral fat level to kg and asking about swimming technique. Even a positive match is excluded if it cannot support the answer. These examples test predefined questions only.

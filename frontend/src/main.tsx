@@ -19,7 +19,7 @@ function Start({ start }: { start: () => void }) {
         <p>검사한 곳에 전체 결과지를 요청하세요. 다른 기종, 써멀 영수증, 앱 화면은 지원하지 않아요. 원본을 확인할 수 없다면 여기서 창을 닫아 주세요.</p>
       </details>
     </div>
-    <p>Mac에서 읽기를 누르면 파일을, 문장 분석을 누르면 질문을 이 기기에서 처리해요. 외부로 보내거나 저장하지 않으며 종료·새로고침하면 사라져요.</p>
+    <p>Mac에서 읽기를 누르면 파일을, 문장 분석은 질문을, 근거 검색은 검사일과 필요한 확인값을 이 기기에서 처리해요. 외부로 보내거나 저장하지 않으며 종료·새로고침하면 사라져요.</p>
     <label className="check"><input autoComplete="off" type="checkbox" checked={owner} onChange={e => setOwner(e.target.checked)} />만 19–64세이며 본인의 한국어 InBody270S 결과지가 있어요.</label>
     <label className="check"><input autoComplete="off" type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />이 기기에서 결과지를 임시로 처리하는 데 동의해요.</label>
     <button disabled={!owner || !consent} className="primary" onClick={start}>내 결과지 확인하기</button>
