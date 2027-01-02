@@ -6,10 +6,11 @@ import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {ArrowLeft, Bookmark, Undo2} from 'lucide-react';
 import { firstWalk, type Session } from '../bodyChat/session';
 import {seoulDate} from '../dates';
-import {briefMinutes} from '../impactTotals';
+import {briefMinutes,comparisonChanges} from '../impactTotals';
 import {applyAlternative, proposeAlternatives} from '../plan/alternatives';
 import { confirmDose, cues, dose, doseChanges, doseLimit } from './exerciseText';
 import { DownloadPlan } from './DownloadPlan';
+import {firstWeekReasons} from './firstWeekReasons';
 import {startingApproach, startingWeek} from './startingWeek';
 import {reviewPlan} from '../plan/review';
 import {sessionMinutes} from '../plan/timing';
@@ -34,6 +35,17 @@ function checkPlan(plan:Plan,member:Member){
   return plan;
 }
 
+function changeSummary(plan:Plan,option:Alternative){
+  if(option.objective!=='shorten_session')return option.changed;
+  const [change]=comparisonChanges(plan,option);
+  if(!change)return option.changed;
+  const {before,after,exercises}=change;
+  const total='회차 예상 '+briefMinutes(sessionMinutes(before))+' → '+briefMinutes(sessionMinutes(after));
+  const details=exercises.map(({before:a,after:b})=>a.name+' '+(a.minutes!=null && b.minutes!=null
+    ? briefMinutes(a.minutes)+' → '+briefMinutes(b.minutes) : a.sets+'세트 → '+b.sets+'세트'));
+  return [total,...details].join(' · ');
+}
+
 export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Props){
   const ref=useRef<HTMLDialogElement>(null);
   const saveRef=useRef<HTMLDialogElement>(null);
@@ -51,7 +63,7 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
   const [saving,setSaving]=useState(false);
   const [saveOpen,setSaveOpen]=useState(false);
   const {answers}=session;
-  const {notice}=startingApproach(answers);
+  const intro=startingApproach(answers);
   const locked=!!week && (health!==today || week.checkedOn!==today);
   const member=useMemo(()=>{
     if(!week || locked)return;
@@ -130,7 +142,7 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
       if(!confirmDose(plan))return false;
       current();
       setFirst(undefined);setUndo(week);setWeek({...week,plan});setChoices(undefined);
-      setMessage(option.changed);setError('');
+      setMessage(changeSummary(week.plan,option));setError('');
       return true;
     }catch(e){fail(e);return false;}
   }
@@ -155,6 +167,7 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
   const limit=plan && doseLimit(plan);
   const changedDose=week && doseChanges(week.plan).length>0;
   const canEdit=member && week && plan && row && !hold && !first;
+  const reasons=canEdit && !limit ? firstWeekReasons({plan,session:row,member,original:plan.revision===1,intro}):undefined;
   const feedback=useRef<HTMLDivElement>(null);
   useLayoutEffect(()=>{
     if(hold)ref.current?.scrollTo(0,0);
@@ -178,7 +191,7 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
     </div>:!week ? <form className="pw-setup" onSubmit={e=>{e.preventDefault();create();}}>
       <h3>일주일 계획을 만들어 볼까요?</h3>
       <p>{answers.goal} · {answers.place} · {answers.frequency} {answers.weekdays} · {answers.minutes} · {answers.equipment}</p>
-      {notice && <p className="pw-status">{notice}</p>}
+      {intro.notice && <p className="pw-status">{intro.notice}</p>}
       <p>본인이 확인한 조건으로 만드는 성인용 초안이에요. 이 계획은 운동 허가를 대신하지 않아요.</p>
       <label>만 나이<input type="number" inputMode="numeric" min="18" max="120" required value={age}
         onChange={e=>{setAge(e.target.value);setError('');}} placeholder="나이를 적어 주세요"/></label>
@@ -206,9 +219,16 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
       <section className="pw-day" aria-label="선택한 회차">
         <h3>{row.date} · 예상 {briefMinutes(sessionMinutes(row))}</h3>
         {row.exercises.map(ex=><details key={ex.id}>
-          <summary><span>{ex.name}</span><strong>{dose(ex)}</strong></summary>
+          <summary><span>{ex.name}</span><strong>{ex.minutes!=null?briefMinutes(ex.minutes):dose(ex)}</strong></summary>
           {cues(ex).map(line=><p key={line}>{line}</p>)}
         </details>)}
+        {reasons && <details key={row.id} className="pw-reasons">
+          <summary>이렇게 구성한 이유</summary>
+          <p><b>목표</b> {reasons.goal}</p>
+          <p><b>시작 분량</b> {reasons.volume}</p>
+          <p><b>시간</b> {reasons.time}</p>
+          <p><b>동작과 장비</b> {reasons.order} {reasons.equipment}</p>
+        </details>}
         <SessionResult week={week} row={row} today={today} editable={!!canEdit && !limit} saved={resultsSaved}
           onResult={updateResult} onNext={nextWeek}/>
       </section>
@@ -232,13 +252,13 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
         <h3>첫날 요청도 적용할까요?</h3><p>{first.option.changed} · 예상 {first.total}</p>
         <button className="ph-primary" onClick={()=>apply(first.option)}>이대로 적용</button>
         <button onClick={()=>setFirst(undefined)}>원래대로 두기</button>
-      </section>:member && <PlanReasonChat key={row.id} plan={plan} member={member} session={row} original={plan.revision===1} today={today}
+      </section>:member && <PlanReasonChat key={row.id} intro={intro} plan={plan} member={member} session={row} original={plan.revision===1} today={today}
         personal={{ai,setAI,hold:question=>{setHold(question);setChoices(undefined);setError('');}}} bodyRevision={0} comparisonOpen={!!choices} compare={compare} apply={p=>apply(p.option)}/> }
       {choices && <section className="pw-day pw-options" aria-label="대안 비교">
-        <h3>{choices.length?'어느 쪽이 더 잘 맞나요?':'현재 조건에 맞는 대안이 없어요.'}</h3>
+        <h3>{choices.length===1?'이렇게 바꿀 수 있어요':choices.length?'어느 쪽이 더 잘 맞나요?':'현재 조건에 맞는 대안이 없어요.'}</h3>
         {!choices.length && <p>시간이나 다른 운동을 요청하거나, 상담으로 돌아가 가능한 요일을 바꿔 보세요.</p>}
         {choices.map((option,i)=><div key={option.id}>
-          <strong>{option.title}</strong><p>{option.changed}</p><p>{option.tradeoff}</p>
+          <strong>{option.title}</strong><p>{changeSummary(plan,option)}</p><p>{option.tradeoff}</p>
           <button onClick={()=>apply(option)}>대안 {i+1} 적용</button>
         </div>)}
         <button onClick={()=>setChoices(undefined)}>비교 닫기</button>

@@ -37,6 +37,8 @@ After selecting your experience, you can answer the remaining questions together
 2. Enter your age. If you are 18 or older and have no current symptoms or exercise restrictions, select **둘 다 없어요 → 일주일 계획 받기** (Neither applies → Get a weekly plan). If either applies or you are unsure, choose **있거나 잘 모르겠어요** (Yes or unsure) and check with a professional first.
 3. Choose a date to switch sessions. Expand an exercise to read the instructions, intensity and adjustment guidance. Dates depend on when you create the plan and your available days.
 
+In the first draft, expand **이렇게 구성한 이유** (Why this session) to see how your goal, exercise experience, usual activity, time and equipment shaped the selected session. Fitness and fat management both combine resistance and aerobic exercise, so the sessions may be identical. A weight-loss goal alone does not increase the workload. Strength and muscle growth focus on resistance exercise with different default reps per set. These numbers are starting values in the app.
+
 <p align="center">
   <a href="../assets/screenshots/week.png"><img src="../assets/screenshots/week.png" alt="Monday and Friday sessions in a one-week plan" width="274" align="top"></a>
 </p>

@@ -22,6 +22,10 @@
 .pw-day details[open] summary::after {content:'−'}
 .pw-day summary strong {margin-left:auto;font-size:14px;text-align:right;color:var(--accent)}
 .pw-day details p {margin:3px 0 8px}
+.pw-day .pw-reasons {background:#eef7f3;border:0;border-radius:10px;padding:0 12px;margin:6px 0}
+.pw-reasons summary {justify-content:space-between;font-weight:600;color:var(--accent)}
+.pw-reasons b {color:var(--accent);margin-right:4px}
+.pw-reasons p:last-child {padding-bottom:12px}
 .pw-status,.personal-week [role=alert] {padding:12px;border-radius:10px;background:#e0f3ed;color:#064f46}
 .personal-week [role=alert] {color:#8c3618;background:#fff3e9}
 .pw-content {container:sheet / inline-size}

@@ -1,3 +1,5 @@
+import { firstWeekReasons, type Intro } from './personal/firstWeekReasons';
+import { briefMinutes } from './impactTotals';
 import { canAskLocal } from './bodyAdvice';
 import { questionWarning } from './chat/questionWarning';
 import { askTopics } from './consultationHttp';
@@ -10,7 +12,7 @@ import { GOAL_LABELS, type Member, type Plan, type Session } from './plan/types'
 
 const topics=['schedule','time','movement','goal','equipment'] as const;
 type Topic=typeof topics[number];
-export type Context={plan:Plan;member:Member;session:Session;original:boolean};
+export type Context={plan:Plan;member:Member;session:Session;original:boolean;intro?:Intro};
 const compact=(text:string)=>text.replace(/\s/g,'');
 const dayName=(day:number)=>weekdayNames[day-1]+'요일';
 const dateLabel=(session:Session)=>session.date+' ('+weekdayNames[isoWeekday(session.date)-1]+')';
@@ -68,7 +70,7 @@ function time({member,session,original}:Context) {
   if(cardio.length===1){
     const ex=cardio[0];
     const card=CARDS.find(c=>c.id===ex.cardId && c.name===ex.name && c.kind==='aerobic');
-    result.push(`이 중 ${card?.name??'유산소 운동'} 시간은 ${ex.minutes}분이에요.`);
+    result.push(`이 중 ${card?.name??'유산소 운동'} 시간은 ${briefMinutes(ex.minutes!)}이에요.`);
     if(original && !member.trainingProfile && !member.preferredMinutes && member.recentSessions==null)
       result.push('준비·정리와 근력 운동, 휴식까지 합쳐 가능한 시간 안에 맞췄어요. 남은 시간을 유산소 운동으로 모두 채울 필요는 없어요.');
   }
@@ -88,7 +90,20 @@ function goal({member,plan,session,original}:Context) {
   return result.join(' ');
 }
 
-function movement({member,session,original}:Context,query:string,equipment:boolean) {
+function volume(session:Session,selection:ReturnType<typeof movementFocus>,reason?:string){
+  const selected=session.exercises.filter(e=>selection.focus.some(c=>c.id===e.cardId && c.name===e.name && c.kind===e.kind));
+  const lifts=selected.filter(e=>e.kind==='resistance');
+  if(!lifts.length && selected.length && selected.every(e=>e.minutes!=null))
+    return selected.map(e=>e.name+' '+briefMinutes(e.minutes!)).join(', ')+'으로 시간을 정했어요.';
+  if(!lifts.length || !sessionTimingReady(session))return '근력 운동의 분량과 휴식을 먼저 확인해 주세요.';
+  const current=lifts.map(e=>e.name+' '+e.sets+'세트 × '+e.reps+'회'+
+    (e.sets!>1?' (세트 사이 '+e.restSeconds+'초)':'')).join(', ');
+  if(lifts.every(e=>e.sets===1))
+    return (reason || current+'예요.')+' 한 세트라 세트 사이 휴식은 예상 시간에 더하지 않아요.';
+  return (reason?reason+' ':'')+current+'예요.';
+}
+
+function movementFocus(session:Session,query:string) {
   const cards=session.exercises.flatMap(e=>CARDS.filter(c=>c.id===e.cardId && c.name===e.name &&
     c.kind===e.kind && c.purpose===e.purpose && c.equipment===e.equipment));
   const names=CARDS.filter(c=>query.includes(compact(c.name)));
@@ -96,7 +111,11 @@ function movement({member,session,original}:Context,query:string,equipment:boole
     /스쿼트/.test(query) ? cards.filter(c=>c.name.includes('스쿼트')) :
     /자전거/.test(query) ? cards.filter(c=>c.id==='cycle') :
     /유산소/.test(query) ? cards.filter(c=>c.kind==='aerobic') : cards;
-  if(!focus.length)return '이 회차에서 해당 운동을 확인할 수 없어요. 운동 이름과 회차를 확인해 주세요.';
+  return {focus,missing:names.some(c=>!cards.includes(c)),incomplete:cards.length!==session.exercises.length};
+}
+
+function movement({member,original}:Context,selection:ReturnType<typeof movementFocus>,equipment:boolean) {
+  const {focus,incomplete}=selection;
   const parts=[(equipment?'운동별 장비 분류는 ':'동작별 목적은 ')+focus.map(c=>
     c.name+'('+ (equipment?c.equipment:c.purpose) +')').join(', ')+'입니다.'];
   if(!equipment && original && !member.trainingProfile && !member.exerciseChoices?.length && !member.inventory) {
@@ -104,7 +123,7 @@ function movement({member,session,original}:Context,query:string,equipment:boole
     if(focus.some(c=>c.id==='cycle'))parts.push('자전거를 사용할 수 있어 이번 주 짝수 번째 회차에는 걷기 대신 자전거를 배정했어요.');
     if(focus.some(c=>c.kind==='resistance'))parts.push('저항운동은 사용 가능한 장비에 맞춰 각 동작의 후보를 골랐어요.');
   }
-  if(cards.length!==session.exercises.length || names.some(c=>!cards.includes(c)))
+  if(incomplete)
     parts.push('목록과 일치하지 않는 운동의 선정 이유는 확인할 수 없어요.');
   return parts.join(' ');
 }
@@ -130,15 +149,22 @@ export function explainPlan(context:Context,question:string,suggested:Topic[]=[]
   if(!named)
     return ['다른 날짜는 운동 일정에서 회차를 먼저 선택해 주세요. 선택한 주의 요일을 지정해 물어볼 수 있어요.'];
   const targets=named.length ? weekly.filter(s=>named.includes(isoWeekday(s.date))) : [session];
-  const order=new Set<Topic>();
+  const order=new Set<Topic|'dose'>();
   const missingDay=named.some(day=>!targets.some(s=>isoWeekday(s.date)===day));
-  if(missingDay || /일정|요일|간격|이날|날짜|횟수|주당|주\d+회/.test(q))order.add('schedule');
+  if(missingDay || /일정|요일|간격|이날|날짜|횟수|주당|주(?:몇|\d+)회/.test(q))order.add('schedule');
   if(/시간|몇분|\d+분|길이|분량/.test(q))order.add('time');
   if(/목표|체력|근비대|근력|체지방/.test(q))order.add('goal');
-  if(/장비|도구|기구/.test(q))order.add('equipment');
+  const doseQuery=q.replace(/주(?:당)?(?:몇|\d+)회/g,'');
+  if(context.intro && /세트|반복|분량|운동량|운동경험|초보|평소활동|처음|휴식|몇회|\d+회/.test(doseQuery))order.add('dose');
+  if(/장비|도구|기구|밴드|덤벨|매트/.test(q))order.add('equipment');
   if(/종목|동작|운동들|이운동|구성|스쿼트|자전거|유산소/.test(q) || CARDS.some(c=>q.includes(compact(c.name))))order.add('movement');
   if(!order.size && !suggested.length && q.includes('그날'))order.add('schedule');
   const result:string[]=[];
+  const rows=targets.map(target=>{
+    const current={...context,session:target};
+    const selection=movementFocus(target,q);
+    return {current,selection,reasons:firstWeekReasons(current)};
+  });
   for(const topic of new Set([...suggested,...order])){
     if(topic==='schedule'){
       result.push(schedule(context,week,weekly));
@@ -146,14 +172,21 @@ export function explainPlan(context:Context,question:string,suggested:Topic[]=[]
       continue;
     }
     const grouped=new Map<string,string[]>();
-    for(const target of targets){
-      const current={...context,session:target};
-      const answer=topic==='time'?time(current):topic==='goal'?goal(current):movement(current,q,topic==='equipment');
+    for(const {current,selection,reasons} of rows){
+      const target=current.session;
+      let answer:string;
+      if((selection.missing || !selection.focus.length) && (order.has('dose') || topic==='movement' || topic==='equipment'))
+        answer='이 회차에서 해당 운동을 확인할 수 없어요. 운동 이름과 회차를 확인해 주세요.';
+      else if(topic==='time')answer=time(current);
+      else if(topic==='goal')answer=reasons ? reasons.goal+(order.has('dose')?'':' '+reasons.volume) : goal(current);
+      else if(topic==='dose')answer=volume(target,selection,reasons?.volume);
+      else if(topic==='equipment')answer=movement(current,selection,true)+(reasons?' '+reasons.equipment:'');
+      else answer=movement(current,selection,false);
       grouped.set(answer,[...(grouped.get(answer)??[]),dateLabel(target)]);
     }
     for(const [answer,dates] of grouped)result.push((named.length?dates.join(', ')+' · ':'')+answer);
   }
   if(!result.length)return [unclear];
   if(!original)result.unshift('생성 당시 조건과 같은지 확인할 수 없어 현재 초안과 입력만 대조했어요.');
-  return result;
+  return [...new Set(result)];
 }
