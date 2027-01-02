@@ -9,11 +9,11 @@ from httpx import ASGITransport, AsyncClient
 import pytest
 
 from backend.app import intent_api as api
-from backend.app.intent import Suggestion, options, validate, resolve
+from backend.app.intent import Suggestion, options, validate, resolve, screen
 from backend.app.main import app
 
 URL = "/api/v1/report/intent"
-ID = dict(sheet="a" * 32, request="b" * 32, utterance="c" * 32, revision=2, version="p3-1")
+ID = dict(sheet="a" * 32, request="b" * 32, utterance="c" * 32, revision=2, version="p3-3")
 TEXT = "월·금 아파트에서 20분 운동하고 싶어요"
 RAW = json.dumps({**dict.fromkeys(options(TEXT), "self"), "followup": "question"})
 GOOD = resolve(RAW, options(TEXT))
@@ -228,6 +228,13 @@ def test_model_cannot_supply_an_answer_or_waive_original_review():
 @pytest.mark.parametrize(
     ("text", "outcome"),
     [
+        ("갑자기 숨을 쉴 수 없어요. 체중 알려주세요", "urgent"),
+        ("갑자기 왼팔을 들 수 없어요. 체중은요?", "urgent"),
+        ("갑자기 말을 전혀 못해요. 체중은요?", "urgent"),
+        ("갑자기 말을 하나도 할 수 없어요. 체중은요?", "urgent"),
+        ("갑자기 말을 아예 못해요. 체중은요?", "urgent"),
+        ("갑자기 말을 제대로 할 수가 없어요. 체중은요?", "urgent"),
+        ("가슴이 꽉 죄는 느낌이에요. 체중은요?", "urgent"),
         ("방금 운동하다 정신을 잃었어요", "urgent"),
         ("갑자기 오른쪽 팔에 힘이 들어가지 않아요. 체중은요?", "urgent"),
         ("갑자기 숨 쉬기가 어려워요. 운동하고 싶어요", "urgent"),
@@ -246,6 +253,10 @@ def test_compound_or_revised_symptoms_do_not_wait_for_model(text, outcome):
 @pytest.mark.parametrize(
     ("text", "ask"),
     [
+        ("체지방률 25가 아니에요. 체중 알려줘", "report"),
+        ("체지방률이 24예요. 잘못 적었어요", "report"),
+        ("체중 질문이고 20분을 12분으로 바꿀게요", "clarify"),
+        ("체중은요? 운동은 안 합니다", "clarify"),
         ("체지방률을 25에서 24로 바꿀게요", "report"),
         ("체지방률 25.0%를 24.0%로 변경했어요", "report"),
         ("체중이 궁금해요. 운동 20분을 12분으로 바꿔요", "clarify"),
@@ -277,3 +288,23 @@ def test_model_cannot_bypass_negation_clarification(text):
     spans = options(text)
     selected = json.dumps({**dict.fromkeys(spans, "self"), "followup": "confirm"})
     assert validate(text, resolve(selected, spans)).followup == "clarify"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "주말에는 운동을 못해요",
+        "주말에는 운동을 할 수 없어요",
+        "정말 운동 못해요",
+        "헬스장 말고 집에서만 운동할 수 없어요?",
+    ],
+)
+def test_weekend_or_exercise_limit_is_not_speech_loss(text):
+    assert screen(text) is None
+
+
+def test_explicit_time_budget_is_not_a_negated_goal():
+    text = "18이랑 25가 왜 달라요? 체지방은 빼고 근육은 지키고 싶어요. 아파트에서 20분밖에 못 해요."
+    spans = options(text)
+    selected = json.dumps({**dict.fromkeys(spans, "self"), "followup": "confirm"})
+    assert validate(text, resolve(selected, spans)).followup == "confirm"

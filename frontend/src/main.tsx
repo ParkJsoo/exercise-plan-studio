@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import './style.css';
 import { BodyInput } from './studio/BodyInput';
-import { emptyDraft } from './studio/bodyRows';
+import { changeRow, checkDate, emptyDraft } from './studio/bodyRows';
 import { currentReport, edition, type Review } from './studio/explanation';
 import { Explanation } from './studio/ExplanationView';
 
@@ -19,7 +19,7 @@ function Start({ start }: { start: () => void }) {
         <p>검사한 곳에 전체 결과지를 요청하세요. 다른 기종, 써멀 영수증, 앱 화면은 지원하지 않아요. 원본을 확인할 수 없다면 여기서 창을 닫아 주세요.</p>
       </details>
     </div>
-    <p>입력은 이 브라우저에서만 사용해요. Mac에서 읽기를 누르면 같은 기기의 판독기로 파일을 보내요. 외부로 보내거나 저장하지 않으며 종료·새로고침하면 사라져요.</p>
+    <p>Mac에서 읽기를 누르면 파일을, 문장 분석을 누르면 질문을 이 기기에서 처리해요. 외부로 보내거나 저장하지 않으며 종료·새로고침하면 사라져요.</p>
     <label className="check"><input autoComplete="off" type="checkbox" checked={owner} onChange={e => setOwner(e.target.checked)} />만 19–64세이며 본인의 한국어 InBody270S 결과지가 있어요.</label>
     <label className="check"><input autoComplete="off" type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />이 기기에서 결과지를 임시로 처리하는 데 동의해요.</label>
     <button disabled={!owner || !consent} className="primary" onClick={start}>내 결과지 확인하기</button>
@@ -34,10 +34,12 @@ function Report() {
   const [session, setSession] = useState(0);
   const title = useRef<HTMLHeadingElement>(null);
   const emergency = useRef<HTMLDialogElement>(null);
+  const stopIntent = useRef<(() => void) | null>(null);
   const stopReading = useRef<(() => void) | null>(null);
 
   function finish() {
     stopReading.current?.();
+    stopIntent.current?.();
     emergency.current?.close();
     setReview(null);
     setDraft(emptyDraft());
@@ -59,6 +61,7 @@ function Report() {
       <div className="brand"><span aria-hidden="true">▥</span> InBody270S</div>
       <button className="emergency" onClick={() => {
         stopReading.current?.();
+        stopIntent.current?.();
         emergency.current?.showModal();
       }}>119 긴급 안내</button>
     </header>
@@ -83,7 +86,11 @@ function Report() {
           <BodyInput draft={draft} setDraft={setDraft} finish={finish} stopReading={stopReading}
             onConfirm={({ sheet, revision }) => setReview({ sheet, revision, edition })} />
         </div>
-        <Explanation key={draft.sheet} report={report} edit={() => setReview(null)} finish={finish} />
+        <Explanation key={draft.sheet} report={report} stop={stopIntent}
+          recheck={id => {
+            setDraft(d => id === 'date' ? checkDate(d, false) : changeRow(d, id, { checked: false }));
+            setReview(null);
+          }} edit={() => setReview(null)} finish={finish} />
       </>}
     <footer>결과는 저장하지 않아요. 창을 닫거나 새로고침하면 입력이 사라져요.</footer>
   </main>;

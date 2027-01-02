@@ -30,3 +30,12 @@
   .summary dd {flex:1 1 118px;text-align:right;line-height:1.45}
   .summary .questions button {padding:12px}
 }
+.summary .compose {background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+.intent textarea {display:block;width:100%;resize:vertical;padding:12px 14px;color:var(--label);font:inherit;border:1px solid var(--control);border-radius:10px;scroll-margin-top:85px}
+.intent .analysis-row,.intent .span {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin:8px 0 16px}
+.intent .suggestion {border-block:1px solid var(--line);padding:16px 0;margin:14px 0}
+.intent .suggestion h3 {margin-top:0;font-size:19px}
+.intent .span {border-radius:8px;background:var(--subtle);padding:10px 14px;margin:6px 0}
+.intent .span b {color:var(--accent)}
+.intent .warning {background:#fff2ed;border-radius:8px;padding:14px;margin:12px 0}
+.intent .warning a {color:inherit;display:inline-block;padding:10px 0}

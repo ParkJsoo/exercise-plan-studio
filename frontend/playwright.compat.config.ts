@@ -15,7 +15,7 @@ if(process.platform==='darwin'&&!process.env.CFFIXED_USER_HOME) {
 
 export default defineConfig({
   testDir:'./tests',
-  testMatch:['**/report.spec.ts','**/export.spec.ts'],
+  testMatch:['**/intent.spec.ts','**/report.spec.ts','**/export.spec.ts'],
   outputDir:'../.cache/compat',
   use:{baseURL,locale:'ko-KR',timezoneId:'Asia/Seoul'},
   workers:3,

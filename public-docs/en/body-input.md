@@ -2,7 +2,7 @@
 
 [Project](../../README.en.md) · [All guides](index.md) · [한국어](../ko/body-input.md)
 
-This app is for adults aged 19–64 with their own single Korean InBody270S body composition report. Verify the format yourself. Other models, thermal slips and app screens are unsupported. If you lack the original, ask your testing center for the full report. **119 긴급 안내** opens emergency guidance for Korea without consent or a file. The app does not detect symptoms.
+This app is for adults aged 19–64 with their own single Korean InBody270S body composition report. Verify the format yourself. Other models, thermal slips and app screens are unsupported. If you lack the original, ask your testing center for the full report. **119 긴급 안내** opens emergency guidance for Korea without consent or a file. The question box flags some symptom phrases. It can miss or misread them. Do not rely on it to identify emergencies.
 
 1. Confirm eligibility, agree to temporary processing and select **내 결과지 확인하기**. Read the paper or open a PNG, JPEG or one-page PDF up to 10 MB. HEIC and HEIF are unsupported. Selecting a file opens a local preview. Only **결과지에서 값 읽기** sends the file to the [reader on the same Mac](getting-started.md).
 2. Verify the model and test date at the top. Check height (cm) in the header, weight, skeletal muscle and fat mass (kg) in the muscle–fat panel and percent body fat (%) in the obesity panel. Copy current bar-end values including trailing zeros. Exclude ticks, history and targets. Pounds and inches cannot be converted or confirmed.
@@ -22,3 +22,11 @@ This app is for adults aged 19–64 with their own single Korean InBody270S body
 - After connection, reader or response errors, retry with the same file or type the values. **읽기 중단** cancels application of the result. A running local read may briefly block a retry.
 
 OCR cannot guarantee authenticity or accuracy.
+
+## Ask in a sentence
+
+With the [local model](getting-started.md) enabled, select **문장으로 질문하기** after verification. Enter up to 300 characters in Korean. Omit names, contact details and identifiers. **문장 분석** sends the text and temporary request metadata to the server on the same computer. The model receives the text and candidate spans. The app does not attach the report or checked measurements.
+
+- Compare the quoted spans with the proposed question before accepting. The model can miss or misclassify details. For withdrawals, negation, other people or conflicts with existing choices, use **관심사와 질문 직접 선택** to select what applies to you.
+- For a measurement or date correction, select **다시 대조** for the item and check the original. Numbers in the text never update the report automatically.
+- After a connection failure you can edit or retry. **분석 취소** discards results. Inference already in progress may continue locally. Follow any emergency guidance or symptom prompts first. You can view explanations or finish without analysis.

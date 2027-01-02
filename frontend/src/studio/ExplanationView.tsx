@@ -1,13 +1,13 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { metricName } from './bodyMeasurement';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { IntentReview } from './IntentReview';
+import { topics, type Interests } from './intent';
+import { metricName, type Metric } from './bodyMeasurement';
 import { sourceText, type BodyMeasurement } from './bodyRows';
 import { edition, explain, questions, type Question } from './explanation';
 import './explanation.css';
 
-const topics = ['체지방 관리', '근육량 늘리기', '허벅지 근육 키우기', '운동도 하고 싶어요'];
 const days = ['월','화','수','목','금','토','일'];
 const initial = { topics: [] as string[], days: [] as string[], place: '', minutes: '' };
-type Interests = typeof initial;
 
 function InterestsForm({ value, change }: { value: Interests; change: (next: Interests) => void }) {
   function choices(key: 'topics' | 'days', items: string[]) {
@@ -20,7 +20,7 @@ function InterestsForm({ value, change }: { value: Interests; change: (next: Int
   return <details className="interests">
     <summary>질문에 관심사 덧붙이기 (선택)</summary>
     <p>함께 궁금한 점이나 이미 정한 여건만 표시하세요. 결과지 설명에만 쓰며 운동을 처방하지 않아요.</p>
-    <div className="options" role="group" aria-label="관심사">{choices('topics', topics)}</div>
+    <div className="options" role="group" aria-label="관심사">{choices('topics', Object.values(topics))}</div>
     <div className="options" role="group" aria-label="생각한 요일">{choices('days', days)}</div>
     <div className="options">
       <label>장소 <select value={value.place} onChange={e => change({ ...value, place: e.target.value })}>
@@ -29,7 +29,8 @@ function InterestsForm({ value, change }: { value: Interests; change: (next: Int
       </select></label>
       <label>한 번에 <select value={value.minutes} onChange={e => change({ ...value, minutes: e.target.value })}>
         <option value="">미선택</option>
-        {[10,15,20,30,45,60].map(n => <option key={n}>{n}분</option>)}
+        {Array.from(new Set(['10분','12분','15분','20분','30분','45분','60분',value.minutes]))
+          .filter(Boolean).map(n => <option key={n}>{n}</option>)}
       </select></label>
     </div>
   </details>;
@@ -75,17 +76,21 @@ function Answer({ report, question }: { report: BodyMeasurement; question: Quest
   </article>;
 }
 
-type Props = { report: BodyMeasurement | null; edit: () => void; finish: () => void };
+type Props = {
+  stop: RefObject<(() => void) | null>; recheck: (id: Metric | 'date') => void;
+  report: BodyMeasurement | null; edit: () => void; finish: () => void };
 
 // Mounted once per sheet. Editing keeps the selection only, never a rendered answer.
-export function Explanation({ report, edit, finish }: Props) {
+export function Explanation({ report, edit, finish, stop, recheck }: Props) {
+  const [writing, compose] = useState(false);
+  const [text, write] = useState('');
   const [question, choose] = useState<Question | null>(null);
   const [interests, change] = useState(initial);
   const panel = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     panel.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
-  }, [question]);
+  }, [question, writing]);
   if (!report) return null;
 
   const context = [...interests.topics, interests.days.join('·'), interests.place, interests.minutes].filter(Boolean);
@@ -93,8 +98,19 @@ export function Explanation({ report, edit, finish }: Props) {
     <p className="location">{report.measuredOn} · {report.values.length}개 항목 확인
       <span>상단 검사일시 · {report.stamp ? '전체 판독 ' + report.stamp : '직접 입력'} · 본인 확인</span>
     </p>
-    {question ? <Answer report={report} question={question} /> : <>
+    {writing ? <IntentReview key={report.revision} sheet={report.sheet} revision={report.revision} stop={stop}
+      text={text} write={write} interests={interests} accept={(next, q) => {
+        change(next);
+        choose(q);
+        compose(false);
+        if (next !== interests) write('');
+      }} recheck={id => {
+        compose(false);
+        write('');
+        recheck(id);
+      }} /> : question ? <Answer report={report} question={question} /> : <>
       <h2>어떤 점이 가장 궁금하세요?</h2>
+      <button className="compose" onClick={() => compose(true)}>문장으로 질문하기</button>
       <InterestsForm value={interests} change={change} />
       <div className="questions">
         {(['ratio','skeletalMuscle','visceral'] as const).map(id =>
@@ -115,13 +131,16 @@ export function Explanation({ report, edit, finish }: Props) {
         <p>근육을 키우려 해도 결과지 수치에 비례해 운동 중량을 정할 수 없어요.</p>}
       {question && interests.topics.includes('체지방 관리') &&
         <p>체지방을 관리할 때 얼마나 감량해야 하는지는 이 수치만으로 정할 수 없어요.</p>}
+      {question && interests.topics.includes('근육 유지') &&
+        <p>근육이 유지되고 있는지는 한 번의 검사로 알 수 없어요.</p>}
       {question && interests.topics.includes('운동도 하고 싶어요') &&
         <p>여기서는 결과지만 설명해요. 운동 가능 여부나 적절한 강도는 따로 확인해야 해요.</p>}
     </div>}
     <p className="location">설명만 보고 마쳐도 돼요. 측정값만으로 건강 상태나 운동 가능 여부를 판단할 수 없어요.</p>
     <div className="button-row">
       {question && <button onClick={() => choose(null)}>다른 질문 보기</button>}
-      <button onClick={edit}>결과지 입력 수정</button>
+      {question && <button onClick={() => { choose(null); compose(true); }}>문장으로 질문하기</button>}
+      {!writing && <button onClick={edit}>결과지 입력 수정</button>}
       <button className="primary" onClick={finish}>마치고 입력 지우기</button>
     </div>
   </section>;
