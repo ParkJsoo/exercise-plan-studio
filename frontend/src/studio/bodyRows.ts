@@ -1,74 +1,108 @@
-import { metrics, type Metric } from './bodyMeasurement';
-import type { Candidate, Reading } from './bodyReader';
+import { conflicts, metrics, validReading, type Metric } from './bodyMeasurement';
+import { newId, type Candidate, type Identity, type Reading } from './bodyReader';
+import { seoulDate, validDate } from './dates';
 
-export type Row = {
-  value: string; unit: string; region: string;
-  selected?: boolean; typedValue?: boolean; typedUnit?: boolean; typedRegion?: boolean;
+type Row = {
+  value: string; unit: string; checked: boolean; typed: boolean;
+  candidate?: Candidate;
 };
-export function emptyRows(): Record<Metric, Row> {
-  return Object.fromEntries(metrics.map(({ id, units }) =>
-    [id, { value: "", unit: units[0], region: "" }])) as Record<Metric, Row>;
-}
-export function candidateRow(candidate: Candidate): Row {
-  return { value: String(candidate.value), unit: candidate.unit, region: candidateLocation(candidate),
-    typedValue: false, typedUnit: false, typedRegion: false };
-}
-export function readingSummary(reading: Reading): string {
-  if (reading.layout === "graph" && !reading.candidates.length) {
-    return "현재 검사 수치를 구분하지 못했습니다. 검사일시와 그래프의 측정값을 원본에서 확인해 직접 입력하세요.";
-  }
-  if (!reading.candidates.length) return "명시된 지표·값·단위를 읽지 못했습니다. 원본을 보며 직접 입력하세요.";
-  const found = new Set(reading.candidates.map(candidate => candidate.metric));
-  const missing = metrics.filter(metric => !found.has(metric.id)).map(metric => metric.label);
-  const parts = ["읽은 값은 아직 미확인입니다. 원본과 대조해 사용할 값만 확인하세요."];
-  if (reading.layout === "graph") parts.push("키는 상단에서, 나머지 값은 그래프 막대 끝에서 확인하세요. 눈금과 과거 기록에 주의하세요.");
-  if (!reading.dates.length) parts.push("측정일을 읽지 못했습니다. 원본에서 날짜를 확인하세요.");
-  if (missing.length) parts.push("자동 읽기로 찾지 못한 지표 · " + missing.join(", ") + ". 원본에 있는 항목 중 필요한 값만 직접 입력하세요.");
-  return parts.join(" ");
-}
-export function candidateDateConflict(reading: Reading, enteredDate: string): boolean {
-  return reading.dates.length > 1 ||
-    Boolean(enteredDate && reading.dates.length === 1 && enteredDate !== reading.dates[0]);
-}
-export function keepTypedRows(rows: Record<Metric, Row>): Record<Metric, Row> {
-  const result = emptyRows();
-  for (const { id } of metrics) {
-    const previous = rows[id];
-    if (previous.typedValue) result[id].value = previous.value;
-    if (previous.typedValue || previous.typedUnit) result[id].unit = previous.unit;
-    if (previous.typedRegion) result[id].region = previous.region;
-    if (previous.typedValue || previous.typedUnit || previous.typedRegion) {
-      Object.assign(result[id], {
-        typedValue: previous.typedValue, typedUnit: previous.typedUnit, typedRegion: previous.typedRegion,
-      });
-    }
-  }
-  return result;
-}
-export function candidateLocation(candidate: Candidate): string {
-  if (!candidate.region.length) return "지표가 표시된 행";
-  const [x, y, w, h] = candidate.region;
-  return `왼쪽 ${Math.round(x * 100)}%, 위 ${Math.round(y * 100)}%, 너비 ${Math.round(w * 100)}%, 높이 ${Math.round(h * 100)}%`;
+type Rows = Record<Metric, Row>;
+export type Draft = {
+  sheet: string; revision: number;
+  date: { value: string; checked: boolean; typed: boolean };
+  rows: Rows;
+  reading?: Reading;
+  // Date uncertainty survives intermediate retries, including a later exact match.
+  manualOnly: boolean;
+  history: { revision: number; label: string; before: string; after: string }[];
+};
+
+export function emptyDraft(): Draft {
+  const rows = Object.fromEntries(metrics.map(({ id, units }) =>
+    [id, { value: '', unit: units[0], typed: false, checked: false }])) as Rows;
+  return { sheet: newId(), revision: 0, date: { value: '', checked: false, typed: false },
+    rows, manualOnly: false, history: [] };
 }
 
-export function mergeReading(current: Record<Metric, Row>, next: Reading, blocked: boolean): Record<Metric, Row> {
-  if (blocked) return keepTypedRows(current);
-  const refreshed = emptyRows();
+function update(draft: Draft, change: Partial<Draft>) {
+  const next = { ...draft, ...change, revision: draft.revision + 1 };
+  const rows = { ...next.rows };
+  for (const id of conflicts(rows)) rows[id] = { ...rows[id], checked: false };
+  return { ...next, rows };
+}
+
+export function changeRow(draft: Draft, id: Metric, change: Partial<Row>) {
+  const row = { ...draft.rows[id], ...change };
+  if ('value' in change || 'unit' in change) {
+    row.checked = false;
+    row.typed = true;
+    row.candidate = undefined;
+  }
+  return update(draft, { rows: { ...draft.rows, [id]: row } });
+}
+
+function manualRows(current: Rows) {
+  const rows = { ...current };
   for (const { id } of metrics) {
-    // Restore operator input, including explicitly discarded fields.
-    const previous = current[id];
-    if (previous.typedValue || previous.typedUnit || previous.selected) {
-      refreshed[id] = previous;
+    const row = rows[id];
+    rows[id] = { ...row, value: row.typed ? row.value : '', checked: false, candidate: undefined };
+  }
+  return rows;
+}
+
+export function changeDate(draft: Draft, value: string) {
+  return update(draft, { date: { value, checked: false, typed: true }, rows: manualRows(draft.rows),
+    manualOnly: draft.manualOnly || Boolean(draft.reading) });
+}
+
+export function checkDate(draft: Draft, checked: boolean) {
+  return update(draft, { date: { ...draft.date, checked } });
+}
+
+export function mergeReading(draft: Draft, pending: Identity, reading: Reading): Draft {
+  if (draft.sheet !== pending.sheet || draft.revision !== pending.revision) return draft;
+  const previous = draft.reading;
+  const mismatch = reading.layout === 'ko-270s' && (
+    (previous?.layout === 'ko-270s' && previous.stamp.replaceAll(' ', '') !== reading.stamp.replaceAll(' ', '')) ||
+    (draft.date.value && draft.date.value !== reading.stamp.slice(0, 10).replaceAll('.', '-')) ||
+    (draft.date.typed && !draft.date.value));
+  if (draft.manualOnly || reading.layout === 'manual' || mismatch) {
+    return update(draft, { reading, manualOnly: true, rows: manualRows(draft.rows),
+      date: { ...draft.date, value: draft.date.typed ? draft.date.value : '', checked: false } });
+  }
+  const rows = { ...draft.rows };
+  for (const { id } of metrics) {
+    const row = rows[id], item = reading.items[id];
+    // An explicit deletion counts as an edit. Never refill it on retry.
+    if (row.typed) continue;
+    if (row.checked) {
+      if (item.status !== 'missing' && (item.status !== 'candidate' || item.raw !== row.value)) {
+        rows[id] = { ...row, checked: false, value: '', candidate: undefined };
+      }
       continue;
     }
-    const matches = next.candidates.filter(item => item.metric === id);
-    const [match] = matches;
-    if (match && matches.length === 1) refreshed[id] = candidateRow(match);
-    // Editing the source description alone does not confirm the old OCR value.
-    if (previous.typedRegion) {
-      refreshed[id].region = previous.region;
-      refreshed[id].typedRegion = true;
-    }
+    rows[id] = item.status === 'candidate'
+      ? { ...row, value: item.raw, candidate: item }
+      : { ...row, value: '', candidate: undefined };
   }
-  return refreshed;
+  const value = reading.stamp.slice(0, 10).replaceAll('.', '-');
+  return update(draft, { reading, rows, date: { ...draft.date, value } });
+}
+
+export function confirmed(draft: Draft) {
+  const { sheet, revision, rows, date, reading } = draft;
+  if (!date.checked || !validDate(date.value) || date.value > seoulDate() ||
+      (reading?.layout === 'manual' && reading.reason === 'unsupported')) return null;
+  const blocked = conflicts(rows);
+  const values = metrics.filter(({ id }) => rows[id].checked && !blocked.has(id) &&
+    validReading(id, rows[id].value, rows[id].unit)).map(({ id, location }) =>
+    ({ metric: id, location, ...rows[id] }));
+  if (!values.length) return null;
+  const stamp = !date.typed && reading?.layout === 'ko-270s' ? reading.stamp : undefined;
+  return { sheet, revision, layout: 'ko-270s', measuredOn: date.value, stamp, values };
+}
+
+export type BodyMeasurement = NonNullable<ReturnType<typeof confirmed>>;
+export function sourceText(candidate?: Candidate) {
+  return candidate ? candidate.source === 'full' ? '전체 판독' : '확대 판독' : '직접 입력';
 }

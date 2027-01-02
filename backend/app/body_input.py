@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import date
 import json
 from pathlib import Path
 import re
@@ -12,79 +11,16 @@ import sys
 from threading import BoundedSemaphore
 
 from fastapi import APIRouter, Request
+from starlette.requests import ClientDisconnect
 from fastapi.responses import JSONResponse
 
-from .body_sheet import graph_candidates
+from .body_sheet import candidate_values
+from .body_contract import Identity, Reply
 from .local_http import local
 
 router = APIRouter()
 LIMIT = 10 * 1024 * 1024
 reader_slot = BoundedSemaphore(1)
-METRICS = {
-    "height": (r"신장|키|Height", "키", {"cm", "in"}),
-    "weight": (r"체중|Weight", "체중", {"kg", "lb"}),
-    "skeletalMuscle": (r"골격근량|Skeletal\s*Muscle\s*Mass|SMM", "골격근량", {"kg", "lb"}),
-    "fatMass": (r"체지방량|Body\s*Fat\s*Mass", "체지방량", {"kg", "lb"}),
-    "fatPercent": (r"체지방률|Percent\s*Body\s*Fat|Body\s*Fat\s*Percentage|PBF", "체지방률", {"%"}),
-}
-
-
-def candidate_values(lines: list[dict], focused: list[dict] | None = None) -> dict:
-    """Offer unconfirmed values only from explicit rows or a recognised layout."""
-    lines = lines[:2000]
-    focused = (focused or [])[:2000]
-    dates = set()
-    for line in lines + focused:
-        text = str(line.get("text", ""))[:1000]
-        for y, m, d in re.findall(r"(?<!\d)(20\d{2})[./-](\d{1,2})[./-](\d{1,2})(?!\d)", text):
-            try:
-                dates.add(date(int(y), int(m), int(d)).isoformat())
-            except ValueError:
-                pass
-    graph = graph_candidates(lines, dates, focused)
-    if graph is None:
-        candidates = line_candidates(lines)
-        layout = "line"
-    else:
-        candidates, dates = graph
-        layout = "graph"
-    return {"candidates": candidates, "layout": layout, "dates": sorted(dates), "confirmed": False,
-            "reader": "macOS Vision · 지표/단위 및 그래프 읽기 v2",
-            "detail": "원본의 측정일·지표·소수점·단위를 대조하고 사용할 값만 확인하세요. 빠진 값은 직접 입력하세요."}
-
-
-def line_candidates(lines: list[dict]) -> list[dict]:
-    candidates = []
-    for line in lines:
-        text = str(line.get("text", ""))[:1000]
-        region = line.get("region", [])
-        location = [round(float(v), 4) for v in region] if len(region) == 4 else []
-        for metric, (label_pattern, label, units) in METRICS.items():
-            label_match = re.search(rf"^\s*(?:{label_pattern})(?![A-Za-z])", text, re.I)
-            if not label_match:
-                continue
-            tail = text[label_match.end():]
-            # Match the complete labelled field. Ranges, comma decimals, exponents,
-            # extra numeric cells and conflicting units are unsupported, not prefixes.
-            numeric = r"(\d+(?:\.\d+)?)"
-            unit_token = r"(kg|lb|cm|in|%)"
-            match = re.fullmatch(rf"\s*[:：]?\s*{numeric}\s*(?:\(\s*{unit_token}\s*\)|{unit_token})\s*", tail, re.I)
-            if match:
-                value, unit = match.group(1), (match.group(2) or match.group(3)).lower()
-            else:
-                match = re.fullmatch(rf"\s*\(\s*{unit_token}\s*\)\s*[:：]?\s*{numeric}(?:\s*(?:\(\s*{unit_token}\s*\)|{unit_token}))?\s*", tail, re.I)
-                if not match:
-                    continue
-                unit, value = match.group(1).lower(), match.group(2)
-                trailing_unit = match.group(3) or match.group(4)
-                if trailing_unit and trailing_unit.lower() != unit:
-                    continue
-            if unit not in units:
-                continue
-            candidates.append({"metric": metric, "label": label, "value": float(value), "unit": unit,
-                               "page": int(line.get("page", 1)), "region": location,
-                               "reading": label_match.group(0) + tail[:match.end()]})
-    return candidates
 
 
 def read_document(data: bytes, content_type: str) -> dict:
@@ -101,28 +37,45 @@ def read_document(data: bytes, content_type: str) -> dict:
 
 
 def failure(detail: str, status: int = 422) -> JSONResponse:
-    return JSONResponse({"detail": detail, "candidates": [], "dates": [], "confirmed": False}, status_code=status,
+    return JSONResponse({"detail": detail, "confirmed": False}, status_code=status,
                         headers={"Cache-Control": "no-store"})
 
 
-@router.post("/api/v1/body-input/read")
+@router.post("/api/v1/body-input/read", response_model=Reply, openapi_extra={
+    "parameters": [{"name": key, "in": "header", "required": True, "schema": {"type": "string"}}
+                   for key in ("X-Sheet", "X-Revision", "X-Request")],
+    "requestBody": {"required": True, "content": {
+        kind: {"schema": {"type": "string", "format": "binary"}}
+        for kind in ("image/png", "image/jpeg", "application/pdf")}},
+})
 async def read_body_input(request: Request):
-    if not request.client or not local(request.client.host) or not local(request.url.hostname):
-        return failure("결과지는 이 기기의 로컬 연결에서만 읽을 수 있습니다. 수기 입력은 계속 사용할 수 있습니다.", 403)
-    # Browser same-origin request only; reject an external website trying to reach a local reader.
-    origin = request.headers.get("origin")
-    if origin:
-        from urllib.parse import urlparse
-        if not local(urlparse(origin).hostname):
+    try:
+        if not request.client or not local(request.client.host) or not local(request.url.hostname):
+            return failure("이 기기에서만 읽을 수 있습니다.", 403)
+        origin = request.headers.get("origin")
+        if origin and origin != f"{request.url.scheme}://{request.url.netloc}":
             return failure("허용되지 않은 요청 출처입니다.", 403)
+    except ValueError:
+        return failure("요청 주소를 확인하세요.", 403)
+    try:
+        revision = request.headers["x-revision"]
+        if not re.fullmatch(r"0|[1-9][0-9]{0,9}", revision):
+            raise ValueError("revision")
+        identity = Identity(sheet=request.headers["x-sheet"], revision=int(revision),
+                            request=request.headers["x-request"])
+    except (KeyError, ValueError):
+        return failure("요청 정보를 확인하세요.", 400)
     kind = request.headers.get("content-type", "").split(";")[0]
     if kind not in {"image/png", "image/jpeg", "application/pdf"}:
         return failure("PNG·JPEG 사진/스크린샷 또는 단일 페이지 PDF만 읽을 수 있습니다.", 415)
     data = bytearray()
-    async for chunk in request.stream():
-        data.extend(chunk)
-        if len(data) > LIMIT:
-            return failure("파일은 10 MB 이하로 선택하세요. 수기 입력으로도 진행할 수 있습니다.", 413)
+    try:
+        async for chunk in request.stream():
+            if len(data) + len(chunk) > LIMIT:
+                return failure("파일은 10 MB 이하로 선택하세요. 수기 입력으로도 진행할 수 있습니다.", 413)
+            data.extend(chunk)
+    except ClientDisconnect:
+        return failure("전송이 중단됐습니다.", 400)
     valid_magic = (kind == "image/png" and data.startswith(b"\x89PNG\r\n\x1a\n") or
                    kind == "image/jpeg" and data.startswith(b"\xff\xd8\xff") or
                    kind == "application/pdf" and data.startswith(b"%PDF-"))
@@ -141,6 +94,7 @@ async def read_body_input(request: Request):
         future = asyncio.get_running_loop().run_in_executor(None, read_and_release)
         # The worker owns the semaphore until it actually ends, even if the client leaves.
         result = await asyncio.shield(future)
-        return JSONResponse(result, headers={"Cache-Control": "no-store"})
+        reply = Reply(identity=identity, result=result)
+        return JSONResponse(reply.model_dump(), headers={"Cache-Control": "no-store"})
     except (RuntimeError, subprocess.SubprocessError, OSError, ValueError, KeyError, TypeError):
         return failure("읽기를 완료하지 못했습니다. 이 기기의 macOS Swift/Vision 환경, 파일 선명도와 단일 페이지 여부를 확인하세요. 원본을 보며 직접 입력할 수 있습니다.")

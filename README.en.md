@@ -2,7 +2,7 @@
 
 [한국어](README.md) · [Guides](public-docs/en/index.md)
 
-Review measurements from one Korean InBody270S body composition report. Enter the date and relevant values, compare them with the original, then see a short explanation of each confirmed item. The interface is in Korean.
+Adults aged 19–64 can review their own Korean InBody270S body composition report. Enter the date and relevant values, compare them with the original, then see a short explanation of each confirmed item. Enter or correct individual values when readings are missing or conflicting. The interface is in Korean.
 
 This version supports report review only. AI consultation, exercise plans, tracking and plan PDF downloads are unavailable. It does not assess fitness or provide medical clearance.
 

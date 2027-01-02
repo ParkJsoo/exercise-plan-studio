@@ -1,44 +1,50 @@
-export type Metric = "height" | "weight" | "skeletalMuscle" | "fatMass" | "fatPercent";
-export type BodyMeasurement = {
-  measuredOn: string;
-  values: Array<{ metric: Metric; value: number; unit: string; region: string }>;
-};
+export type Metric = 'height' | 'weight' | 'skeletalMuscle' | 'fatMass' | 'fatPercent';
 
-export const metrics: ReadonlyArray<{ readonly id: Metric; readonly label: string; readonly units: readonly string[] }> = [
-  { id: "height", label: "키", units: ["cm", "in"] },
-  { id: "weight", label: "체중", units: ["kg", "lb"] },
-  { id: "skeletalMuscle", label: "골격근량", units: ["kg", "lb"] },
-  { id: "fatMass", label: "체지방량", units: ["kg", "lb"] },
-  { id: "fatPercent", label: "체지방률", units: ["%"] },
+export const metrics: ReadonlyArray<{ id: Metric; label: string; units: readonly string[]; location: string }> = [
+  { id: 'height', label: '키', units: ['cm', 'in'], location: '상단 신장' },
+  { id: 'weight', label: '체중', units: ['kg', 'lb'], location: '골격근·지방분석 체중' },
+  { id: 'skeletalMuscle', label: '골격근량', units: ['kg', 'lb'], location: '골격근·지방분석 골격근량' },
+  { id: 'fatMass', label: '체지방량', units: ['kg', 'lb'], location: '골격근·지방분석 체지방량' },
+  { id: 'fatPercent', label: '체지방률', units: ['%'], location: '비만분석 체지방률' },
 ];
 
-export function metricName(id: string) {
-  return metrics.find(item => item.id === id)?.label ?? id;
+export function metricName(id: Metric) {
+  return metrics.find(item => item.id === id)!.label;
 }
 
-export function validReading(id: string, value: number, unit: string) {
-  return !!metrics.find(item => item.id === id)?.units.includes(unit)
-    && Number.isFinite(value) && value > 0 && (id !== 'fatPercent' || value <= 100);
+export function validReading(id: Metric, raw: string, unit: string) {
+  return metrics.find(item => item.id === id)?.units[0] === unit
+    && /^\d{1,3}(\.\d{1,3})?$/.test(raw) && Number(raw) > 0 && (id !== 'fatPercent' || Number(raw) <= 100);
 }
 
-export function measurementWarning(values: BodyMeasurement['values']) {
-  if (values.some(row => row.unit === 'lb' || row.unit === 'in')) {
-    return '이 양식은 kg, cm, %만 지원해요. 원본의 기종과 단위를 확인하세요.';
+type Values = Record<Metric, { value: string; unit: string }>;
+
+// Integer intervals in half-thousandths. Products fit exactly for at most 3+3 digits.
+function interval(raw: string) {
+  const [whole, fraction = ''] = raw.split('.');
+  const value = Number(whole + fraction.padEnd(3, '0')) * 2;
+  const radius = 10 ** (3 - fraction.length);
+  return { low: value - radius, high: value + radius };
+}
+
+export function conflicts(rows: Values) {
+  const bounds = (id: Metric) => validReading(id, rows[id].value, rows[id].unit) ? interval(rows[id].value) : null;
+  const w = bounds('weight'), f = bounds('fatMass'), m = bounds('skeletalMuscle'), p = bounds('fatPercent');
+  const blocked = new Set<Metric>();
+  const mark = (...keys: Metric[]) => keys.forEach(key => blocked.add(key));
+  const hundred = 100 * 2000;
+  // Even without a weight, the highest fat mass and lowest percentage
+  // bound the available lean mass. Never fill the missing weight from them.
+  if (p && m && f && m.low * p.low > f.high * (hundred - p.low)) {
+    mark('fatMass', 'fatPercent', 'skeletalMuscle');
   }
-  const value = (id: Metric) => values.find(row => row.metric === id)?.value;
-  const weight = value('weight'), fat = value('fatMass'), muscle = value('skeletalMuscle');
-  const percent = value('fatPercent');
-  if (!weight) return;
-  // The printed report rounds each measurement independently to one decimal.
-  const margin = 0.05;
-  const conflict = fat && percent && weight > margin && (
-    (fat - margin) * 100 > (weight + margin) * (percent + margin) ||
-    (fat + margin) * 100 < (weight - margin) * (percent - margin)
-  );
-  const exceedsLeanMass = muscle && percent &&
-    (muscle - margin) * 100 > (weight + margin) * (100 - percent + margin);
-  if (conflict || exceedsLeanMass || (fat && fat >= weight) || (muscle && muscle >= weight) ||
-      (fat && muscle && fat + muscle > weight + 3 * margin)) {
-    return '체중과 구성 항목이 서로 맞지 않아요. 같은 측정일의 수치와 소수점, 단위를 다시 확인하세요.';
+  if (!w) return blocked;
+  if (f && f.low >= w.high) mark('weight', 'fatMass');
+  if (m && m.low >= w.high) mark('weight', 'skeletalMuscle');
+  if (f && m && f.low + m.low > w.high) mark('weight', 'fatMass', 'skeletalMuscle');
+  if (p && m && m.low * hundred > w.high * (hundred - p.low)) mark('weight', 'skeletalMuscle', 'fatPercent');
+  if (p && f && (f.low * hundred > w.high * p.high || f.high * hundred < w.low * p.low)) {
+    mark('weight', 'fatMass', 'fatPercent');
   }
+  return blocked;
 }

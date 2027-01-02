@@ -32,7 +32,7 @@
   .body-input input,.body-input select { font-size:16px; min-height:44px; }
   .body-input input[type=checkbox] { min-height:20px; width:20px; }
   .body-input .body-values-pane fieldset >div { min-width:0; }
-  .body-input .body-values-pane fieldset input[type=number] { min-width:0; flex:1; }
+  .body-input .body-values-pane fieldset input[type=text] { min-width:0; flex:1; }
   .body-input .body-values-pane fieldset select { width:78px; flex:none; }
   .body-input .body-confirm-actions >button { width:100%; min-height:48px; }
 }
@@ -47,13 +47,15 @@
   .studio .body-input .body-reader-status {
     font-size:15px;border:0;border-radius:8px;color:var(--muted);background:var(--subtle);
   }
-  .studio .body-file-field {font-weight:600}
-  .studio .body-file-field input {
-    padding:6px 8px;background:var(--paper);border:1px dashed var(--control);font-size:15px;line-height:1.6;
+  .studio .body-file-field {
+    position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:10px;
+    border:1px dashed var(--control);border-radius:8px;padding:8px;color:var(--muted);font-size:14px;
   }
-  .studio .body-file-field input::file-selector-button {
-    min-height:44px;padding:6px 14px;background:var(--accent-soft);color:var(--accent);
-    font:inherit;font-weight:600;border:0;border-radius:6px;cursor:pointer;margin-right:12px;
+  .studio .body-file-field input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+  .studio .body-file-field:focus-within {outline:3px solid #328f9e;outline-offset:3px}
+  .studio .body-file-field span {
+    padding:10px 14px;background:var(--accent-soft);color:var(--accent);
+    font-size:15px;font-weight:600;border-radius:6px;
   }
   .studio .body-values-pane {container:body-values / inline-size}
   .studio .body-values-pane .body-date-fields {display:grid;gap:12px 16px;margin:12px 0}
@@ -69,14 +71,14 @@
   .studio .body-compare.has-preview .body-metrics fieldset {border-bottom:1px solid var(--line);border-radius:0;padding-bottom:16px}
   .studio .body-input .body-compare-metric {font-size:15px;color:var(--accent);padding-inline:8px;margin:0}
   .studio .body-input .body-values-pane label {display:block;min-width:0}
-  .studio .body-input .body-metrics fieldset label {margin-top:10px}
-  .studio .body-input :is(.body-date-fields,.body-metrics) label input {margin-top:5px}
+  .studio .body-input .body-metrics fieldset label {margin-top:2px}
+  .studio .body-input :is(.body-date-fields,.body-metrics) label input:not([type=checkbox]) {margin-top:5px}
   .studio .body-input .body-values-pane label:has(input[type=checkbox]) {display:flex;align-items:start;gap:10px}
   .studio .body-input .body-values-pane :is(input:not([type=checkbox]),select) {font-size:16px}
   .studio .body-confirm-actions button:first-child:enabled {background:var(--accent);color:var(--paper);border-color:var(--accent)}
   .studio .body-confirm-actions button:first-child:enabled:hover {background:var(--accent-hover)}
   @container body-values (width >= 460px) {
-    .studio .body-values-pane .body-date-fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .studio .body-values-pane .body-date-fields {grid-template-columns:1fr auto;align-items:end}
     .studio .body-compare:not(.has-preview) .body-values-pane .body-metrics {grid-template-columns:repeat(auto-fit,minmax(194px,1fr))}
   }
 }
@@ -91,4 +93,19 @@
 @media screen and (min-width:1101px) {
   .studio .body-compare:not(.has-preview) {margin-block:18px;border-top:1px solid var(--line)}
   .studio .body-compare:not(.has-preview) .body-values-pane > label {max-width:760px}
+}
+.sheet-image {position:relative}
+.sheet-image img {width:100%}
+.sheet-image .highlight {position:absolute;outline:2px solid #06775e;outline-offset:2px;background:#3cddb81a;pointer-events:none}
+.body-input .body-date-fields :is(.check,small) {grid-column:1/-1}
+.body-input small {display:block;font-size:14px;color:var(--muted);margin:4px 0}
+.body-input .issue {color:var(--alert)}
+.body-input .verified {color:var(--accent);background:var(--accent-soft);font-size:13px;padding:3px 6px;border-radius:6px}
+.body-input .check:has(:disabled) {color:var(--muted);cursor:default}
+.body-input .end {margin-top:12px}
+.body-input .body-measurement {margin:6px 0}
+.body-input [role=status] {padding:10px 12px;background:var(--subtle)}
+.body-input .body-values-pane fieldset:focus {outline:2px solid var(--accent);outline-offset:4px}
+@media(min-width:1000px) {
+  main.studio:has(.has-preview) {max-width:1240px}
 }

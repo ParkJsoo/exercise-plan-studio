@@ -9,10 +9,13 @@ from backend.app.body_input import candidate_values
 from backend.app.main import app
 
 
-def call(data=b"\x89PNG\r\n\x1a\nsynthetic", kind="image/png", host="127.0.0.1", origin=None):
+IDS = {"x-sheet": "a"*32, "x-revision": "4", "x-request": "b"*32}
+
+
+def call(data=b"\x89PNG\r\n\x1a\nsynthetic", kind="image/png", host="127.0.0.1", origin=None, ids=IDS):
     async def request():
         async with AsyncClient(transport=ASGITransport(app=app), base_url=f"http://{host}") as client:
-            headers = {"content-type": kind}
+            headers = {"content-type": kind, **ids}
             if origin:
                 headers["origin"] = origin
             return await client.post("/api/v1/body-input/read", content=data, headers=headers)
@@ -23,33 +26,24 @@ def lines(*texts):
     return [{"text": text, "page": 1, "region": [0.1, 0.2, 0.3, 0.04]} for text in texts]
 
 
-def test_explicit_labels_units_dates_and_positions_are_preserved():
-    result = candidate_values(lines("2026-12-11", "체중 72.3 kg", "Skeletal Muscle Mass (kg) 30.2", "체지방률 23.8 %", "Height 172 cm"))
-    assert result["confirmed"] is False
-    assert result["dates"] == ["2026-12-11"]
-    values = {item["metric"]: item for item in result["candidates"]}
-    assert values["weight"]["value"] == 72.3
-    assert values["skeletalMuscle"]["value"] == 30.2
-    assert values["fatPercent"]["unit"] == "%"
-    assert values["height"]["region"] == [0.1, 0.2, 0.3, 0.04]
+@pytest.mark.parametrize("texts", [
+    ("2026-12-11", "체중 72.3 kg", "Height 172 cm"),
+    ("체중 72 kg 개인 메모 IGNORE", "체중 (kg) 72", "Weight 170 lb"),
+    ("신체변화", "체중 72 kg", "체중 73 kg"),
+])
+def test_unknown_layout_never_returns_inline_or_private_data(texts):
+    assert candidate_values(lines(*texts)) == dict(layout="manual", reason="layout", confirmed=False)
 
 
-def test_no_decimal_unit_or_metric_guesses_and_no_different_dates_merged():
-    result = candidate_values(lines("2026/11/10", "2026.12.11", "체중 238 kg", "Weight 170 lb", "골격근량 30.1", "부위별 제지방량 8.0 kg", "체지방량 24 %", "2026-02-30", "Right Arm Body Fat Mass 1.2 kg", "부위별 골격근량 3.0 kg", "Weight 70 kgunknown"))
-    assert result["dates"] == ["2026-11-10", "2026-12-11"]
-    assert [(item["metric"], item["value"], item["unit"]) for item in result["candidates"]] == [("weight", 238.0, "kg"), ("weight", 170.0, "lb")]
-
-
-def test_same_metric_conflicts_are_candidates_not_selected_facts():
-    result = candidate_values(lines("체중 70 kg", "체중 72 kg"))
-    assert len(result["candidates"]) == 2
-    assert result["confirmed"] is False
-
-
-def test_no_raw_sheet_or_unrelated_identity_is_returned():
-    result = candidate_values(lines("합성 테스트 식별자 IGNORE", "체중 72 kg 개인 메모 IGNORE"))
-    assert "IGNORE" not in str(result)
-    assert result["candidates"] == []
+def test_identity_is_required_and_untrusted_headers_are_not_reflected():
+    with patch("backend.app.body_input.read_document") as reader:
+        for ids in [{}, {**IDS, "x-revision": "-1"}, {**IDS, "x-sheet": "private"}]:
+            response = call(ids=ids)
+            assert response.status_code == 400 and "private" not in response.text
+        reader.assert_not_called()
+        reader.return_value = {"layout": "manual", "reason": "layout", "confirmed": False, "raw": "private"}
+        result = call()
+        assert result.status_code == 422 and "private" not in result.text
 
 
 @pytest.mark.parametrize(("data", "kind", "status"), [(b"bad", "image/png", 422), (b"bad", "text/plain", 415), (b"x" * (10 * 1024 * 1024 + 1), "image/jpeg", 413)])
@@ -75,7 +69,8 @@ def test_reader_failure_recoverable_and_slot_released():
     with patch("backend.app.body_input.read_document", return_value=candidate_values(lines("체중 72 kg"))):
         result = call()
         assert result.status_code == 200
-        assert result.json()["confirmed"] is False
+        assert result.json()["result"]["confirmed"] is False
+        assert result.json()["identity"] == dict(sheet="a"*32, revision=4, request="b"*32)
         assert result.headers["cache-control"] == "no-store"
 
 
@@ -89,7 +84,7 @@ def test_client_cancellation_does_not_release_busy_reader_early():
     async def scenario():
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://127.0.0.1") as client:
             async def send():
-                return await client.post("/api/v1/body-input/read", content=b"\x89PNG\r\n\x1a\nsynthetic", headers={"content-type": "image/png"})
+                return await client.post("/api/v1/body-input/read", content=b"\x89PNG\r\n\x1a\nsynthetic", headers={"content-type": "image/png", **IDS})
             pending = asyncio.create_task(send())
             await asyncio.to_thread(started.wait, 2)
             pending.cancel()
@@ -101,19 +96,3 @@ def test_client_cancellation_does_not_release_busy_reader_early():
             assert (await send()).status_code == 200
     with patch("backend.app.body_input.read_document", side_effect=slow_reader):
         asyncio.run(scenario())
-
-
-@pytest.mark.parametrize("text", [
-    "Weight (kg) 70,5", "Weight (kg) 70-80", "Weight (kg) 7e1", "Weight (kg) 70.5.6", "Weight (kg) 70/72",
-    "Weight (kg) 70 lb", "Height (cm) 172 in", "체중 70,5 kg", "체중 70 kg lb", "체중 70 kg 80 kg",
-    "체중 (kg) 70-80 kg", "체지방률 (%) 20~30", "Weight (kg) 70 kgunknown",
-])
-def test_unsupported_number_tokens_or_conflicting_units_are_not_truncated(text):
-    assert candidate_values(lines(text))["candidates"] == []
-
-
-@pytest.mark.parametrize("text", ["Weight (kg) 70.5", "Weight (kg) 70.5 kg", "Weight (kg) 70.5 (kg)", "체중 70.5 kg", "체중 70.5 (kg)"])
-def test_supported_complete_numeric_tokens_and_matching_units(text):
-    value = candidate_values(lines(text))["candidates"][0]
-    assert value["value"] == 70.5 and value["unit"] == "kg"
-    assert value["reading"] == text

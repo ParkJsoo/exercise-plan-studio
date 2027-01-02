@@ -43,3 +43,19 @@ dd {margin:4px 0 14px}
   h1 {margin:18px 0 14px}
   .button-row button {width:100%}
 }
+
+.studio header {position:sticky;top:0;z-index:3;background:#f5f8f7;padding:8px 0}
+.studio :is(input,button,summary,.check) {scroll-margin-top:82px}
+.studio .emergency {font-size:14px;color:var(--alert);border-color:#e2c0af;min-height:44px}
+.studio dialog {color:var(--label);width:min(500px,92vw);padding:22px;border:none;border-radius:16px}
+.studio dialog::backdrop {background:#10262199}
+.studio dialog h2 {font-size:22px;margin:0;color:var(--alert)}
+.studio dialog ul {padding-left:22px}
+.studio dialog a {display:block;background:var(--alert);color:white;padding:12px;border-radius:8px;text-align:center}
+.welcome .guide {padding:18px;background:var(--subtle);border-radius:12px}
+.welcome .guide p {margin:6px 0}
+.studio summary {cursor:pointer;color:var(--accent);padding:10px 0;font-weight:600}
+.studio .check {display:flex;align-items:flex-start;gap:10px;min-height:44px;cursor:pointer;padding:9px 0}
+.studio .check input {margin-top:3px}
+.welcome button {margin-top:16px;min-height:50px;width:100%}
+.studio button.primary:disabled {background:#e4ebe8;color:#526760}
