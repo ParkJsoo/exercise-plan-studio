@@ -1,4 +1,4 @@
-import { metricName, type Metric } from './bodyMeasurement';
+import { fatRatio, metricName, type Metric } from './bodyMeasurement';
 import { confirmed, type BodyMeasurement, type Draft } from './bodyRows';
 
 // Fixed texts, calculation and citations ship together. Bump on a rule or source change.
@@ -64,7 +64,7 @@ export type Question = keyof typeof questions;
 
 const single = {
   weight: { meaning: '지방과 근육, 뼈, 수분 등을 모두 포함한 몸의 무게예요.', evidence: [sources.fat] },
-  height: { meaning: '결과지 상단에 적힌 검사 당시의 신장이에요.', evidence: [sources.sheet] },
+  height: { meaning: '검사 당일 결과지에 적힌 신장이에요.', evidence: [sources.sheet] },
   fatMass: { meaning: '몸속 지방의 추정 무게예요.', evidence: [sources.fat] },
   fatPercent: { meaning: '체중에서 지방이 차지하는 비율이에요.', evidence: [sources.fat, sources.agreement] },
   skeletalMuscle: {
@@ -73,33 +73,16 @@ const single = {
   },
 };
 
-// Round the displayed masses once, half up, to the precision of the printed
-// percentage. Integer thousandths avoid binary floating point ties (e.g. 6.25).
-function compareRatio(weight: string, mass: string, printed: string) {
-  const thousandths = (raw: string) => Math.round(Number(raw) * 1000);
-  const digits = printed.split('.')[1]?.length ?? 0;
-  const scale = 10 ** digits;
-  const numerator = thousandths(mass) * 100 * scale;
-  const denominator = thousandths(weight);
-  const rounded = Math.floor((2 * numerator + denominator) / (2 * denominator));
-  // Overlapping rounding intervals need not imply sensible point estimates.
-  if (Number(mass) >= Number(weight) || rounded <= 0 || rounded >= 100 * scale) return null;
-  const result = (rounded / scale).toFixed(digits);
-  return {
-    formula: `${mass} ÷ ${weight} × 100 ${numerator === rounded * denominator ? '=' : '≈'} ${result}%`,
-    matches: Number(result) === Number(printed),
-  };
-}
-
-// Use only the confirmed rows of one current report. Never retain an answer
-// or use a derived number in place of a report entry.
 export function explain(report: BodyMeasurement, question: Question) {
   if (question === 'visceral') return {
     kind: 'unsupported', rows: [], evidence: [sources.sheet, sources.visceral],
     text: '내장지방레벨은 배 속 장기 주변의 지방을 기기가 추정해 단계로 표시한 항목이에요. 여기서는 개인의 레벨을 해석하거나 다른 수치로 환산하지 않아요. 검사한 곳에 해당 기기의 표시 기준을 문의하세요.',
   } as const;
 
-  const required: Metric[] = question === 'ratio' ? ['weight', 'fatMass', 'fatPercent'] : [question];
+  const printed = report.values.find(row=>row.metric==='fatPercent')?.value;
+  const ratio = question==='ratio' || question==='fatPercent';
+  const required: Metric[] = ratio ? ['weight','fatMass'] : [question];
+  if (ratio && printed) required.push('fatPercent');
   const rows = report.values.filter(row => required.includes(row.metric));
   const missing = required.filter(id => !rows.some(row => row.metric === id));
   if (missing.length) {
@@ -117,16 +100,17 @@ export function explain(report: BodyMeasurement, question: Question) {
     } as const;
   }
 
-  if (question === 'ratio') {
-    const [weight, mass, printed] = required.map(id => rows.find(row => row.metric === id)!.value);
-    const calculation = compareRatio(weight, mass, printed);
+  if (ratio) {
+    const [weight,mass] = required.map(id => rows.find(row => row.metric === id)!.value);
+    const result = printed ? fatRatio(weight,mass,printed.split('.')[1]?.length ?? 0) : report.ratio;
+    const calculation = result && {formula:result.formula,matches:printed ? Number(result.value)===Number(printed) : null};
     if (!calculation) return {
       kind: 'precision', rows, evidence: [],
-      text: '표시된 숫자로는 지방의 비율을 설명하기 어려워요. 체중과 체지방량, 체지방률의 소수 자릿수와 단위를 원본에서 다시 확인해 주세요.',
+      text: '표시된 숫자로는 지방의 비율을 설명하기 어려워요. 체중과 체지방량의 소수 자릿수와 단위를 원본에서 다시 확인해 주세요.',
     } as const;
     return {
       kind: 'ratio', rows, calculation, evidence: [sources.fat, sources.agreement],
-      text: `검사 당시 체중 ${weight} kg 중 지방의 추정 무게가 ${mass} kg이에요. 그 무게가 체중에서 차지하는 비율은 결과지에 ${printed}%로 표시돼요.`,
+      text: `검사 당시 체중 ${weight} kg 중 지방의 추정 무게가 ${mass} kg이에요. 체중에서 지방이 차지하는 비율이 체지방률이에요.`,
     } as const;
   }
 

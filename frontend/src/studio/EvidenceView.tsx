@@ -1,3 +1,4 @@
+import { Button, Choices } from '../components/Controls';
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { BodyMeasurement } from './bodyRows';
 import { catalog, EvidenceError, holds, retrieve, type Result, type Topic } from './evidence';
@@ -93,20 +94,20 @@ export function EvidenceView({ question, report, stop, children }: Props) {
     {state === 'idle' ? <>
       {children}
       <div className="lookup">
-        <button className="compose" disabled={!local} onClick={search}>로컬 근거 검색</button>
+        <Button variant="soft" disabled={!local} onClick={search}>로컬 근거 검색</Button>
         <small>선택 기능 · 이 기기의 서버가 검사일과 필요한 확인값을 대조해요.
           모델에는 정해진 질문과 공개 요약만 보내요.</small>
       </div>
     </> : state === 'busy' ? <>
       <p role="status">이 기기에서 근거를 찾고 있어요…</p>
-      <button onClick={cancel}>검색 취소</button>
+      <Button onClick={cancel}>검색 취소</Button>
     </> : <>
       {state instanceof EvidenceError ? <p role="alert">{state.message}</p> :
         <Findings result={state} question={question} />}
-      <div className="options">
-        {retry && <button onClick={search}>검색 다시 시도</button>}
-        {children && <button onClick={cancel}>기본 설명 보기</button>}
-      </div>
+      <Choices>
+        {retry && <Button onClick={search}>검색 다시 시도</Button>}
+        {children && <Button onClick={cancel}>기본 설명 보기</Button>}
+      </Choices>
     </>}
   </div>;
 }

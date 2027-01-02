@@ -1,5 +1,5 @@
+import { Button, Checkbox, Choices, Select } from '../components/Controls';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { screen } from './intent';
 import type { Correction, Signal } from './intake';
 
 export function Advice({ level, reason }: Signal) {
@@ -18,48 +18,6 @@ export function Advice({ level, reason }: Signal) {
     </>}
     <small>{reason}</small>
   </div>;
-}
-
-// This control works before a report or any network request. No text crosses the dialog.
-export function SymptomNotice({ flag, close, finish }: {
-  flag: (s: Signal) => void; close: () => void; finish: () => void;
-}) {
-  const [text, write] = useState('');
-  const [signal, set] = useState<Signal>();
-  const locked = useRef(false);
-  function select(level: Signal['level'], reason: string) {
-    locked.current = true;
-    set({level,reason});
-  }
-  function update(value: string) {
-    write(value);
-    const level = screen(value);
-    if (signal && (value.length < text.length || !value.startsWith(text.slice(0,-1)))) locked.current = true;
-    if (level && (!locked.current || (signal?.level !== 'urgent' && (signal?.level !== 'hold' || level === 'urgent'))))
-      set({ level, reason:'증상 알림에서 입력한 표현' });
-  }
-  function leave() {
-    if (signal) flag(signal);
-    else if (text.trim()) flag({level:'check',reason:'증상 알림의 미확인 내용'});
-    close();
-  }
-  return <dialog className="notice intent" ref={d => { if (d && !d.open) d.showModal(); }}
-    aria-label="증상 알리기" onCancel={e => { e.preventDefault(); leave(); }}>
-    {signal && <Advice {...signal} />}
-    {!signal && <><h2>응급 의심 시 즉시 <a href="tel:119">119</a></h2>
-      <p>갑작스러운 흉통·호흡곤란·편측 힘 빠짐·말 이상이나 방금 운동 중 실신했다면 입력을 멈추세요. 직접 운전하지 마세요.</p>
-      <button onClick={() => select('urgent','현재 또는 방금 응급 증상')}>지금 또는 방금 응급 증상이 있어요</button>
-      <button onClick={() => select('hold','본인의 증상 또는 제한')}>운동 중 불편·통증이나 제한이 있어요</button></>}
-    <label>증상이나 제한 알리기 (선택)
-      <textarea value={text} rows={2} autoComplete="off" spellCheck={false} onChange={e => update(e.target.value)} />
-    </label>
-    <small>이 창에서만 일부 표현을 찾아요. 응급 여부를 판단할 수 없어요. 문장을 지워도 경고는 남아요.</small>
-    <div className="button-row">
-      <button onClick={finish}>종료하고 입력 지우기</button>
-      <button onClick={leave}>
-        {signal || text.trim() ? '운동 상담 잠그고 닫기' : '돌아가기'}</button>
-    </div>
-  </dialog>;
 }
 
 const details = [
@@ -98,28 +56,27 @@ export function Resolution({ signal, resolve }: { signal: Signal; resolve: (corr
     <p>이전 응답은 잠겨 있어요. 입력을 지우거나 단순히 괜찮다고 답해도 다시 진행되지 않아요.</p>
     <details>
       <summary>{signal.level === 'urgent' ? '응급 안내가 오입력·타인 이야기인 경우만 정정' : '잘못 알린 사실 정정 또는 평가 내용 확인'}</summary>
-      <div className="options">{options.map(o => <button key={o} aria-pressed={reason === o}
-        onClick={() => { choose(o); set({}); }}>{o}</button>)}</div>
+      <Choices>{options.map(o => <Button key={o} aria-pressed={reason === o}
+        onClick={() => { choose(o); set({}); }}>{o}</Button>)}</Choices>
       {past ? details.map(([id,title,...values]) =>
         <label key={id}>{title}
-          <select value={facts[id] ?? ''} onChange={e => set({...facts,[id]:e.target.value})}>
+          <Select value={facts[id] ?? ''} onChange={e => set({...facts,[id]:e.target.value})}>
             <option value="">미확인</option>
             {values.map(v => <option key={v}>{v}</option>)}
             <option>그 외 또는 불확실</option>
-          </select>
-        </label>) : reason && <label className="check">
-        <input type="checkbox" autoComplete="off" checked={facts.self === '확인'}
-          onChange={e => set({self:e.target.checked ? '확인' : ''})} />
-        앞선 내용은 본인의 실제 증상·제한·별도 관리나 지원 밖 요청에 해당하지 않아요.</label>}
+          </Select>
+        </label>) : reason && <Checkbox autoComplete="off" checked={facts.self === '확인'}
+          onChange={e => set({self:e.target.checked ? '확인' : ''})} >
+        앞선 내용은 본인의 실제 증상·제한·별도 관리나 지원 밖 요청에 해당하지 않아요.</Checkbox>}
       {past && mismatch && <p role="alert">앞서 알린 시점 또는 의식 소실 응답과 달라요. 사실을 다시 확인하세요.</p>}
       {past && <p>해당 증상의 평가와 재개 범위를 모두 확인하고 현재 증상·재발·제한이 없어야 다시 확인할 수 있어요.</p>}
-      {reason && <button className="primary" disabled={!resolved}
+      {reason && <Button variant="primary" disabled={!resolved}
         onClick={() => resolve({
           evaluated:past ? signal.field : undefined,
           reason:past ? [reason, signal.reason, ...details.map(([id,title]) => title+' '+facts[id])].join(' · ')
             : reason+' · '+signal.reason,
         })}>
-        정정 반영하고 본인 상태 다시 확인</button>}
+        정정 반영하고 본인 상태 다시 확인</Button>}
     </details>
   </div>;
 }

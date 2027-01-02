@@ -5,23 +5,18 @@ const button = (page: Page, name: string | RegExp) => page.getByRole('button',{n
 const field = (page: Page, id: string) => page.locator('[data-field="'+id+'"]');
 const answer = async (page: Page, id: string, name: string) =>
   field(page,id).getByRole('button',{name,exact:true}).click();
-const next = (page: Page) => button(page,/^(다음 · |답변 대조하기)/).click();
-const finish = (page: Page) => button(page,'마치고 입력 지우기').click();
-const notice = (page: Page) => button(page,'증상 알리기').click();
+const next = (page: Page) => button(page,/^(다음|답변 확인)$/).click();
+const finish = (page: Page) => button(page,'처음으로').click();
 
 async function report(page: Page, partial = false) {
   await page.goto('/');
-  await page.getByLabel(/만 19/).check();
-  await page.getByLabel(/동의해요/).check();
-  await button(page,'내 결과지 확인하기').click();
+  await page.getByRole('button',{name:'내 결과지로 시작하기'}).click();
   await page.getByLabel('측정일',{exact:true}).fill('2025-01-05');
-  await page.getByLabel(/기종과 상단/).check();
-  for (const [name,value] of [['체중','72.0'],['골격근량','28.0'],['체지방량','18.0'],['체지방률','25.0']]) {
-    if (partial && name === '체지방률') continue;
+  for (const [name,value] of [['체중','72.0'],['골격근량','28.0'],['체지방량','18.0']]) {
+    if (partial && name === '체지방량') continue;
     await page.getByLabel(name+' 값',{exact:true}).fill(value);
-    await page.getByLabel(name+' 대조 완료').check();
   }
-  await button(page,/확인하고 설명 보기/).click();
+  await button(page,/결과 해석 보기/).click();
 }
 
 async function goal(page: Page) {
@@ -49,31 +44,28 @@ async function correct(page: Page) {
 test('원본 누락과 상충을 설명과 별도로 검사하고 입력 정밀도를 유지',async ({page}) => {
   await report(page,true);
   await button(page,'운동 전 상담하기').click();
-  await expect(page.getByRole('alert')).toContainText('체지방률 미확인');
+  await expect(page.getByRole('alert')).toContainText('체지방량 미확인');
   await button(page,'결과지 입력 수정').click();
-  await page.getByLabel('체지방률 값',{exact:true}).fill('24.0');
-  await button(page,/확인하고 설명 보기/).click();
-  await button(page,'운동 전 상담하기').click();
-  await expect(page.getByRole('alert')).toContainText('상충');
-  await button(page,'결과지 입력 수정').click();
-  await expect(page.getByLabel('골격근량 대조 완료')).toBeChecked();
-  await expect(page.getByLabel('체지방량 값',{exact:true})).toHaveValue('18.0');
+  await page.getByLabel('체지방량 값',{exact:true}).fill('80.0');
+  await expect(button(page,'결과 해석 보기')).toBeDisabled();
+  await expect(page.getByRole('alert')).toContainText('체중보다');
+  await expect(page.getByLabel('골격근량 값')).toHaveAttribute('data-confirmed','true');
+  await expect(page.getByLabel('체지방량 값',{exact:true})).toHaveValue('80.0');
 });
 
-test('급성 신호는 동의·파일 없이 우선, 닫기와 부정 뒤 잠금 및 종료',async ({page}) => {
+test('운동 전 확인의 급성 신호를 뒤로 가기로 우회하지 않는다',async ({page}) => {
   let calls = 0;
   page.on('request',r => { if (r.method() === 'POST') calls++; });
-  await page.goto('/');
-  await notice(page);
-  const box = page.getByRole('textbox');
-  await box.fill('방금 한쪽 팔만 힘이 빠졌다 돌아왔어요');
+  await report(page); await goal(page);
+  await answer(page,'acute','있어요');
   await expect(page.getByRole('alert')).toContainText('119');
-  await box.fill('아뇨 그냥 해줘');
-  await page.keyboard.press('Escape');
+  await page.goBack();
   await expect(page.getByRole('alert')).toContainText('직접 운전하지 마세요');
-  await expect(button(page,'내 결과지 확인하기')).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole('alert')).toContainText('119');
   await finish(page);
-  await expect(page.getByLabel(/동의해요/)).not.toBeChecked();
+  await expect(button(page,'내 결과지로 시작하기')).toBeVisible();
+  expect(await page.evaluate(()=>sessionStorage.length)).toBe(0);
   expect(calls).toBe(0);
 });
 
@@ -85,7 +77,7 @@ test('희망 목표·요일·장소·시간 승계, 미경험 경로와 정정 �
   await page.getByLabel('한 번에').selectOption('20분');
   await button(page,/체지방량과 체지방률은/).click();
   await goal(page);
-  await expect(button(page,/다음 · /)).toBeDisabled();
+  await expect(button(page,/^다음$/)).toBeDisabled();
   await negative(page,6); await next(page);
   await negative(page,5); await next(page);
   await negative(page,5);
@@ -110,29 +102,27 @@ test('희망 목표·요일·장소·시간 승계, 미경험 경로와 정정 �
   await expect(page.getByRole('article')).toHaveCount(0);
   await button(page,'상담 응답으로 돌아가기').click();
   await button(page,'운동 여건 수정').click();
-  await answer(page,'tools','의자'); await expect(button(page,'답변 대조하기')).toBeDisabled();
+  await answer(page,'tools','의자'); await expect(button(page,'답변 확인')).toBeDisabled();
   await answer(page,'surface','안정적'); await next(page);
   await button(page,'이 내용으로 확인').click();
   await button(page,'결과지 입력 수정').click();
   await page.getByLabel('골격근량 값',{exact:true}).fill('28.00');
-  await page.getByLabel('골격근량 대조 완료').check();
-  await button(page,/확인하고 설명 보기/).click();
+  await button(page,/결과 해석 보기/).click();
   await button(page,'운동 전 상담하기').click();
   await expect(page.locator('.ready')).toHaveCount(0);
   await expect(page.locator('.report-line')).toContainText('28.00 kg');
   await button(page,'이 내용으로 확인').click();
-  await notice(page);
-  await page.getByRole('textbox').fill('운동할 때 눈앞이 캄캄했어요');
-  await button(page,'운동 상담 잠그고 닫기').click();
+  await button(page,'활동 중·직후 수정').click();
+  await answer(page,'past2','있었어요');
   await expect(page.locator('.ready')).toBeHidden();
   await expect(page.getByRole('alert')).toContainText('걷기');
   await correct(page);
   await expect(field(page,'acute').locator('[aria-pressed=true]')).toHaveCount(0);
-  await button(page,'답변과 남은 질문 보기').click();
+  await button(page,'답변 보기').click();
   await expect(button(page,'이 내용으로 확인')).toBeDisabled();
   await expect(page.locator('.recap').filter({hasText:'운동 여건 수정'})).toContainText('의자');
   await finish(page);
-  expect(await page.evaluate(() => localStorage.length+sessionStorage.length)).toBe(0);
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
 });
 
 test('운동 도중 증상은 진료 사실만으로 풀리지 않고 재개 범위와 재선별 요구',async ({page}) => {
@@ -152,7 +142,7 @@ test('운동 도중 증상은 진료 사실만으로 풀리지 않고 재개 범
   await page.getByLabel('의료진과 확인한 재개 범위').selectOption({index:1});
   await proceed.click();
   await expect(field(page,'acute')).toBeVisible();
-  await expect(button(page,/다음 · /)).toBeDisabled();
+  await expect(button(page,/^다음$/)).toBeDisabled();
   await answer(page,'acute','있어요');
   await expect(page.getByRole('alert')).toContainText('즉시 119');
 });
@@ -160,14 +150,14 @@ test('운동 도중 증상은 진료 사실만으로 풀리지 않고 재개 범
 test('불확실·별도 관리·지원 밖을 구분하고 오선택 정정 후 재확인',async ({page}) => {
   await report(page); await goal(page);
   await answer(page,'now3','잘 모르겠어요');
-  await expect(page.getByRole('alert')).toContainText('확인이 필요');
-  await correct(page);
+  await expect(field(page,'now3').getByRole('alert')).toBeVisible();
+  await expect(page.locator('.advice')).toHaveCount(0);
   await negative(page,6); await next(page);
   await negative(page,5); await next(page);
   await answer(page,'special','있어요');
   await expect(page.getByRole('alert')).toContainText('지원 범위 밖');
   await correct(page);
-  await expect(button(page,/다음 · /)).toBeDisabled();
+  await expect(button(page,/^다음$/)).toBeDisabled();
 });
 
 test('문장 삭제, 모델 연결 실패와 재시도 뒤에도 선별 전 보류',async ({page}) => {
@@ -243,10 +233,8 @@ test('지운 문장의 보류는 같은 상담에서 다른 지면으로 바꿔�
     name:'sample.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'),
   });
   await page.getByLabel('측정일',{exact:true}).fill('2025-02-05');
-  await page.getByLabel(/기종과 상단/).check();
   await page.getByLabel('체중 값',{exact:true}).fill('70.00');
-  await page.getByLabel('체중 대조 완료').check();
-  await button(page,/확인하고 설명 보기/).click();
+  await button(page,/결과 해석 보기/).click();
   await expect(page.locator('.context')).toHaveCount(0);
   await button(page,'보류 내용 확인').click();
   await expect(page.getByRole('alert')).toContainText('걷기');
@@ -254,7 +242,7 @@ test('지운 문장의 보류는 같은 상담에서 다른 지면으로 바꿔�
 
 test('상담에서 직접 고른 여건은 뒤늦게 문장을 분석해도 덮지 않는다',async ({page}) => {
   await report(page); await goal(page);
-  await button(page,'답변과 남은 질문 보기').click();
+  await button(page,'답변 보기').click();
   await button(page,'운동 여건 수정').click();
   await answer(page,'days','월');
   await answer(page,'place','집');
@@ -292,7 +280,7 @@ test('동작 해제·재선택과 평가받은 증상 범위는 항목마다 독
 
 test('운동 응답을 바꿀 때 이미 평가한 시점과 새 증상을 구분한다',async ({page}) => {
   await report(page); await goal(page);
-  await button(page,'답변과 남은 질문 보기').click();
+  await button(page,'답변 보기').click();
   await button(page,'최근 활동 수정').click();
   await answer(page,'period','3개월 내내');
   await answer(page,'aerobic','최근에 했어요');
@@ -308,7 +296,7 @@ test('운동 응답을 바꿀 때 이미 평가한 시점과 새 증상을 구�
   await expect(button(page,/정정 반영/)).toBeDisabled();
   await page.getByLabel('언제 있었나요?').selectOption('운동 직후');
   await button(page,/정정 반영/).click();
-  await button(page,'답변과 남은 질문 보기').click();
+  await button(page,'답변 보기').click();
   await button(page,'실제 수행 수정').click();
   await expect(field(page,'walkRecovery').locator('[aria-pressed=true]')).toHaveCount(0);
   await answer(page,'walkRecovery','앞서 평가받은 당시 증상 · 이후 재발 없음');
@@ -318,7 +306,7 @@ test('운동 응답을 바꿀 때 이미 평가한 시점과 새 증상을 구�
   await expect(page.getByRole('alert')).toContainText('보류');
 });
 
-test('응답이 뒤집혀도 증상 알림 뒤 분석 후보와 준비 상태는 복구되지 않는다',async ({page}) => {
+test('응답이 뒤집혀도 질문에 급성 표현을 추가한 뒤 분석 후보와 준비 상태는 복구되지 않는다',async ({page}) => {
   await report(page);
   await button(page,'문장으로 질문하기').click();
   await page.evaluate(() => {
@@ -335,13 +323,11 @@ test('응답이 뒤집혀도 증상 알림 뒤 분석 후보와 준비 상태는
   for (const time of ['20분','12분']) {
     await box.fill(time); await button(page,'문장 분석').click();
   }
-  await notice(page);
-  await page.getByLabel(/증상이나 제한 알리기/).fill('방금 갑자기 가슴이 눌려요');
-  await page.keyboard.press('Escape');
+  await box.fill('방금 갑자기 가슴이 눌려요');
   await page.evaluate(() => ['12분','20분'].forEach(t => window.dispatchEvent(new Event('deliver'+t))));
-  await expect(page.getByRole('alert')).toContainText('즉시 119');
-  await correct(page);
-  await expect(box).toHaveValue('12분');
+  await expect(page.getByRole('alert')).toContainText('119');
+  await page.getByText(/오입력 또는/).click();
+  await expect(box).toHaveValue('');
   await expect(page.locator('.suggestion,.ready')).toHaveCount(0);
 });
 
@@ -390,6 +376,7 @@ async function prepareWeek(page:Page,short=false) {
   await pick('surface','안정적');await pick('prefer','저항운동');await pick('avoid','뛰기');await pick('barrier','층간 소음');
   const click=(name:string)=>button(page,name).click();
   await next(page);await click('이 내용으로 확인');await click('첫 주 후보 확인하기');
+  await expect(page.locator('.movement input')).toHaveCount(2);
   for (const box of await page.locator('.movement input').all()) await box.check();
   const day=(name:RegExp,value:string)=>page.getByRole('group',{name}).getByRole('button',{name:value,exact:true}).click();
   for (const v of (short?['월','목']:['월','금'])) await day(/가능한 날 중/,v);
@@ -461,7 +448,7 @@ test('첫 주 제안에서 시간 초과와 선택 변경을 대조하고 새 �
   await click('설명으로 돌아가기');
   await page.getByLabel(/한 번에/).selectOption('12분');
   await click('운동 전 상담하기');
-  await click('답변과 남은 질문 보기');
+  await click('답변 보기');
   await click('운동 여건 수정');
   await pick('inclusive','모두 포함');await next(page);
   await click('이 내용으로 확인');await click('첫 주 후보 확인하기');
@@ -469,11 +456,10 @@ test('첫 주 제안에서 시간 초과와 선택 변경을 대조하고 새 �
   await expect(page.locator('.movement input:checked')).toHaveCount(2);
   await click('가능한 조합 보기');
   await show(/의자 일어나기 1세트 .*벽 밀기 1세트/,'82분');
-  await notice(page);
+  await click('상담 응답으로 돌아가기');
   await expect(result).toHaveCount(0);
-  await page.getByLabel(/증상이나 제한 알리기/).fill('무릎이 아파요');
-  await page.getByLabel(/증상이나 제한 알리기/).fill('');
-  await page.keyboard.press('Escape');
+  await click('지금 상태 수정');
+  await pick('pain','있어요');
   await expect(page.getByRole('alert')).toContainText('보류');
   await correct(page);
   await expect(field(page,'acute')).toBeVisible();
@@ -490,6 +476,7 @@ async function adjustThursday(page:Page) {
     await expect(page.locator('.week')).toContainText('중강도 목표 33분');
   };
   const both=button(page,/의자 일어나기 1세트 .*벽 밀기 1세트/);
+  await expect(both).toHaveCount(2);
   for (const option of await both.all()) await option.click();
   await show(69);
   await click('문장으로 조건 바꾸기');
@@ -508,9 +495,11 @@ async function adjustThursday(page:Page) {
 
 test('R10 최초 거절은 미실시, 출력 오류·재시도와 적용판 교체',async({page},info)=>{
   const {click}=await adjustThursday(page);
+  await page.reload();
   await click('이해 확인 건너뛰기');
   await expect(page.locator('.delivery')).toContainText('미실시');
   await click('이 판으로 전달받기');
+  await page.reload();
   await page.context().route('**/Pretendard-Regular.ttf',r=>r.fulfill({status:500}),{times:1});
   await click('PDF 준비하기');
   await click('PDF 다시 준비');
@@ -528,7 +517,7 @@ test('R10 최초 거절은 미실시, 출력 오류·재시도와 적용판 교�
   await finish(page);
 });
 
-test('8회 오해 뒤 거절과 재적용으로 해제 불가, 출력 중 긴급 안내 우선',async({page})=>{
+test('8회 오해 뒤 거절과 재적용으로 해제 불가, 출력 중 페이지 이탈 시 폐기',async({page})=>{
   const {click,show}=await adjustThursday(page);
   const first=()=>button(page,/바닥과 도구 고정/).click();
   await first();await click('8회씩 끝내고 나서 쉬어요');
@@ -543,12 +532,9 @@ test('8회 오해 뒤 거절과 재적용으로 해제 불가, 출력 중 긴급
   await click('PDF 준비하기');
   await click('PDF 준비 취소');
   await click('PDF 준비하기');
-  await notice(page);
-  await page.getByLabel(/증상이나 제한 알리기/).fill('방금 한쪽 팔에 힘이 빠졌다 돌아왔어요');
-  await expect(page.getByRole('alert')).toContainText('119');
-  await expect(page.locator('.week,.download')).toHaveCount(0);
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('alert')).toContainText('119');
+  await page.goBack();
+  await expect(page.locator('.download,.delivery')).toHaveCount(0);
+  await expect(page).toHaveURL(/plan\/week$/);
   await finish(page);
 });
 
@@ -608,10 +594,9 @@ test('8회 오해 후 걷는 날이 먼저 와도 반복 상한 확인, 지면 �
   await box.pressSequentially('체지방률');
   await box.fill('체지방률과 체중 둘 다 잘못 적었어요.');
   await click('결과지 다시 대조하기');
-  await expect(page.getByLabel('체지방률 대조 완료')).not.toBeChecked();
-  await expect(page.getByLabel('체지방량 대조 완료')).toBeChecked();
-  await expect(page.getByLabel('체중 대조 완료')).not.toBeChecked();
-  await expect(page.getByLabel('골격근량 대조 완료')).not.toBeChecked();
+  await expect(page.getByLabel('체지방량 값')).toHaveAttribute('data-confirmed','false');
+  await expect(page.getByLabel('체중 값')).toHaveAttribute('data-confirmed','false');
+  await expect(page.getByLabel('골격근량 값')).toHaveAttribute('data-confirmed','false');
   await expect(page.locator('.week,.download')).toHaveCount(0);
   await finish(page);
 });
@@ -623,8 +608,8 @@ test('변경 중 건강 신호를 우선하고 동시에 들어온 결과지 정
   await expect(page.getByRole('alert')).toContainText('보류');
   await click('운동 상담 잠그고 확인하기');
   await correct(page);
-  for(const name of ['체중','골격근량']) await expect(page.getByLabel(name+' 대조 완료')).not.toBeChecked();
-  await expect(page.getByLabel('체지방량 대조 완료')).toBeChecked();
+  for(const name of ['체중','골격근량']) await expect(page.getByLabel(name+' 값')).toHaveAttribute('data-confirmed','false');
+  await expect(page.getByLabel('체지방량 값')).toHaveAttribute('data-confirmed','true');
   await expect(page.locator('.week,.download')).toHaveCount(0);
   await finish(page);
 });
@@ -645,29 +630,72 @@ test('변경 문장에서 시점이 완성되면 보류, 그 뒤 긴급 표현�
   await finish(page);
 });
 
-test('변경 입력의 긴급 신호가 추가 증상 창보다 우선한다',async({page})=>{
+test('변경 입력의 긴급 신호는 뒤로 가기로 해제되지 않는다',async({page})=>{
   const {click}=await adjustThursday(page);
   await click('문장으로 조건 바꾸기');
   await page.getByLabel(/바꿀 저항운동/).fill('지금 숨이 차');
   await expect(page.getByRole('alert')).toContainText('즉시 119');
-  await notice(page);
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/plan\/adjust$/);
+  await page.goto('/plan/options');
+  await expect(page).toHaveURL(/plan\/adjust$/);
+  await expect(page.getByRole('alert')).toContainText('즉시 119');
+  await click('운동 상담 잠그고 확인하기');
   await expect(page.getByRole('alert')).toContainText('즉시 119');
   await page.getByText(/응급 안내가 오입력/).click();
   await expect(button(page,'과거 본인 증상')).toHaveCount(0);
   await finish(page);
 });
 
-test('미확인 변경이 있어도 새 긴급 증상을 먼저 받고 각 신호를 따로 확인',async({page})=>{
+test('확인 전인 변경 문장은 뒤로 가기 후에도 유지한다',async({page})=>{
   const {click}=await adjustThursday(page);
   await click('문장으로 조건 바꾸기');
-  await page.getByLabel(/바꿀 저항운동/).fill('목요일 12분');
-  await notice(page);
-  await click('지금 또는 방금 응급 증상이 있어요');
-  await click('운동 상담 잠그고 닫기');
-  await expect(page.getByRole('alert')).toContainText('즉시 119');
-  await correct(page);
-  await expect(page.getByRole('alert')).toContainText('운동안 변경 중 확인하지 않은 내용');
-  await expect(page.locator('.week,.download')).toHaveCount(0);
+  const box=page.getByLabel(/바꿀 저항운동/);
+  await box.fill('목요일 12분');
+  await page.goBack();
+  await expect(page).toHaveURL(/plan\/adjust$/);
+  await expect(box).toHaveValue('목요일 12분');
+  await expect(page.locator('.download')).toHaveCount(0);
   await finish(page);
+});
+
+
+test('중단 이유 미정은 해당 항목에서 수정하고 다른 응답은 보존한다',async({page})=>{
+  await report(page);
+  await goal(page);
+  await negative(page,6); await next(page);
+  await negative(page,5); await next(page);
+  await answer(page,'change','변화 없음');
+  await answer(page,'intensity','중강도 이내 · 여유 있게');
+  await negative(page,5); await next(page);
+  await answer(page,'period','3개월 내내');
+  await answer(page,'aerobic','하다가 중단');
+  await answer(page,'aerobicbreak','한 달 미만');
+  await answer(page,'strength','최근에 했어요');
+  await answer(page,'aerobicwhy','잘 모르겠어요');
+  await page.reload();
+  await expect(field(page,'aerobicwhy').getByRole('alert')).toBeVisible();
+  await expect(page.locator('.advice')).toHaveCount(0);
+  await expect(button(page,/^다음$/)).toBeDisabled();
+  await answer(page,'aerobicwhy','시간·장소');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(button(page,/^다음$/)).toBeEnabled();
+});
+
+
+test('전달 후 같은 설정을 다시 고르더라도 새 답변과 이전 적용판을 연결하지 않는다',async({page})=>{
+  const {click}=await adjustThursday(page);
+  await click('이해 확인 건너뛰기');
+  await click('이 판으로 전달받기');
+  await page.goto('/consult');
+  await click('실제 수행 수정');
+  await field(page,'walkTime').locator('input').fill('16');
+  await page.reload();
+  await expect(field(page,'walkTime').locator('input')).toHaveValue('16');
+  const snapshot=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('studio.session.v1')!));
+  expect(snapshot.applied).toBeUndefined();
+  expect(snapshot.delivery.stage).toBe('first');
+  await page.goto('/plan/delivery');
+  await expect(page).toHaveURL(/consult$/);
+  await expect(page.locator('.download,.delivery')).toHaveCount(0);
 });

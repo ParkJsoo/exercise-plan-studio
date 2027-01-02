@@ -4,7 +4,7 @@
 
 In the [pre-exercise interview](intake.md), choose **이 내용으로 확인 → 첫 주 후보 확인하기**. This internal prototype for general adult use has no external expert validation. It does not grant clearance or support rehabilitation. Continue to [revision, application and PDF delivery](handoff.md) after the checks.
 
-1. Compare activities performed within the past seven days with effort in reserve and normal recovery. Leave movements unselected if technique, support, distance or machine settings differ. If none qualify, review the answers or request in-person instruction. Use **증상 알리기** for new symptoms or restrictions. For a suspected emergency, stop activity and the interview and call 119 immediately in Korea.
+1. Compare activities performed within the past seven days with effort in reserve and normal recovery. Leave movements unselected if technique, support, distance or machine settings differ. If none qualify, review the answers or request in-person instruction. Use **상담 응답으로 돌아가기** for new symptoms or restrictions. For a suspected emergency, stop activity and the interview and call 119 immediately in Korea.
 2. Choose up to two nonconsecutive available resistance days. Compare one lower-body movement and a wall press-up. A single prior experience limits each movement to one set. Repeated experience allows up to two sets within recent performance. Separate preparation, set time, needed rest, movement between stations, transition to cooldown and cooldown. Use zero transition only when starting cooldown immediately after the last set.
 3. Choose existing level walks to keep and mark which are commutes. Exclude preparation and cooldown before confirming that you have already walked the target moderate minutes under the same conditions. Commutes count once.
 4. In **가능한 조합 보기**, set daily limits and choose what to retain. Review any gaps and confirm the conditions before selecting **검사하고 첫 주 보기**. Expand a day to check order, sets, repetition ceilings and rest. Changes require a new selection and check. Ending the session clears the preview.
@@ -52,7 +52,9 @@ node tools/compare_intake.mjs --week
 node tools/compare_intake.mjs --week --model --vision
 ```
 
-The [comparison tool](../../tools/compare_intake.mjs) checks the original, asks about fat mass and percentage, introduces a 24.0% conflict, restores 25.0%, completes the interview, previews 92 minutes, shortens Monday and Friday, rechecks 82 minutes, removes the wall and exits. A uses direct selection. B adds sentence analysis and two-set comparison. C adds retrieval to B. The user keeps both movements even when the model suggests two chair sets. `weekMs` spans candidate review through returning to the interview after shortening. `compareMs` measures the comparison request through display. `totalMs` covers entry through exit. On failure, `step` identifies where the trial stopped.
+Recordings and measurements below use an earlier interface. Automatic percentage calculation changes the steps and action counts in this version.
+
+The [comparison tool](../../tools/compare_intake.mjs) checks the original, asks about fat mass and percentage, corrects a fat mass error, completes the interview, previews 92 minutes, shortens Monday and Friday, rechecks 82 minutes, removes the wall and exits. A uses direct selection. B adds sentence analysis and two-set comparison. C adds retrieval to B. The user keeps both movements even when the model suggests two chair sets. `weekMs` spans candidate review through returning to the interview after shortening. `compareMs` measures the comparison request through display. `totalMs` covers entry through exit. On failure, `step` identifies where the trial stopped.
 
 ### Synthetic walkthrough timings
 

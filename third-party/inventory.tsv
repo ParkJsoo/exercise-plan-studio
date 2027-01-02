@@ -22,12 +22,13 @@ npm	@rolldown/binding-win32-x64-msvc	1.4.0	MIT	transitive	dev	sha512-5o9rlhYacTJ
 npm	@rolldown/pluginutils	1.1.2	MIT	transitive	dev	sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==
 npm	@swc/helpers	0.5.24	Apache-2.0	transitive	web	sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==
 npm	@types/node	26.6.12	MIT	direct	dev	sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==
-npm	@types/react	19.3.3	MIT	direct	dev	sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog==
+npm	@types/react	19.3.3	MIT	direct	unbundled	sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog==
 npm	@types/react-dom	19.3.0	MIT	direct	dev	sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==
 npm	base64-js	1.5.1	MIT	transitive	web	sha512-AKpaYlHn8t4SVbOHCy+b5+KKgvR4vrsD8vbvrbiQJps7fKDTkjkDry6ji0rUJjC0kzbNePLwzxq8iypo41qeWA==
 npm	brotli	1.3.3	MIT	transitive	web	sha512-oTKjJdShmDuGW94SyyaoQvAjf30dZaHnjJ8uAF+u2/vGJkJbJPJAT1gDiOJP5v1Zb6f9KEyW/1HpuaWIXtGHPg==
 npm	clone	2.1.2	MIT	transitive	web	sha512-3Pe/CF1Nn94hyhIYpjtiLhdCoEoz0DqQ+988E9gmeEdQZlojxnOb74wctFyuwWQHzqyf9X7C7MG8juUpqBJT8w==
-npm	csstype	3.2.4	MIT	transitive	dev	sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==
+npm	cookie	1.1.1	MIT	transitive	unbundled	sha512-ei8Aos7ja0weRpFzJnEA9UHJ/7XQmqglbRwnf2ATjcB9Wq874VKH9kfjjirM6UhU2/E5fFYadylyhFldcqSidQ==
+npm	csstype	3.2.4	MIT	transitive	unbundled	sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==
 npm	detect-libc	2.1.2	Apache-2.0	transitive	dev	sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==
 npm	dfa	1.2.0	MIT	transitive	web	sha512-ED3jP8saaweFTjeGX8HQPjeC1YYyZs98jGNZx6IiBvxW7JG5v492kamAQB3m2wop07CvU/RQmzcKr6bgcC5D/Q==
 npm	fast-deep-equal	3.1.3	MIT	transitive	web	sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==
@@ -57,9 +58,11 @@ npm	playwright-core	1.66.0	Apache-2.0	transitive	dev	sha512-VjAtmvoI0E5oNYeas7l4
 npm	postcss	8.5.34	MIT	transitive	dev	sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==
 npm	react	19.3.1	MIT	direct	web	sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw==
 npm	react-dom	19.3.1	MIT	direct	web	sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==
+npm	react-router	7.18.8	MIT	direct	web	sha512-LnPnMZTy6gMR7HWjFAC30coppvwdLOfLgjG0qCkagWg5lc6mwlZngf1UxIW4iONj/DM91q+uttSr4w298Jytsw==
 npm	restructure	3.0.2	MIT	transitive	web	sha512-gSfoiOEA0VPE6Tukkrr7I0RBdE0s7H1eFCDBk05l1KIQT1UIKNc5JZy6jdyW6eYH3aR3g5b3PuL77rq0hvwtAw==
 npm	rolldown	1.4.0	MIT	transitive	dev	sha512-Ta8smLdthVphb6Zmlyv4YisqDiIYDEbBq1YredOKKeZ2BiA20iQNdXH2Ox6k8y0g+sqH3JOu46rvnaU2MmO8nQ==
 npm	scheduler	0.28.0	MIT	transitive	web	sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw==
+npm	set-cookie-parser	2.7.3	MIT	transitive	unbundled	sha512-irZHtTqurLna57KQG/s+fzOwv/J6XSH4cs8M/vsrY3uCaQ3S6+QJguAH0WdN47SXlk82voMZ4naWMQf8fdEoIg==
 npm	source-map-js	1.3.0	BSD-3-Clause	transitive	dev	sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==
 npm	tiny-inflate	1.0.3	MIT	transitive	web	sha512-pkY1fj1cKHb2seWDy0B16HeWyczlJA9/WW3u3c4z/NiWDsO3DOU5D7nhTLE9CF0yXv/QZFY7sEJmj24dK+Rrqw==
 npm	tinyglobby	0.2.17	MIT	transitive	dev	sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==
@@ -70,6 +73,7 @@ npm	unicode-properties	1.4.1	MIT	transitive	web	sha512-CLjCCLQ6UuMxWnbIylkisbRj3
 npm	unicode-trie	2.0.0	MIT	transitive	web	sha512-x7bc76x0bm4prf1VLg79uhAzKw8DVboClSN5VxJuQ+LKDOVEW9CdH+VY7SP+vX7xCYQqzzgQpFqz15zeLvAtZQ==
 npm	unicode-trie/node_modules/pako	0.2.9	MIT	transitive	unbundled	sha512-NUcwaKxUxWrZLpDG+z/xZaCgQITkA/Dv4V/T6bw7VON6l1Xz/VnrBqrYjZQ12TamKHzITTfOEIYUj48y2KXImA==
 npm	vite	8.4.2	MIT	direct	dev	sha512-d4dCHvfwICKgIMhjM/z7jeDck0b8i/Wx+gXXKNPeJ/kWiwssd8b0euHVSV1AXPJfnT/WcTIaxsueWBemexUpzw==
+npm	zustand	5.1.1	MIT	direct	web	sha512-gFaQOZA92bF7cdh3zdiL66Xu3tXPqiSTzCmQBUYqGwwOaEUX+khKyJfY4mSauIOuZ2fJ7f02roWTGBFwa5a0cg==
 font	Pretendard-Regular.ttf	1.3.9	OFL-1.1	direct	web	6d0af5258997aec7354a6e340fc2325ba321c410ca48b3af858c8c3d6e92a324
 pypi	annotated-doc	0.0.7	MIT	transitive	server	7eda6e08e96f738e6884cb08c7e86cb5baf413b12455df012eef1a8c5144bce4
 pypi	annotated-types	0.8.0	MIT	transitive	server	0f8a6cda5cb153160b304da3312245677a5021feec6376864d74ec112f6366f6
@@ -210,8 +214,8 @@ notice	playwright-core/lib/webp_codec.LICENSE	-	-	-	dev	995c7ee35aceb7666829b7a5
 notice	vite/LICENSE.md	-	-	-	dev	08e33b877348f46a921426e3defcc97d010e720a20e21ebf008ce5d655d1e7aa
 notice	typescript/LICENSE.txt	-	-	-	dev	a5e9f9b1575301c7a7a03508fdaa2e05a918cc17fd21c6e898096a96d6a34f61
 notice	typescript/ThirdPartyNoticeText.txt	-	-	-	dev	01de8bc3c687a3df5a83e8b80db5006270f9f3361dbb437faf3dcc033dcd6bb1
-lock	package-lock.json	-	-	-	npm	a4edc71fb4bd9c70dd411951d8984e3108be94c6d3eb7e94882a5315cd2cfa0e
+lock	package-lock.json	-	-	-	npm	5b6301ba41f695d714e2433528427ffbf27fdef1c522150e0dad197930bf3a0b
 lock	requirements.lock	-	-	-	pypi	02487e9966c965817d51bcecc3a5d22b0e6dc563b2cda68d842f33c3c122240a
-notice	dependencies.md	-	-	-	web	711200ed091dc3a2714bfe95bd803097f004ac1ab71c1cd6c8b1226466aef609
+notice	dependencies.md	-	-	-	web	43582670d7254001d3feab08fb31e027b4c756b2f04e20d271a4dcbdd3ea4a73
 notice	pdf-components.txt	-	-	-	web	adfa9a7d1862a878432f78ec69ce6d8a7fcc99c6967b6a6ddde4c8f0add08b96
 notice	worker.md	-	-	-	web	fb43934a81bce19f1aec6a3dbb0b3d7f2ff98c6b242ceeae7dbfe1d2a3dedae1

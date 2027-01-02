@@ -1,19 +1,10 @@
-.help {display:flex;gap:6px}
-.help button {min-height:44px;font-size:14px;padding:8px}
-@media(max-width:380px) {
-  .studio .brand span {display:none}
-  .studio .brand {font-size:14px}
-  .help button {font-size:13px;padding:6px}
-}
 .intake h2:focus {outline:none}
 .intake fieldset {border:none;padding:0;min-width:0;margin:18px 0}
 .intake legend {font-weight:600;margin-bottom:7px;padding:0}
-.intake .options {gap:6px;margin:0}
-.intake .options button {font-size:15px;padding:8px 12px;font-weight:500}
+.summary.intake .options {margin:0}
 .intake .quantity,.intake .progress,.intake .recap > div,.intake .report-line {
   display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px
 }
-.intake .quantity input {max-width:110px}
 .intake .progress {border-top:1px solid var(--line);margin:18px 0 10px;padding-top:16px}
 .intake .recap {margin:14px 0 22px}
 .intake .recap > div {justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)}
@@ -24,11 +15,12 @@
 .intake .ready {padding:16px;border-left:4px solid var(--accent);background:var(--accent-soft);margin-top:12px}
 .intake .ready p {margin:6px 0}
 .intake .context button {display:block;margin-top:8px}
-.intake details label,.notice label {display:block;margin:12px 0}
+.intake details label {display:block;margin:12px 0}
 .intake select {display:block;width:100%;margin-top:5px}
 .advice {border:1px solid #edc8b6;border-radius:12px;background:#fff3ec;padding:16px;margin:12px 0}
 .advice a {color:inherit}
 .advice b {font-size:19px}
 .advice p {margin:8px 0;font-weight:500}
-.notice > button {width:100%;margin:5px 0}
-.studio dialog.notice a {display:inline;padding:2px 6px}
+.intake .quantity .entry {max-width:150px}
+.intake .quantity .entry input {max-width:100%}
+.report-line .quiet {margin-left:auto;font-size:var(--small);color:var(--accent)}

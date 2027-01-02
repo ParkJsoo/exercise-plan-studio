@@ -10,16 +10,12 @@ const answer = (identity: unknown, items = [item('visceral', question)]) =>
   ({ identity, confirmed: false, result: { items, followup: 'confirm' } });
 
 async function start(page: Page) {
-  await page.getByLabel(/만 19/).check();
-  await page.getByLabel(/동의해요/).check();
-  await page.getByText('내 결과지 확인하기').click();
+  await page.getByRole('button',{name:'내 결과지로 시작하기'}).click();
   await page.getByLabel('측정일', { exact: true }).fill('2025-01-05');
-  await page.getByLabel(/기종과 상단/).check();
-  for (const [label, value] of [['체중','72.0'],['골격근량','28.0'],['체지방량','18.0'],['체지방률','25.0']]) {
+  for (const [label, value] of [['체중','72.0'],['골격근량','28.0'],['체지방량','18.0']]) {
     await page.getByLabel(label + ' 값', { exact: true }).fill(value);
-    await page.getByLabel(label + ' 대조 완료').check();
   }
-  await page.getByText(/확인하고 설명 보기/).click();
+  await page.getByText(/결과 해석 보기/).click();
   await enter(page);
 }
 
@@ -95,11 +91,10 @@ test('분석 실패 시에도 정정 항목만 확인 해제 · 원본 교체', 
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.getByText('관심사와 질문 직접 선택')).toHaveCount(0);
   await page.getByText('체지방률 다시 대조').click();
-  await expect(page.getByLabel('체지방률 값')).toHaveValue('25.0');
-  await expect(page.getByLabel('체지방률 대조 완료')).not.toBeChecked();
-  await expect(page.getByLabel('골격근량 대조 완료')).toBeChecked();
-  await page.getByLabel('체지방률 대조 완료').check();
-  await page.getByText(/확인하고 설명 보기/).click();
+  await expect(page.locator('output')).toHaveText('25.0%');
+  await expect(page.getByLabel('체지방량 값')).toHaveAttribute('data-confirmed','false');
+  await expect(page.getByLabel('골격근량 값')).toHaveAttribute('data-confirmed','true');
+  await page.getByText(/결과 해석 보기/).click();
   await expect(page.locator('article, .suggestion')).toHaveCount(0);
   await enter(page);
   await field(page).fill(question);
@@ -117,7 +112,7 @@ test('분석 실패 시에도 정정 항목만 확인 해제 · 원본 교체', 
   await expect(page.locator('textarea')).toHaveCount(0);
 });
 
-test('취소 · 긴급 안내 · 증상 추가 · 종료 후 전송 중단을 무시한 응답 폐기', async ({page}) => {
+test('취소 · 뒤로 이동 · 증상 추가 · 종료 후 전송 중단을 무시한 응답 폐기', async ({page}) => {
   await page.evaluate(() => {
     const send = window.fetch;
     window.fetch = (url, init) => {
@@ -137,9 +132,10 @@ test('취소 · 긴급 안내 · 증상 추가 · 종료 후 전송 중단을 �
   await submit(page);
   await page.getByText('분석 취소').click();
   await submit(page);
-  await page.getByText('119 긴급 안내').click();
+  await page.goBack();
   await late();
-  await page.getByText('안내 닫기').click();
+  await page.goForward();
+  await expect(field(page)).toHaveValue(question);
   await submit(page);
   await field(page).fill('저는 흉통이 없어요. 갑자기 말이 어눌해요');
   await late();
@@ -150,11 +146,11 @@ test('취소 · 긴급 안내 · 증상 추가 · 종료 후 전송 중단을 �
   await page.getByText(/오입력 또는/).click();
   await field(page).fill(question);
   await submit(page);
-  await page.getByRole('button',{name:'마치고 입력 지우기'}).click();
-  await start(page);
+  await page.getByRole('button',{name:'처음으로'}).click();
   await late();
-  await expect(field(page)).toHaveValue('');
-  expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
+  await expect(field(page)).toHaveCount(0);
+  expect(await page.evaluate(()=>sessionStorage.length)).toBe(0);
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
 });
 
 test('증상과 과거력은 기기에서 구분 · 철회와 부정은 직접 확인', async ({page}) => {

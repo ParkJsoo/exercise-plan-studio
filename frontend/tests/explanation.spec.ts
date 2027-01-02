@@ -46,7 +46,7 @@ test('미확인·누락·상충·단위 오류에서 계산과 인용을 제외�
   const draft = fixture();
   for (const [input, kind] of [
     [changeRow(draft, 'fatMass', { checked: false }), 'missing'],
-    [changeRow(draft, 'fatPercent', { value: '' }), 'missing'],
+    [changeRow(draft, 'weight', { value: '' }), 'missing'],
     [changeRow(draft, 'weight', { unit: 'lb' }), 'unit'],
     [fixture('72.0','18.0','24.0'), 'conflict'],
   ] as const) {

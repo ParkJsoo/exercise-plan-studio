@@ -1,11 +1,10 @@
-import { createContext, useContext, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { Button } from '../components/Controls';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { handout, type Handout } from './handout';
 import { verified } from './weekCheck';
 import type { Week } from './week';
 
-// The counter and unresolved misunderstanding survive sheet edits and re-screening.
-// The applied plan itself lives only in the current mounted review.
-export const DeliverySession=createContext<{edition:number;retry:boolean}|null>(null);
+import { useField, type Stage } from '../sessionStore';
 
 function Download({w,copy,stop}:{w:Week;copy:Handout;stop:RefObject<(()=>void)|null>}) {
   const [status,set]=useState<'idle'|'working'|'error'|'ready'>('idle');
@@ -49,18 +48,17 @@ function Download({w,copy,stop}:{w:Week;copy:Handout;stop:RefObject<(()=>void)|n
     <strong>{copy.summary}</strong>
     <p>PDF에는 적용한 일정과 방법, 주의사항과 재평가 기준만 담아요. 인쇄는 내려받은 파일에서 해 주세요. 종료해도 내려받은 파일은 남아요. 변경 전 파일은 폐기하세요.</p>
     {status==='ready'?<a className="download" href={url.current} download={'첫주-적용'+copy.edition+'판.pdf'}>적용한 PDF 내려받기</a>:
-      status==='working'?<button onClick={cancel}>PDF 준비 취소</button>:
-      <button className="primary" onClick={build}>{status==='error'?'PDF 다시 준비':'PDF 준비하기'}</button>}
+      status==='working'?<Button onClick={cancel}>PDF 준비 취소</Button>:
+      <Button variant="primary" onClick={build}>{status==='error'?'PDF 다시 준비':'PDF 준비하기'}</Button>}
     {status==='error' && <p role="alert">PDF를 만들지 못했어요. 로컬 서버 연결을 확인하고 다시 시도하세요.</p>}
   </div>;
 }
 
 type Props={w:Week;edition:number;updates:string[];stop:RefObject<(()=>void)|null>};
 export function Delivery({w,edition,updates,stop}:Props) {
-  const session=useContext(DeliverySession)!;
-  const [stage,set]=useState<'first'|'effort'|'walk'|'stop'|'review'|'skip'|'hold'|'delivered'>('first');
-  const [skipped,skip]=useState(false);
-  const [message,tell]=useState('');
+  const [session,setSession]=useField('delivery');
+  const {stage,skipped,message}=session;
+  const set=(stage:Stage)=>setSession(old=>({...old,stage}));
   const heading=useRef<HTMLHeadingElement>(null);
   useLayoutEffect(()=>{heading.current?.focus();},[stage,message]);
   const x=w.sessions[0], first=x.blocks[0], lift=!!first;
@@ -81,10 +79,9 @@ export function Delivery({w,edition,updates,stop}:Props) {
   };
   const q=stage==='first'||stage==='effort'||stage==='walk'||stage==='stop'?questions[stage]:null;
   function answer(ok:boolean) {
-    if(ok) {tell('');set(next);return;}
-    session.retry=true;
-    tell(stage==='effort'&&resistance?resistance.reps+'회는 상한이에요. 약 3회 더 할 여유를 남기세요. 자세가 흔들리면 더 일찍 멈추세요.':q![1]);
-    set('hold');
+    if(ok) {set(next);return;}
+    setSession({...session,retry:true,stage:'hold',
+      message:stage==='effort'&&resistance?resistance.reps+'회는 상한이에요. 약 3회 더 할 여유를 남기세요. 자세가 흔들리면 더 일찍 멈추세요.':q![1]});
   }
   return <div className="delivery">
     <h3 ref={heading} tabIndex={-1}>적용 {edition}판 · {stage==='delivered'?'화면 전달 완료':'내 말로 되짚기'}</h3>
@@ -92,22 +89,21 @@ export function Delivery({w,edition,updates,stop}:Props) {
       <p>먼저 소리 내어 본인 말로 답한 다음, 말한 내용과 가까운 쪽을 고르세요. 음성은 수집하지 않아요.</p>
       <strong>{q[0]}</strong>
       <div className="answers">{(stage==='effort'?[2,1]:[1,2]).map(i=>
-        <button key={q[i]} onClick={()=>answer(i===1)}>{q[i]}</button>)}</div>
-      <button onClick={()=>session.retry?set('hold'):(skip(true),set('skip'))}>{session.retry?'다시 답하지 않기':'이해 확인 건너뛰기'}</button>
+        <Button key={q[i]} onClick={()=>answer(i===1)}>{q[i]}</Button>)}</div>
+      <Button onClick={()=>session.retry?set('hold'):setSession({...session,stage:'skip',skipped:true})}>{session.retry?'다시 답하지 않기':'이해 확인 건너뛰기'}</Button>
     </>}
     {stage==='hold' && <>
       <p role="alert">전달과 출력 보류 · {message||'앞서 확인한 오해를 먼저 풀어야 해요.'}</p>
-      <button onClick={()=>{tell('');set('first');}}>처음부터 다시 답하기</button>
+      <Button onClick={()=>setSession({...session,stage:'first',message:'',skipped:false})}>처음부터 다시 답하기</Button>
     </>}
     {['review','skip','delivered'].includes(stage) && <>
       <p>{skipped?'이해 확인 미실시':'첫 행동·강도·중단 기준 응답 대조 완료'} · 본인 응답이며 운동 허가가 아니에요.</p>
       {stage==='delivered'?<Download {...{w,copy,stop}}/>:<>
-        <p>응급 의심 시 즉시 119에 연락하세요. 불편이나 제한이 생겼다면 전달을 멈추고 증상을 알려 주세요.</p>
-        <button className="primary" onClick={()=>{
+        <Button variant="primary" onClick={()=>{
           if(!verified(w.input,w.settings,w)||session.edition!==edition||(session.retry&&skipped)) return;
           // Keep re-checks mandatory on subsequent editions after any unsafe answer.
           set('delivered');
-        }}>이 판으로 전달받기</button>
+        }}>이 판으로 전달받기</Button>
       </>}
     </>}
   </div>;

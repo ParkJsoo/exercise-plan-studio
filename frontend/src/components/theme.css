@@ -1,0 +1,12 @@
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --paper:#fff; --subtle:#f2f6ff; --accent:#2255d9; --accent-hover:#1742b3;
+  --accent-soft:#eaf1ff; --control:#cdd6e4; --line:#e1e7f0; --label:#1e2b43;
+  --muted:#52617a; --alert:#a3341a;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px;
+  --radius:12px; --control-height:50px; --touch:44px;
+  --small:14px; --body:16px; --disabled:#eef1f6; --invalid:#fff9f8;
+  --ring:3px solid var(--accent);
+  background:var(--paper); color:#142039; line-height:1.6; letter-spacing:-.025em;
+  word-break:keep-all; overflow-wrap:anywhere;
+}

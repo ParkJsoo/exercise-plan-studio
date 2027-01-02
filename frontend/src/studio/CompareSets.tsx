@@ -1,3 +1,4 @@
+import { Button } from '../components/Controls';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { newId } from './bodyReader';
 import { isRecord } from './jsonValue';
@@ -79,8 +80,8 @@ export function CompareSets({d,pair,stop}:Props) {
   return <div className="context">
     <strong>{pair.days.join('·')}요일 · 두 세트 비교</strong>
     <p>두 동작 각 한 세트({duration(pair.both.total)})와 {move} 두 세트({duration(pair.single.total)})를 비교해요. 로컬 모델에는 ‘{pair.focus}’와 조합 구분만 보내요.</p>
-    {state==='pending'?<button onClick={cancel}>비교 취소</button>:
-      <button onClick={compare}>{state==='idle'?'로컬 모델로 비교':'비교 다시 시도'}</button>}
+    {state==='pending'?<Button onClick={cancel}>비교 취소</Button>:
+      <Button onClick={compare}>{state==='idle'?'로컬 모델로 비교':'비교 다시 시도'}</Button>}
     <div role="status">
       {state==='error' && '비교 응답을 확인하지 못했어요. 다시 시도하거나 아래에서 직접 고르세요.'}
       {state==='both' && '모델 제안 · 두 동작을 모두 연습하도록 한 세트씩 남겨요.'}

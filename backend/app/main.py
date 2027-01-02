@@ -23,6 +23,18 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+class StudioFiles(StaticFiles):
+    """Serve the app shell on direct visits without intercepting API or asset errors."""
+
+    pages = frozenset({
+        "report", "analysis", "consult", "plan",
+        "plan/options", "plan/adjust", "plan/week", "plan/delivery",
+    })
+
+    async def get_response(self, path, scope):
+        return await super().get_response("index.html" if path in self.pages else path, scope)
+
+
 if environ.get("AUDITOR_SERVE_WEB") == "1":
     dist = Path(__file__).resolve().parents[2] / "frontend/dist"
-    app.mount("/", StaticFiles(directory=dist, html=True), name="web")
+    app.mount("/", StudioFiles(directory=dist, html=True), name="web")

@@ -1,4 +1,4 @@
-import { conflicts, metrics, validReading, type Metric } from './bodyMeasurement';
+import { ratioConflict, fatRatio, conflicts, metricName, metrics, validReading, type Metric } from './bodyMeasurement';
 import { newId, type Candidate, type Identity, type Reading } from './bodyReader';
 import { seoulDate, validDate } from './dates';
 
@@ -14,14 +14,13 @@ export type Draft = {
   reading?: Reading;
   // Date uncertainty survives intermediate retries, including a later exact match.
   manualOnly: boolean;
-  history: { revision: number; label: string; before: string; after: string }[];
 };
 
 export function emptyDraft(): Draft {
   const rows = Object.fromEntries(metrics.map(({ id, units }) =>
     [id, { value: '', unit: units[0], typed: false, checked: false }])) as Rows;
   return { sheet: newId(), revision: 0, date: { value: '', checked: false, typed: false },
-    rows, manualOnly: false, history: [] };
+    rows, manualOnly: false };
 }
 
 function update(draft: Draft, change: Partial<Draft>) {
@@ -59,6 +58,13 @@ export function checkDate(draft: Draft, checked: boolean) {
   return update(draft, { date: { ...draft.date, checked } });
 }
 
+export function inconsistentReading(reading: Reading | null) {
+  if (reading?.layout!=='ko-270s') return false;
+  const {weight,fatMass,fatPercent}=reading.items;
+  return weight.status==='candidate' && fatMass.status==='candidate' &&
+    fatPercent.status==='candidate' && ratioConflict(weight.raw,fatMass.raw,fatPercent.raw);
+}
+
 export function mergeReading(draft: Draft, pending: Identity, reading: Reading): Draft {
   if (draft.sheet !== pending.sheet || draft.revision !== pending.revision) return draft;
   const previous = draft.reading;
@@ -71,10 +77,18 @@ export function mergeReading(draft: Draft, pending: Identity, reading: Reading):
       date: { ...draft.date, value: draft.date.typed ? draft.date.value : '', checked: false } });
   }
   const rows = { ...draft.rows };
+  // A mismatch cannot identify which source field was misread.
+  const mismatchRatio = inconsistentReading(reading);
   for (const { id } of metrics) {
+    // Keep the printed percentage as an OCR candidate, never a manual input.
+    if (id==='fatPercent') continue;
     const row = rows[id], item = reading.items[id];
     // An explicit deletion counts as an edit. Never refill it on retry.
     if (row.typed) continue;
+    if (mismatchRatio && (id==='weight' || id==='fatMass')) {
+      rows[id]={...row,checked:false,value:'',candidate:undefined};
+      continue;
+    }
     if (row.checked) {
       if (item.status !== 'missing' && (item.status !== 'candidate' || item.raw !== row.value)) {
         rows[id] = { ...row, checked: false, value: '', candidate: undefined };
@@ -89,18 +103,30 @@ export function mergeReading(draft: Draft, pending: Identity, reading: Reading):
   return update(draft, { reading, rows, date: { ...draft.date, value } });
 }
 
+// One explicit confirmation covers the visible, valid fields on this sheet.
+export function confirmEntries(draft: Draft): Draft {
+  const blocked = conflicts(draft.rows);
+  const rows = {...draft.rows};
+  for (const { id } of metrics) {
+    const row = rows[id];
+    rows[id] = {...row, checked: !blocked.has(id) && validReading(id,row.value,row.unit)};
+  }
+  return {...draft, rows, date:{...draft.date,checked:true}};
+}
+
 export function confirmed(draft: Draft) {
   const { sheet, revision, rows, date, reading } = draft;
-  if (!date.checked || !validDate(date.value) || date.value > seoulDate() ||
-      (reading?.layout === 'manual' && reading.reason === 'unsupported')) return null;
+  if (!date.checked || !validDate(date.value) || date.value > seoulDate()) return null;
   const blocked = conflicts(rows);
   const values = metrics.filter(({ id }) => rows[id].checked && !blocked.has(id) &&
     validReading(id, rows[id].value, rows[id].unit)).map(({ id, location }) =>
-    ({ metric: id, location, ...rows[id] }));
+    ({ metric: id, location: rows[id].candidate ? location : metricName(id), ...rows[id] }));
   if (!values.length) return null;
-  const stamp = !date.typed && reading?.layout === 'ko-270s' ? reading.stamp : undefined;
+  const stamp = !draft.manualOnly && !date.typed && reading?.layout === 'ko-270s' ? reading.stamp : undefined;
   const wrongUnit = metrics.filter(({ id, units }) => rows[id].unit !== units[0]).map(({ id }) => id);
-  return { sheet, revision, layout: 'ko-270s', measuredOn: date.value, stamp, values, blocked, wrongUnit };
+  const value = (id:Metric)=>values.find(row=>row.metric===id)?.value ?? '';
+  const ratio = fatRatio(value('weight'),value('fatMass'));
+  return { sheet, revision, ratio, layout: !draft.manualOnly && reading?.layout === 'ko-270s' ? 'ko-270s' : 'manual', measuredOn: date.value, stamp, values, blocked, wrongUnit };
 }
 
 export type BodyMeasurement = NonNullable<ReturnType<typeof confirmed>>;

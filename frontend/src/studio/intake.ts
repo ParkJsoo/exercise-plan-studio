@@ -28,7 +28,7 @@ function amount(id: string, title: string, unit: string): Prompt {
   return { ...ask(id, title), unit };
 }
 function health(id: string, title: string, positive: Level = 'hold', yes = '있어요'): Prompt {
-  return { ...ask(id, title, '없어요', yes, unknown), risk: { [yes]:positive, [unknown]:'check' } };
+  return { ...ask(id, title, '없어요', yes, unknown), risk: { [yes]:positive } };
 }
 const signals: Record<string, Level> = { [risk]:'hold' };
 const symptomLabels = ['가슴 통증·압박감·불편', '평소와 다른 숨참', '어지럼·눈앞이 캄캄함·쓰러질 듯함', '불편한 두근거림'];
@@ -40,7 +40,7 @@ const load = '중량 도구';
 const changed = '활동이 달라졌어요';
 
 export function reportGaps(report: BodyMeasurement) {
-  const required: Metric[] = ['weight','skeletalMuscle','fatMass','fatPercent'];
+  const required: Metric[] = ['weight','skeletalMuscle','fatMass'];
   const gaps = required.filter(id => !report.values.some(row => row.metric === id)).map(id =>
     metricName(id) + (report.blocked.has(id) ? ' 상충' : report.wrongUnit.includes(id) ? ' 단위 확인' : ' 미확인'));
   if (!gaps.length && explain(report, 'ratio').kind !== 'ratio') gaps.push('체지방률 표시 정밀도 확인');
@@ -159,7 +159,6 @@ export function prompts(a: Answers, i: Interests, evaluated: string[] = []): Pro
     q.risk ??= signals;
     if (q.id === 'goal') q.risk = { '재활·치료 또는 경기력':'outside' };
     if (q.id === 'intensity') q.risk = { '고강도·최대 중량':'outside' };
-    if (q.id === 'daily' || q.id.endsWith('why')) q.risk = { ...signals,[unknown]:'check' };
   }
   return groups;
 }

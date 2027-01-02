@@ -52,7 +52,9 @@ export async function retrieve(report: BodyMeasurement, question: Topic, signal:
   const policy = catalog.questions[question];
   const answer = question === 'conversion' || question === 'swimming' ? null : explain(report, question);
   if (answer && !answer.evidence.length) throw Error();
-  const facts = policy.facts.map(metric => {
+  // Send only confirmed source measurements. The server computes the ratio independently.
+  const inputs = question==='ratio' ? policy.facts.filter(metric=>metric!=='fatPercent') : policy.facts;
+  const facts = inputs.map(metric => {
     const row = report.values.find(row => row.metric === metric);
     if (!row?.checked) throw Error();
     return { metric, value: row.value, unit: row.unit, checked: true };
@@ -66,7 +68,7 @@ export async function retrieve(report: BodyMeasurement, question: Topic, signal:
     cache: 'no-store', redirect: 'error', credentials: 'omit',
     body: JSON.stringify({ identity, measuredOn, question, facts, audience: catalog.audience }),
   });
-  if (response.status === 412) throw new EvidenceError('자료 판이 달라요. 다른 질문을 보거나 새로고침해 주세요. 새로고침하면 현재 입력이 지워져요.');
+  if (response.status === 412) throw new EvidenceError('자료 판이 달라요. 다른 질문을 보거나 새로고침해 주세요.');
   if (response.status === 409) throw new EvidenceError('앞선 요청이 끝나면 다시 시도하세요.');
   if (!response.ok) throw new EvidenceError('로컬 근거 검색을 사용할 수 없어요. 설정과 연결을 확인하세요.');
   const text = await response.text();

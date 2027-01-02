@@ -21,16 +21,12 @@ function response({ identity, question, measuredOn, facts }: Input) {
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel(/만 19/).check();
-  await page.getByLabel(/동의해요/).check();
-  await button(page, '내 결과지 확인하기').click();
+  await page.getByRole('button',{name:'내 결과지로 시작하기'}).click();
   await page.getByLabel('측정일', { exact: true }).fill('2025-01-05');
-  await page.getByLabel(/기종과 상단/).check();
-  for (const [k, v] of [['체중','72.0'],['골격근량','28.0'],['체지방량','18.0'],['체지방률','25.0']]) {
+  for (const [k, v] of [['체중','72.0'],['골격근량','28.0'],['체지방량','18.0']]) {
     await page.getByLabel(k + ' 값', { exact: true }).fill(v);
-    await page.getByLabel(k + ' 대조 완료').check();
   }
-  await page.getByText(/확인하고 설명 보기/).click();
+  await page.getByText(/결과 해석 보기/).click();
 });
 
 test('검색은 선택 · 필요한 값만 전송 · 수치 수정 즉시 판 폐기', async ({page}) => {
@@ -50,20 +46,18 @@ test('검색은 선택 · 필요한 값만 전송 · 수치 수정 즉시 판 �
       edition: catalog.edition, digest },
     question: 'ratio', measuredOn: '2025-01-05', audience: catalog.audience,
     facts: [{metric:'weight',value:'72.0',unit:'kg',checked:true},
-      {metric:'fatMass',value:'18.0',unit:'kg',checked:true},
-      {metric:'fatPercent',value:'25.0',unit:'%',checked:true}],
+      {metric:'fatMass',value:'18.0',unit:'kg',checked:true}],
   });
   await page.locator('.claim summary').last().click();
   await expect(page.locator('.claim a').last()).toHaveAttribute('href', citations[1].url);
   await page.locator('.trace summary').click();
   await expect(page.locator('.trace li').last()).toContainText('제외');
   await button(page,'결과지 입력 수정').click();
-  await page.getByLabel('체지방률 값').fill('24.0');
-  await page.getByText(/확인하고 설명 보기/).click();
-  await expect(page.locator('article')).toContainText('수치 상충');
+  await page.getByLabel('체지방량 값').fill('80.0');
+  await expect(button(page,'결과 해석 보기')).toBeDisabled();
+  await expect(page.getByLabel('체지방량 값')).toHaveAccessibleDescription(/체중보다/);
   await expect(page.locator('.claim, .trace, .lookup, .calculation')).toHaveCount(0);
-  await button(page,'결과지 입력 수정').click();
-  await expect(page.getByLabel('골격근량 대조 완료')).toBeChecked();
+  await expect(page.getByLabel('골격근량 값')).toHaveAttribute('data-confirmed','true');
 });
 
 test('판·단위·수치·산식·인용 변조와 실패를 차단하고 새 요청으로 복구', async ({page}) => {
@@ -100,7 +94,7 @@ test('판·단위·수치·산식·인용 변조와 실패를 차단하고 새 �
   await expect(page.locator('.evidence')).toHaveCount(1);
 });
 
-test('취소 불능 전송의 늦은 결과는 재시도·긴급·새 발화·종료에 적용하지 않는다', async ({page}) => {
+test('취소 불능 전송의 늦은 결과는 재시도·페이지 이동·새 발화·종료에 적용하지 않는다', async ({page}) => {
   // Ignore abort at the transport boundary. Hold the already received reply
   // in the browser so retrying cannot release the first intercepted route.
   await page.evaluate(() => {
@@ -118,7 +112,7 @@ test('취소 불능 전송의 늦은 결과는 재시도·긴급·새 발화·�
   await page.route(path, r => ++attempt === 2 ? r.fulfill({status:503}) :
     r.fulfill({json: response(r.request().postDataJSON())}));
   await ratio(page);
-  for (const action of ['검색 취소','119 긴급 안내','문장으로 질문하기','마치고 입력 지우기']) {
+  for (const action of ['검색 취소','결과지 입력 수정','문장으로 질문하기','처음으로']) {
     const sent = page.waitForRequest(path);
     await search(page);
     await sent;
@@ -135,7 +129,7 @@ test('취소 불능 전송의 늦은 결과는 재시도·긴급·새 발화·�
     });
     await expect(page.locator('.claim')).toHaveCount(0);
     if (action === '검색 취소') await button(page,'기본 설명 보기').click();
-    if (action === '119 긴급 안내') await button(page,'안내 닫기').click();
+    if (action === '결과지 입력 수정') await page.getByText(/결과 해석 보기/).click();
     if (action === '문장으로 질문하기') {
       await page.getByRole('textbox',{name:/결과지에서 무엇/}).fill('지금 가슴이 눌려요');
       await expect(page.getByRole('alert')).toContainText('119');
@@ -145,20 +139,14 @@ test('취소 불능 전송의 늦은 결과는 재시도·긴급·새 발화·�
     }
     await expect(page.locator('.claim')).toHaveCount(0);
   }
-  await expect(button(page,'내 결과지 확인하기')).toBeDisabled();
+  await expect(page.getByRole('button',{name:'내 결과지로 시작하기'})).toBeVisible();
 });
 
-test('검색 자료 밖 질문은 관련 후보가 있어도 인용하지 않는다', async ({page}) => {
-  await page.route(path, r => {
-    const data = r.request().postDataJSON();
-    expect(data.facts).toEqual([]);
-    return r.fulfill({json:{...response(data),status:'outside',citations:[],formula:null}});
-  });
-  await page.getByText('검색 자료의 한계 확인하기').click();
-  await button(page,catalog.questions.conversion.title).click();
-  await search(page);
-  await expect(page.locator('article')).toContainText('근거가 없어요');
-  await expect(page.locator('article a,article .facts')).toHaveCount(0);
+test('사용자 질문 목록에 평가용 질문을 노출하지 않는다',async({page})=>{
+  for (const q of [catalog.questions.conversion,catalog.questions.swimming]) {
+    await expect(button(page,q.title)).toHaveCount(0);
+  }
+  await expect(page.getByText('검색 자료의 한계 확인하기')).toHaveCount(0);
 });
 
 test('근거 부족·충돌·모델 보류는 출처 없이 구분하며 다시 검색할 수 있다', async ({page}) => {

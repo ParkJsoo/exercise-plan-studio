@@ -160,3 +160,14 @@ def test_catalog_replacement_during_inference(monkeypatch, tmp_path):
     with patch.object(api, "chat", side_effect=swap):
         assert call(fixture()).status_code == 412
     assert call(fixture()).status_code == 412
+
+
+def test_calculated_ratio_uses_only_confirmed_masses():
+    data = fixture("80.0", "5.0", "6.3")
+    data["facts"].pop()
+    with model():
+        reply = call(data).json()
+    assert reply["formula"] == "5.0 ÷ 80.0 × 100 ≈ 6.3%"
+    assert reply["facts"] == data["facts"]
+    data["facts"].reverse()
+    assert call(data).status_code == 400

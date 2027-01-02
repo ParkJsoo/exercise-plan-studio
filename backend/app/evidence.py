@@ -171,13 +171,18 @@ def current():
 
 
 def calculate(facts: list[Fact]) -> str:
-    """Check the overlap of the printed rounding intervals before rounding once."""
-    weight, mass, printed = [Decimal(f.value) for f in facts]
-    dw, dm, dp = [Decimal(1).scaleb(v.as_tuple().exponent) / 2 for v in (weight, mass, printed)]
-    if (mass >= weight or (mass-dm)*100 > (weight+dw)*(printed+dp)
-            or (mass+dm)*100 < (weight-dw)*(printed-dp)):
+    """Use one decimal for derived percentages and preserve legacy printed precision."""
+    weight, mass, *printed = [Decimal(f.value) for f in facts]
+    if mass >= weight:
         raise ValueError("conflict")
-    result = (mass*100 / weight).quantize(printed, rounding=ROUND_HALF_UP)
+    precision = Decimal("0.1")
+    if printed:
+        precision = printed[0]
+        dw, dm, dp = [Decimal(1).scaleb(v.as_tuple().exponent) / 2 for v in (weight, mass, precision)]
+        if ((mass-dm)*100 > (weight+dw)*(precision+dp)
+                or (mass+dm)*100 < (weight-dw)*(precision-dp)):
+            raise ValueError("conflict")
+    result = (mass*100 / weight).quantize(precision, rounding=ROUND_HALF_UP)
     if not 0 < result < 100:
         raise ValueError("precision")
     sign = "=" if result*weight == mass*100 else "≈"
@@ -186,7 +191,10 @@ def calculate(facts: list[Fact]) -> str:
 
 def validate_request(data: RequestData) -> str | None:
     policy = INDEX.catalog.questions[data.question]
-    if [f.metric for f in data.facts] != policy.facts:
+    fields = [f.metric for f in data.facts]
+    if data.question == "ratio" and fields == ["weight", "fatMass"]:
+        return calculate(data.facts)
+    if fields != policy.facts:
         raise ValueError("require exactly the confirmed fields in canonical order")
     return calculate(data.facts) if policy.calculation == "percent" else None
 

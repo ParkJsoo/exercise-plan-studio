@@ -56,14 +56,12 @@ async function trial(browser, mode, round) {
     const options = await button('없어요').all();
     assert.equal(options.length,count);
     for (const option of options) await click(option);
-    await press(/^다음 · /);
+    await press(/^다음$/);
   }
   const start = performance.now();
   try {
     await page.goto(origin);
-    await click(label(/만 19/));
-    await click(label(/동의해요/));
-    await press('내 결과지 확인하기');
+    await click(page.getByRole('button',{name:'내 결과지로 시작하기'}));
     await label('결과지 선택').setInputFiles(sample);
     await page.locator('.sheet-image img').evaluate(img => img.decode());
     if (vision) {
@@ -71,16 +69,14 @@ async function trial(browser, mode, round) {
       await expect(label('측정일')).toHaveValue('2026-12-28',{timeout:68000});
     } else await fill(label('측정일'),'2026-12-28');
     await press('원본 확대');
-    await click(label(/기종과 상단/));
     await press('골격근량 원본 대조');
     await press('확인값으로 돌아가기');
-    for (const [name,value] of [['키','170'],['체중','72.0'],['골격근량','28.0'],['체지방량','18.0'],['체지방률','25.0']]) {
+    for (const [name,value] of [['키','170'],['체중','72.0'],['골격근량','28.0'],['체지방량','18.0']]) {
       const input = label(name+' 값');
       if (!vision) await fill(input,value);
       await expect(input).toHaveValue(value);
-      await click(label(name+' 대조 완료'));
     }
-    const confirm = /확인하고 설명 보기/;
+    const confirm = /결과 해석 보기/;
     await press(confirm);
     row.step = 'question';
     const question = performance.now();
@@ -123,18 +119,15 @@ async function trial(browser, mode, round) {
       await expect(page.locator('.suggestion p').first()).toContainText('24예요',{timeout:35000});
       await press('체지방률 다시 대조');
     } else await press('결과지 입력 수정');
-    await expect(label('체지방률 값')).toHaveValue('25.0');
-    await fill(label('체지방률 값'),'24.0');
-    await expect(label('체중 대조 완료')).toBeDisabled();
+    await expect(page.locator('#fat-ratio')).toHaveText('25.0%');
+    await fill(label('체지방량 값'),'80.0');
+    await expect(label('체지방량 값')).toHaveAttribute('aria-invalid','true');
+    await expect(page.getByRole('button',{name:confirm})).toBeDisabled();
+    await expect(article.locator('a,.calculation')).toHaveCount(0);
+    await fill(label('체지방량 값'),'18.0');
+    await expect(label('골격근량 값')).toHaveAttribute('data-confirmed','true');
     await press(confirm);
     if (model) await press(ratio);
-    await expect(article).toContainText('수치 상충');
-    await expect(article.locator('a,.calculation')).toHaveCount(0);
-    await press('결과지 입력 수정');
-    await fill(label('체지방률 값'),'25.0');
-    await expect(label('골격근량 대조 완료')).toBeChecked();
-    for (const name of ['체중','체지방량','체지방률']) await click(label(name+' 대조 완료'));
-    await press(confirm);
     await expect(article).toContainText(formula);
 
     row.step = 'interview';
@@ -145,7 +138,7 @@ async function trial(browser, mode, round) {
     await expect(field('area')).toHaveCount(0);
     await pick('resistance','맨몸');
     await pick('secondary','해당 없음');
-    await press(/^다음 · /);
+    await press(/^다음$/);
     await negatives(6);
     await negatives(5);
     await pick('change','변화 없음');
@@ -154,7 +147,7 @@ async function trial(browser, mode, round) {
     await pick('period','3개월 내내');
     await pick('aerobic','최근에 했어요');
     await pick('strength','최근에 했어요');
-    await press(/^다음 · /);
+    await press(/^다음$/);
     await pick('walkLast','지난 7일');
     await pick('route','평지 걷기');
     await fill(field('walkDays').locator('input'),'3');
@@ -175,7 +168,7 @@ async function trial(browser, mode, round) {
       await pick(prefix+'effort','조금 더 가능');
       await pick(prefix+'recovery','평소처럼 회복');
     }
-    await press(/^다음 · /);
+    await press(/^다음$/);
     for (const id of ['days','place','minutes']) await expect(field(id)).toHaveCount(0);
     await pick('inclusive','모두 포함');
     await pick('tools','의자');
@@ -184,7 +177,7 @@ async function trial(browser, mode, round) {
     await pick('prefer','저항운동');
     await pick('avoid','뛰기');
     await pick('barrier','층간 소음');
-    await press('답변 대조하기');
+    await press('답변 확인');
     await expect(page.locator('.pending')).toHaveCount(0);
     await expect(page.locator('.context')).toContainText('월·금 · 집 · 20분');
     await press('이 내용으로 확인');
@@ -205,6 +198,7 @@ async function trial(browser, mode, round) {
         await expect(result).toContainText('중강도 목표 36분');
       };
       await press('첫 주 후보 확인하기');
+      await expect(page.locator('.movement input')).toHaveCount(2);
       for (const box of await page.locator('.movement input').all()) await click(box);
       for (const v of ['월','금']) await day(/가능한 날 중/,v);
       for (const [name,v] of [['제자리 걷기',4],['한 세트 예산',60],['세트 사이 휴식',90],['별도 이동',30],
@@ -278,7 +272,7 @@ async function trial(browser, mode, round) {
       await press('운동 여건 수정');
       await pick('tools','벽');
       await pick('surface','안정적');
-      await press('답변 대조하기');
+      await press('답변 확인');
       await press('이 내용으로 확인');
       await expect(page.locator('.ready')).toBeVisible();
       await expect(page.locator('.recap').last().getByText('사용 가능한 장비').locator('..').locator('b')).toHaveText('의자');
@@ -292,9 +286,9 @@ async function trial(browser, mode, round) {
     }
     row.interviewMs = elapsed(interview)-(row.weekMs??0);
     row.step = 'exit';
-    await press('마치고 입력 지우기');
-    await expect(button('내 결과지 확인하기')).toBeDisabled();
-    assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length),0);
+    await press('처음으로');
+    await expect(page.getByRole('button',{name:'내 결과지로 시작하기'})).toBeVisible();
+    assert.equal(await page.evaluate(() => localStorage.length),0);
     assert.equal(row.posts,expected.length);
     assert.equal(row.errors,0);
     row.step = 'complete';

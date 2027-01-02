@@ -16,10 +16,10 @@
 2. Practice the checks in [the app](http://127.0.0.1:8002/) using the synthetic PNG above. Verify 2026-12-28, height 170 cm, weight 72.0 kg, skeletal muscle mass 28.0 kg, fat mass 18.0 kg and body fat 25.0%. The 65.0 kg and 73.0 kg values are a target and an earlier reading. On a Mac, try the reader. If it fails, enter values manually from the original.
 3. Under **문장으로 질문하기**, analyze “지방이 18인데 옆에는 왜 25예요? 허벅지를 키우고 싶고 월·금엔 집에서 20분 돼요.” Review all five spans. For the default path, select thigh muscle growth, Monday and Friday, home and 20 minutes, then the question about fat mass and percentage.
 4. Check `18.0 ÷ 72.0 × 100 = 25.0%` in the fixed explanation. Select **로컬 근거 검색**, then expand the two statements and **검색 순위와 채택 이유**. The definition of percentage (C5) ranks first and fat mass (C1) second. The explanation starts with mass. The muscle mass definition (C2) is excluded.
-5. Under **결과지 입력 수정**, enter 24.0%. The calculation and citations disappear. Skeletal muscle remains confirmed. Restore 25.0%, recheck the three fields and search again. The muscle question distinguishes an example of strength testing from the app’s restriction on inferring loads. The visceral fat question covers terminology only.
-6. Under **다른 질문 보기 → 검색 자료의 한계 확인하기**, try converting visceral fat level to kg. All three hits are excluded. The swimming question returns no hits. Neither should display a citation. Select **마치고 입력 지우기** to finish.
+5. In **결과지 입력 수정**, enter 80.0 kg for fat mass to trigger an inline error. Restore 18.0 kg, select **결과 해석 보기** and repeat the search.
+6. Select **처음으로** to end the session. [API tests](../../backend/tests/test_evidence.py) cover unsupported questions.
 
-![Simulated phone view excluding three hits for an unsupported conversion](../media/withheld.png)
+Recordings and measurements below use an earlier interface. Automatic percentage calculation changes the steps and action counts in this version.
 
 The video uses automated Chrome interactions with a synthetic report, the Mac reader and a real local model. The final connection failure is simulated. The retry uses the real model. Mobile layouts and touch are simulated.
 
@@ -53,7 +53,7 @@ Exact selection scores the proposed IDs, field group and formula before validati
 
 ## Cost of the complete task
 
-We ran each path three times in alternating order in Chrome 159 with one synthetic report. The table shows automated medians. Question time starts after report confirmation and includes interests and the explanation. The complete task includes entry, consent, file selection, Mac Vision, review, question, source inspection, entering 24.0%, restoring 25.0%, the visceral fat question, opening emergency guidance and exiting. Clicks exclude one file selection and two dropdown selections on the direct path.
+On the previous interface, we ran each path three times in alternating order in Chrome 159 with one synthetic report. The table shows automated medians. Question time starts after report confirmation and includes interests and the explanation. The complete task includes entry, consent, file selection, Mac Vision, review, question, source inspection, entering 24.0%, restoring 25.0%, the visceral fat question, opening emergency guidance and exiting. Clicks exclude one file selection and two dropdown selections on the direct path.
 
 | Path | Question (ms) | Complete (ms) | Clicks | Field entries / characters |
 |---|---:|---:|---:|---:|

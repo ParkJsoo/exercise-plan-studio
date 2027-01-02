@@ -1,3 +1,6 @@
+import { Actions, Button, Choices, TextArea } from '../components/Controls';
+import { useField } from '../sessionStore';
+import { useBlocker } from 'react-router';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { metrics, type Metric } from './bodyMeasurement';
 import { newId } from './bodyReader';
@@ -25,12 +28,12 @@ function Candidates({ proposal, interests, accept }: Pick<Props,'interests'|'acc
     </div>)}
     {clarify ? <p>{conflict ? '기존 선택과 달라요.' : '누구의 이야기인지, 취소하거나 바꾼 내용이 있는지 확인하세요.'}
       {' '}관심사와 여건에서 본인에게 해당하는 내용만 직접 선택하세요.</p> :
-      <div className="button-row">
-        {asked.length ? asked.map(q => <button className="primary" key={q} onClick={() => accept(next, q)}>
-          {asked.length === 1 ? '확인하고 설명 열기' : questions[q]}</button>) :
-          <button className="primary" onClick={() => accept(next, null)}>
-            {only ? '설명할 질문 고르기' : '확인하고 질문 고르기'}</button>}
-      </div>}
+      <Actions>
+        {asked.length ? asked.map(q => <Button variant="primary" key={q} onClick={() => accept(next, q)}>
+          {asked.length === 1 ? '확인하고 설명 열기' : questions[q]}</Button>) :
+          <Button variant="primary" onClick={() => accept(next, null)}>
+            {only ? '설명할 질문 고르기' : '확인하고 질문 고르기'}</Button>}
+      </Actions>}
   </div>;
 }
 
@@ -50,12 +53,13 @@ export function IntentReview({ onWarning, sheet, revision, text, write, stop, in
   const [message, notify] = useState('');
   const [busy, wait] = useState(false);
   const pending = useRef<AbortController | null>(null);
-  const [risk, setRisk] = useState<Risk>(() => screen(text));
-  const locked = useRef(false);
+  const [risk, setRisk] = useField('risk');
+  const locked = useRef(!!risk);
   const tooLong = text.length > 300;
-  const [review, setReview] = useState(() => correction(text));
+  const [review, setReview] = useField('correction');
   const local = ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 
+  const blocker = useBlocker(({historyAction}) => historyAction==='POP' && !!(risk || review));
   function cancel() {
     pending.current?.abort();
     pending.current = null;
@@ -123,36 +127,36 @@ export function IntentReview({ onWarning, sheet, revision, text, write, stop, in
   }
 
   return <div className="intent">
+    {blocker.state==='blocked' && <p>먼저 아래 내용을 확인하거나 상담을 마쳐 주세요.</p>}
     <h2><label htmlFor="utterance">결과지에서 무엇이 궁금하세요?</label></h2>
     <p id="privacy">이름이나 연락처는 빼 주세요. ‘문장 분석’을 누르면 이 문장만 같은 기기의 Qwen3로 분석해요.
       수치 설명은 확인한 결과지와 고정 자료로 만들어요.</p>
-    <textarea id="utterance" aria-describedby="privacy" value={text} onChange={e => update(e.target.value)}
-      autoComplete="off" spellCheck={false} rows={3}
+    <TextArea id="utterance" aria-describedby="privacy" value={text} onChange={e => update(e.target.value)}
+      error={!risk && tooLong ? '내용을 300자 이내로 나눠 주세요.' : undefined}
       placeholder="예) 지방량과 비율은 왜 달라요? 집에서 월·금에 20분 돼요." />
     {risk ? <>
       <div className="warning" role="alert">{warning(risk)}</div>
-      <button onClick={() => { onWarning(risk); update(''); locked.current = false; setRisk(null); }}>오입력 또는 타인·부정 표현 확인 후 문장 지우기</button>
+      <Button onClick={() => { onWarning(risk); update(''); locked.current = false; setRisk(null); }}>오입력 또는 타인·부정 표현 확인 후 문장 지우기</Button>
     </> : <>
       <div className="analysis-row">
         <small>{text.length} / 300</small>
-        {busy ? <><span role="status">문장 분석 중…</span><button onClick={cancel}>분석 취소</button></> :
-          local ? <button className="primary" onClick={request} disabled={tooLong || !text.trim()}>
-            {message ? '다시 시도' : '문장 분석'}</button> : <small>같은 기기에서만 분석할 수 있어요.</small>}
+        {busy ? <><span role="status">문장 분석 중…</span><Button onClick={cancel}>분석 취소</Button></> :
+          local ? <Button variant="primary" onClick={request} disabled={tooLong || !text.trim()}>
+            {message ? '다시 시도' : '문장 분석'}</Button> : <small>같은 기기에서만 분석할 수 있어요.</small>}
       </div>
-      {tooLong && <p role="alert">내용을 300자 이내로 나눠 주세요. 분석을 시작하지 않았어요.</p>}
       {message && <p role="alert">{message}</p>}
       {review ? <div className="suggestion">
         <h3>바뀐 항목을 원본과 다시 대조하세요</h3>
         {proposal?.items.filter(i => i.intent === 'reportEdit').map(i => <p key={i.quote}>“{i.quote}”</p>)}
         <p>문장 속 숫자는 옮기지 않아요. 항목을 누르면 해당 확인을 해제해요.</p>
-        <div className="options">
-          <button onClick={() => recheck('date')}>검사일 다시 대조</button>
-          {metrics.map(m => <button key={m.id} onClick={() => recheck(m.id)}>{m.label} 다시 대조</button>)}
-        </div>
-        <button onClick={() => { update(''); setReview(false); }}>결과지 정정이 아님을 확인하고 문장 지우기</button>
+        <Choices>
+          <Button onClick={() => {setReview(false);recheck('date');}}>검사일 다시 대조</Button>
+          {metrics.map(m => <Button key={m.id} onClick={() => {setReview(false);recheck(m.id);}}>{m.label} 다시 대조</Button>)}
+        </Choices>
+        <Button onClick={() => { update(''); setReview(false); }}>결과지 정정이 아님을 확인하고 문장 지우기</Button>
       </div> : <>
         {proposal && <Candidates proposal={proposal} interests={interests} accept={accept} />}
-        <button onClick={() => accept(interests, null)}>관심사와 질문 직접 선택</button>
+        <Button onClick={() => accept(interests, null)}>관심사와 질문 직접 선택</Button>
       </>}
     </>}
   </div>;

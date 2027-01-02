@@ -18,7 +18,7 @@ Start with the 20-minute Monday and Friday [first-week example](week.md). Direct
 - Sentence input covers one resistance day or two with the same limit and selected preferences. Choose directly if days or units are ambiguous or the old limit does not match. Edit other conditions in the interview. Recheck report corrections against the original.
 - With the dedicated [local model](getting-started.md) and server option `STUDIO_LOCAL_WEEK=1`, analysis sends just the change sentence and request identifiers to `POST /api/v1/report/adjust`. The [server](../../backend/app/adjust.py) requests classifications of [allowed spans](../../shared/adjust.json). The [browser](../../frontend/src/studio/Adjustment.tsx) checks the request and source again. Try disabling the model or cancelling analysis, then retry or choose directly with the input intact.
 - Changing conditions during [delivery](../../frontend/src/studio/Delivery.tsx) stops the PDF worker. The [print data](../../frontend/src/studio/handout.ts) excludes measurements, raw text and earlier proposals. Retry the same edition if generation fails. The Korean PDF contains selectable text and lacks accessibility tags.
-- **증상 알리기** blocks exercise and delivery for new symptoms or restrictions. For a suspected emergency in Korea, call 119 immediately. Phrase detection is limited. [Holds and sources](intake.md) · [Stale replies and interrupted downloads](../../frontend/tests/intake.spec.ts)
+- Use **상담 응답으로 돌아가기** to update symptoms or restrictions. For a suspected emergency in Korea, call 119 immediately. Phrase detection is limited. [Holds and sources](intake.md) · [Stale replies and interrupted downloads](../../frontend/tests/intake.spec.ts)
 
 ```sh
 npm --prefix frontend run build
@@ -26,6 +26,8 @@ npm --prefix frontend run test:e2e -- intake.spec.ts week.spec.ts
 ```
 
 ## Compare the same task
+
+Recordings and measurements below use an earlier interface. Automatic percentage calculation changes the steps and action counts in this version.
 
 The [2 min 14 s recording](../media/handoff.mp4) shows the app running on a synthetic report. Playback slows at one minute for revision and delivery. The first connection failures for question analysis, change analysis and set comparison are simulated. Retries use the local model. A separate [delayed-response test](../../frontend/tests/intake.spec.ts) checks what happens when a response ignores cancellation and arrives after new symptoms.
 
@@ -40,7 +42,7 @@ node tools/compare_intake.mjs --handoff --model --vision
 
 The [span comparison](../../tools/compare_changes.py) checks exact quotes and labels for five synthetic sentences in original order, reverse order and a two-place rotation. Rules alone and rules with local model classification each matched 15/15. First/median/p90 times were 3.242/0.052/0.078 ms and 1308/744/1154 ms respectively. The model used 2,157 input and 411 output tokens. Rules already constrain the spans. The model added no accuracy on this test.
 
-The [full task](../../tools/compare_intake.mjs) starts at report selection, introduces a 24.0% conflict, restores 25.0%, reviews a 92-minute week, shortens Monday and Friday, checks 82 minutes, completes teach-back, downloads the PDF and exits. A uses direct controls, B adds sentence analysis and set comparison, C adds [retrieval](evidence.md) to B. In B and C the user keeps both movements despite the model suggesting two chair sets.
+The [full task](../../tools/compare_intake.mjs) starts at report selection, corrects a fat mass error, reviews a 92-minute week, shortens Monday and Friday, checks 82 minutes, completes teach-back, downloads the PDF and exits. A uses direct controls, B adds sentence analysis and set comparison, C adds [retrieval](evidence.md) to B. In B and C the user keeps both movements despite the model suggesting two chair sets.
 
 2027-01-03 on macOS, Chrome 159.0.8154.113, 1366×900, Qwen3 4B Instruct 2507 Q4_K_M. Vision runs followed ABC, BCA, CAB order. Three separate runs used manual entry. Times include waiting and show first/median/p90 in milliseconds. With three runs, p90 is the maximum. Delivery spans the revision comparison through download.
 
