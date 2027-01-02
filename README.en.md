@@ -8,7 +8,7 @@ Choose a question directly or use [optional local Qwen3](public-docs/en/getting-
 
 You can finish after the explanation or open the [pre-exercise interview](public-docs/en/intake.md). Review goals, symptoms, restrictions, recent activity, recovery and availability. The guided form identifies missing answers and explains holds. Compare familiar exercises in the [first-week preview](public-docs/en/week.md) and check weekly totals again after changing equipment or time limits. This internal prototype has no external expert validation. You can [compare revisions and receive the one you apply](public-docs/en/handoff.md) on screen and as a PDF. Tracking and next-week generation are unavailable. It does not assess fitness or provide medical clearance.
 
-[51-second walkthrough](public-docs/media/demo.mp4) · [Synthetic report](public-docs/media/sample.png) · [Reproduce retrieval and inspect limitations](public-docs/en/evidence.md)
+[2 min 14 s demo from report to PDF](public-docs/media/handoff.mp4) · [51-second report walkthrough](public-docs/media/demo.mp4) · [Synthetic report](public-docs/media/sample.png) · [Reproduce retrieval and inspect limitations](public-docs/en/evidence.md)
 
 ## Run locally
 

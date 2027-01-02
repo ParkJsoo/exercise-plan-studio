@@ -24,3 +24,31 @@ Start with the 20-minute Monday and Friday [first-week example](week.md). Direct
 npm --prefix frontend run build
 npm --prefix frontend run test:e2e -- intake.spec.ts week.spec.ts
 ```
+
+## Compare the same task
+
+The [2 min 14 s recording](../media/handoff.mp4) shows the app running on a synthetic report. Playback slows at one minute for revision and delivery. The first connection failures for question analysis, change analysis and set comparison are simulated. Retries use the local model. A separate [delayed-response test](../../frontend/tests/intake.spec.ts) checks what happens when a response ignores cancellation and arrives after new symptoms.
+
+[Build and start the integrated server](getting-started.md) on port 8002. The first two commands below work without a model. The last two require the dedicated model on 11448. The last command uses macOS Vision and server flags `STUDIO_LOCAL_INTENT=1 STUDIO_LOCAL_EVIDENCE=1 STUDIO_LOCAL_WEEK=1`. See [validation](validation.md) to install Chromium or set `AUDITOR_CHROME_PATH`.
+
+```sh
+.venv/bin/python -m tools.compare_changes
+node tools/compare_intake.mjs --handoff
+.venv/bin/python -m tools.compare_changes --model
+node tools/compare_intake.mjs --handoff --model --vision
+```
+
+The [span comparison](../../tools/compare_changes.py) checks exact quotes and labels for five synthetic sentences in original order, reverse order and a two-place rotation. Rules alone and rules with local model classification each matched 15/15. First/median/p90 times were 3.242/0.052/0.078 ms and 1308/744/1154 ms respectively. The model used 2,157 input and 411 output tokens. Rules already constrain the spans. The model added no accuracy on this test.
+
+The [full task](../../tools/compare_intake.mjs) starts at report selection, introduces a 24.0% conflict, restores 25.0%, reviews a 92-minute week, shortens Monday and Friday, checks 82 minutes, completes teach-back, downloads the PDF and exits. A uses direct controls, B adds sentence analysis and set comparison, C adds [retrieval](evidence.md) to B. In B and C the user keeps both movements despite the model suggesting two chair sets.
+
+2027-01-03 on macOS, Chrome 159.0.8154.113, 1366×900, Qwen3 4B Instruct 2507 Q4_K_M. Vision runs followed ABC, BCA, CAB order. Three separate runs used manual entry. Times include waiting and show first/median/p90 in milliseconds. With three runs, p90 is the maximum. Delivery spans the revision comparison through download.
+
+| Condition | Full task | Delivery | Clicks / selects | Fills / characters |
+|---|---:|---:|---:|---:|
+| A | 5528/5528/5556 | 532/532/559 | 114 / 13 | 11 / 20 |
+| B | 11376/11371/11376 | 546/550/557 | 119 / 9 | 14 / 126 |
+| C | 14192/14192/14195 | 554/549/554 | 121 / 9 | 14 / 126 |
+| Manual + direct | 4233/4233/4243 | 560/560/561 | 113 / 13 | 17 / 49 |
+
+All 12 runs completed. Each had one separate file selection, two ratio edits and two changed daily caps. No required inputs were omitted. There were no unexpected failures or paid external calls. Direct selection was fastest in this development example. Reading and decision time, energy use, user comprehension and clinical outcomes were not measured.

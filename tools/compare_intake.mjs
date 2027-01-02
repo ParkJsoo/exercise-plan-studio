@@ -8,8 +8,9 @@ const { chromium, expect } = createRequire(new URL('../frontend/package.json', i
 const sample = fileURLToPath(new URL('../public-docs/media/sample.png', import.meta.url));
 const origin = 'http://127.0.0.1:8002';
 const flags = process.argv.slice(2);
-assert(flags.every(f => ['--model','--vision','--week'].includes(f)), 'Usage: node tools/compare_intake.mjs [--model] [--vision] [--week]');
-const week = flags.includes('--week');
+assert(flags.every(f => ['--model','--vision','--week','--handoff'].includes(f)), 'Usage: node tools/compare_intake.mjs [--model] [--vision] [--week] [--handoff]');
+const handoff = flags.includes('--handoff');
+const week = handoff || flags.includes('--week');
 const vision = flags.includes('--vision');
 const arms = flags.includes('--model') ? ['direct','sentence','retrieval'] : ['direct'];
 const elapsed = start => Math.round(performance.now() - start);
@@ -28,6 +29,7 @@ async function trial(browser, mode, round) {
     ...(mode === 'retrieval' ? ['/api/v1/report/evidence'] : []),
     ...(model ? ['/api/v1/report/intent'] : []),
   ];
+  if (handoff && model) expected.push('/api/v1/report/adjust');
   if (week && model) expected.push('/api/v1/report/compare');
   page.on('pageerror', () => row.errors++);
   await context.route('**/*', route => {
@@ -216,8 +218,26 @@ async function trial(browser, mode, round) {
       await show(/의자 일어나기 2세트 .*벽 밀기 2세트/,'92분');
       await click(page.locator('.week-grid summary').nth(1));
       await expect(page.locator('.week-grid details[open]')).toContainText('중강도 12분');
-      await press('시간과 조합 다시 선택');
-      for (const v of ['월','금']) await select(v+'요일 상한',12);
+      if (handoff) {
+        await press('왜 이 운동인가요?');
+        await expect(page.locator('#why-week')).toBeFocused();
+      }
+      if (handoff && model) {
+        row.step='adjustment';
+        const t=performance.now();
+        await press('문장으로 조건 바꾸기');
+        await fill(label(/바꿀 저항운동/),'월·금 20분은 취소하고 둘 다 12분이요. 두 동작 다 남겨 주세요.');
+        await press('로컬 모델로 변경 분석');
+        await expect(page.locator('.adjust q')).toHaveText(
+          ['월·금','20분은 취소하고','둘 다','12분','두 동작 다 남겨 주세요'],{timeout:35000});
+        await click(label(/지운 내용도/));
+        await press('상한 확인하고 조합 다시 고르기');
+        for (const v of ['월','금']) await expect(label(new RegExp(v+'요일 상한'))).toHaveValue('12');
+        row.adjustmentMs=elapsed(t);
+      } else {
+        await press('시간과 조합 다시 선택');
+        for (const v of ['월','금']) await select(v+'요일 상한',12);
+      }
       await expect(button(/의자 일어나기 2세트 .*벽 밀기/)).toHaveCount(0);
       if (model) {
         row.step='comparison';
@@ -229,22 +249,46 @@ async function trial(browser, mode, round) {
       }
       row.step='reselection';
       await show(/의자 일어나기 1세트 .*벽 밀기 1세트/,'82분');
-      await press('상담 응답으로 돌아가기');
+      if (handoff) {
+        row.step='delivery';
+        const t=performance.now();
+        const difference=page.locator('.difference');
+        await expect(difference).toContainText('92분 → 82분');
+        await expect(difference).toContainText('중강도 목표 36분 유지');
+        await expect(page.locator('.download')).toHaveCount(0);
+        await press('이 운동안 적용하기');
+        await press(/바닥과 도구 고정/);
+        await press(/횟수를 덜/);
+        await press(/속도를 낮추고/);
+        await press(/즉시 멈추고 신속히/);
+        await press('이 판으로 전달받기');
+        await press('PDF 준비하기');
+        const link=page.locator('.download');
+        await expect(link).toBeVisible({timeout:32000});
+        const download=page.waitForEvent('download');
+        await click(link);
+        const file=await download;
+        assert.equal(await file.failure(),null);
+        assert.equal(file.suggestedFilename().normalize('NFC'),'첫주-적용1판.pdf');
+        row.deliveryMs=elapsed(t);
+      } else await press('상담 응답으로 돌아가기');
       row.weekMs=elapsed(startWeek);
     }
-    await press('운동 여건 수정');
-    await pick('tools','벽');
-    await pick('surface','안정적');
-    await press('답변 대조하기');
-    await press('이 내용으로 확인');
-    await expect(page.locator('.ready')).toBeVisible();
-    await expect(page.locator('.recap').last().getByText('사용 가능한 장비').locator('..').locator('b')).toHaveText('의자');
-    if (week) {
-      row.step='equipment';
-      await press('첫 주 후보 확인하기');
-      await expect(page.locator('.week')).toContainText('벽 밀기 제외');
-      await expect(page.locator('.movement')).toHaveCount(1);
-      await expect(label(/최근에도 매번/)).toBeChecked();
+    if (!handoff) {
+      await press('운동 여건 수정');
+      await pick('tools','벽');
+      await pick('surface','안정적');
+      await press('답변 대조하기');
+      await press('이 내용으로 확인');
+      await expect(page.locator('.ready')).toBeVisible();
+      await expect(page.locator('.recap').last().getByText('사용 가능한 장비').locator('..').locator('b')).toHaveText('의자');
+      if (week) {
+        row.step='equipment';
+        await press('첫 주 후보 확인하기');
+        await expect(page.locator('.week')).toContainText('벽 밀기 제외');
+        await expect(page.locator('.movement')).toHaveCount(1);
+        await expect(label(/최근에도 매번/)).toBeChecked();
+      }
     }
     row.interviewMs = elapsed(interview)-(row.weekMs??0);
     row.step = 'exit';
@@ -266,7 +310,7 @@ async function trial(browser, mode, round) {
 
 const browser = await chromium.launch({executablePath:process.env.AUDITOR_CHROME_PATH || undefined});
 try {
-  console.log(JSON.stringify({browser:browser.version(),vision,week,arms}));
+  console.log(JSON.stringify({browser:browser.version(),vision,week,handoff,arms}));
   for (let round=0; round<3; round++) {
     for (const mode of [...arms.slice(round),...arms.slice(0,round)]) await trial(browser,mode,round+1);
   }

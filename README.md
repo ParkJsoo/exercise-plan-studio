@@ -8,7 +8,7 @@
 
 설명만 보고 마쳐도 됩니다. [운동 전 상담](public-docs/ko/intake.md)을 선택하면 목표, 증상과 제한, 최근 운동과 회복, 이번 주 여건을 확인하고 빠진 답변이나 보류 이유를 볼 수 있습니다. 상담을 마치면 [첫 주 제안](public-docs/ko/week.md)에서 같은 방법으로 해 본 운동을 비교하고, 시간과 장비를 바꿔 주간량을 다시 확인할 수 있습니다. 외부 전문가 검증 전인 내부 시제품입니다. [변경 전후를 비교하고 적용한 한 판](public-docs/ko/handoff.md)을 화면과 PDF로 받을 수 있습니다. 기록 관리와 다음 주 생성은 지원하지 않습니다. 체력 평가나 의학적 운동 허가에 사용할 수 없습니다.
 
-[51초 실제 시연](public-docs/media/demo.mp4) · [합성 지면](public-docs/media/sample.png) · [근거 검색 재현과 한계](public-docs/ko/evidence.md)
+[첫 주 조율과 PDF까지 2분 14초 시연](public-docs/media/handoff.mp4) · [결과지 설명 51초 시연](public-docs/media/demo.mp4) · [합성 지면](public-docs/media/sample.png) · [근거 검색 재현과 한계](public-docs/ko/evidence.md)
 
 ## 로컬 실행
 
