@@ -5,7 +5,6 @@ const phoneUA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWeb
 
 async function openBodyInput(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name:'결과지 입력', exact:true }).click();
   await expect(page.locator('.body-input')).toBeVisible();
 }
 async function syntheticImage(page: Page) {
@@ -63,14 +62,6 @@ for (const width of [360, 390]) {
     await page.getByRole('button', { name: '확인값으로 돌아가기', exact: true }).click();
     await expect(page.getByLabel('체중 값', { exact: true })).toHaveValue('72.3');
     await expect(page.locator('.body-values-pane fieldset').filter({ has: page.getByLabel('체중 값', { exact: true }) })).toBeFocused();
-    const memberPanel = page.getByRole('button', { name: '상담 정보', exact: true });
-    if (await memberPanel.isVisible()) {
-      await memberPanel.click();
-      await expect(page.locator('.body-input')).toBeHidden();
-      await page.getByRole('button', { name: '선택 자료', exact: true }).click();
-      await expect(page.getByLabel('체중 값', { exact: true })).toHaveValue('72.3');
-      await expect(page.locator('.body-zoom-controls output')).toHaveText('200%');
-    }
     await page.setViewportSize({ width: 844, height: width });
     await expect(page.getByLabel('체중 값', { exact: true })).toHaveValue('72.3');
     await expect(page.getByRole('region', { name: '결과지 원본 대조', exact: true })).toBeVisible();
@@ -78,7 +69,7 @@ for (const width of [360, 390]) {
     await expect(page.getByLabel('체중 값', { exact: true })).toHaveValue('72.3');
     await page.getByRole('checkbox', { name: /한 측정일의 지표명/ }).check();
     await page.getByRole('button', { name: '확인하고 설명 보기', exact: true }).click();
-    await expect(page.getByRole('region', { name: '결과지 원본 대조', exact: true })).toHaveCount(0);
+    await expect(page.locator('.body-source-pane')).toBeHidden();
     await expect(page.getByText(/2026-12-11 · 1개 항목 확인/)).toBeVisible();
     expect(readings).toHaveLength(0);
     await context.close();
@@ -222,6 +213,7 @@ test('자동 읽기의 빈 지표를 수기 값과 구분하고 원본을 교체
   await expect(weight).toHaveValue('142.9');
   await expect(page.getByLabel('체중 단위', { exact: true })).toHaveValue('lb');
   await expect(page.getByRole('button', { name: '확인하고 설명 보기' })).toBeDisabled();
+  page.once('dialog', dialog => dialog.accept());
   await page.getByLabel('결과지 선택', { exact: true }).setInputFiles(await syntheticImage(page));
   await expect(summary).toHaveCount(0);
   await expect(weight).toHaveValue('');
@@ -266,7 +258,7 @@ test('원본 수정으로 날짜나 단위가 바뀌면 수기 수치와 OCR 후
   await confirm.click();
   await expect(page.getByText(/2026-12-12 · 1개 항목 확인/)).toBeVisible();
   await page.getByRole('button',{name:'결과지 입력 수정'}).click();
-  await expect(checked).toBeDisabled();
+  await expect(checked).not.toBeChecked();
   await expect(confirm).toBeDisabled();
 });
 
@@ -327,3 +319,58 @@ test('결과지 응답을 미확인 자료로 검사하고 수치·단위·날�
     { reading: {} }, { region: [0, 0] }, { region: [0, 0, 0, 2] }])
     expect(() => parseReading({ ...input, candidates: [{ ...candidate, ...invalid }] })).toThrow();
 });
+
+test('같은 파일을 다시 읽어 날짜가 바뀌면 이전에 선택한 값과 새 후보를 섞지 않는다', async ({ page }) => {
+  let retry = false;
+  await page.route('**/api/v1/body-input/read', route => route.fulfill({ json: {
+    confirmed: false,
+    dates: [retry ? '2026-12-12' : '2026-12-11'],
+    candidates: retry ? [readingCandidate('weight', 75, 'kg')] : [
+      readingCandidate('fatMass', 17, 'kg'), readingCandidate('fatMass', 18, 'kg'),
+      readingCandidate('height', 170, 'cm'),
+    ],
+  } }));
+  await localReaderInput(page);
+  const read = page.getByRole('button', { name: '결과지에서 값 읽기' });
+  await read.click();
+  await page.getByRole('button', { name: '이 후보 선택 (18 kg)' }).click();
+  await page.getByLabel('키 값').fill('171');
+  retry = true;
+  await read.click();
+  await expect(page.getByLabel('측정일', { exact: true })).toHaveValue('2026-12-11');
+  await expect(page.getByRole('alert')).toContainText('2026-12-12');
+  await expect(page.getByLabel('체지방량 값')).toHaveValue('');
+  await expect(page.getByLabel('체중 값')).toHaveValue('');
+  await expect(page.getByLabel('키 값')).toHaveValue('171');
+  await expect(page.getByLabel('키 원본 위치')).toHaveValue('');
+  await expect(page.getByRole('button', { name: '확인하고 설명 보기' })).toBeDisabled();
+});
+
+for (const dates of [[], ['2026-12-11', '2026-12-12']]) {
+  test(`판독 날짜 상실 후 자동 병합을 중지한다 (중간 날짜 ${dates.length}개)`, async ({ page }) => {
+    let attempt = 0;
+    await page.route('**/api/v1/body-input/read', route => {
+      const first = attempt === 0;
+      return route.fulfill({ json: {
+        confirmed: false,
+        dates: [['2026-12-11'], dates, ['2026-12-12']][attempt++],
+        candidates: first ? [readingCandidate('fatMass', 17, 'kg'), readingCandidate('fatMass', 18, 'kg')] :
+          [readingCandidate('weight', 75, 'kg')],
+      } });
+    });
+    await localReaderInput(page);
+    const read = page.getByRole('button', { name: '결과지에서 값 읽기' });
+    await read.click();
+    await page.getByRole('button', { name: '이 후보 선택 (18 kg)' }).click();
+    await page.getByLabel('키 값').fill('171');
+    await read.click();
+    await expect(page.getByLabel('측정일', { exact: true })).toHaveValue('');
+    await read.click();
+    await expect(page.getByLabel('측정일', { exact: true })).toHaveValue('');
+    await expect(page.getByLabel('체지방량 값')).toHaveValue('');
+    await expect(page.getByLabel('체중 값')).toHaveValue('');
+    await expect(page.getByLabel('키 값')).toHaveValue('171');
+    await expect(page.getByRole('alert')).toContainText('측정일을 직접');
+    await expect(page.getByRole('button', { name: '확인하고 설명 보기' })).toBeDisabled();
+  });
+}

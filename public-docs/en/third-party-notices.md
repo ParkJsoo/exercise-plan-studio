@@ -1,27 +1,18 @@
-# Third-party software and font notices
+# Third-party software notices
 
 [Project](../../README.en.md) · [All guides](index.md) · [Usage rights](license.md) · [한국어](../ko/third-party-notices.md)
 
-Third-party materials remain the property of their respective rights holders. These terms apply to the individual components. The [versioned inventory](../../third-party/inventory.tsv) lists 71 npm and 22 Python entries, their declared licenses, direct or transitive relationships and distribution scope. Incorporated material can carry additional notices.
+The [inventory](../../third-party/inventory.tsv) lists versions, licenses, distribution scope and integrity values.
 
 ## Web distribution
 
-The production build includes 18 npm packages. **Ship the entire `frontend/dist/licenses/` directory alongside the JavaScript and fonts.** Preserve these two files when compressing assets or deploying through a CDN.
-
-- Vite generates `dependencies.md`. It contains MIT texts for React, React DOM, scheduler and others, the full Apache-2.0 license under @swc/helpers and the 0BSD terms for tslib.
-- [pdf-components.txt](../../frontend/public/licenses/pdf-components.txt) adds font and PDF notices. It covers MIT terms for fontkit, brotli and dfa and Apache-2.0 notices for the Google Brotli decoder and PDF.js-derived code. Retain both the MIT notice and the internal zlib port notice for [pako 1.0.11](https://github.com/nodeca/pako/tree/1.0.11/lib/zlib). Notices also cover tinf in tiny-inflate, HarfBuzz, Unicode and ICU, base64-arraybuffer and PDFKit.
-
-[The standard font package](https://github.com/Hopding/standard-fonts) is installed locally and excluded from the web build. The app embeds only the specified fonts in PDFs. The build check flags any return of the Adobe Core 14 metrics.
-
-See the [versions and original hashes](../../frontend/src/studio/fonts/SOURCE.txt). The original [Pretendard 1.3.9](https://github.com/orioncactus/pretendard/releases/tag/v1.3.9) Regular and Bold TTFs ship with the web app and are embedded in PDFs. The two [D2Coding 1.3.2](https://github.com/naver/d2-coding-font/releases/tag/VER1.3.2) files remain in the source tree only. Both families use [SIL OFL 1.1](https://openfontlicense.org/open-font-license-official-text/), which permits bundling with commercial software and [PDF embedding](https://openfontlicense.org/ofl-faq/). Do not sell the fonts on their own. Retain copyright notices and the OFL when redistributing font files and observe reserved names when modifying fonts. The document itself need not use the OFL.
+The web bundle contains React, React DOM and Scheduler under the MIT license. Include the generated `frontend/dist/licenses/dependencies.md` with the web distribution. The app uses system fonts.
 
 ## Server and development tools
 
 The [Python installation list](../../requirements.lock) includes 14 server and eight test-only packages. FastAPI and its dependency Pydantic use MIT. Uvicorn on the server and HTTPX in tests use BSD-3-Clause. Shipping a complete installation includes the test tools. Preserve the matching `.dist-info/licenses/`, additional source notices, applicable licenses and disclaimers when delivering containers, installers or virtual environments. Check optparse in Click, Django-derived types in Uvicorn, Unicode data in idna, native components and the runtime.
 
 [certifi 2026.11.20](https://pypi.org/project/certifi/2026.11.20/) is an MPL-2.0 dependency of HTTPX and httpcore. Providing copies externally has different obligations from internal server use. When providing copies, retain the certificate bundle notices and [MPL-2.0](https://www.mozilla.org/en-US/MPL/2.0/) and preserve recipients’ rights to covered sources and changes. For executable distribution, make the corresponding covered source for that version available in a timely manner and tell recipients how to obtain it. See [Mozilla’s FAQ](https://www.mozilla.org/en-US/MPL/2.0/FAQ/). This repository does not ship a server image or executable.
-
-The 51 development npm entries include Lightning CSS and its platform packages under MPL-2.0. They are absent from the current web bundle, as is pako 0.2.9 nested under unicode-trie. Review any separate distribution of developer environments, browser binaries or build tools.
 
 ### Components inside packages
 

@@ -1,34 +1,19 @@
-import { fileURLToPath } from 'node:url';
-import { defineConfig } from "vite";
+import { defineConfig } from 'vite';
 
-const api = process.env.AUDITOR_API_URL ?? "http://127.0.0.1:8002";
-const localApi = /^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?\/?$/.test(api);
-const proxy = {
-  "/api/v1/consultation": localApi ? api : "http://127.0.0.1:8002",
-  "/api": api,
-};
+const api = process.env.AUDITOR_API_URL ?? 'http://127.0.0.1:8002';
+if (!/^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?\/?$/.test(api)) {
+  throw new Error('결과지 API는 로컬 주소만 사용할 수 있습니다.');
+}
+const server = { host: '127.0.0.1', port: 5174, strictPort: true, proxy: { '/api/v1/body-input/read': api } };
 
 export default defineConfig({
-  resolve: {
-    alias: [{
-      find: /^@pdf-lib\/standard-fonts$/,
-      replacement: fileURLToPath(new URL('./src/studio/embeddedFontsOnly.ts', import.meta.url)),
-    }],
-  },
   build: {
-    license: {fileName: "licenses/dependencies.md"},
+    license: { fileName: 'licenses/dependencies.md' },
     rolldownOptions: {
-      output: {
-        comments: { legal: true },
-        codeSplitting: {
-          groups: [
-            { name: "plan-model", test: /src[\\/]studio[\\/]plan[\\/]/ },
-            { name: "fontkit", test: /node_modules[\\/]fontkit[\\/]/ },
-          ],
-        },
-      },
+      input: ['index.html', 'export.html'],
+      output: { comments: { legal: true } },
     },
   },
-  server: { host: "127.0.0.1", port: 5174, strictPort: true, proxy },
-  preview: { host: "127.0.0.1", port: 5174, strictPort: true, proxy },
+  server,
+  preview: server,
 });

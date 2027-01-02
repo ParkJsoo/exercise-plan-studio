@@ -51,10 +51,9 @@ jobs:
         working-directory: frontend
         run: |
           npx playwright install --with-deps --no-shell chromium
-          # The handout print tests need the full browser's PDF viewer.
           node -e 'console.log("AUDITOR_CHROME_PATH=" + require("playwright").chromium.executablePath())' >> "$GITHUB_ENV"
           sudo apt-get install -y fonts-noto-cjk
-      - name: Run model and browser tests
+      - name: Run report and browser tests
         run: npm --prefix frontend run test:e2e -- --workers=4 --fully-parallel --forbid-only --reporter=dot
 
   browser-compatibility:

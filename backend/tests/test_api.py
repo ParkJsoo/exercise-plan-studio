@@ -16,7 +16,7 @@ def test_studio_api_exposes_current_local_routes():
                 "/api/v1/health", "/api/v1/body-input/read",
             }
             assert (await client.get("/api/v1/consultation/library")).status_code == 404
-            for task in ("excerpts", "wording", "locate", "agent", "comparison-topics", "retry-topics", "priority-topics"):
+            for task in ("body-topic", "plan-topics", "next", "excerpts", "wording", "locate", "agent", "comparison-topics", "retry-topics", "priority-topics"):
                 assert (await client.post(f"/api/v1/consultation/{task}")).status_code in (404, 405)
             for path in ("cases", "rulesets"):
                 assert (await client.get(f"/api/v1/{path}")).status_code == 404

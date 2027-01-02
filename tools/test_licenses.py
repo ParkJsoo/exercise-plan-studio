@@ -36,53 +36,22 @@ def test_missing_optional_lock_entry_is_reviewed(tmp_path, monkeypatch):
         list(audit.frontend(root, lock, notices))
 
 
-def test_production_catches_missing_notices_and_changed_fonts(tmp_path):
-    def write(name, text):
-        file = tmp_path / name
-        file.parent.mkdir(parents=True, exist_ok=True)
-        file.write_text(text)
-        return file
-
-    write("node_modules/pako/lib/zlib/inflate.js", "// (C) ZLIB\nvar utils")
-    write("src/studio/fonts/OFL.txt", "OFL-1")
-    write("src/studio/fonts/Pretendard-LICENSE.txt", "OFL-2")
-    for name in ("Pretendard-Regular.ttf", "Pretendard-Bold.ttf"):
-        write("src/studio/fonts/" + name, name)
-        write("dist/assets/" + name, name)
-    write("dist/licenses/dependencies.md", "Vite")
-    for index in range(15):
-        write(f"node_modules/@pdf-lib/standard-fonts/es/{index}.compressed.json", json.dumps(f"payload-{index}"))
-    write("dist/assets/pdf.js", "app")
-    for base in ("public", "dist"):
-        write(base + "/licenses/pdf-components.txt", "OFL-1 OFL-2")
-    with pytest.raises(ValueError, match="pako zlib"):
+def test_production_requires_scripts_notices_and_no_unreviewed_fonts(tmp_path):
+    out = tmp_path / "dist"
+    (out / "licenses").mkdir(parents=True)
+    with pytest.raises(FileNotFoundError):
         audit.production(tmp_path)
-    for base in ("public", "dist"):
-        write(base + "/licenses/pdf-components.txt", "OFL-1 OFL-2 // (C) ZLIB")
+    (out / "licenses/dependencies.md").write_text("Vite")
+    with pytest.raises(ValueError, match="production scripts"):
+        audit.production(tmp_path)
+    (out / "app.js").write_text("app")
     assert audit.production(tmp_path) == "Vite"
-    write("dist/other/chunk.js", "const metric = 'payload-14'")
-    with pytest.raises(ValueError, match="Unexpected standard font data"):
-        audit.production(tmp_path)
-    write("dist/other/chunk.js", "app")
-    copied = write("dist/public/Helvetica.compressed.json", json.dumps("payload-6"))
-    with pytest.raises(ValueError, match="Unexpected standard font data"):
-        audit.production(tmp_path)
-    copied.unlink()
-    write("dist/licenses/dependencies.md", "## @pdf-lib/standard-fonts - 1.0.0 (MIT)")
-    with pytest.raises(ValueError, match="standard font dependency"):
-        audit.production(tmp_path)
-    write("dist/licenses/dependencies.md", "Vite")
-    for suffix in (".TTF", ".otc"):
-        extra = write("dist/fonts/extra" + suffix, "unreviewed")
+    for file in (out / "unexpected.TTF", tmp_path / "src/unused.otc"):
+        file.parent.mkdir(exist_ok=True)
+        file.write_text("unreviewed")
         with pytest.raises(ValueError, match="font files"):
             audit.production(tmp_path)
-        extra.unlink()
-    write("dist/assets/Pretendard-Regular.ttf", "different")
-    with pytest.raises(ValueError, match="font files"):
-        audit.production(tmp_path)
-    write("dist/licenses/pdf-components.txt", "changed")
-    with pytest.raises(ValueError, match="Stale notice"):
-        audit.production(tmp_path)
+        file.unlink()
 
 
 def test_native_license_expression_and_scope_are_preserved():

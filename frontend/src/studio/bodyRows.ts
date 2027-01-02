@@ -1,19 +1,16 @@
-import { metrics, type BodyMeasurement, type Metric } from './bodyMeasurement';
+import { metrics, type Metric } from './bodyMeasurement';
 import type { Candidate, Reading } from './bodyReader';
 
 export type Row = {
-  value: string; unit: string; page: number | null; region: string;
+  value: string; unit: string; region: string;
   selected?: boolean; typedValue?: boolean; typedUnit?: boolean; typedRegion?: boolean;
 };
-export function emptyRows(value?: BodyMeasurement | null): Record<Metric, Row> {
-  return Object.fromEntries(metrics.map(({ id, units }) => {
-    const old = value?.values.find((item) => item.metric === id);
-    return [id, old ? { ...old, value: String(old.value), typedValue: true, typedUnit: true, typedRegion: true } :
-      { value: "", unit: units[0], page: null, region: "" }];
-  })) as Record<Metric, Row>;
+export function emptyRows(): Record<Metric, Row> {
+  return Object.fromEntries(metrics.map(({ id, units }) =>
+    [id, { value: "", unit: units[0], region: "" }])) as Record<Metric, Row>;
 }
 export function candidateRow(candidate: Candidate): Row {
-  return { value: String(candidate.value), unit: candidate.unit, page: candidate.page, region: candidateLocation(candidate),
+  return { value: String(candidate.value), unit: candidate.unit, region: candidateLocation(candidate),
     typedValue: false, typedUnit: false, typedRegion: false };
 }
 export function readingSummary(reading: Reading): string {

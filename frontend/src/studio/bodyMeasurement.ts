@@ -1,8 +1,7 @@
 export type Metric = "height" | "weight" | "skeletalMuscle" | "fatMass" | "fatPercent";
 export type BodyMeasurement = {
-  measuredOn: string; device: string; conditions: string; confirmedBy: string; confirmedAt: string;
-  source: "manual" | "image" | "pdf";
-  values: Array<{ metric: string; value: number; unit: string; page: number | null; region: string }>;
+  measuredOn: string;
+  values: Array<{ metric: Metric; value: number; unit: string; region: string }>;
 };
 
 export const metrics: ReadonlyArray<{ readonly id: Metric; readonly label: string; readonly units: readonly string[] }> = [
@@ -22,15 +21,24 @@ export function validReading(id: string, value: number, unit: string) {
     && Number.isFinite(value) && value > 0 && (id !== 'fatPercent' || value <= 100);
 }
 
-export function measurementWarning(body:BodyMeasurement) {
-  const reading=(id:Metric)=>body.values.find(row=>row.metric===id);
-  const w=reading('weight'), m=reading('fatMass'), r=reading('fatPercent'), muscleMass=reading('skeletalMuscle');
-  const comparable=w && m && r && w.unit===m.unit;
-  const percent=comparable ? 100*m.value/w.value : undefined;
-  if (w &&
-      ([m,muscleMass].some(row=>row && row.unit===w.unit && row.value>=w.value) ||
-       (m && muscleMass && m.unit===w.unit && muscleMass.unit===w.unit && m.value+muscleMass.value>w.value) ||
-       (percent!==undefined && r && Math.abs(percent-r.value)>1))) {
-    return '체중과 구성 항목의 수치가 서로 맞지 않을 수 있어요. 결과지 입력에서 같은 날짜의 값인지, 소수점과 단위가 맞는지 다시 확인해 주세요.';
+export function measurementWarning(values: BodyMeasurement['values']) {
+  if (values.some(row => row.unit === 'lb' || row.unit === 'in')) {
+    return '이 양식은 kg, cm, %만 지원해요. 원본의 기종과 단위를 확인하세요.';
+  }
+  const value = (id: Metric) => values.find(row => row.metric === id)?.value;
+  const weight = value('weight'), fat = value('fatMass'), muscle = value('skeletalMuscle');
+  const percent = value('fatPercent');
+  if (!weight) return;
+  // The printed report rounds each measurement independently to one decimal.
+  const margin = 0.05;
+  const conflict = fat && percent && weight > margin && (
+    (fat - margin) * 100 > (weight + margin) * (percent + margin) ||
+    (fat + margin) * 100 < (weight - margin) * (percent - margin)
+  );
+  const exceedsLeanMass = muscle && percent &&
+    (muscle - margin) * 100 > (weight + margin) * (100 - percent + margin);
+  if (conflict || exceedsLeanMass || (fat && fat >= weight) || (muscle && muscle >= weight) ||
+      (fat && muscle && fat + muscle > weight + 3 * margin)) {
+    return '체중과 구성 항목이 서로 맞지 않아요. 같은 측정일의 수치와 소수점, 단위를 다시 확인하세요.';
   }
 }

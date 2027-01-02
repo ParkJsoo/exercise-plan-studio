@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <title>이전 기록 내보내기</title>
+  </head>
+  <body>
+    <main class="transfer">
+      <a href="./">결과지 확인으로 돌아가기</a>
+      <h1>이전 기록 내보내기</h1>
+      <p>이전에 저장했던 브라우저와 주소에서만 사용할 수 있습니다. 브라우저에 저장된 원본은 바뀌지 않습니다.</p>
+      <p>내려받는 JSON 파일에는 상담과 건강 정보가 <strong>암호화되지 않은 상태</strong>로 들어 있습니다. 개인 기기에서만 열고 안전한 위치에 보관하세요.</p>
+      <label>이전 기록 비밀번호<input id="password" type="password" autocomplete="off" /></label>
+      <button id="download" type="button" disabled>기록을 JSON으로 내보내기</button>
+      <p role="status" id="status"></p>
+    </main>
+    <script type="module" src="/src/export.ts"></script>
+  </body>
+</html>
