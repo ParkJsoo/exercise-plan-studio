@@ -20,13 +20,20 @@
 | Where you save | What the record includes |
 |---|---|
 | **요약·저장** (Summary and save) | Initial consultation questions and answers, confirmed readings and exercise details |
-| **계획 저장** (Save plan) | The same information plus age, status check date and applied weekly plan |
+| **계획 저장** (Save plan) | The same information plus age, status check date, applied weekly plan and session results |
 
 The browser stores up to 100 encrypted personal records. Original files, unfinished inputs, routine plan edits in chat and unapplied suggestions are excluded.
 
 - **To save just the chat**, open **요약·저장** (Summary and save), enter your password under **개인 기록으로 저장** and choose **이 브라우저에 저장**. Wait for confirmation. If symptoms or restrictions put a plan on hold and you return to the interview and save the chat, the message that triggered the hold is included.
 - **내 운동** (My exercise) shows exercise details. **내 체성분** (My body composition) lists measurements by date. Pick two dates to compare matching metrics and units side by side.
 - In **상담 기록** (Consultation history), open your records and choose **기록 잠그기** (Lock records) to hide the list. Choosing **기록 삭제** (Delete record) and confirming **이 기록 영구 삭제** (Permanently delete this record) with the password removes the chat, measurements and plan in that record. Downloaded PDFs remain.
+
+## Adjust next week using your session results
+
+1. After checking your status today, open a session dated today or earlier and select **이 회차는 어땠나요?** (How did it go?). Mark completion and difficulty only if you completed the session as planned. A missed session and an unrecorded session are separate choices. Pause the plan if you feel discomfort or are unsure.
+2. Select **계획 저장** (Save plan). To edit a recorded session, first select **기록 안 함** (No record). Previously saved copies are preserved.
+3. When all sessions fall within the last seven days including today and each result has been saved, select **다음 주 초안 보기** (View next week’s draft). The draft keeps the same weekdays and exercises. For hard or missed sessions, it removes one set per resistance exercise, or one repetition if only one set remains. Aerobic work drops by one minute. Repetitions and minutes have a floor of one. Other sessions stay unchanged.
+4. Review and use **계획 저장** to save a separate copy or **변경 되돌리기** to go back. If your actual exercise amounts or circumstances differed, start a new consultation instead of marking the original session complete.
 
 ## Download your plan as a PDF
 
@@ -36,4 +43,4 @@ Personal plans allow up to 20 minutes of aerobic activity per session and up to 
 2. Check the preview and choose **이대로 적용** (Apply) for changes you want to keep. Verify the sessions and exercise amounts for the week.
 3. Choose **내 계획 PDF 받기** (Download my plan PDF) and check your browser’s download location.
 
-The PDF contains the current one-week plan with applied changes. It excludes the chat, body composition readings and original file. The downloaded file is separate from browser records and the consultation password does not protect it. Choose **계획 저장** (Save plan) as well to edit the plan later. A PDF cannot restore an editable plan.
+The PDF contains the current one-week plan with applied changes. It excludes the chat, body composition readings, session results and original file. The downloaded file is separate from browser records and the consultation password does not protect it. Choose **계획 저장** (Save plan) as well to edit the plan later. A PDF cannot restore an editable plan.

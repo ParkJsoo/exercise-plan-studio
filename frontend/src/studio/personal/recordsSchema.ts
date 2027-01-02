@@ -1,3 +1,4 @@
+import { results, validCheckIns } from './weekReview';
 import { QUESTION_LIMIT } from '../chat/question';
 import { topics } from '../bodyAdvice';
 import { conditional } from '../bodyChat/concerns';
@@ -18,7 +19,8 @@ const session=s.object({
   concerns:s.optional(s.array(s.enumeration(...conditional),conditional.length)),
   phase:s.enumeration('questions','exercise','held'),done:s.boolean,
 });
-const week=s.object({age:s.number,checkedOn:s.short,plan:s.plan});
+const checkIn=s.object({sessionId:s.short,date:s.short,result:s.enumeration(...Object.keys(results))});
+const week=s.object({age:s.number,checkedOn:s.short,plan:s.plan,checkIns:s.optional(s.array(checkIn,7))});
 const records=s.array(s.object({id:s.short,savedAt:s.short,session,week:s.optional(week)}),100);
 
 export function validate(input:unknown):RecordEntry[] {
@@ -35,7 +37,7 @@ export function validate(input:unknown):RecordEntry[] {
       throw new Error('개인 상담 기록의 확인 정보를 읽을 수 없어요.');
     if(week){
       const {age,checkedOn,plan}=week;
-      if(phase!=='exercise' || !Number.isInteger(age) || age<18 || age>120 ||
+      if(!validCheckIns(week) || phase!=='exercise' || !Number.isInteger(age) || age<18 || age>120 ||
           !validDate(checkedOn) || checkedOn>seoulDate(new Date(savedAt)) ||
           plan.origin!=='generated' || plan.goal==='rehab' || plan.weeks!==1 || !validDate(plan.startDate) ||
           !plan.sessions.length || plan.sessions.length>7 || new Set(plan.sessions.map(row=>row.id)).size!==plan.sessions.length ||

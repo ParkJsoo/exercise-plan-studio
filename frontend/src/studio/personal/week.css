@@ -45,3 +45,8 @@
 .pw-options > div { display:grid; gap:5px; padding:14px 0; border-bottom:1px solid var(--line) }
 .pw-options button { justify-self:start; margin-top:8px }
 .personal .pw-options > button { margin-top:14px }
+.pw-record {border-top:1px solid var(--line);padding-top:12px}
+.personal .pw-record label {display:grid;gap:8px;font-size:15px;font-weight:600}
+.personal .pw-record select {width:100%;min-width:0;min-height:44px;background:white;color:var(--ink);font:inherit;font-weight:400;padding:8px;border:1px solid var(--line);border-radius:9px}
+.personal .pw-record p {font-size:14px;margin:8px 0 0;color:#45625e}
+.personal .pw-record button {margin-top:10px}

@@ -62,6 +62,7 @@ export function Library({screen,open}:{
           {week && view!=='body' ? <>
             <h2>내 운동계획 · {week.plan.startDate}부터 1주</h2>
             <p>{session.answers.goal} · {week.plan.sessions.length}회 · {session.answers.minutes} 이내</p>
+            {!!week.checkIns?.length && <p>운동 기록 {week.checkIns.length}/{week.plan.sessions.length}회차</p>}
           </>:<Summary session={session} view={view}/>}
           <div className="ph-row">
             {week && view!=='body' && <button className="ph-primary" onClick={()=>open({initial:session,initialWeek:week})}>계획 열기</button>}

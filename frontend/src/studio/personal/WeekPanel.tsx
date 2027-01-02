@@ -1,3 +1,5 @@
+import { SessionResult } from './SessionResult';
+import { changedResult, followingWeek, recordResult } from './weekReview';
 import { useModalDialog } from '../ui/useModalDialog';
 import { useUnsavedChanges } from '../ui/useUnsavedChanges';
 import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
@@ -64,7 +66,7 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
   },[]);
   useModalDialog(saveRef, saveOpen && !!week);
   useEffect(()=>{
-    setHealth('');setChoices(undefined);setUndo(undefined);setFirst(undefined);
+    setSaveOpen(false);setHealth('');setChoices(undefined);setUndo(undefined);setFirst(undefined);
   },[today]);
   useUnsavedChanges(!!week && week!==saved);
 
@@ -93,6 +95,29 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
       ref.current?.scrollTo(0,0);
     }catch(e){fail(e);}
   }
+  function updateResult(value:string){
+    if(!week || !row || locked || saving || hold)return;
+    if(value==='hold'){setHold('운동 중 불편하거나 상태를 잘 모르겠어요.');return;}
+    try{
+      current();
+      setWeek(recordResult(week,row,value,today));
+      setChoices(undefined);setUndo(undefined);setMessage('');setError('');
+    }catch(e){fail(e);}
+  }
+  function nextWeek(){
+    if(!member || !week || !resultsSaved || saving || hold)return;
+    try{
+      current();
+      const {plan,reduced}=followingWeek(week,today);
+      checkPlan(plan,member);
+      const problem=doseLimit(plan);
+      if(problem)throw Error(problem);
+      setUndo(week);setWeek({age:week.age,checkedOn:today,plan});
+      setIndex(0);setChoices(undefined);setError('');
+      setMessage('다음 주 초안이에요. '+(reduced.length?reduced.join(' · ')+' 회차의 분량을 줄였어요.':'지난주 분량을 유지했어요.')+' 저장하면 이전 계획과 따로 남아요.');
+      ref.current?.scrollTo(0,0);
+    }catch(e){fail(e);}
+  }
   function apply(option:Alternative){
     if(!member || !week || saving || hold)return false;
     try{
@@ -100,6 +125,8 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
       const plan=checkPlan(applyAlternative(member,week.plan,option),member);
       const problem=doseLimit(plan);
       if(problem)throw Error(problem);
+      const recorded=changedResult(week,plan);
+      if(recorded)throw Error(recorded.date+' 회차에 운동 기록이 있어요. 수정하려면 먼저 그 회차에서 ‘기록 안 함’을 선택하세요.');
       if(!confirmDose(plan))return false;
       current();
       setFirst(undefined);setUndo(week);setWeek({...week,plan});setChoices(undefined);
@@ -124,6 +151,7 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
   }
   const plan=week?.plan;
   const row=plan?.sessions[index];
+  const resultsSaved=!!saved && saved.plan===week?.plan && saved.checkIns===week.checkIns;
   const limit=plan && doseLimit(plan);
   const changedDose=week && doseChanges(week.plan).length>0;
   const canEdit=member && week && plan && row && !hold && !first;
@@ -173,7 +201,7 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
         {plan.sessions.map((s,i)=><button key={s.id} type="button" disabled={!!first} aria-pressed={index===i} onClick={()=>{
           if(index===i)return;
           setIndex(i);setChoices(undefined);setMessage('');setError('');
-        }}>{i+1}회차 · {s.date.slice(5).replace('-','/')} ({weekdayNames[isoWeekday(s.date)-1]})</button>)}
+        }}>{i+1}회차 · {s.date.slice(5).replace('-','/')} ({weekdayNames[isoWeekday(s.date)-1]}){week.checkIns?.some(r=>r.sessionId===s.id)?' · 기록함':''}</button>)}
       </div>
       <section className="pw-day" aria-label="선택한 회차">
         <h3>{row.date} · 예상 {briefMinutes(sessionMinutes(row))}</h3>
@@ -181,10 +209,12 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
           <summary><span>{ex.name}</span><strong>{dose(ex)}</strong></summary>
           {cues(ex).map(line=><p key={line}>{line}</p>)}
         </details>)}
+        <SessionResult week={week} row={row} today={today} editable={!!canEdit && !limit} saved={resultsSaved}
+          onResult={updateResult} onNext={nextWeek}/>
       </section>
       {initial && !saved && <p role="alert">다른 창에서 기록이 바뀌었어요. 이 계획을 보관하려면 다시 저장해 주세요.</p>}
       {message && <p role="status" className="pw-status">{message}</p>}
-      {undo && <button onClick={()=>{setWeek(undo);setUndo(undefined);setChoices(undefined);setMessage('직전 변경을 되돌렸어요.');setError('');}}><Undo2 size={16}/>변경 되돌리기</button>}
+      {undo && !locked && <button onClick={()=>{setWeek(undo);setUndo(undefined);setChoices(undefined);setMessage('직전 변경을 되돌렸어요.');setError('');}}><Undo2 size={16}/>변경 되돌리기</button>}
       {locked ? <div className="pw-day">
         <h3>저장한 계획이에요</h3>
         <p>수정하거나 PDF를 받으려면 오늘도 불편한 증상과 운동 제한이 모두 없는지 확인해 주세요.</p>
@@ -220,9 +250,11 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
     {saveOpen && week && <dialog className="ph-summary" ref={saveRef} aria-label="개인 계획 저장"
       onCancel={e=>{e.preventDefault();e.stopPropagation();if(!saving)setSaveOpen(false);}}>
       <div className="ph-row"><h2>개인 계획 저장</h2><button disabled={saving} onClick={()=>setSaveOpen(false)}>닫기</button></div>
-      <p>적용한 계획과 나이, 상태 확인일, 처음 상담한 대화와 측정 정보가 이 브라우저에 암호화돼요. 계획 편집 중 질문과 적용 전 제안은 제외해요. 이전 기록은 유지돼요.</p>
+      <p>적용한 계획과 나이, 상태 확인일, 회차별 운동 기록, 처음 상담한 대화와 측정 정보가 이 브라우저에 암호화돼요. 계획 편집 중 질문과 적용 전 제안은 제외해요. 이전 기록은 유지돼요.</p>
       <PasswordForm action="이 브라우저에 저장" create={!hasRecords()} busy={saving} submit={async password=>{
-        current();setSaving(true);
+        current();
+        if(locked || hold || limit)throw Error('오늘 상태와 계획의 분량을 다시 확인해 주세요.');
+        setSaving(true);
         try{await saveRecord(password,session,week);onSave(week);setMessage('저장했어요. 홈의 ‘내 운동’에서 계획을 다시 열 수 있어요.');setSaveOpen(false);}
         finally{setSaving(false);}
       }}/>

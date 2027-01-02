@@ -1,9 +1,10 @@
+import type { CheckIn } from './weekReview';
 import type { Session } from '../bodyChat/session';
 import { derive } from '../encryption';
 
 import type { Plan } from '../plan/types';
 
-export type PersonalWeek={age:number;checkedOn:string;plan:Plan};
+export type PersonalWeek={age:number;checkedOn:string;plan:Plan;checkIns?:CheckIn[]};
 export type RecordEntry={id:string;savedAt:string;session:Session;week?:PersonalWeek};
 export const storageKey='exercise-plan-studio.personal.v1';
 const encoder=new TextEncoder();
