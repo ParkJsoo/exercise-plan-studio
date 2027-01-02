@@ -1,6 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useLayoutEffect, useRef, useState } from 'react';
+import type { Metric } from './bodyMeasurement';
 import { sourceText } from './bodyRows';
-import { weekdays } from './intake';
+import { Delivery, DeliverySession } from './Delivery';
+import { reassess, stopping } from './handout';
+import { Adjustment, changes, comparison, Difference, type Comparison } from './Adjustment';
+import { weekdays, type Signal } from './intake';
 import { budget, chair, code, combinations, duration, exclusion, history, maxSets, once, ordered, press,
   priority, propose, schedule, techniques, walk, wall, type IntakeData, type Move, type Session,
   type Settings, type Week } from './week';
@@ -53,20 +57,43 @@ function scope(d:IntakeData,lifts:Move[],s:Settings) {
   return '이번 범위에서 빠진 항목은 '+[...gaps,'등 당기기'].join(' · ')+' 등입니다. 전신 훈련이나 목표 달성을 보장하지 않아요.';
 }
 
-type Props = { stop:React.RefObject<(()=>void)|null>; d:IntakeData; s:Settings; save:(s:Settings)=>void; back:()=>void; finish:()=>void };
-export function WeekView({stop,d,s,save,back,finish}:Props) {
-  const [stage,setStage]=useState<'inputs'|'options'|'week'>('inputs');
+type Props = {
+  recheck:(ids:(Metric|'date')[])=>void; baseline?:Comparison; remember:(value:Comparison)=>void;
+  flag:(signal:Signal)=>void; stop:React.RefObject<(()=>void)|null>; d:IntakeData; s:Settings; save:(s:Settings)=>void; back:()=>void; finish:()=>void };
+export function WeekView({recheck,baseline,remember,flag,stop,d,s,save,back,finish}:Props) {
+  const [stage,setStage]=useState<'inputs'|'options'|'week'|'adjust'|'applied'>('inputs');
+  const session=useContext(DeliverySession)!;
+  const [applied,apply]=useState<{settings:Settings;edition:number;updates:string[]}>();
+  const [hint,explain]=useState('');
+  const final=stage==='applied' && applied?.settings===s;
+  function edit(target:'inputs'|'adjust'|'options') {
+    if(verified(d,s,week) && (final || !baseline)) remember(comparison(week));
+    apply(undefined);
+    explain('');
+    save({...s,checked:false});
+    setStage(target);
+  }
   const root=useRef<HTMLHeadingElement>(null);
   useLayoutEffect(()=>{ root.current?.focus({preventScroll:true}); window.scrollTo(0,0); },[stage]);
   const a=d.answers, problem=missing(d,s);
   const candidates = [...(a.moves?.split(' · ')??[]),walk];
   const none = candidates.every(m=>exclusion(a,m));
   const selection = ordered(a,s);
-  const choices = (stage==='inputs'?[]:weekdays).filter(day=>s.liftDays.includes(day)).map(day=>({day,options:combinations(d,s,day)}));
+  const choices = (stage==='options'?weekdays:[]).filter(day=>s.liftDays.includes(day)).map(day=>({day,options:combinations(d,s,day)}));
   const pair=stage==='options' && !problem ? tradeoff(d,choices.filter(({day})=>!s.picks[day])) : null;
   const picked = choices.map(({day,options})=>options.find(x=>code(x.blocks)===s.picks[day]));
   const included = selection.filter(m=>picked.some(x=>x?.blocks.some(b=>b.move===m)));
-  const week=stage==='week' ? propose(d,s) : null;
+  const week=stage==='week'||final ? propose(d,s) : null;
+  const previous=baseline && baseline.sheet===d.report.sheet && baseline.revision===d.report.revision?baseline:undefined;
+  function accept() {
+    if(stage!=='week'||!verified(d,s,week)) return;
+    const rows=previous?changes(previous,week):[];
+    const updates=[...new Set(rows.map(r=>r.why))].map(why=>
+      rows.filter(r=>r.why===why).map(r=>r.day).join('·')+'요일 · '+why+' 반영');
+    remember(comparison(week));
+    apply({settings:s,edition:++session.edition,updates});
+    setStage('applied');
+  }
   function change(patch:Partial<Settings>) {
     save({...s,checked:false,picks:{},...patch});
   }
@@ -81,8 +108,8 @@ export function WeekView({stop,d,s,save,back,finish}:Props) {
   const walkOK = !exclusion(a,walk);
   const rest = minRest(d,s);
   return <section className="summary intake week" aria-label="첫 주 운동">
-    <div className="location">내부 시제품 · 외부 전문가 검증 전<span>운동 허가나 확정안이 아니에요</span></div>
-    <h2 ref={root} tabIndex={-1}>{stage==='inputs'?'같은 방법으로 다시 할 수 있나요?':stage==='options'?'시간 안에 무엇을 남길까요?':'첫 주 제안'}</h2>
+    <div className="location">내부 시제품 · 외부 전문가 검증 전<span>운동 허가가 아니에요</span></div>
+    <h2 ref={root} tabIndex={-1}>{stage==='inputs'?'같은 방법으로 다시 할 수 있나요?':stage==='options'?'시간 안에 무엇을 남길까요?':stage==='adjust'?'어떤 조건이 바뀌었나요?':final?'내가 적용한 첫 주':'첫 주 제안'}</h2>
     {stage==='inputs' ? <>
       <Goal d={d}/>
       <p>최근 수행을 바탕으로 가능한 활동만 골라요. 지금 시험하지 마세요. 불편하거나 제한이 있다면 위의 ‘증상 알리기’를 누르세요.</p>
@@ -143,7 +170,10 @@ export function WeekView({stop,d,s,save,back,finish}:Props) {
       {none ? <p className="context">지금은 같은 조건으로 다시 할 후보가 없어 운동안을 만들지 않아요. 수행과 여건을 다시 확인하거나 대면 지도를 요청하세요.</p> :
         <div className="progress"><small aria-live="polite">{problem||'요일별로 가능한 조합을 비교할 수 있어요.'}</small>
           <button className="primary" disabled={!!problem} onClick={()=>setStage('options')}>가능한 조합 보기</button></div>}
-    </> : stage==='options' ? <>
+    </> : stage==='adjust'? <Adjustment {...{d,s,stop,flag,recheck,back}} select={(settings,message)=>{
+      save(settings); explain(message||''); setStage('options');
+    }}/> : stage==='options' ? <>
+      {hint && <p className="ready">{hint} · 아래에서 직접 선택하세요. 다른 조합을 고르면 직접 선택한 내용을 사용해요.</p>}
       <Goal d={d}/>
       {!!selection.length && <p>{priority(a)===wall && selection.includes(wall)?'두 동작을 함께 고르면 상체 목표에 맞춰 벽 밀기부터 시작해요.':priority(a)==='하체'?'허벅지 운동과 다른 동작을 함께 고르면 하체부터 시작해요.':'익숙한 동작 중 유지할 것을 골라요.'} 시간은 상한이에요. 필요한 휴식과 정리를 그대로 두고 동작과 세트를 골라요. 한 동작만 남기거나 시간을 줄일 수도 있어요.</p>}
       {pair && <CompareSets key={JSON.stringify([s.caps,s.picks])} {...{d,pair,stop}}/>}
@@ -164,11 +194,24 @@ export function WeekView({stop,d,s,save,back,finish}:Props) {
       <div className="button-row"><button onClick={()=>setStage('inputs')}>동작과 일정 다시 선택</button>
         <button className="primary" disabled={!s.checked||!!problem||picked.includes(undefined)} onClick={()=>setStage('week')}>검사하고 첫 주 보기</button></div>
     </> : <>
-      {verified(d,s,week) ? <Result w={week}/> : <p role="alert">현재 조건과 계산을 대조하지 못했어요. 선택을 확인하고 다시 검사하세요.</p>}
-      <div className="button-row"><button onClick={()=>{save({...s,checked:false}); setStage('options');}}>시간과 조합 다시 선택</button>
-        <button onClick={()=>{save({...s,checked:false}); setStage('inputs');}}>동작과 일정 다시 선택</button></div>
+      {verified(d,s,week) ? <>
+        {final && applied ? <Delivery w={week} edition={applied.edition} updates={applied.updates} stop={stop}/> :
+          previous && <Difference before={previous} after={week}/>}
+        {final && applied?.updates.map(note=><p key={note}>{note}</p>)}
+        <div className="button-row">
+          <button onClick={()=>document.getElementById('why-week')?.focus()}>왜 이 운동인가요?</button>
+          {!!s.liftDays.length && <button onClick={()=>edit('adjust')}>문장으로 조건 바꾸기</button>}
+        </div>
+        <Result w={week}/>
+        {!final && <button className="primary" onClick={accept}>이 운동안 적용하기</button>}
+      </> : <p role="alert">현재 조건과 계산을 대조하지 못했어요. 선택을 확인하고 다시 검사하세요.</p>}
+      <div className="button-row"><button onClick={()=>edit('options')}>시간과 조합 다시 선택</button>
+        <button onClick={()=>edit('inputs')}>동작과 일정 다시 선택</button></div>
     </>}
-    <div className="button-row"><button onClick={back}>상담 응답으로 돌아가기</button>
+    <div className="button-row">{stage!=='adjust' && <button onClick={()=>{
+        if(verified(d,s,week) && !baseline) remember(comparison(week));
+        back();
+      }}>상담 응답으로 돌아가기</button>}
       <button onClick={finish}>마치고 입력 지우기</button></div>
   </section>;
 }
@@ -218,7 +261,7 @@ function Result({w}:{w:Week}) {
     <p>저항운동 {s.liftDays.length}일 · 평지 걷기 {s.walkDays.length}일 {duration(w.walking)} 중 가볍게 {duration(w.walking-w.moderate)}, 중강도 목표 {duration(w.moderate)}</p>
     {w.volume.map(v=><p key={v.move}>{v.move} 주 {v.sets}세트 · 최대 {v.reps}회</p>)}
     <small>예정량이에요. 저항운동 중 준비와 정리, 휴식은 평지 걷기에 더하지 않아요. 장기 권장량을 첫 주에 채울 필요는 없어요.</small>
-    <h3>이렇게 고른 이유와 다음 확인</h3>
+    <h3 id="why-week" tabIndex={-1}>이렇게 고른 이유와 다음 확인</h3>
     <Goal d={d}/>
     {!!shortened.length && <p>{shortened.map(x=>x.day).join('·')}요일은 선택한 시간과 우선순위에 맞춰 양을 줄였어요. 휴식과 정리는 그대로 남겼어요.</p>}
     {active.length>0 && <p>{once(a)?'한 번 경험해 한 세트씩만 남겼어요. 다음 회차는 첫날과 다음 날 반응을 보고 결정해요.':'최근 주 '+a.liftDays+'일 반복하고 회복한 범위 안에서 골랐어요.'}
@@ -227,12 +270,7 @@ function Result({w}:{w:Week}) {
     {!!w.walking && <p>최근 주 {a.walkDays}일 {a.walkTime}분씩, ‘{a.talk}’라고 답하고 다음 날까지 무리 없던 평지 걷기를 골랐어요. 통근은 따로 더하지 않아요.</p>}
     <p>{scope(d,active,s)}</p>
     <h3>다음 회차를 결정할 때</h3>
-    <ul>
-      <li>직후와 다음 날 평소처럼 움직이고 증상이 없을 때만 이어 가요. 단순 피로가 남으면 쉬고 회복한 뒤 다음 예정일에 줄여요.</li>
-      <li>시간이 빠듯한 날은 {active.length>0 && '준비 후 첫 동작만 한 세트 이내로 줄이고 정리해요. 1회도 부담되면 생략하세요. 쉬는 시간이 더 필요하면 충분히 쉬고 뒤 세트를 빼요. '}{!!w.walking && '걷기는 중간 구간만 줄여 가볍게 걸어요. '}정리할 시간도 부족하면 쉬어요.</li>
-      <li>새 증상이나 제한이 있으면 걷기도 보류하고 신속히 진료받으세요. 운동 중 눈앞이 캄캄했다가 나아져도 평가와 재개 범위를 확인하세요. 갑작스러운 흉통·압박감·호흡곤란, 한쪽 힘 빠짐이나 말 이상(방금 호전 포함), 방금 운동 중 실신은 즉시 119에 연락하고 직접 운전하지 마세요.</li>
-      <li>일요일에 목표별 관찰과 실제 운동량, 피로와 장벽을 돌아봐요. 빠진 양을 몰아 하지 않아요. 계속 여유 있고 회복이 좋으면 다음 상담에서 한 가지만 조정해요.</li>
-    </ul>
+    <ul>{[...stopping,...reassess(w)].map(line=><li key={line}>{line}</li>)}</ul>
     <details className="evidence"><summary>확인한 원본과 동작·강도 출처</summary>
       {d.report.values.map(r=><p key={r.metric}>{r.location} · {r.value} {r.unit} · {sourceText(r.candidate)}</p>)}
       <small>본인 응답과 시간 예산을 사용했어요. 아래 자료는 개인의 분량과 효과를 검증하지 않아요. 외부 사이트가 새 탭에서 열려요.</small>

@@ -6,7 +6,7 @@
 
 ## 웹 배포
 
-웹 번들에는 MIT 라이선스의 React, React DOM과 Scheduler가 들어 있습니다. 배포할 때 생성된 `frontend/dist/licenses/dependencies.md`를 함께 제공하세요. 앱은 시스템 글꼴을 사용합니다.
+웹 번들에는 MIT 라이선스의 React, React DOM과 Scheduler가 들어 있습니다. 배포할 때 생성된 `frontend/dist/licenses/dependencies.md`를 함께 제공하세요. 화면에는 시스템 글꼴을 사용합니다. PDF는 pdf-lib 1.17.1과 fontkit 2.0.4로 만들고 [Pretendard 1.3.9](https://github.com/orioncactus/pretendard/releases/tag/v1.3.9)의 원본 Regular TTF를 포함합니다. 글꼴은 SIL OFL 1.1을 따릅니다. 배포 시 별도 작업 스크립트의 `frontend/dist/licenses/worker.md`와 [추가 고지](../../frontend/public/licenses/pdf-components.txt)도 함께 제공하세요.
 
 ## 서버와 개발 도구
 

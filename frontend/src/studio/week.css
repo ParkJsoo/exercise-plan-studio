@@ -22,3 +22,17 @@
 .week h3 {font-size:19px}
 .week .day-sum {display:block;margin:5px 0 12px}
 .week .week-grid details[open] {background:var(--subtle);padding:0 12px 4px}
+.week :is(.difference,.delivery) {background:var(--subtle);padding:16px;border-radius:12px;margin:14px 0}
+.week .difference > div {border-top:1px solid var(--control);padding-top:10px;margin-top:12px}
+.week .difference p {margin:4px 0}
+.week .delivery h3 {margin:0}
+.week h3[tabindex] {scroll-margin-top:100px}
+.week .answers {display:grid;gap:8px;margin:14px 0}
+.week .answers button {text-align:left}
+.week .adjust textarea {margin:10px 0}
+.week .adjust > button {margin-top:12px}
+.week .download {display:inline-block;color:white;background:var(--accent);padding:12px 16px;border-radius:8px;text-decoration:none}
+@media print {
+  body > * {display:none !important}
+  body::before {content:'개인정보 보호를 위해 상담 화면은 인쇄하지 않아요. 적용한 PDF를 내려받아 인쇄하세요.'}
+}

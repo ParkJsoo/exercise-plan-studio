@@ -45,7 +45,14 @@ def test_production_requires_scripts_notices_and_no_unreviewed_fonts(tmp_path):
     with pytest.raises(ValueError, match="production scripts"):
         audit.production(tmp_path)
     (out / "app.js").write_text("app")
-    assert audit.production(tmp_path) == "Vite"
+    with pytest.raises(ValueError, match="font files"):
+        audit.production(tmp_path)
+    (tmp_path / "public").mkdir()
+    (out / "licenses/pdf-components.txt").write_text("notices")
+    for root in (tmp_path / "public", out):
+        (root / "Pretendard-Regular.ttf").write_bytes((audit.WEB / "public/Pretendard-Regular.ttf").read_bytes())
+    (out / "licenses/worker.md").write_text("Worker")
+    assert audit.production(tmp_path) == "Vite\nWorker"
     for file in (out / "unexpected.TTF", tmp_path / "src/unused.otc"):
         file.parent.mkdir(exist_ok=True)
         file.write_text("unreviewed")

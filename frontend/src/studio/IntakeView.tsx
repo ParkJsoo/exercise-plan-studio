@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { BodyMeasurement } from './bodyRows';
-import { metricName } from './bodyMeasurement';
+import type { Comparison } from './Adjustment';
+import { metricName, type Metric } from './bodyMeasurement';
 import { screen, topics, type Interests } from './intent';
 import { conflict, dependent, goalOptions, prompts, reportGaps, revise, sections, valid,
   type Answers, type Correction, type Prompt, type Signal } from './intake';
@@ -63,12 +64,13 @@ const hints = [
 ];
 
 type Props = {
+  recheck:(ids:(Metric|'date')[])=>void;
   report: BodyMeasurement; interests: Interests; state: State; set: (next:State) => void;
   stop:React.RefObject<(()=>void)|null>; blocked:boolean; flag: (s:Signal) => void;
   back: () => void; edit: () => void; finish: () => void;
 };
 
-export function Intake({ stop, blocked, report, interests, state, set, flag, back, edit, finish }: Props) {
+export function Intake({ recheck, stop, blocked, report, interests, state, set, flag, back, edit, finish }: Props) {
   const { answers:a, step, agreed, corrections } = state;
   const groups = prompts(a,interests, corrections.flatMap(c => c.evaluated ? [c.evaluated] : []));
   const gaps = reportGaps(report);
@@ -77,6 +79,8 @@ export function Intake({ stop, blocked, report, interests, state, set, flag, bac
     a.area && a.area !== '허벅지' ? '허벅지 관심사와 고른 부위가 달라요. 관심사나 목표를 다시 확인하세요.' : '');
   const ready = !blocked && !gaps.length && !problem && !missing.flat().length && agreed === report.revision;
   const review = step === groups.length;
+  const [baseline,remember]=useState<Comparison>();
+  useLayoutEffect(()=>{if(blocked) remember(undefined);},[blocked]);
   const [planning, plan] = useState(false);
   const [editing, setEditing] = useState(false);
   useLayoutEffect(() => setEditing(false), [corrections.length]);
@@ -126,10 +130,10 @@ export function Intake({ stop, blocked, report, interests, state, set, flag, bac
   const selected = goalOptions(interests);
   const title = gaps.length ? '결과지 확인 필요' : ready ? '다음 단계 준비 완료' :
     review ? '답변을 대조해 주세요' : sections[step];
-  if (planning && ready) return <WeekView stop={stop}
+  if (planning && ready) return <WeekView {...{stop,flag,recheck,baseline,remember}}
     d={{report,interests,answers:a,agreed,blocked,evaluated:corrections.flatMap(c=>c.evaluated?[c.evaluated]:[])}}
     s={state.settings??emptySettings()} save={settings=>set({...state,settings})}
-    back={()=>{set({...state,settings:{...(state.settings??emptySettings()),checked:false}});plan(false);}} finish={finish}/>;
+    back={()=>{set({...state,agreed:undefined,settings:{...(state.settings??emptySettings()),checked:false}});plan(false);}} finish={finish}/>;
   return <section className="summary intake" aria-label="운동 전 상담">
     <div className="location">본인 응답 · {report.measuredOn} 검사
       <span>{!gaps.length && !review ? (step+1)+' / '+groups.length : ''}</span></div>

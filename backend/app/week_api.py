@@ -1,4 +1,4 @@
-"""Compare a narrow two-set trade-off. No report, history, or generated prose."""
+"""Optional local review of a schedule change or a two-set trade-off."""
 import asyncio
 from http.client import HTTPException
 import json
@@ -8,6 +8,7 @@ from typing import Literal
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
+from .adjust import Change, ChangeReply, analyze
 from .body_contract import Identity, Strict, Unconfirmed
 from .intent import loads
 from .intent_api import chat, failure, local_body, slot
@@ -59,9 +60,9 @@ def compare(data: Comparison):
     return Reply(identity=data.identity, confirmed=False, result=pick)
 
 
-def run(data: Comparison):
+def run(data: Comparison | Change):
     try:
-        return compare(data)
+        return analyze(data) if isinstance(data, Change) else compare(data)
     except (OSError, HTTPException):
         return failure(503)
     except (ValueError, TypeError, RecursionError):
@@ -72,11 +73,20 @@ def run(data: Comparison):
 
 @router.post("/api/v1/report/compare", response_model=Reply)
 async def compare_options(request: Request):
+    return await handle(request, Comparison)
+
+
+@router.post("/api/v1/report/adjust", response_model=ChangeReply)
+async def adjust(request: Request):
+    return await handle(request, Change)
+
+
+async def handle(request: Request, model):
     raw = await local_body(request)
     if isinstance(raw, JSONResponse):
         return raw
     try:
-        data = Comparison.model_validate(raw)
+        data = model.model_validate(raw)
     except (ValueError, RecursionError):
         return failure(400)
     if os.environ.get("STUDIO_LOCAL_WEEK") != "1":

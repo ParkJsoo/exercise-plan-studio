@@ -6,7 +6,7 @@ The [inventory](../../third-party/inventory.tsv) lists versions, licenses, distr
 
 ## Web distribution
 
-The web bundle contains React, React DOM and Scheduler under the MIT license. Include the generated `frontend/dist/licenses/dependencies.md` with the web distribution. The app uses system fonts.
+The web bundle contains React, React DOM and Scheduler under the MIT license. Include the generated `frontend/dist/licenses/dependencies.md` with the web distribution. The interface uses system fonts. PDF generation uses pdf-lib 1.17.1 and fontkit 2.0.4 and embeds the original [Pretendard 1.3.9](https://github.com/orioncactus/pretendard/releases/tag/v1.3.9) Regular TTF under SIL OFL 1.1. Include the separate worker report at `frontend/dist/licenses/worker.md` and [supplemental notices](../../frontend/public/licenses/pdf-components.txt) in distributions.
 
 ## Server and development tools
 

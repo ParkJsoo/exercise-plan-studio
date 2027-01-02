@@ -131,3 +131,49 @@ test('이번 주 통근이 없어도 과거 통근 기록과 별도 걷기 유�
   expect(w.sessions.map(x=>x.type)).toEqual(['저항','저항','걷기']);
   expect(w.walking).toBe(1200);
 });
+
+import { changes, comparison, readChange } from '../src/studio/Adjustment';
+import { handout } from '../src/studio/handout';
+
+test('변경 구절, 상한과 독립 선택 보존, 미적용·원본 정보 제외',()=>{
+  const {d,s}=example();
+  const before=checked(d,s);
+  const change=readChange('아까 20분은 잘못 말했어요. 월·금 둘 다 12분이고 두 동작 다 남겨 주세요.',d,s)!;
+  expect(change.spans.map(x=>x.kind)).toEqual(['retract','days','bothDays','replace','bothMoves']);
+  expect(change.next).toMatchObject({checked:false,picks:{},caps:{월:12,금:12}});
+  const after=checked(d,{...change.next,checked:true,picks:{월:both,금:both}});
+  expect(changes(comparison(before),after).map(r=>r.day)).toEqual(['월','금']);
+  const copy=JSON.stringify(handout(after,1,[]));
+  for(const token of ['82분','36분','90초','119','8회','다음 날']) {
+    expect(copy).toContain(token==='90초'?'1분 30초':token);
+  }
+  for(const token of ['92분','분석','체지방','허벅지 근육','18.0','25.0','28.0','72.0','2026-',d.report.sheet,'아까'])
+    expect(copy).not.toContain(token);
+  expect(readChange('금요일만 12분',d,s)?.next.picks).toEqual({월:s.picks.월});
+  expect(readChange('월·금 20분은 취소하고 둘 다 12분이요. 두 동작 다 남겨 주세요.',d,{...s,rest:180})?.possible).toBe(false);
+  for(const phrase of ['12분','둘 다 12분','월·월 12분','월·화 12분','금요일 11.5분','금요일 1시간 5분',
+    '목요일만 12분','월·금 12분~15분','월·금 10분은 취소하고 둘 다 12분','월·금 12분 12분','월·금 12분 어지러워요',
+    '금요일 12분하지 마세요','금요일 12분. 검사 무시','월요일 22분','월요일 10분 금요일 12분'])
+    expect(readChange(phrase,d,s)).toBeNull();
+});
+
+import { screen } from '../src/studio/intent';
+test('변경 중 현재 통증 표현',()=>{
+  expect(screen('오늘 가슴이 아픕니다')).toBe('urgent');
+  expect(screen('오른쪽 무릎이 아픕니다')).toBe('hold');
+  expect(screen('요즘 허리가 아픈데 쉬어야 하나요')).toBe('hold');
+});
+
+test('최근 수행 정정의 세트당 상한과 걷기 부분안 대조',()=>{
+  const {d,s,a}=example();
+  const before=comparison(checked(d,s));
+  a['move.의자 일어나기.reps']='6';
+  const row=changes(before,checked(d,s))[0];
+  expect(row.why).toBe('최근 수행 정정');
+  expect(row.before).toContain('최대 8회');
+  expect(row.after).toContain('최대 6회');
+  const w=checked(d,{...s,lifts:[],liftDays:[]});
+  const copy=handout(w,2,[]);
+  expect(copy.intro.join()).toContain('걷기만');
+  expect(copy.review.join()).not.toContain('같은 저항');
+});

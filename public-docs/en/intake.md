@@ -12,7 +12,7 @@ Select **마치고 입력 지우기** to finish after the explanation. For exerc
 4. Describe activity and interruptions over the past three months, actual technique, volume, response and recovery. Without experience, review everyday support and familiarity with movements. Options are limited to walking, stationary cycling, chair rises, wall pushes, squats and dumbbell lifting. Leave unmatched items unanswered. Do not substitute a different exercise.
 5. Earlier selections for days, location and duration carry over. Confirm whether the limit covers setup through cooldown, then choose equipment, preferences and barriers. Open **답변과 남은 질문 보기** to review or edit individual sections. **이 내용으로 확인** checks that the current inputs have all required responses.
 
-The interview runs in browser memory. [Optional sentence analysis](getting-started.md) handles report questions. Interview responses are never attached automatically. Model suggestions require confirmation. Recheck any edited report. Replacing the sheet clears prior answers while unresolved warnings remain within the same session. Ending or reloading clears inputs.
+The interview runs in browser memory. [Optional sentence analysis](getting-started.md) handles report questions and [first-week changes](handoff.md). Interview responses are never attached automatically. Model suggestions require confirmation. Recheck any edited report. Replacing the sheet clears prior answers while unresolved warnings remain within the same session. Ending or reloading clears inputs.
 
 ## Stops and corrections
 

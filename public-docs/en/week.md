@@ -2,7 +2,7 @@
 
 [Guides](index.md) · [한국어](../ko/week.md) · [Synthetic report](../media/sample.png)
 
-In the [pre-exercise interview](intake.md), choose **이 내용으로 확인 → 첫 주 후보 확인하기**. This internal prototype for general adult use has no external expert validation. It does not grant clearance, support rehabilitation, finalize a plan or export a PDF.
+In the [pre-exercise interview](intake.md), choose **이 내용으로 확인 → 첫 주 후보 확인하기**. This internal prototype for general adult use has no external expert validation. It does not grant clearance or support rehabilitation. Continue to [revision, application and PDF delivery](handoff.md) after the checks.
 
 1. Compare activities performed within the past seven days with effort in reserve and normal recovery. Leave movements unselected if technique, support, distance or machine settings differ. If none qualify, review the answers or request in-person instruction. Use **증상 알리기** for new symptoms or restrictions. For a suspected emergency, stop activity and the interview and call 119 immediately in Korea.
 2. Choose up to two nonconsecutive available resistance days. Compare one lower-body movement and a wall press-up. A single prior experience limits each movement to one set. Repeated experience allows up to two sets within recent performance. Separate preparation, set time, needed rest, movement between stations, transition to cooldown and cooldown. Use zero transition only when starting cooldown immediately after the last set.

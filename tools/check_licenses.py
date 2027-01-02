@@ -133,8 +133,14 @@ def production(web):
     out = web / "dist"
     notices = (out / "licenses/dependencies.md").read_text()
     checked(any(out.rglob("*.js")), "Missing production scripts")
-    checked(not font_files(out) and not font_files(web / "src"), "Review font files")
-    return notices
+    font = "Pretendard-Regular.ttf"
+    expected = "6d0af5258997aec7354a6e340fc2325ba321c410ca48b3af858c8c3d6e92a324"
+    checked(font_files(out) == [out / font] and not font_files(web / "src")
+            and font_files(web / "public") == [web / "public" / font], "Review font files")
+    for file in (web / "public" / font, out / font):
+        checked(hashlib.sha256(file.read_bytes()).hexdigest() == expected, "Review font files")
+    checked((out / "licenses/pdf-components.txt").is_file(), "Missing PDF notices")
+    return notices + "\n" + (out / "licenses/worker.md").read_text()
 
 
 def inventory():
@@ -150,6 +156,8 @@ def inventory():
             "Review npm dependency sources")
     npm_lock = (WEB / "package-lock.json").read_text()
     yield from frontend(manifest, json.loads(npm_lock), notices)
+    yield ("font", "Pretendard-Regular.ttf", "1.3.9", "OFL-1.1", "direct", "web",
+           hashlib.sha256((WEB / "public/Pretendard-Regular.ttf").read_bytes()).hexdigest())
     yield from backend(lock)
     yield from nested_notices()
     yield ("lock", "package-lock.json", "-", "-", "-", "npm", digest(npm_lock))

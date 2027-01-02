@@ -91,7 +91,7 @@ function Answer({ report, question, stop }: { report: BodyMeasurement; question:
 type Props = {
   correction?: Correction; defer: (s: Signal) => void; checkWarning?: () => void; flag: (s: Signal) => void;
   blocked:boolean; consult:boolean; open:(value:boolean) => void;
-  stop: RefObject<(() => void) | null>; recheck: (id: Metric | 'date') => void;
+  stop: RefObject<(() => void) | null>; recheck: (ids:(Metric|'date')[]) => void;
   report: BodyMeasurement | null; edit: () => void; finish: () => void };
 
 // Mounted once per sheet. Editing keeps the selection only, never a rendered answer.
@@ -144,6 +144,7 @@ export function Explanation({ blocked, correction, defer, checkWarning, flag, co
     open(false);
   }
   if (consult) return <Intake {...{stop,blocked,report,interests,state,set,flag,finish}}
+    recheck={id=>{leaveIntake();recheck(id);}}
     edit={() => { leaveIntake(); edit(); }}
     back={() => { choose(null); leaveIntake(); editChoices(true); }} />;
   const context = [...interests.topics, interests.days.join('·'), interests.place, interests.minutes].filter(Boolean);
@@ -161,7 +162,7 @@ export function Explanation({ blocked, correction, defer, checkWarning, flag, co
         compose(false);
         write('');
         mark(false);
-        recheck(id);
+        recheck([id]);
       }} /> : question ? <Answer key={report.revision + question} report={report} question={question} stop={stop} /> : <>
       <h2>어떤 점이 가장 궁금하세요?</h2>
       <button className="compose" onClick={() => compose(true)}>문장으로 질문하기</button>

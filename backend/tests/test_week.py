@@ -52,3 +52,30 @@ def test_invalid_response_does_not_consume_slot(monkeypatch):
             assert call(INPUT).status_code == 422
     with patch.object(api, "chat", side_effect=OSError):
         assert call(INPUT).status_code == 503
+
+
+def test_change_spans(monkeypatch):
+    from backend.app import adjust
+    monkeypatch.setenv("STUDIO_LOCAL_WEEK", "1")
+    identity = {**INPUT["identity"], "version": "adjust-1", "utterance": "c"*32}
+
+    def change(text):
+        async def send():
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://127.0.0.1") as client:
+                return await client.post("/api/v1/report/adjust", json=dict(text=text, identity=identity))
+        return asyncio.run(send())
+
+    text = "월·금 20분은 취소하고 둘 다 12분이요. 두 동작 다 남겨 주세요."
+    kinds = ["days", "retract", "bothDays", "replace", "bothMoves"]
+    good = json.dumps({f"s{i}": kind for i, kind in enumerate(kinds)})
+    with patch.object(adjust, "chat", return_value={"message": {"content": good}}) as chat:
+        for bad in [text+" 흉통", text*2, "월요일과 월요일 둘 다 12분", "목요일 둘 다 12분", "목요일 12~20분", "어머니는 목요일 12분"]:
+            assert change(bad).status_code == 422
+        chat.assert_not_called()
+        result = change(text).json()
+        assert result["identity"] == identity and result["confirmed"] is False
+        assert [s["kind"] for s in result["spans"]] == kinds
+        assert all(text.count(s["quote"]) == 1 for s in result["spans"])
+    for bad in [good.replace("retract", "replace"), good[:-1]+', "s0":"days"}', '{}']:
+        with patch.object(adjust, "chat", return_value={"message": {"content": bad}}):
+            assert change(text).status_code == 422
