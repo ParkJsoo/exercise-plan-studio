@@ -1,4 +1,4 @@
-import { results, validCheckIns } from './weekReview';
+import { adjustments, results, validCheckIns } from './weekReview';
 import { QUESTION_LIMIT } from '../chat/question';
 import { topics } from '../bodyAdvice';
 import { conditional } from '../bodyChat/concerns';
@@ -19,7 +19,8 @@ const session=s.object({
   concerns:s.optional(s.array(s.enumeration(...conditional),conditional.length)),
   phase:s.enumeration('questions','exercise','held'),done:s.boolean,
 });
-const checkIn=s.object({sessionId:s.short,date:s.short,result:s.enumeration(...Object.keys(results))});
+const checkIn=s.object({sessionId:s.short,date:s.short,result:s.enumeration(...Object.keys(results)),
+  adjustment:s.optional(s.enumeration(...Object.keys(adjustments)))});
 const week=s.object({age:s.number,checkedOn:s.short,plan:s.plan,checkIns:s.optional(s.array(checkIn,7))});
 const records=s.array(s.object({id:s.short,savedAt:s.short,session,week:s.optional(week)}),100);
 

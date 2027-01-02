@@ -1,4 +1,4 @@
-import { SessionResult } from './SessionResult';
+import { SessionResult, WeekChange } from './SessionResult';
 import { changedResult, followingWeek, recordResult } from './weekReview';
 import { useModalDialog } from '../ui/useModalDialog';
 import { useUnsavedChanges } from '../ui/useUnsavedChanges';
@@ -107,12 +107,12 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
       ref.current?.scrollTo(0,0);
     }catch(e){fail(e);}
   }
-  function updateResult(value:string){
+  function updateResult(value:string,adjustment?:string){
     if(!week || !row || locked || saving || hold)return;
     if(value==='hold'){setHold('운동 중 불편하거나 상태를 잘 모르겠어요.');return;}
     try{
       current();
-      setWeek(recordResult(week,row,value,today));
+      setWeek(recordResult(week,row,value,today,adjustment));
       setChoices(undefined);setUndo(undefined);setMessage('');setError('');
     }catch(e){fail(e);}
   }
@@ -218,6 +218,7 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
       </div>
       <section className="pw-day" aria-label="선택한 회차">
         <h3>{row.date} · 예상 {briefMinutes(sessionMinutes(row))}</h3>
+        {undo && undo.plan.id!==plan.id && <WeekChange previous={undo} index={index} row={row}/>}
         {row.exercises.map(ex=><details key={ex.id}>
           <summary><span>{ex.name}</span><strong>{ex.minutes!=null?briefMinutes(ex.minutes):dose(ex)}</strong></summary>
           {cues(ex).map(line=><p key={line}>{line}</p>)}

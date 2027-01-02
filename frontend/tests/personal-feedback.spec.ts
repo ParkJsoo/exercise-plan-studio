@@ -31,11 +31,16 @@ test('결과는 정확한 날짜와 회차에만 연결하고 미기록·미래�
     expect(()=>validate([{...saved,week:{...complete,checkIns}}])).toThrow();
   }
   const stale=addDays(start,7);
-  expect(readyForNext({...complete,checkedOn:stale},stale)).toBe(false);
+  const confirmed=recordResult(complete,b,'missed',last,'burden');
+  const boundary=addDays(start,6);
+  expect(readyForNext({...confirmed,checkedOn:boundary},boundary)).toBe(true);
+  expect(readyForNext({...confirmed,checkedOn:stale},stale)).toBe(false);
   const modified=structuredClone(before.plan);
   modified.sessions[0].exercises[1].sets=1;
   expect(changedResult(complete,modified)?.date).toBe(start);
-  const next=followingWeek(complete,last);
+  expect(readyForNext(complete,last)).toBe(false);
+  expect(()=>followingWeek(complete,last)).toThrow('2회차');
+  const next=followingWeek(confirmed,last);
   expect(next.reduced).toHaveLength(2);
   expect(next.plan.id).not.toBe(before.plan.id);
   expect(next.plan.startDate).toBe(stale);
@@ -105,4 +110,84 @@ test('회차별 체감을 저장하고 날짜가 지나면 상태 재확인 후 
   await result.selectOption('hold');
   await expect(page.getByRole('alert')).toContainText('보류');
   await expect(page.getByRole('button',{name:'내 계획 PDF 받기'})).toHaveCount(0);
+});
+
+test('부분 수행과 미수행은 직접 고른 다음 주 분량만 반영하고, 이전 응답을 물려받지 않는다',()=>{
+  const week={...fixture(),checkedOn:last};
+  const [a,b]=week.plan.sessions;
+  const recorded=recordResult(week,b,'easy',last);
+  for(const result of ['missed','partial']){
+    const pending=recordResult(recorded,a,result,last);
+    const entry={session,week:pending,id:'local',savedAt:last+'T04:00:00.000Z'};
+    const reopened=validate([entry])[0].week!;
+    expect(()=>followingWeek(reopened,last)).toThrow('1회차');
+    for(const choice of ['schedule','burden','keep','reduce']){
+      const selected=recordResult(pending,a,result,last,choice);
+      const restored=validate([{...entry,week:selected}])[0].week!;
+      const {plan,reduced}=followingWeek(restored,last);
+      const reduce=choice==='burden'||choice==='reduce';
+      expect(reduced).toHaveLength(reduce?1:0);
+      expect(plan.sessions[0].exercises[1].sets).toBe(reduce?1:2);
+      expect(plan.sessions[0].exercises.find(e=>e.kind==='aerobic')?.minutes).toBe(reduce?6:7);
+      expect(plan.sessions[1].exercises[1].sets).toBe(2);
+      expect(selected.plan).toBe(week.plan);
+      const changed=recordResult(selected,a,result==='missed'?'partial':'missed',last);
+      expect(readyForNext(changed,last)).toBe(false);
+      expect(readyForNext(recordResult(selected,a,'',last),last)).toBe(false);
+      expect(followingWeek(recordResult(selected,a,'steady',last),last).reduced).toEqual([]);
+    }
+  }
+  expect(()=>recordResult(week,a,'hard',last,'schedule')).toThrow();
+  expect(()=>recordResult(week,a,'partial',last,'unknown')).toThrow();
+  expect(()=>recordResult(week,a,'hold',last)).toThrow();
+});
+
+test('부분 수행과 미수행 선택을 저장해야 초안을 열고, 회차를 바꿔도 근거와 원본을 대조한다',async({page})=>{
+  await page.clock.setFixedTime(new Date(start+'T04:00Z'));
+  const btn=(name:string|RegExp)=>page.getByRole('button',{name,exact:typeof name==='string'});
+  const click=(name:string|RegExp)=>btn(name).click();
+  const password='example-feedback-only';
+  const save=async(first=false)=>{
+    await click('계획 저장');
+    await page.getByLabel('개인 상담 비밀번호').fill(password);
+    if(first)await page.getByLabel('비밀번호 확인').fill(password);
+    await click('이 브라우저에 저장');
+    await expect(btn('저장됨')).toBeVisible();
+  };
+  await page.goto('/');
+  for(const item of ['운동계획 상담 바로 시작','체력 키우기','생활 속 걷기','집','20분','맨몸 운동 경험','주 2회','월','금','요일 확인','장비 없음','내 계획 만들기'])await click(item);
+  await page.getByLabel('만 나이').fill('43');
+  await page.getByLabel('둘 다 없어요').check();
+  await click('일주일 계획 받기');
+  const result=page.getByLabel('이 회차는 어땠나요?');
+  const choice=page.getByLabel('이유와 다음 주 분량');
+  const next=btn('다음 주 초안 보기');
+  const day=page.getByRole('region',{name:'선택한 회차'});
+  await result.selectOption('missed');
+  await save(true);
+  await page.clock.setFixedTime(new Date(last+'T04:00Z'));
+  await page.reload();await click('내 운동');await page.getByLabel('개인 상담 비밀번호').fill(password);
+  await click('기록 열기');await click('계획 열기');
+  await expect(day).toContainText('다음 주 분량 미선택');
+  await click('둘 다 없어요 · 계획 수정하기');
+  await click(/2회차 ·/);await result.selectOption('partial');await choice.selectOption('burden');
+  await save();
+  await expect(next).toHaveCount(0);
+  await expect(day).toContainText('1회차에서 이유');
+  await click(/1회차 ·/);await choice.selectOption('schedule');
+  await expect(next).toHaveCount(0);
+  await save();await next.click();
+  await expect(day).toContainText('19분 54초 → 19분 54초');
+  await expect(day).toContainText('일정·시간 부족');
+  await click(/2회차 ·/);
+  await expect(day).toContainText('19분 54초 → 14분 42초');
+  await expect(day).toContainText('일부만 했어요');
+  await click('변경 되돌리기');
+  await expect(choice).toHaveValue('burden');
+  await result.selectOption('missed');
+  await expect(choice).toHaveValue('');
+  await expect(next).toHaveCount(0);
+  await result.selectOption('hold');
+  await expect(next).toHaveCount(0);
+  await expect(btn('계획 저장')).toHaveCount(0);
 });

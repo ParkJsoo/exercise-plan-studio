@@ -30,10 +30,11 @@ The browser stores up to 100 encrypted personal records. Original files, unfinis
 
 ## Adjust next week using your session results
 
-1. After checking your status today, open a session dated today or earlier and select **이 회차는 어땠나요?** (How did it go?). Mark completion and difficulty only if you completed the session as planned. A missed session and an unrecorded session are separate choices. Pause the plan if you feel discomfort or are unsure.
-2. Select **계획 저장** (Save plan). To edit a recorded session, first select **기록 안 함** (No record). Previously saved copies are preserved.
-3. When all sessions fall within the last seven days including today and each result has been saved, select **다음 주 초안 보기** (View next week’s draft). The draft keeps the same weekdays and exercises. For hard or missed sessions, it removes one set per resistance exercise, or one repetition if only one set remains. Aerobic work drops by one minute. Repetitions and minutes have a floor of one. Other sessions stay unchanged.
-4. Review and use **계획 저장** to save a separate copy or **변경 되돌리기** to go back. If your actual exercise amounts or circumstances differed, start a new consultation instead of marking the original session complete.
+1. After checking your status today, open a session dated today or earlier and select **이 회차는 어땠나요?** (How did it go?). Rate difficulty if you completed it as planned. If you feel discomfort or are unsure about your condition, select **불편하거나 상태를 잘 모르겠어요** to pause the plan.
+2. For **일부만 했어요** (Partly completed) or **운동하지 않았어요** (Missed), choose **이유와 다음 주 분량** (Reason and next week’s workload). You can keep the planned amount for a scheduling conflict or reduce it if the workload was too much. For other reasons, choose whether to keep or reduce it. The app does not estimate how much you did.
+3. Select **계획 저장** (Save plan). You can save with **나중에 선택** (Decide later). For each pending session, including older missed sessions, make the choice and save again before drafting next week. Changing a result clears the previous choice. To edit a recorded exercise, first select **기록 안 함** (No record). Previously saved copies are preserved.
+4. When all sessions fall within the past seven days including today and all results and required choices are saved, select **다음 주 초안 보기** (View next week’s draft). Weekdays and exercises stay the same. For sessions marked hard or selected for reduction, each resistance exercise loses one set, or one repetition if only one set remains. Aerobic work drops by up to one minute. The minimum is one repetition or one minute. If a requested session cannot be reduced further, the draft is paused. Other sessions stay unchanged.
+5. Check each session’s previous result and estimated time change. Use **계획 저장** to save a separate copy or **변경 되돌리기** to go back.
 
 ## Download your plan as a PDF
 
