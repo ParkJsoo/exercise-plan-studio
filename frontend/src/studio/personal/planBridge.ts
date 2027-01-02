@@ -1,3 +1,4 @@
+import { personalGoal } from '../bodyChat/goal';
 import { symptomSignal } from '../interview/transcriptSignals';
 import { blocked, blockedTurn } from './planLimits';
 import { isPlanContrast, isProposalDecision } from '../bodyChat/correction';
@@ -11,10 +12,6 @@ import type { Member } from '../plan/types';
 import { minutesValue, signals } from '../interview/extract';
 import { unresolved } from '../tools';
 import { privateInterview } from '../interview/interviewPrivacy';
-
-const goalOptions = new Map<string,Member['goal']>([
-  ['체력 키우기','fitness'],['체지방 관리','body_composition'],['근력 키우기','strength'],['근비대','hypertrophy'],
-]);
 
 // Preserve the original in the review summary. The plan engine treats
 // verbatim negative requests as exercise exclusions.
@@ -40,7 +37,7 @@ export function personalSeed(session:Session) {
   if(Object.values(answers).some(text=>signals(text).privateNote))
     throw Error('답변에서 개인 정보나 내부 기록을 제외하세요.');
   const member=blankMember();
-  const goal=goalOptions.get(answers.goal??'') ?? '';
+  const goal=personalGoal(answers.goal) ?? '';
   for(const key of ['activity','experience'] as const){
     const answer=answers[key]??'';
     // A preference alone does not describe an activity history.

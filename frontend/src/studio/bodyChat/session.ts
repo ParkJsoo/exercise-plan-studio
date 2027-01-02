@@ -1,3 +1,4 @@
+import { personalGoal } from './goal';
 import { answerContext, ambiguousAnswer, clarify, equipmentContext, interviewTopic, quantityDraft } from './answerContext';
 import type { BodyMeasurement } from '../bodyMeasurement';
 import { classify, correctsMeasurement, explain, setting, type ExplanationTopic, type Topic } from '../bodyAdvice';
@@ -29,6 +30,7 @@ export function skip(state:Session):Session {
   const field=nextField(state);
   if(state.done || state.pending || state.phase!=='exercise' || !field)return state;
   if(state.editing)return {...state,editing:undefined};
+  if(state.answers[field])return state;
   return {...state,skipped:[...state.skipped,field],suggested:undefined};
 }
 
@@ -152,7 +154,7 @@ export function prepare(state: Session, question: string) {
   const ambiguousCount=active && !metric && topic==='check' && /\d+(?:회|번)/.test(q);
   const replacement=edit?.kind==='replace' || (edit?.kind==='batch' && !/그만|마칠|여기까지|설명만/.test(q));
   if(topic!=='restriction' && topic!=='safety' && !revoke && (topic!=='finish' || absence || specific || (replacement && !endsConversation(q)))){
-    if((!metric && asksForWeek(question) && (topic==='unknown' || topic==='check')) || planning || ambiguousCount || timeline || confirms || declines || difficulty || schedule || absence || history || exerciseEdit || expressesGoal(question) ||
+    if((asked==='goal' && personalGoal(question)) || (!metric && asksForWeek(question) && (topic==='unknown' || topic==='check')) || planning || ambiguousCount || timeline || confirms || declines || difficulty || schedule || absence || history || exerciseEdit || expressesGoal(question) ||
       (active && (topic==='unknown' || topic==='check' && /\d+분/.test(q))
         && !/[?？]|궁금/.test(q)))topic='exercise';
   }

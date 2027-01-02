@@ -19,6 +19,8 @@ This example follows a fictional 43-year-old starting at home. Choose answers th
 | Experience and weekly frequency | 운동 처음 → 주 2회 (beginner, twice a week) |
 | Available days and equipment | 월 → 금 → 요일 확인 → 장비 없음 (Monday, Friday, confirm days, no equipment) |
 
+You can also type a goal such as “체력을 키우고 싶어요” (fitness), “근력을 키우고 싶어요” (strength), “체지방을 줄이고 싶어요” (fat management) or “근육량을 늘리고 싶어요” (muscle growth). Check the original text and the suggested goal. If the goal is unclear, select one directly.
+
 For time per session, choose **45분** (45 minutes) or **1시간** (one hour), or type “35분” or “한시간” in **직접 답하기** beneath the choices and press **보내기** (Send). One hour appears as **가능 시간 · 60분** (60 minutes available). To follow the example below, choose **20분** (20 minutes).
 
 If your available time varies, try “평소 40분, 가끔 한 시간도 가능해요” (Usually 40 minutes, sometimes an hour). The plan uses the usual 40 minutes. If the usual duration is unclear, choose a time from your answer or edit what you typed.

@@ -1,3 +1,4 @@
+import { personalGoal } from './bodyChat/goal';
 import { useModalDialog } from './ui/useModalDialog';
 import { useUnsavedChanges } from './ui/useUnsavedChanges';
 import { useEffect, useRef, useState } from 'react';
@@ -66,7 +67,7 @@ export function BodyChat({close,start,prompt,initial,initialWeek}:Props) {
   },[session,editing,busy,status,welcome,ai,retry]);
 
   const savedWeek=lastSave?.session===session?lastSave.week:undefined;
-  const complete=exercise && !busy && !session.pending && !session.editing &&
+  const complete=exercise && (!session.answers.goal || !!personalGoal(session.answers.goal)) && !busy && !session.pending && !session.editing &&
     (done || !nextField(session)) && Object.keys(session.answers).length>0;
   const ready=complete && !input.trim();
   const prior=useRef(turns.at(-1));

@@ -1,3 +1,4 @@
+import { goalChoices, goalLabel, personalGoal } from './goal';
 import type { ReactNode } from 'react';
 import { timeChoices } from './answerContext';
 import { ReplyButtons } from '../ReplyButtons';
@@ -9,7 +10,7 @@ import { PlanQuestion } from './PlanQuestion';
 import type { Chat } from './useBodyChat';
 
 const options:Record<typeof interviewFields[number],string[]>={
-  goal:['체력 키우기','체지방 관리','근력 키우기'],
+  goal:goalChoices,
   barrier:[...questions.barrier[2],'혼자 하니 재미가 없어요'],
   support:questions.support[2],
   availability:questions.availability[2],
@@ -33,6 +34,7 @@ export function ExercisePanel({session,retry,busy,select,confirm,exclude,skip,ch
   if (phase==='questions' || (held && !Object.values(answers).some(Boolean))) return null;
   const next = nextField(session);
   const times=retry?.target==='minutes'?timeChoices(retry.question).map(time=>time==='60분'?'1시간':time):[];
+  const unclearGoal=answers.goal && !personalGoal(answers.goal);
   const count=frequencyValue(answers.frequency??'');
   const days=weekdayValues(answers.weekdays??'');
   const activeEdit=!pending && !done && !held ? editing : undefined;
@@ -45,10 +47,16 @@ export function ExercisePanel({session,retry,busy,select,confirm,exclude,skip,ch
           onClick={()=>select(field,'')}>수정</button>}
       </div>)}
     </div>}
+    {!held && !pending && !editing && unclearGoal && <div role="alert">
+      <p>계획에 반영할 목표를 하나 골라 주세요. 다른 답변은 그대로 유지돼요.</p>
+      {!done && <div className="bc-choices">
+        <ReplyButtons options={goalChoices} disabled={busy} onSelect={value=>select('goal',value)}/>
+      </div>}
+    </div>}
     {!held && !pending && !editing && count && days && count>days.length &&
       <p role="alert">주 {count}회에 비해 가능한 요일이 {days.length}일뿐이에요. 횟수나 요일을 다시 확인해 주세요.</p>}
     {held ? <p>기존에 선택한 여건이에요. 제한을 먼저 확인해야 하므로 운동 상담은 보류했어요.</p>
-      : pending && !done ? <ProposalReview session={session} busy={busy} confirm={confirm} exclude={exclude}/> : !done && next ? <>
+      : pending && !done ? <ProposalReview session={session} busy={busy} confirm={confirm} exclude={exclude}/> : !done && unclearGoal && !editing ? null : !done && next ? <>
         <small>{editing
           ? labels[next]+' 수정 중'+(answers[next] ? ' · 기존 답변 '+answers[next] : '')
           : suggested===next ? '로컬 AI가 고른 다음 질문' : progress(next,filled)}</small>
@@ -72,12 +80,14 @@ function ProposalReview({session,busy,confirm,exclude}:Pick<Chat,'session'|'busy
   const {answers,pending}=session;
   const reviewing=fields.filter(key=>pending?.[key]);
   const multiple=reviewing.length>1;
+  const label=goalLabel(pending?.goal??'');
   return <>
     <strong>{multiple ? '항목별로 확인해 주세요' : '이렇게 이해했는데 맞나요?'}</strong>
     <div className="bc-record">
       {reviewing.map(key=><div className="bc-line bc-proposal" key={key}>
         <div>
           <span>{labels[key]} · {pending?.[key]}</span>
+          {key==='goal' && label!==pending?.goal && <small>{label?'계획에 반영할 목표 · '+label:'이 답변을 확인한 뒤 계획에 쓸 목표를 하나 골라 주세요.'}</small>}
           {answers[key] && answers[key]!==pending?.[key] && <small>기존 답변 · {answers[key]}</small>}
         </div>
         {multiple && <div className="bc-actions">

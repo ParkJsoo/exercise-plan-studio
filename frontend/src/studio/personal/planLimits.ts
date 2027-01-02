@@ -1,3 +1,4 @@
+import { personalGoal } from '../bodyChat/goal';
 import { aerobicNotes } from '../aerobicNotes';
 import { classify } from '../bodyAdvice';
 import { answerContext, clockWindow, explicitCeiling } from '../bodyChat/answerContext';
@@ -11,7 +12,10 @@ import { minutesValue, signals } from '../interview/extract';
 export function blocked(text:string) {
   // These exact answers describe absence only. They never establish clearance.
   if(!text || negativeHistory(text,'activity') || classify(text,null)==='restriction')return false;
-  const compact=text.normalize('NFKC').replace(/\s/g,'');
+  // “살을 빼고 싶어요” describes a goal. Keep every other clause for the
+  // exclusion check, including requests such as “스쿼트는 빼고 싶어요”.
+  const compact=text.normalize('NFKC').split(/[.!。,]/).map(clause=>
+    personalGoal(clause)==='body_composition' ? '체지방관리' : clause).join('.').replace(/\s/g,'');
   const context={...blankMember(),activity:text};
   return needsHealthReview(text) || signals(text).hold ||
     /하지마|하지말|할수없|제외|빼(?:줘|주|고|세요|자)|생략|안된|쉬어|못하게|최대|상한|(?:요일|주말|평일|번)만|(?:\d+|한|두|세|네|반|다섯|여섯|일곱)(?:시간반?|분|초|회|번|세트)(?:이내|까지|이하|미만|만)/.test(compact) ||

@@ -1,3 +1,4 @@
+import { personalGoal } from './goal';
 import { allowedQuote, extract, minutesValue, signals } from '../interview/extract';
 import type { Turn } from '../interview/types';
 import { scheduleBarrier } from '../interview/policy';
@@ -39,9 +40,9 @@ export function projected(state:Interview, proposals:Answers, cues:Concern[]):In
 export function nextField(s: Interview): Field | undefined {
   const open=remaining(s);
   if(s.editing) return s.editing;
+  if(s.answers.goal && !personalGoal(s.answers.goal))return 'goal';
   if(s.suggested && !isPlanField(s.suggested) && open.includes(s.suggested)) return s.suggested;
-  // Plan inputs follow the interview. They are never ranked by the shared
-  // professional interview endpoint or required to finish the conversation.
+  // Scheduling follows the interview and is not ranked by the model.
   return open.at(0) ?? (core.some(k=>s.answers[k])
     ? planFields.find(k=>!s.answers[k] && !s.skipped.includes(k)) : undefined);
 }
@@ -51,7 +52,7 @@ const intention=/키우|기르|늘리|올리|줄이|빼|관리|빼고|싶|목표
 
 export function expressesGoal(text:string) {
   const compact=text.replace(/\s/g,'');
-  return goal.test(compact) && intention.test(compact) && !/[?？]|인가요|일까요|뭔가요/.test(compact);
+  return (goal.test(compact) || !!personalGoal(compact)) && intention.test(compact) && !/[?？]|인가요|일까요|뭔가요/.test(compact);
 }
 
 // Keep limits on available time separate from limits on physical activity.
@@ -123,7 +124,7 @@ export function propose(text:string, asked?:Field, quotes:readonly InterviewQuot
       add('availability',clause);
       continue;
     }
-    const goalStatement=expressesGoal(clause) || (asked==='goal' && /^(체력|근력|감량|다이어트|근비대|체지방관리)$/.test(q));
+    const goalStatement=expressesGoal(clause) || (asked==='goal' && !!personalGoal(clause));
     if(goalStatement && !/예전|작년|했었|싶었|원했/.test(q)) add('goal',clause);
     if(concerns(clause).length)continue;
     const turn=answerTurn(clause,asked);
