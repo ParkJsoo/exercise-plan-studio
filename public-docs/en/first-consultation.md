@@ -14,10 +14,12 @@ This example follows a fictional 43-year-old starting at home. Choose answers th
 
 | Question | Answers to select |
 |---|---|
-| Goal and usual activity | 체력 키우기 → 생활 속 걷기 (fitness, everyday walking) |
+| Goal and usual activity | 체력 키우기 → 규칙적인 운동 (fitness, regular exercise) |
 | Location and time per session | 집 → 20분 (home, 20 minutes) |
-| Experience and weekly frequency | 운동 처음 → 주 2회 (beginner, twice a week) |
+| Experience and weekly frequency | 맨몸 운동 경험 → 주 2회 (bodyweight exercise experience, twice a week) |
 | Available days and equipment | 월 → 금 → 요일 확인 → 장비 없음 (Monday, Friday, confirm days, no equipment) |
+
+If you report being a beginner or doing almost no exercise, the initial plan starts with one set per resistance exercise. With almost no usual activity, aerobic work is also capped at 10 minutes per session. These adjustments apply to new drafts only. The app leaves the remaining time free.
 
 You can also type a goal such as “체력을 키우고 싶어요” (fitness), “근력을 키우고 싶어요” (strength), “체지방을 줄이고 싶어요” (fat management) or “근육량을 늘리고 싶어요” (muscle growth). Check the original text and the suggested goal. If the goal is unclear, select one directly.
 

@@ -16,7 +16,7 @@ async function openPlan(page:Page){
   const button=(name:string)=>page.getByRole('button',{name,exact:true});
   const click=(name:string)=>button(name).click();
   await page.goto('/');
-  for(const choice of ['운동계획 상담 바로 시작','근력 키우기','생활 속 걷기','집','45분','운동 처음',
+  for(const choice of ['운동계획 상담 바로 시작','근력 키우기','규칙적인 운동','집','45분','맨몸 운동 경험',
     '주 2회','월','금','요일 확인','장비 없음','내 계획 만들기'])await click(choice);
   await page.getByLabel('만 나이').fill('43');
   await page.getByLabel('둘 다 없어요').check();

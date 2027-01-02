@@ -70,7 +70,7 @@ function time({member,session,original}:Context) {
     const card=CARDS.find(c=>c.id===ex.cardId && c.name===ex.name && c.kind==='aerobic');
     result.push(`이 중 ${card?.name??'유산소 운동'} 시간은 ${ex.minutes}분이에요.`);
     if(original && !member.trainingProfile && !member.preferredMinutes && member.recentSessions==null)
-      result.push('준비·정리와 저항운동에 쓸 시간을 먼저 잡고 남는 시간 안에서 유산소 시간을 최대 20분까지 배정했어요.');
+      result.push('준비·정리와 근력 운동, 휴식까지 합쳐 가능한 시간 안에 맞췄어요. 남은 시간을 유산소 운동으로 모두 채울 필요는 없어요.');
   }
   return result.join(' ');
 }

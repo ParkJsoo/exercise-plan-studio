@@ -208,7 +208,7 @@ async function exercise(page:Page){
     await click('질문 보내기');
   };
   await page.goto('/');
-  for(const item of ['운동계획 상담 바로 시작','체력 키우기','생활 속 걷기','집','20분','운동 처음'])await click(item);
+  for(const item of ['운동계획 상담 바로 시작','체력 키우기','규칙적인 운동','집','20분','맨몸 운동 경험'])await click(item);
   await say('월요일과 금요일 주 2회, 기구 없이 할게요.');
   await click('모두 맞아요');
   return {button,click,say};

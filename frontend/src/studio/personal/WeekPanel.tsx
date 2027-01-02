@@ -8,7 +8,7 @@ import {briefMinutes} from '../impactTotals';
 import {applyAlternative, proposeAlternatives} from '../plan/alternatives';
 import { confirmDose, cues, dose, doseChanges, doseLimit } from './exerciseText';
 import { DownloadPlan } from './DownloadPlan';
-import {generatePlan} from '../plan/generate';
+import {startingApproach, startingWeek} from './startingWeek';
 import {reviewPlan} from '../plan/review';
 import {sessionMinutes} from '../plan/timing';
 import {GOAL_LABELS, type Alternative, type Member, type Plan} from '../plan/types';
@@ -49,6 +49,7 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
   const [saving,setSaving]=useState(false);
   const [saveOpen,setSaveOpen]=useState(false);
   const {answers}=session;
+  const {notice}=startingApproach(answers);
   const locked=!!week && (health!==today || week.checkedOn!==today);
   const member=useMemo(()=>{
     if(!week || locked)return;
@@ -82,7 +83,7 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
     try{
       current();
       const m=weekMember(session,Number(age),today);
-      const plan=checkPlan(week?.plan??generatePlan(m,today,1),m);
+      const plan=checkPlan(week?.plan??startingWeek(m,answers,today),m);
       const minutes=!week && firstWalk(session.turns.at(-1)?.question??'');
       const proposal=minutes && conversationChange({member:m,plan,session:plan.sessions[0],original:true},'걷기를 '+minutes+'분으로 바꿔 줘');
       const problem=proposal && typeof proposal!=='string' && doseLimit(proposal.option.plan);
@@ -149,6 +150,7 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
     </div>:!week ? <form className="pw-setup" onSubmit={e=>{e.preventDefault();create();}}>
       <h3>일주일 계획을 만들어 볼까요?</h3>
       <p>{answers.goal} · {answers.place} · {answers.frequency} {answers.weekdays} · {answers.minutes} · {answers.equipment}</p>
+      {notice && <p className="pw-status">{notice}</p>}
       <p>본인이 확인한 조건으로 만드는 성인용 초안이에요. 이 계획은 운동 허가를 대신하지 않아요.</p>
       <label>만 나이<input type="number" inputMode="numeric" min="18" max="120" required value={age}
         onChange={e=>{setAge(e.target.value);setError('');}} placeholder="나이를 적어 주세요"/></label>
