@@ -38,8 +38,8 @@ type Risk = ReturnType<typeof screen>;
 function warning(level: Risk) {
   if (level === 'urgent') return <>활동과 입력을 멈추고 한국에서는 즉시 <a href="tel:119">119에 전화하세요</a>.
     방금 증상이 사라졌어도 직접 운전하지 마세요.</>;
-  if (level === 'hold') return <>운동을 멈추고 의료진에게 증상과 운동 가능 범위를 확인하세요.
-    실신했거나 응급 증상이 의심되면 즉시 119에 전화하세요.</>;
+  if (level === 'hold') return <>걷기도 보류하고 신속히 의료진에게 증상과 운동 재개 범위를 확인하세요. 증상을 다시 일으켜 보지 마세요.
+    방금 운동 중 실신했거나 의식이 덜 돌아왔거나 응급 증상이 의심되면 즉시 119에 전화하세요.</>;
   return <>누구에게 언제 나타난 증상인가요? 본인의 현재 또는 방금 전 응급 증상이면 즉시 119에 전화하세요.
     증상이나 제한이 불확실하면 운동을 보류하고 의료진과 확인하세요.</>;
 }
@@ -82,7 +82,7 @@ export function IntentReview({ sheet, revision, text, write, stop, interests, ac
     // Korean IMEs can move a final consonant into the next syllable (없엉 → 없어요).
     const composing = value.length >= text.length && value.startsWith(text.slice(0, -1));
     if (risk && !composing) locked.current = true;
-    setRisk(old => !locked.current && detected === 'check' ? 'check'
+    setRisk(old => !locked.current && detected ? detected
       : old === 'urgent' || detected === 'urgent' ? 'urgent'
       : old === 'hold' || detected === 'hold' ? 'hold' : detected || old);
     if (correction(value)) setReview(true);

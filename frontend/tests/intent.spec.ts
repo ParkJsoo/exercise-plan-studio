@@ -166,6 +166,18 @@ test('증상과 과거력은 기기에서 구분 · 철회와 부정은 직접 �
   });
   for (const [s,expected] of [['운동하면 눈앞이 까매져요','의료진'],['아버지가 예전에 흉통이 있었어요','누구에게'],
     ['흉통은 없어요','누구에게'],['갑자기 한쪽 팔에 힘이 빠져요','119에 전화하세요'],['방금 실신했어요','119에 전화하세요'],
+    ['방금 한쪽 팔을 못 움직였는데 나아졌어요','119에 전화하세요'],
+    ['갑자기 말이 나오지 않아요','119에 전화하세요'],
+    ['방금 갑자기 한쪽 팔을 못 써요','119에 전화하세요'],
+    ['지금 갑자기 한쪽 눈이 안 보여요','119에 전화하세요'],
+    ['방금 갑자기 머리가 깨질 듯 아파요','119에 전화하세요'],
+    ['갑자기 말이 전혀 안돼요. 체중은요?', '119에 전화하세요'],['지금 갑자기 말 안돼요', '119에 전화하세요'],
+    ['지금 갑자기 아주 말이 어눌해요. 체중은요?','119에 전화하세요'],
+    ['저는 지금 흉통이 없어요. 지금 20분 될 것 같아요','누구에게'],
+    ['갑자기 어지러워요','119에 전화하세요'],
+    ['작년에 운동 중 실신했어요','의료진'],['운동할 때 가슴이 불편해요','의료진'],
+    ['작년에 운동 중 실신했어요. 방금 말이 꼬였어요','119에 전화하세요'],
+    ['예전에 어머니가 흉통이 있으셨어요','누구에게'],['당뇨가 있어요','누구에게'],
     ['갑자기 말을 전혀 못해요. 체중은요?', '119에 전화하세요']]) {
     await field(page).fill(s);
     await expect(page.getByRole('alert')).toContainText(expected);
@@ -189,7 +201,10 @@ test('순차 입력과 긴 붙여넣기 · 별도 서버 경고도 안내 우선
   for (const phrase of ['흉통은 없어','흉통은 없엉','흉통은 없어요']) await field(page).fill(phrase);
   await expect(page.getByRole('alert')).toContainText('누구에게');
   await page.getByText(/오입력 또는/).click();
-  await field(page).fill('주말에는 운동을 못해요');
+  await field(page).pressSequentially('작년에 운동 중 실신했어요');
+  await expect(page.getByRole('alert')).toContainText('의료진');
+  await page.getByText(/오입력 또는/).click();
+  await field(page).pressSequentially('아파트에서 20분 운동하려고요. 주말 안되고 목요일만 가능해요');
   await expect(page.getByRole('alert')).toHaveCount(0);
   const long = '체중은요?'.repeat(61);
   await field(page).fill(long);

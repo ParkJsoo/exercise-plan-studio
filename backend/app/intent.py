@@ -73,8 +73,16 @@ def screen(text: str) -> Literal["urgent", "hold", "check"] | None:
         for part in parts
         if not (re.fullmatch(RULES["denial"], part) or re.fullmatch(RULES["history"], part))
     ]
-    for level in ("urgent", "hold", "check"):
-        if re.search(RULES[level], "".join(rest)):
+    current = [part for part in rest if not re.fullmatch(RULES["prior"], part)]
+    if re.search(RULES["urgent"], "".join(current)) or (
+        re.search(RULES["recurrence"], "".join(current))
+        and (len(current) != len(rest) or any(re.fullmatch(RULES["history"], part) for part in parts))
+    ):
+        return "urgent"
+    if len(current) != len(rest):
+        return "hold"
+    for level in ("hold", "check"):
+        if re.search(RULES[level], "".join(current)):
             return level
     return "check" if len(rest) != len(parts) else None
 

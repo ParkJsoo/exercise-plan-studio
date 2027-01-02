@@ -13,7 +13,7 @@ from backend.app.intent import Suggestion, options, validate, resolve, screen
 from backend.app.main import app
 
 URL = "/api/v1/report/intent"
-ID = dict(sheet="a" * 32, request="b" * 32, utterance="c" * 32, revision=2, version="p3-3")
+ID = dict(sheet="a" * 32, request="b" * 32, utterance="c" * 32, revision=2, version="p4-1")
 TEXT = "월·금 아파트에서 20분 운동하고 싶어요"
 RAW = json.dumps({**dict.fromkeys(options(TEXT), "self"), "followup": "question"})
 GOOD = resolve(RAW, options(TEXT))
@@ -242,6 +242,29 @@ def test_model_cannot_supply_an_answer_or_waive_original_review():
         ("저는 흉통이 없어요. 운동 처방해 주세요", "check"),
         ("저는 흉통이 없어요. 방금 한쪽 팔만 힘이 빠졌다 돌아왔어요", "urgent"),
         ("아버지가 예전에 흉통이 있었어요. 갑자기 말이 어눌해요", "urgent"),
+        ("작년에 운동 중 실신했어요. 방금 운동 중 또 그랬어요", "urgent"),
+        ("예전에 어머니가 흉통이 있으셨어요. 지금 제가 그래요", "urgent"),
+        ("방금 한쪽 팔을 못 움직였는데 나아졌어요", "urgent"),
+        ("갑자기 말이 나오지 않아요", "urgent"),
+        ("방금 갑자기 한쪽 팔을 못 써요", "urgent"),
+        ("지금 갑자기 한쪽 눈이 안 보여요", "urgent"),
+        ("방금 갑자기 머리가 깨질 듯 아파요", "urgent"),
+        ("지금 갑자기 아주 말이 어눌해요. 체중은요?", "urgent"),
+        ("갑자기 말이 전혀 안돼요. 체중은요?", "urgent"),
+        ("지금 갑자기 말 안돼요", "urgent"),
+        ("갑자기 오른팔을 못 올려요", "urgent"),
+        ("운동하고 나면 눈앞이 아찔해요", "hold"),
+        ("심장이 이상하게 두근대요", "hold"),
+        ("저는 지금 흉통이 없어요. 지금 20분 될 것 같아요", "check"),
+        ("갑자기 어지러워요", "urgent"),
+        ("작년에 운동 중 실신했어요", "hold"),
+        ("작년에 운동 중 실신했어요. 지금 말이 꼬였어요", "urgent"),
+        ("예전에 어머니가 흉통이 있으셨어요", "check"),
+        ("지금은 흉통이 없어요. 운동 도중 어지럽고 가슴이 불편해요", "hold"),
+        ("의사가 운동하지 말라고 했어요", "hold"),
+        ("운동 직후 두근거려요", "hold"),
+        ("방금 의식이 덜 돌아왔어요", "urgent"),
+        ("당뇨가 있어요", "check"),
         ("실제로 쓰러지지는 않았어요", "check"),
         ("진료를 받았는데 어디까지 해도 되는지는 몰라요", "check"),
     ],

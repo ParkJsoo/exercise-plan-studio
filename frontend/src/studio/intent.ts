@@ -21,7 +21,12 @@ const matches = (pattern: string, s: string) => new RegExp(pattern, 'u').test(s)
 export function screen(text: string) {
   const parts = compact(text).split(/[.!?。,;]+/);
   const rest = parts.filter(part => !matches(rules.denial, part) && !matches(rules.history, part));
-  for (const level of ['urgent','hold','check'] as const) {
+  const current = rest.filter(part => !matches(rules.prior, part));
+  if (matches(rules.urgent, current.join('')) ||
+      (matches(rules.recurrence, current.join('')) &&
+        (current.length !== rest.length || parts.some(part => matches(rules.history, part))))) return 'urgent';
+  if (current.length !== rest.length) return 'hold';
+  for (const level of ['hold','check'] as const) {
     if (matches(rules[level], rest.join(''))) return level;
   }
   return parts.length === rest.length ? null : 'check';
