@@ -6,5 +6,6 @@
 2. [Confirm measurements and correct mistakes](body-input.md)
 3. [Export records from a previous version](storage.md)
 4. [Run tests](validation.md)
+5. [Synthetic walkthrough and retrieval comparison](evidence.md)
 
 [Usage rights](license.md) · [Third-party notices](third-party-notices.md)

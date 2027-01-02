@@ -6,6 +6,8 @@
 
 질문을 직접 고르거나 [선택 기능인 로컬 Qwen3](public-docs/ko/getting-started.md)로 한 문장에서 질문과 관심사, 정정 내용을 찾을 수 있습니다. 인용한 구절을 보고 직접 확인하세요. 기본 설명은 브라우저에서 계산합니다. [로컬 근거 검색](public-docs/ko/body-input.md)을 켜면 검토한 문장별 출처와 검색 순위, 답변을 보류한 이유도 확인할 수 있습니다. AI 상담, 운동계획 생성, 기록 관리와 계획서 PDF 다운로드는 제공하지 않습니다. 체력 평가나 의학적 운동 허가에 사용할 수 없습니다.
 
+[51초 실제 시연](public-docs/media/demo.mp4) · [합성 지면](public-docs/media/sample.png) · [근거 검색 재현과 한계](public-docs/ko/evidence.md)
+
 ## 로컬 실행
 
 Node.js 22.12 이상을 준비하고 저장소 루트에서 실행하세요.
