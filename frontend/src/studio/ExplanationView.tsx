@@ -143,7 +143,7 @@ export function Explanation({ blocked, correction, defer, checkWarning, flag, co
     save(next);
     open(false);
   }
-  if (consult) return <Intake {...{blocked,report,interests,state,set,flag,finish}}
+  if (consult) return <Intake {...{stop,blocked,report,interests,state,set,flag,finish}}
     edit={() => { leaveIntake(); edit(); }}
     back={() => { choose(null); leaveIntake(); editChoices(true); }} />;
   const context = [...interests.topics, interests.days.join('·'), interests.place, interests.minutes].filter(Boolean);

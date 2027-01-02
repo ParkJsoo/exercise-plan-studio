@@ -408,11 +408,40 @@ test('첫 주 제안에서 시간 초과와 선택 변경을 대조하고 새 �
   };
   await show(/의자 일어나기 2세트 .*벽 밀기 2세트/,'92분');
   await click('시간과 조합 다시 선택');
+  await select('금요일 상한','12');
+  await expect(page.locator('.week .context')).toContainText('금요일 · 두 세트 비교');
+  await expect(page.locator('.pick [aria-pressed=true]')).toHaveCount(1);
   await select('월요일 상한','5');
   await expect(page.getByRole('alert')).toContainText('시간이 부족');
   await expect(result).toHaveCount(0);
   for (const v of ['월','금']) await select(v+'요일 상한','12');
   await expect(button(page,/의자 일어나기 2세트 .*벽 밀기/)).toHaveCount(0);
+  await page.evaluate(()=>{
+    const original=window.fetch;
+    let calls=0;
+    window.fetch=(url,options)=>{
+      if (!String(url).endsWith('/compare')) return original(url,options);
+      const {identity}=JSON.parse(String(options?.body));
+      const n=++calls;
+      const reply=(choice:string,reason:string)=>Response.json({identity,confirmed:false,result:{choice,reason}});
+      if (n===1) return Promise.resolve(reply('upper','push'));
+      return new Promise(resolve=>window.addEventListener('reply'+n,()=>{
+        resolve(n===2?reply('both','variety'):reply('lower','legs'));
+      },{once:true}));
+    };
+  });
+  await click('로컬 모델로 비교');
+  await expect(page.getByRole('status')).toContainText('확인하지 못했어요');
+  await click('비교 다시 시도');await click('비교 취소');
+  await button(page,'로컬 모델로 비교').evaluate(b=>{if(b instanceof HTMLButtonElement){b.click();b.click();}});
+  await page.evaluate(()=>['reply3','reply2'].forEach(n=>window.dispatchEvent(new Event(n))));
+  await expect(page.getByRole('status')).toContainText('의자 일어나기 두 세트');
+  await expect(page.locator('.pick [aria-pressed=true]')).toHaveCount(0);
+  await click('비교 다시 시도');
+  await select('월요일 상한','11');
+  await page.evaluate(()=>window.dispatchEvent(new Event('reply4')));
+  await expect(page.getByRole('status')).toBeEmpty();
+  await select('월요일 상한','12');
   await show(/의자 일어나기 1세트 .*벽 밀기 1세트/,'82분');
   await click('상담 응답으로 돌아가기');
   await click('설명으로 돌아가기');

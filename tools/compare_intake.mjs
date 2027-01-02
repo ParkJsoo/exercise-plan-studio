@@ -8,7 +8,8 @@ const { chromium, expect } = createRequire(new URL('../frontend/package.json', i
 const sample = fileURLToPath(new URL('../public-docs/media/sample.png', import.meta.url));
 const origin = 'http://127.0.0.1:8002';
 const flags = process.argv.slice(2);
-assert(flags.every(f => ['--model','--vision'].includes(f)), 'Usage: node tools/compare_intake.mjs [--model] [--vision]');
+assert(flags.every(f => ['--model','--vision','--week'].includes(f)), 'Usage: node tools/compare_intake.mjs [--model] [--vision] [--week]');
+const week = flags.includes('--week');
 const vision = flags.includes('--vision');
 const arms = flags.includes('--model') ? ['direct','sentence','retrieval'] : ['direct'];
 const elapsed = start => Math.round(performance.now() - start);
@@ -27,6 +28,7 @@ async function trial(browser, mode, round) {
     ...(mode === 'retrieval' ? ['/api/v1/report/evidence'] : []),
     ...(model ? ['/api/v1/report/intent'] : []),
   ];
+  if (week && model) expected.push('/api/v1/report/compare');
   page.on('pageerror', () => row.errors++);
   await context.route('**/*', route => {
     const req = route.request(), url = new URL(req.url());
@@ -154,17 +156,19 @@ async function trial(browser, mode, round) {
     await pick('walkLast','지난 7일');
     await pick('route','평지 걷기');
     await fill(field('walkDays').locator('input'),'3');
-    await fill(field('walkTime').locator('input'),'15');
+    await fill(field('walkTime').locator('input'),week?'20':'15');
     await pick('talk','대화만 가능');
-    await pick('commute','별도');
+    await pick('commute',week?'포함':'별도');
     await pick('walkRecovery','둘 다 평소와 같음');
     await pick('liftLast','지난 7일');
-    await pick('frequency','한 번');
+    await pick('frequency',week?'여러 차례':'한 번');
+    if (week) await fill(field('liftDays').locator('input'),'2');
     for (const [move,method] of [['의자 일어나기','손 없이 천천히 앉기'],['벽 밀기','두 손 대고 팔 굽혔다 펴기']]) {
       const prefix = 'move.'+move+'.';
       await pick('moves',move);
       await pick(prefix+'method',method);
-      await fill(field(prefix+'sets').locator('input'),'1');
+      await fill(field(prefix+'sets').locator('input'),week?'2':'1');
+      if (week) await fill(field(prefix+'rest').locator('input'),'90');
       await fill(field(prefix+'reps').locator('input'),'8');
       await pick(prefix+'effort','조금 더 가능');
       await pick(prefix+'recovery','평소처럼 회복');
@@ -183,6 +187,51 @@ async function trial(browser, mode, round) {
     await expect(page.locator('.context')).toContainText('월·금 · 집 · 20분');
     await press('이 내용으로 확인');
     await expect(page.locator('.ready')).toBeVisible();
+    if (week) {
+      row.step='week';
+      const startWeek=performance.now();
+      const select=async (name,v)=>{ row.selects++; await label(new RegExp(name)).selectOption(String(v)); };
+      const day=(name,value)=>click(page.getByRole('group',{name}).getByRole('button',{name:value,exact:true}));
+      const show=async (choice,total)=>{
+        const matches=button(choice);
+        await expect(matches).toHaveCount(2);
+        for (const b of await matches.all()) await click(b);
+        await click(label(/선택한 순서/));
+        await press('검사하고 첫 주 보기');
+        const result=page.getByRole('article',{name:'검사한 첫 주'});
+        await expect(result).toContainText('한 주 예상 · '+total);
+        await expect(result).toContainText('중강도 목표 36분');
+      };
+      await press('첫 주 후보 확인하기');
+      for (const box of await page.locator('.movement input').all()) await click(box);
+      for (const v of ['월','금']) await day(/가능한 날 중/,v);
+      for (const [name,v] of [['제자리 걷기',4],['한 세트 예산',60],['세트 사이 휴식',90],['별도 이동',30],
+        ['세트 후 전환',0],['여유가 있으면',0],['느린 걷기',3]]) await select(name,v);
+      for (const v of ['화','목','토']) await day(/기존 걷기/,v);
+      for (const v of ['화','목']) await day(/통근으로/,v);
+      await select('가볍게 준비',4);
+      await select('천천히 정리',4);
+      await click(label(/최근에도 매번/));
+      await press('가능한 조합 보기');
+      await show(/의자 일어나기 2세트 .*벽 밀기 2세트/,'92분');
+      await click(page.locator('.week-grid summary').nth(1));
+      await expect(page.locator('.week-grid details[open]')).toContainText('중강도 12분');
+      await press('시간과 조합 다시 선택');
+      for (const v of ['월','금']) await select(v+'요일 상한',12);
+      await expect(button(/의자 일어나기 2세트 .*벽 밀기/)).toHaveCount(0);
+      if (model) {
+        row.step='comparison';
+        const t=performance.now();
+        await press('로컬 모델로 비교');
+        await expect(page.getByRole('status')).toContainText('의자 일어나기 두 세트',{timeout:35000});
+        row.compareMs=elapsed(t);
+        await expect(page.locator('.pick [aria-pressed=true]')).toHaveCount(0);
+      }
+      row.step='reselection';
+      await show(/의자 일어나기 1세트 .*벽 밀기 1세트/,'82분');
+      await press('상담 응답으로 돌아가기');
+      row.weekMs=elapsed(startWeek);
+    }
     await press('운동 여건 수정');
     await pick('tools','벽');
     await pick('surface','안정적');
@@ -190,7 +239,14 @@ async function trial(browser, mode, round) {
     await press('이 내용으로 확인');
     await expect(page.locator('.ready')).toBeVisible();
     await expect(page.locator('.recap').last().getByText('사용 가능한 장비').locator('..').locator('b')).toHaveText('의자');
-    row.interviewMs = elapsed(interview);
+    if (week) {
+      row.step='equipment';
+      await press('첫 주 후보 확인하기');
+      await expect(page.locator('.week')).toContainText('벽 밀기 제외');
+      await expect(page.locator('.movement')).toHaveCount(1);
+      await expect(label(/최근에도 매번/)).toBeChecked();
+    }
+    row.interviewMs = elapsed(interview)-(row.weekMs??0);
     row.step = 'exit';
     await press('마치고 입력 지우기');
     await expect(button('내 결과지 확인하기')).toBeDisabled();
@@ -210,7 +266,7 @@ async function trial(browser, mode, round) {
 
 const browser = await chromium.launch({executablePath:process.env.AUDITOR_CHROME_PATH || undefined});
 try {
-  console.log(JSON.stringify({browser:browser.version(),vision,arms}));
+  console.log(JSON.stringify({browser:browser.version(),vision,week,arms}));
   for (let round=0; round<3; round++) {
     for (const mode of [...arms.slice(round),...arms.slice(0,round)]) await trial(browser,mode,round+1);
   }

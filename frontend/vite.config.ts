@@ -8,7 +8,7 @@ if (!/^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?\/?$/.test(api)) {
 const server = { host: '127.0.0.1', port: 5174, strictPort: true,
   fs: { allow: ['.', fileURLToPath(new URL('../shared/intent.json', import.meta.url)),
     fileURLToPath(new URL('../shared/claims.json', import.meta.url))] },
-  proxy: { '/api/v1/body-input/read': api, '/api/v1/report/intent': api, '/api/v1/report/evidence': api } };
+  proxy: { '/api/v1/body-input/read': api, '/api/v1/report/intent': api, '/api/v1/report/evidence': api, '/api/v1/report/compare': api } };
 
 export default defineConfig({
   build: {

@@ -5,6 +5,7 @@ import { budget, chair, code, combinations, duration, exclusion, history, maxSet
   priority, propose, schedule, techniques, walk, wall, type IntakeData, type Move, type Session,
   type Settings, type Week } from './week';
 import { minRest, missing, needsRest, verified } from './weekCheck';
+import { CompareSets, tradeoff } from './CompareSets';
 import './week.css';
 
 function range(start:number,end:number,step=1) {
@@ -52,8 +53,8 @@ function scope(d:IntakeData,lifts:Move[],s:Settings) {
   return '이번 범위에서 빠진 항목은 '+[...gaps,'등 당기기'].join(' · ')+' 등입니다. 전신 훈련이나 목표 달성을 보장하지 않아요.';
 }
 
-type Props = { d:IntakeData; s:Settings; save:(s:Settings)=>void; back:()=>void; finish:()=>void };
-export function WeekView({d,s,save,back,finish}:Props) {
+type Props = { stop:React.RefObject<(()=>void)|null>; d:IntakeData; s:Settings; save:(s:Settings)=>void; back:()=>void; finish:()=>void };
+export function WeekView({stop,d,s,save,back,finish}:Props) {
   const [stage,setStage]=useState<'inputs'|'options'|'week'>('inputs');
   const root=useRef<HTMLHeadingElement>(null);
   useLayoutEffect(()=>{ root.current?.focus({preventScroll:true}); window.scrollTo(0,0); },[stage]);
@@ -62,6 +63,7 @@ export function WeekView({d,s,save,back,finish}:Props) {
   const none = candidates.every(m=>exclusion(a,m));
   const selection = ordered(a,s);
   const choices = (stage==='inputs'?[]:weekdays).filter(day=>s.liftDays.includes(day)).map(day=>({day,options:combinations(d,s,day)}));
+  const pair=stage==='options' && !problem ? tradeoff(d,choices.filter(({day})=>!s.picks[day])) : null;
   const picked = choices.map(({day,options})=>options.find(x=>code(x.blocks)===s.picks[day]));
   const included = selection.filter(m=>picked.some(x=>x?.blocks.some(b=>b.move===m)));
   const week=stage==='week' ? propose(d,s) : null;
@@ -144,6 +146,7 @@ export function WeekView({d,s,save,back,finish}:Props) {
     </> : stage==='options' ? <>
       <Goal d={d}/>
       {!!selection.length && <p>{priority(a)===wall && selection.includes(wall)?'두 동작을 함께 고르면 상체 목표에 맞춰 벽 밀기부터 시작해요.':priority(a)==='하체'?'허벅지 운동과 다른 동작을 함께 고르면 하체부터 시작해요.':'익숙한 동작 중 유지할 것을 골라요.'} 시간은 상한이에요. 필요한 휴식과 정리를 그대로 두고 동작과 세트를 골라요. 한 동작만 남기거나 시간을 줄일 수도 있어요.</p>}
+      {pair && <CompareSets key={JSON.stringify([s.caps,s.picks])} {...{d,pair,stop}}/>}
       {choices.map(({day,options})=><fieldset key={day} className="pick">
         <legend>{day}요일 · {schedule(d).place}</legend>
         <Amount title={day+'요일 상한'} value={s.caps[day]??budget(d)} unit="분" options={range(1,budget(d))}

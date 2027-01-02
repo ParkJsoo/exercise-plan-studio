@@ -64,11 +64,11 @@ const hints = [
 
 type Props = {
   report: BodyMeasurement; interests: Interests; state: State; set: (next:State) => void;
-  blocked:boolean; flag: (s:Signal) => void;
+  stop:React.RefObject<(()=>void)|null>; blocked:boolean; flag: (s:Signal) => void;
   back: () => void; edit: () => void; finish: () => void;
 };
 
-export function Intake({ blocked, report, interests, state, set, flag, back, edit, finish }: Props) {
+export function Intake({ stop, blocked, report, interests, state, set, flag, back, edit, finish }: Props) {
   const { answers:a, step, agreed, corrections } = state;
   const groups = prompts(a,interests, corrections.flatMap(c => c.evaluated ? [c.evaluated] : []));
   const gaps = reportGaps(report);
@@ -126,7 +126,7 @@ export function Intake({ blocked, report, interests, state, set, flag, back, edi
   const selected = goalOptions(interests);
   const title = gaps.length ? '결과지 확인 필요' : ready ? '다음 단계 준비 완료' :
     review ? '답변을 대조해 주세요' : sections[step];
-  if (planning && ready) return <WeekView
+  if (planning && ready) return <WeekView stop={stop}
     d={{report,interests,answers:a,agreed,blocked,evaluated:corrections.flatMap(c=>c.evaluated?[c.evaluated]:[])}}
     s={state.settings??emptySettings()} save={settings=>set({...state,settings})}
     back={()=>{set({...state,settings:{...(state.settings??emptySettings()),checked:false}});plan(false);}} finish={finish}/>;

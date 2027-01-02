@@ -47,3 +47,7 @@ AUDITOR_SERVE_WEB=1 .venv/bin/python -m uvicorn backend.app.main:app --host 127.
 같은 모델을 준비하고 통합 서버 명령 앞에 `STUDIO_LOCAL_EVIDENCE=1`을 추가하세요. 기본은 꺼져 있습니다. `POST /api/v1/report/evidence`는 [허용한 질문](../../shared/claims.json)과 검사일, 질문에 필요한 확인값만 받습니다. 검색과 모델에는 개인 수치·날짜·파일·발화를 전달하지 않습니다. 문장 분석은 별도 설정입니다.
 
 서버를 시작할 때마다 [자료 판과 해시](../../backend/app/evidence.py)를 확인하고 메모리에 색인을 새로 만듭니다. 자료를 변경할 때는 문장과 원문 위치, 적용 범위·제외, 권리와 질문별 검사를 다시 검토하고 판과 해시를 함께 갱신하세요. 웹을 다시 빌드하고 서버를 재시작한 뒤 새로고침하세요. 이전 입력은 사라집니다. `412`는 자료 불일치, `409`는 모델 사용 중, `503`은 설정이나 연결 문제입니다. 오프라인 검사는 저장소 루트에서 `.venv/bin/python -m pytest -q backend/tests/test_evidence.py`로 실행합니다.
+
+## 선택 기능인 두 세트 비교
+
+같은 로컬 모델로 [첫 주 조합을 비교](week.md)하려면 통합 서버 명령 앞에 `STUDIO_LOCAL_WEEK=1`을 추가하세요. 직접 선택과 시간 검사는 브라우저에서 실행됩니다.
