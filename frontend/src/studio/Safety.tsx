@@ -2,20 +2,24 @@ import { Button, Checkbox, Choices, Select } from '../components/Controls';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { Correction, Signal } from './intake';
 
-export function Advice({ level, reason }: Signal) {
+const emergency = '지금 응급 상황이 의심되면 즉시 구급차를 요청하세요.';
+
+export function Guidance({ level, field }: Pick<Signal,'level'|'field'>) {
+  switch (level) {
+    case 'urgent':
+      return <><b>활동을 멈추고 즉시 구급차를 요청하세요.</b> 방금 나아졌어도 기다리거나 직접 운전하지 마세요.</>;
+    case 'outside':
+      return <><b>일반 운동 상담 지원 범위 밖이에요.</b> 개인별 관리는 담당 의료진이나 관련 전문가와 상의하세요.</>;
+    case 'hold':
+      return <><b>걷기를 포함해 운동을 보류하세요.</b> 증상을 재현하지 말고 신속히 의료진에게 운동 재개 범위를 확인하세요. {!field && emergency}</>;
+    case 'check':
+      return <><b>누구에게 언제 나타난 증상인가요?</b> {emergency} 운동은 의료진과 확인할 때까지 보류하세요.</>;
+  }
+}
+
+export function Advice({ level, reason, field }: Signal) {
   return <div className="advice" role="alert">
-    {level === 'urgent' ? <>
-      <b>지금 활동과 상담을 멈추고 즉시 <a href="tel:119">119에 전화하세요</a>.</b>
-      <p>방금 나아졌어도 기다리거나 직접 운전하지 마세요.</p>
-    </> : level === 'outside' ? <>
-      <b>일반 운동 상담 지원 범위 밖이에요.</b>
-      <p>이 앱은 일반 성인의 가벼운 운동부터 중강도까지 다뤄요. 개인별 관리는 담당 의료진이나 관련 전문가와 상의하세요. 운동 금지를 뜻하지 않아요.</p>
-    </> : <>
-      <b>{level === 'hold' ? '걷기를 포함해 운동을 보류하세요.' : '누구에게 언제 해당하는지 확인이 필요해요.'}</b>
-      <p>증상이나 제한이 있거나 불분명하면 운동을 멈추고 신속히 진료를 받으세요. 증상을 재현하지 마세요.
-        의료진에게 발생 시점과 상황, 의식 소실·동반 증상·재발 여부를 알리고 재개 범위와 제한을 확인하세요.</p>
-      <p>지금 응급 증상이 의심되면 즉시 <a href="tel:119">119에 전화하세요</a>. 직접 운전하지 마세요.</p>
-    </>}
+    <Guidance level={level} field={field}/>
     <small>{reason}</small>
   </div>;
 }
@@ -53,9 +57,8 @@ export function Resolution({ signal, resolve }: { signal: Signal; resolve: (corr
     : facts.self === '확인');
   return <div ref={root} tabIndex={-1}>
     <Advice {...signal} />
-    <p>이전 응답은 잠겨 있어요. 입력을 지우거나 단순히 괜찮다고 답해도 다시 진행되지 않아요.</p>
     <details>
-      <summary>{signal.level === 'urgent' ? '응급 안내가 오입력·타인 이야기인 경우만 정정' : '잘못 알린 사실 정정 또는 평가 내용 확인'}</summary>
+      <summary>{signal.level === 'urgent' ? '오입력 정정' : '잘못 알린 사실 정정 또는 평가 내용 확인'}</summary>
       <Choices>{options.map(o => <Button key={o} aria-pressed={reason === o}
         onClick={() => { choose(o); set({}); }}>{o}</Button>)}</Choices>
       {past ? details.map(([id,title,...values]) =>

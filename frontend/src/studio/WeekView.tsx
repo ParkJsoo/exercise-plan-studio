@@ -258,7 +258,6 @@ function Result({w}:{w:Week}) {
     <div className="week-head">
       <strong>첫날 · {first.day}요일 {duration(first.total)}</strong>
       <p>{label(first)}</p>
-      <small>새 통증이나 평소와 다른 숨참·두근거림·어지럼·가슴 불편이 생기면 즉시 멈추세요. 응급 의심 시 즉시 119에 연락하세요.</small>
     </div>
     <Details x={first} w={w}/>
     <h3>한 주 예상 · {duration(w.total)}</h3>

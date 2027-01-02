@@ -18,7 +18,7 @@
 - 문장 분석은 저항운동 하루 또는 같은 상한의 이틀과 일부 선호만 지원합니다. 요일·단위가 모호하거나 현재 상한과 철회한 값이 다르면 직접 선택하세요. 다른 여건은 상담에서 고치세요. 결과지 정정은 원본을 다시 대조합니다.
 - [로컬 실행](getting-started.md)에서 전용 모델과 서버 옵션 `STUDIO_LOCAL_WEEK=1`을 켜면 변경 문장과 요청 식별자만 `POST /api/v1/report/adjust`로 보냅니다. [서버](../../backend/app/adjust.py)가 모델에 [허용한 구절](../../shared/adjust.json)의 분류를 요청하고 [브라우저](../../frontend/src/studio/Adjustment.tsx)가 요청과 원문을 다시 대조합니다. 모델을 끄거나 분석을 취소해도 입력은 남습니다. 분석 재시도와 직접 선택을 비교해 보세요.
 - [적용과 전달](../../frontend/src/studio/Delivery.tsx)에서 PDF 준비 중 조건을 바꾸면 생성 작업을 종료합니다. [출력 자료](../../frontend/src/studio/handout.ts)에 측정값·원문·이전 안을 넣지 않습니다. 생성 실패 시 같은 판을 다시 준비하세요. PDF는 한글 텍스트를 포함하며 접근성 태그는 없습니다.
-- 새 증상이나 제한이 있으면 **상담 응답으로 돌아가기**에서 내용을 수정하세요. 응급 의심 시 한국에서는 즉시 119에 연락하세요. 표현 감지에 한계가 있습니다. [보류와 근거](intake.md) · [응답 역전과 출력 중단 시험](../../frontend/tests/intake.spec.ts)
+- 새 증상이나 제한이 있으면 **상담 응답으로 돌아가기**에서 내용을 수정하세요. 응급 의심 시 즉시 구급차를 요청하세요. 표현 감지에 한계가 있습니다. [보류와 근거](intake.md) · [응답 역전과 출력 중단 시험](../../frontend/tests/intake.spec.ts)
 
 ```sh
 npm --prefix frontend run build

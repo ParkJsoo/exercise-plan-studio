@@ -1,3 +1,4 @@
+import { Guidance } from './Safety';
 import { Actions, Button, Choices, TextArea } from '../components/Controls';
 import { useField } from '../sessionStore';
 import { useBlocker } from 'react-router';
@@ -38,15 +39,6 @@ function Candidates({ proposal, interests, accept }: Pick<Props,'interests'|'acc
 }
 
 type Risk = ReturnType<typeof screen>;
-function warning(level: Risk) {
-  if (level === 'urgent') return <>활동과 입력을 멈추고 한국에서는 즉시 <a href="tel:119">119에 전화하세요</a>.
-    방금 증상이 사라졌어도 직접 운전하지 마세요.</>;
-  if (level === 'hold') return <>걷기도 보류하고 신속히 의료진에게 증상과 운동 재개 범위를 확인하세요. 증상을 다시 일으켜 보지 마세요.
-    방금 운동 중 실신했거나 의식이 덜 돌아왔거나 응급 증상이 의심되면 즉시 119에 전화하세요.</>;
-  return <>누구에게 언제 나타난 증상인가요? 본인의 현재 또는 방금 전 응급 증상이면 즉시 119에 전화하세요.
-    증상이나 제한이 불확실하면 운동을 보류하고 의료진과 확인하세요.</>;
-}
-
 export function IntentReview({ onWarning, sheet, revision, text, write, stop, interests, accept, recheck }: Props) {
   const [utterance, setUtterance] = useState(newId);
   const [proposal, show] = useState<Proposal | null>(null);
@@ -135,7 +127,7 @@ export function IntentReview({ onWarning, sheet, revision, text, write, stop, in
       error={!risk && tooLong ? '내용을 300자 이내로 나눠 주세요.' : undefined}
       placeholder="예) 지방량과 비율은 왜 달라요? 집에서 월·금에 20분 돼요." />
     {risk ? <>
-      <div className="warning" role="alert">{warning(risk)}</div>
+      <div className="warning" role="alert"><Guidance level={risk}/></div>
       <Button onClick={() => { onWarning(risk); update(''); locked.current = false; setRisk(null); }}>오입력 또는 타인·부정 표현 확인 후 문장 지우기</Button>
     </> : <>
       <div className="analysis-row">

@@ -18,7 +18,7 @@ Start with the 20-minute Monday and Friday [first-week example](week.md). Direct
 - Sentence input covers one resistance day or two with the same limit and selected preferences. Choose directly if days or units are ambiguous or the old limit does not match. Edit other conditions in the interview. Recheck report corrections against the original.
 - With the dedicated [local model](getting-started.md) and server option `STUDIO_LOCAL_WEEK=1`, analysis sends just the change sentence and request identifiers to `POST /api/v1/report/adjust`. The [server](../../backend/app/adjust.py) requests classifications of [allowed spans](../../shared/adjust.json). The [browser](../../frontend/src/studio/Adjustment.tsx) checks the request and source again. Try disabling the model or cancelling analysis, then retry or choose directly with the input intact.
 - Changing conditions during [delivery](../../frontend/src/studio/Delivery.tsx) stops the PDF worker. The [print data](../../frontend/src/studio/handout.ts) excludes measurements, raw text and earlier proposals. Retry the same edition if generation fails. The Korean PDF contains selectable text and lacks accessibility tags.
-- Use **상담 응답으로 돌아가기** to update symptoms or restrictions. For a suspected emergency in Korea, call 119 immediately. Phrase detection is limited. [Holds and sources](intake.md) · [Stale replies and interrupted downloads](../../frontend/tests/intake.spec.ts)
+- Use **상담 응답으로 돌아가기** to update symptoms or restrictions. For a suspected emergency, call an ambulance immediately. Phrase detection is limited. [Holds and sources](intake.md) · [Stale replies and interrupted downloads](../../frontend/tests/intake.spec.ts)
 
 ```sh
 npm --prefix frontend run build

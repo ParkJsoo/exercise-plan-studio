@@ -16,7 +16,7 @@
 
 ## 중단과 정정
 
-- 응급 상황이 의심되면 입력을 멈추고 한국에서는 즉시 119에 연락하세요. 직접 운전하지 마세요. 갑작스러운 한쪽 힘 빠짐이나 말 이상은 방금 호전됐어도 즉시 대응하세요. [질병관리청 뇌졸중](https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=5495) · [일과성 허혈 발작](https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=2607) · [급성 심근경색증](https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=6770) · [NHS 실신](https://www.nhs.uk/symptoms/fainting/)
+- 응급 상황이 의심되면 입력을 멈추고 즉시 구급차를 요청하세요. 직접 운전하지 마세요. 갑작스러운 한쪽 힘 빠짐이나 말 이상은 방금 호전됐어도 즉시 대응하세요. [질병관리청 뇌졸중](https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=5495) · [일과성 허혈 발작](https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=2607) · [급성 심근경색증](https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=6770) · [NHS 실신](https://www.nhs.uk/symptoms/fainting/)
 - 일부 명시적 부정이나 타인의 운동 제한은 누구에게 언제 해당하는지 다시 확인합니다. 미해결 경고는 그대로 남습니다. 같은 입력에 새 응급 신호가 있으면 긴급 안내를 먼저 확인하세요.
 - 문장 감지는 일부 표현을 놓치거나 잘못 구분할 수 있습니다. 운동 중 눈앞이 캄캄했던 일이 미평가 상태라면 걷기까지 보류하고 신속히 진료를 받도록 안내합니다. 증상을 재현하지 마세요. 진료 사실만으로 재개되지 않습니다. 과거 증상 확인이 가능한 경우에는 시점·의식 소실·동반 증상과 그에 대한 평가, 재개 범위·남은 제한·현재 상태·재발 여부를 확인하고 다시 선별합니다. 오입력이나 타인의 과거 이야기는 정정 이유와 본인 상태를 별도로 확인하세요.
 - [ACSM 선별 원칙](https://pubmed.ncbi.nlm.nih.gov/26473759/)을 참고했습니다. 알려진 심혈관·대사·신장 질환, 임신 등 별도 관리와 재활, 고강도 요청을 제외하는 것은 이 앱의 지원 정책입니다. 질환에 대한 운동 금지를 뜻하지 않습니다.

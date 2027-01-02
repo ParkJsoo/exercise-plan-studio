@@ -144,10 +144,10 @@ test('변경 구절, 상한과 독립 선택 보존, 미적용·원본 정보 �
   const after=checked(d,{...change.next,checked:true,picks:{월:both,금:both}});
   expect(changes(comparison(before),after).map(r=>r.day)).toEqual(['월','금']);
   const copy=JSON.stringify(handout(after,1,[]));
-  for(const token of ['82분','36분','90초','119','8회','다음 날']) {
+  for(const token of ['82분','36분','90초','즉시 구급차','8회','다음 날']) {
     expect(copy).toContain(token==='90초'?'1분 30초':token);
   }
-  for(const token of ['92분','분석','체지방','허벅지 근육','18.0','25.0','28.0','72.0','2026-',d.report.sheet,'아까'])
+  for(const token of ['119','92분','분석','체지방','허벅지 근육','18.0','25.0','28.0','72.0','2026-',d.report.sheet,'아까'])
     expect(copy).not.toContain(token);
   expect(readChange('금요일만 12분',d,s)?.next.picks).toEqual({월:s.picks.월});
   expect(readChange('월·금 20분은 취소하고 둘 다 12분이요. 두 동작 다 남겨 주세요.',d,{...s,rest:180})?.possible).toBe(false);

@@ -83,7 +83,7 @@ async function render(h:Handout) {
   doc.getPages().forEach((p,i)=>{
     page=p;
     box(38,792,519,1);
-    text('첫 주 운동안    /    적용 '+h.edition+'판    ·    증상이 있으면 중단하세요. 응급 의심 시 즉시 119',38,801,10,muted);
+    text('첫 주 운동안    /    적용 '+h.edition+'판',38,801,10,muted);
     text((i+1)+' / '+doc.getPageCount(),522,801,10,teal);
   });
   return doc.save();

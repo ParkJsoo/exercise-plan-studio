@@ -132,7 +132,7 @@ test('취소 불능 전송의 늦은 결과는 재시도·페이지 이동·새 
     if (action === '결과지 입력 수정') await page.getByText(/결과 해석 보기/).click();
     if (action === '문장으로 질문하기') {
       await page.getByRole('textbox',{name:/결과지에서 무엇/}).fill('지금 가슴이 눌려요');
-      await expect(page.getByRole('alert')).toContainText('119');
+      await expect(page.getByRole('alert')).toContainText('즉시 구급차');
       await page.getByText(/오입력 또는/).click();
       await button(page,'관심사와 질문 직접 선택').click();
       await ratio(page);

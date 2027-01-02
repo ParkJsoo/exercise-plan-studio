@@ -18,9 +18,8 @@
 .intake details label {display:block;margin:12px 0}
 .intake select {display:block;width:100%;margin-top:5px}
 .advice {border:1px solid #edc8b6;border-radius:12px;background:#fff3ec;padding:16px;margin:12px 0}
-.advice a {color:inherit}
-.advice b {font-size:19px}
-.advice p {margin:8px 0;font-weight:500}
+.advice b {display:block;font-size:19px;margin-bottom:var(--space-2)}
+.advice small {display:block;margin-top:var(--space-2)}
 .intake .quantity .entry {max-width:150px}
 .intake .quantity .entry input {max-width:100%}
 .report-line .quiet {margin-left:auto;font-size:var(--small);color:var(--accent)}

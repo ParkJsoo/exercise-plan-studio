@@ -34,7 +34,7 @@ async function negative(page: Page, count: number) {
 }
 
 async function correct(page: Page) {
-  await page.getByText(/잘못 알린 사실 정정|응급 안내가 오입력/).click();
+  await page.getByText(/잘못 알린 사실 정정|오입력 정정/).click();
   await button(page,'오입력·잘못 선택').click();
   await expect(button(page,/정정 반영/)).toBeDisabled();
   await page.getByLabel(/앞선 내용은/).check();
@@ -58,11 +58,11 @@ test('운동 전 확인의 급성 신호를 뒤로 가기로 우회하지 않는
   page.on('request',r => { if (r.method() === 'POST') calls++; });
   await report(page); await goal(page);
   await answer(page,'acute','있어요');
-  await expect(page.getByRole('alert')).toContainText('119');
+  await expect(page.getByRole('alert')).toContainText('즉시 구급차');
   await page.goBack();
   await expect(page.getByRole('alert')).toContainText('직접 운전하지 마세요');
   await page.reload();
-  await expect(page.getByRole('alert')).toContainText('119');
+  await expect(page.getByRole('alert')).toContainText('즉시 구급차');
   await finish(page);
   await expect(button(page,'내 결과지로 시작하기')).toBeVisible();
   expect(await page.evaluate(()=>sessionStorage.length)).toBe(0);
@@ -130,6 +130,7 @@ test('운동 도중 증상은 진료 사실만으로 풀리지 않고 재개 범
   await negative(page,6); await next(page);
   await answer(page,'past2','있었어요');
   await expect(page.getByRole('alert')).toContainText('신속히');
+  await expect(page.getByRole('alert')).not.toContainText(/119|구급차/);
   await page.getByText(/잘못 알린 사실/).click();
   await button(page,'과거 본인 증상').click();
   const proceed = button(page,/정정 반영/);
@@ -144,7 +145,7 @@ test('운동 도중 증상은 진료 사실만으로 풀리지 않고 재개 범
   await expect(field(page,'acute')).toBeVisible();
   await expect(button(page,/^다음$/)).toBeDisabled();
   await answer(page,'acute','있어요');
-  await expect(page.getByRole('alert')).toContainText('즉시 119');
+  await expect(page.getByRole('alert')).toContainText('즉시 구급차');
 });
 
 test('불확실·별도 관리·지원 밖을 구분하고 오선택 정정 후 재확인',async ({page}) => {
@@ -325,7 +326,7 @@ test('응답이 뒤집혀도 질문에 급성 표현을 추가한 뒤 분석 후
   }
   await box.fill('방금 갑자기 가슴이 눌려요');
   await page.evaluate(() => ['12분','20분'].forEach(t => window.dispatchEvent(new Event('deliver'+t))));
-  await expect(page.getByRole('alert')).toContainText('119');
+  await expect(page.getByRole('alert')).toContainText('즉시 구급차');
   await page.getByText(/오입력 또는/).click();
   await expect(box).toHaveValue('');
   await expect(page.locator('.suggestion,.ready')).toHaveCount(0);
@@ -406,6 +407,8 @@ test('첫 주 제안에서 시간 초과와 선택 변경을 대조하고 새 �
     await click('검사하고 첫 주 보기');
     await expect(result).toContainText('한 주 예상 · '+total);
     await expect(result).toContainText('중강도 목표 36분');
+    await expect(result).not.toContainText('119');
+    await expect(result).toContainText('평가와 재개 범위 확인 전에는 걷기도 보류');
   };
   await show(/의자 일어나기 2세트 .*벽 밀기 2세트/,'92분');
   await click('시간과 조합 다시 선택');
@@ -621,12 +624,12 @@ test('변경 문장에서 시점이 완성되면 보류, 그 뒤 긴급 표현�
   await box.pressSequentially('운동하다가 실신한 적이 있습니다');
   await expect(page.getByRole('alert')).toContainText('보류');
   await box.pressSequentially('. 방금 갑자기 한쪽 팔에 힘이 빠졌어요');
-  await expect(page.getByRole('alert')).toContainText('즉시 119');
+  await expect(page.getByRole('alert')).toContainText('즉시 구급차');
   await box.fill('목요일 12분');
-  await expect(page.getByRole('alert')).toContainText('즉시 119');
+  await expect(page.getByRole('alert')).toContainText('즉시 구급차');
   await expect(button(page,'로컬 모델로 변경 분석')).toHaveCount(0);
   await click('운동 상담 잠그고 확인하기');
-  await expect(page.getByRole('alert')).toContainText('즉시 119');
+  await expect(page.getByRole('alert')).toContainText('즉시 구급차');
   await finish(page);
 });
 
@@ -634,15 +637,15 @@ test('변경 입력의 긴급 신호는 뒤로 가기로 해제되지 않는다'
   const {click}=await adjustThursday(page);
   await click('문장으로 조건 바꾸기');
   await page.getByLabel(/바꿀 저항운동/).fill('지금 숨이 차');
-  await expect(page.getByRole('alert')).toContainText('즉시 119');
+  await expect(page.getByRole('alert')).toContainText('즉시 구급차');
   await page.goBack();
   await expect(page).toHaveURL(/plan\/adjust$/);
   await page.goto('/plan/options');
   await expect(page).toHaveURL(/plan\/adjust$/);
-  await expect(page.getByRole('alert')).toContainText('즉시 119');
+  await expect(page.getByRole('alert')).toContainText('즉시 구급차');
   await click('운동 상담 잠그고 확인하기');
-  await expect(page.getByRole('alert')).toContainText('즉시 119');
-  await page.getByText(/응급 안내가 오입력/).click();
+  await expect(page.getByRole('alert')).toContainText('즉시 구급차');
+  await page.getByText(/오입력 정정/).click();
   await expect(button(page,'과거 본인 증상')).toHaveCount(0);
   await finish(page);
 });
