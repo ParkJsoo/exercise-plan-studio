@@ -15,12 +15,15 @@ export function weeklyCheck(goal:Exclude<Goal,'rehab'>) {
     fitness:'운동 중 대화가 가능했는지와 실제 운동 시간을',
     body_composition:'실천한 운동일 수와 유산소 시간, 저항운동을 마친 정도를',
   }[goal];
-  return '매주 '+focus+' 확인하세요. 다음 운동 전까지 회복되지 않거나 불편이 남으면 해당 동작을 쉬고 담당자와 상의하세요. 여유가 있어도 분량 변경은 담당자와 정하세요.';
+  return '매주 '+focus+' 확인하세요. 다음 운동 전까지 회복되지 않거나 불편이 남으면 해당 동작을 쉬고 전문가와 상의하세요.';
 }
 
 export function standardProgression(plan:Plan) {
-  return plan.progression===defaultProgression ||
-    (plan.origin==='generated' && plan.goal!=='rehab' && plan.progression===weeklyCheck(plan.goal));
+  if(plan.progression===defaultProgression)return true;
+  if(plan.origin!=='generated' || plan.goal==='rehab')return false;
+  const current=weeklyCheck(plan.goal);
+  const prior=current.replace('전문가와 상의하세요.', '담당자와 상의하세요. 여유가 있어도 분량 변경은 담당자와 정하세요.');
+  return plan.progression===current || plan.progression===prior;
 }
 
 export class PlanInputError extends Error {

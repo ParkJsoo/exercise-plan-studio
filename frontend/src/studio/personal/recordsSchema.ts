@@ -3,7 +3,7 @@ import { topics } from '../bodyAdvice';
 import { conditional } from '../bodyChat/concerns';
 import { fields, planFields } from '../bodyChat/fields';
 import { confirmationTime, seoulDate, validDate } from '../dates';
-import { MAX_WORKSPACE_BYTES, storageSchema as s } from '../storage';
+import { MAX_RECORD_BYTES, storageSchema as s } from '../storage';
 import type { RecordEntry } from './records';
 
 const turn=s.object({
@@ -22,7 +22,7 @@ const week=s.object({age:s.number,checkedOn:s.short,plan:s.plan});
 const records=s.array(s.object({id:s.short,savedAt:s.short,session,week:s.optional(week)}),100);
 
 export function validate(input:unknown):RecordEntry[] {
-  const entries=records(input,{bytes:MAX_WORKSPACE_BYTES}) as RecordEntry[];
+  const entries=records(input,{bytes:MAX_RECORD_BYTES}) as RecordEntry[];
   const ids=new Set<string>();
   for(const {id,savedAt,session,week} of entries){
     const {body,turns,phase,answers,skipped}=session;

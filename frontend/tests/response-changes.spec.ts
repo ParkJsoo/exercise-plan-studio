@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {blankMember,finalizePlan,generatePlan,reviewIsCurrent,reviewPlan,type Member} from '../src/studio/model';
+import {blankMember,generatePlan,reviewIsCurrent,reviewPlan,type Member} from '../src/studio/model';
 import {doseOptions,type ResistanceRecord} from '../src/studio/resistanceDose';
 import {emptyResponse,responseHold,responseProposal} from '../src/studio/trainingResponse';
 
@@ -18,11 +18,11 @@ function scenario() {
   return {m,row};
 }
 
-test('건강 메모가 뒤늦게 보고한 새 통증과 악화를 초안·재검토·확정에서 대조한다',()=>{
+test('건강 메모가 뒤늦게 보고한 새 통증과 악화를 초안·재검토에서 대조한다',()=>{
   const {m,row}=scenario();
   const p=generatePlan(m,period.startDate,period.weeks);
   const initial=reviewPlan(m,p);
-  const previous=finalizePlan(m,p,initial,'합성');
+  expect(initial.findings.filter(f=>f.blocking)).toEqual([]);
   for (const value of ['맨몸 스쿼트 후 통증이 어제보다 심해졌습니다','맨몸 스쿼트 후 통증이 점점 심해집니다',
     '지난주부터 맨몸 스쿼트 후 통증이 점점 심해집니다','지난달부터 맨몸 스쿼트 후 통증이 계속 악화되고 있습니다',
     '지난주 이후 맨몸 스쿼트 후 새로 무릎 통증을 호소합니다',
@@ -36,12 +36,10 @@ test('건강 메모가 뒤늦게 보고한 새 통증과 악화를 초안·재�
     expect(reviewIsCurrent(initial,m,p)).toBe(false);
     const review=reviewPlan(m,p);
     expect(review.findings.some(f=>f.blocking && f.detail.includes('통증 변화')),value).toBe(true);
-    expect(()=>finalizePlan(m,p,{...review,findings:[]},'합성'),value).toThrow();
   }
-  expect(previous.member.health.value).toBe('합성 관찰');
 });
 
-test('가정·부정 문구만으로 합의한 시작량의 확정을 막지 않는다',()=>{
+test('가정·부정 문구만으로 합의한 시작량 적용을 막지 않는다',()=>{
   const {m,row}=scenario();
   for(const value of ['통증이 점점 심해진다면 즉시 중단','통증이 어제보다 심해지지는 않았습니다',
     '새로 무릎 통증을 호소한 적 없습니다','새로 무릎 통증을 호소한 적이 없습니다',
@@ -50,7 +48,8 @@ test('가정·부정 문구만으로 합의한 시작량의 확정을 막지 않
     m.health.value=value;
     expect(responseProposal(m,row,period).kind,value).toBe('maintain');
     const plan=generatePlan(m,period.startDate,period.weeks);
-    expect(finalizePlan(m,plan,reviewPlan(m,plan),'합성').plan.sessions,value).toHaveLength(4);
+    expect(reviewPlan(m,plan).findings.filter(f=>f.blocking),value).toEqual([]);
+    expect(plan.sessions,value).toHaveLength(4);
   }
 });
 
@@ -69,7 +68,8 @@ test('비교 표현만으로 조건·부정·이전 기록·다른 운동에 새
   m.health.confirmedAt='2026-12-13';
   expect(responseProposal(m,row,period).kind).toBe('maintain');
   const p=generatePlan(m,period.startDate,period.weeks);
-  expect(finalizePlan(m,p,reviewPlan(m,p),'합성').plan.sessions).toHaveLength(4);
+  expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
+  expect(p.sessions).toHaveLength(4);
   row.response!.pain='worse';
   expect(responseProposal(m,row,period).kind).toBe('hold');
 });

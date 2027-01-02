@@ -20,8 +20,8 @@ function setting(ex:Exercise) {
   if (ex.cardId==='push-up') return '지지면 높이를 맞추세요.';
   if (ex.equipment==='맨몸') return '추가 중량 없이 동작 범위를 맞추세요.';
   if (ex.equipment==='밴드') return '확인한 고정점에서 밴드 장력을 맞추세요.';
-  if (ex.equipment.includes('머신')) return '좌석과 가동 범위를 맞춘 뒤 담당자와 가벼운 중량부터 확인하세요.';
-  return '담당자와 부하를 정하고 확인한 장비 설정을 유지하세요.';
+  if (ex.equipment.includes('머신')) return '좌석과 가동 범위를 맞춘 뒤 가벼운 중량부터 확인하세요.';
+  return '부하를 확인하고 확인한 장비 설정을 유지하세요.';
 }
 
 export function goalDose(ex:Exercise,goal:Goal,familiar:boolean) {

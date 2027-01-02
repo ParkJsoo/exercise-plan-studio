@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { blankMember, emptyPlan, finalizePlan, makeExercise, reviewPlan, type Member } from '../src/studio/model';
+import { blankMember, emptyPlan, makeExercise, reviewPlan, type Member } from '../src/studio/model';
 import { doseOptions, matchesMovementRestriction, matchesRecord, type ResistanceRecord } from '../src/studio/resistanceDose';
 import { emptyResponse, responseHold } from '../src/studio/trainingResponse';
 
@@ -34,7 +34,7 @@ test('머신 별칭은 새 통증·미회복 보류를 유지하고 합의량이
   for(const [id,...names] of aliases) {
     const {m,ex,plan,session,row}=setup(id);
     expect(matchesRecord(row,session,ex)).toBe(true);
-    finalizePlan(m,plan,reviewPlan(m,plan),'합성');
+    expect(reviewPlan(m,plan).findings.filter(f=>f.blocking)).toEqual([]);
     for(const name of names) {
       ex.name=name;
       expect(matchesRecord(row,session,ex),name).toBe(false);
@@ -44,7 +44,6 @@ test('머신 별칭은 새 통증·미회복 보류를 유지하고 합의량이
         expect(responseHold(m,'custom',name,ex.equipment),name).toBeTruthy();
         const review=reviewPlan(m,plan);
         expect(review.findings.some(f=>f.blocking && f.status==='conflict' && f.title.includes('수행 반응')),name).toBe(true);
-        expect(()=>finalizePlan(m,plan,{...review,findings:[]},'합성'),name).toThrow();
       }
       Object.assign(row.response!,{pain:'none',recovery:'ready'});
     }
@@ -61,10 +60,9 @@ test('동일 머신 별칭의 세트 상한은 합산하고 다른 머신은 분
       ex.name=name;
       const review=reviewPlan(m,plan);
       expect(review.findings.some(f=>f.blocking && f.title.includes('세트 상한') && f.detail.includes('4세트')),name).toBe(true);
-      expect(()=>finalizePlan(m,plan,review,'합성'),name).toThrow();
     }
     session.exercises[0]=makeExercise(id===chest?'machine-leg-press':chest);
-    finalizePlan(m,plan,reviewPlan(m,plan),'합성');
+    expect(reviewPlan(m,plan).findings.filter(f=>f.blocking)).toEqual([]);
   }
 });
 

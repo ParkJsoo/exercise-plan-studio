@@ -1,6 +1,6 @@
 import { useModalDialog } from './ui/useModalDialog';
 import { useUnsavedChanges } from './ui/useUnsavedChanges';
-import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, FilePlus2, MessagesSquare, X } from 'lucide-react';
 import { ChatComposer } from './chat/ChatComposer';
 import { BodyInput } from './BodyInput';
@@ -9,6 +9,7 @@ import { localDevice } from './consultationHttp';
 import { source } from './bodyAdvice';
 import { nextField } from './bodyChat/interview';
 import { ExercisePanel } from './bodyChat/ExercisePanel';
+import { SaveSummary } from './personal/SaveSummary';
 import {storageKey, type PersonalWeek} from './personal/records';
 import type {WeekPanel} from './personal/WeekPanel';
 import { asksForWeek, initial as emptySession, type Session } from './bodyChat/session';
@@ -23,13 +24,13 @@ type Props = {
   prompt?:string;
   initial?:Session;
   initialWeek?:PersonalWeek;
-  renderActions?:(session:Session,chooseAnswers:Ref<()=>void>)=>ReactNode;
+
 };
 
-export function BodyChat({close,start,prompt,initial,initialWeek,renderActions}:Props) {
+export function BodyChat({close,start,prompt,initial,initialWeek}:Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const chat = useRef<HTMLDivElement>(null);
-  const chooseAnswers=useRef<()=>void>(null);
+
   const back = useRef<HTMLButtonElement>(null);
   const [editing,setEditing] = useState(!initial && start==='measure');
   const [weekView,setWeekView]=useState<{Panel:typeof WeekPanel}>();
@@ -65,7 +66,7 @@ export function BodyChat({close,start,prompt,initial,initialWeek,renderActions}:
   },[session,editing,busy,status,welcome,ai,retry]);
 
   const savedWeek=lastSave?.session===session?lastSave.week:undefined;
-  const complete=!!renderActions && exercise && !busy && !session.pending && !session.editing &&
+  const complete=exercise && !busy && !session.pending && !session.editing &&
     (done || !nextField(session)) && Object.keys(session.answers).length>0;
   const ready=complete && !input.trim();
   const prior=useRef(turns.at(-1));
@@ -115,14 +116,14 @@ export function BodyChat({close,start,prompt,initial,initialWeek,renderActions}:
     <div className="bc-head">
       <h2>{exercise ? '운동 상담' : '체성분 상담'}</h2>
       <div className="bc-tools">
-        {!editing && !busy && renderActions?.(session,chooseAnswers)}
+        {!editing && !busy && <SaveSummary session={session}/>}
         <button type="button" className="bc-close" aria-label="상담 닫기" onClick={leave}><X size={22} aria-hidden="true"/></button>
       </div>
     </div>
     <div hidden={!editing} className="bc-editor">
       <button type="button" ref={back} onClick={()=>setEditing(false)}>← 질문으로 돌아가기</button>
-      <BodyInput self value={body} onChange={value=>{changeBody(value);if (value) setEditing(false);}}
-        onSkip={()=>setEditing(false)} onDraftChange={setDirty} onInvalidate={()=>{}}/>
+      <BodyInput value={body} onChange={value=>{changeBody(value);if (value) setEditing(false);}}
+        onSkip={()=>setEditing(false)} onDraftChange={setDirty}/>
     </div>
     {!editing && <>
       <div className="bc-measure">
@@ -154,7 +155,7 @@ export function BodyChat({close,start,prompt,initial,initialWeek,renderActions}:
             <button type="button" className="bc-continue" disabled={planning} aria-haspopup="dialog" onClick={()=>setPlanning(true)}>
               {planning?'계획 여는 중…':savedWeek?'내 계획 열기':'내 계획 만들기'}
             </button>
-            <button type="button" aria-haspopup="dialog" onClick={()=>chooseAnswers.current?.()}>계획 상담에 쓸 답변 고르기</button>
+
           </>}
           {done ? <button type="button" onClick={resume}>대화 이어가기</button> : <>
             {!exercise && !held && button('운동 상담 이어가기')}

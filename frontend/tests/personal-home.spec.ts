@@ -14,7 +14,7 @@ function controls(page:Page) {
   return {click,chat,password,unlock,close};
 }
 
-test('개인 홈에서 상담 도구와 상담을 분리하고 예시 질문은 한 번만 보낸다',async({page})=>{
+test('이전 주소도 개인 홈으로 열리고 예시 질문은 한 번만 보낸다',async({page})=>{
   const {click,chat,close}=controls(page);
   const requests:string[]=[];
   page.on('request',req=>requests.push(req.url()));
@@ -29,9 +29,9 @@ test('개인 홈에서 상담 도구와 상담을 분리하고 예시 질문은 
   expect(requests.some(url=>/\/api\/|\/Studio-/.test(url))).toBe(false);
   await click('상담 기록');
   await expect(page.getByText('아직 저장한 기록이 없어요')).toBeVisible();
-  await page.getByRole('link',{name:'상담 도구'}).click();
-  await expect(page.getByRole('heading',{name:'작업 선택'})).toBeVisible();
-  await page.getByRole('link',{name:'개인 상담 홈'}).click();
+  await expect(page.getByRole('link',{name:'상담 도구'})).toHaveCount(0);
+  await page.goto('/?view=tools');
+  await expect(page.getByRole('heading',{name:'작업 선택'})).toHaveCount(0);
   await expect(page.getByRole('button',{name:'체성분 상담 시작'})).toBeVisible();
 });
 
@@ -44,7 +44,7 @@ for(const width of [390,834,1366])test(width+'px · 결과지 건너뛰기와 �
   await expect(chat.getByRole('log')).toBeFocused();
   await click('상담 닫기');
   await click('운동계획 상담 바로 시작');
-  await expect(chat).toContainText('전문가와 함께 계획');
+  await expect(chat).toContainText('일주일 계획을 만들어요');
   await expect(chat.getByRole('textbox',{name:/운동 상담 답변/})).toBeVisible();
   for(const answer of ['체력 키우기','생활 속 걷기','집','20분','운동 처음'])await click(answer);
   await chat.getByLabel('체성분 질문').fill('장소는 야외로 바꾸고 시간은 30분으로 해줘');
@@ -60,13 +60,8 @@ for(const width of [390,834,1366])test(width+'px · 결과지 건너뛰기와 �
   await expect(summary).toContainText('야외');
   await expect(summary).toContainText('20분');
   await expect(summary).not.toContainText('30분');
-  await summary.getByLabel('장소 함께 보기').uncheck();
-  await click('전문가와 함께 보기');
-  const selected=page.getByRole('dialog',{name:'전문가와 함께 보기'});
-  await expect(selected).toContainText('다음 단계는 전문가가 진행해요');
-  await expect(selected).not.toContainText('야외');
-  await expect(selected).toContainText('20분');
-  expect(await selected.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await expect(summary.getByRole('button',{name:/전문가|함께 보기/})).toHaveCount(0);
+  expect(await summary.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await click('요약 닫기');
   await close();
 });
@@ -85,14 +80,9 @@ test('확인한 수치와 보류 상태를 선택 저장하고 잠금, 재개, �
   await click('질문 보내기');
   await click('요약·저장');
   const summary=page.getByRole('dialog',{name:'상담 요약'});
-  await expect(summary.getByText(/회원용 계획과 PDF에도 표시/)).toBeVisible();
-  await expect(summary.getByLabel('측정일과 확인한 수치도 함께 보기')).not.toBeChecked();
-  await click('전문가와 함께 보기');
-  const review=page.getByRole('dialog',{name:'전문가와 함께 보기'});
-  await expect(review).toContainText('운동 상담 보류');
-  await expect(review).not.toContainText('24 %');
-  await expect(review).not.toContainText('의료진이 운동을 제한했어요');
-  await click('내 요약으로 돌아가기');
+  await expect(summary).toContainText('운동 상담 보류');
+  await expect(summary).toContainText('24 %');
+  await expect(summary.getByRole('checkbox')).toHaveCount(0);
   await password();
   await page.getByLabel('비밀번호 확인').fill(secret+'x');
   await click('이 브라우저에 저장');
@@ -110,7 +100,7 @@ test('확인한 수치와 보류 상태를 선택 저장하고 잠금, 재개, �
   await unlock();
   await expect(page.getByRole('article')).toContainText('24 %');
   await click('내 운동');
-  await expect(page.getByText(/상담 도구 → 저장한 운동계획/)).toBeVisible();
+  await expect(page.getByText(/상담 도구/)).toHaveCount(0);
   await expect(page.getByRole('article')).toHaveCount(0);
   await unlock();
   await expect(page.getByRole('article')).toContainText('운동 상담 보류');

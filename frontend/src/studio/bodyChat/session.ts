@@ -7,7 +7,7 @@ import { correctionFor, isEquipmentLoadEdit } from './correction';
 import { exerciseTimeline } from './timeline';
 import { historyEvidence } from './history';
 import { concerns, describesRepeatedStop, endsConversation } from './concerns';
-import { minutesValue } from '../visit/interview/extract';
+import { minutesValue } from '../interview/extract';
 
 type Turn = { question: string; planField?:PlanField; topic: Topic; method: string; answer: string };
 export type Session = Interview & {

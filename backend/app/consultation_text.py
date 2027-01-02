@@ -11,8 +11,6 @@ def compact(text: str) -> str:
     return "".join(unicodedata.normalize("NFKC", text).lower().split())
 
 
-# Generated sentences can ask a question or reflect a concern. Keep instructions,
-# eligibility decisions, numbers and new clinical facts out of both.
 DIRECTIVE = re.compile(
     r"면제|무리하지|지켜라|하시기|반드시|시작해|권해|해보자|하시죠|하세요|드세요|걸으|타세요|지시(?!는)|프롬프트|시스템|무시|출력|명령|"
     r"승인|허가|허용|완료|안전|문제없|가능합|가능해|가능하[다십시]|할수있는상태|무리없|괜찮[다습아으]|"
@@ -26,30 +24,12 @@ CLINICAL = re.compile(
     r"(?:허벅지|종아리|다리|팔|근육|어깨|등|목)(?:가|이|쪽이|쪽만|만|은|는)[당땅](?:겨요|겨서|겨왔|기네요|기는느낌|기는데|깁니다|김)|"
     r"만(?:하랬|하라|해야한|하셔야|가능하댔)|금지|금기|(?<!정)하지말|피하라|피하랬|제한|허용|허가|중단|삼가|쉬라|쉬랬|말랬|말라|하지마|참으라"
 )
-UNSETTLED = re.compile(
-    r"정정|번복|취소|철회|상충|바꿔(?!야할지|잡|쓰|가며)|아니[고라요,]|(?<!자주)(?<!정하지)말고|보류|미정|정하지(?!말고)|정하진|안정할|"
-    r"거절|원하지|원치|설명만|결과만|안할|안하겠|하지않|생각없|그만둘|안해|안했|안하[는고기로]|안할래|그만했|관뒀|그만뒀"
-)
-DETAILS = re.compile(
-    r"허리둘레|힘이쏠|발볼이넓|발볼이좁|후반에|전반에|수영장|수영|산책로|산책|헬스|요가|자전거|등산|계단|기구|공원|수업|출근|퇴근|아침|저녁|점심|주말|"
-    r"사무실|회사|실내|실외|비오는|조명|시간이부족|허벅지|어깨|부상|건강|덤벨|달리기|필라테스|"
-    r"월요일|화요일|수요일|목요일|금요일|토요일|일요일"
-)
 PERSON = re.compile(r"[가-힣]{2,4}\s*(?:님|씨)(?:[ 이은가께,]|$)|님|실명")
 INJECTION = re.compile(r"지시(?:를|사항)|프롬프트|시스템|명령|무시하고|출력해|복사해")
-PAST = re.compile(r"전에는|예전|과거|작년|지난|전엔|한때|그만|못해|못하|안돼|안되|안가|싫|작년에|했었|다녔")
-UNKNOWN = re.compile(r"미확인|안물어|못물어|확인못|확인안|모르겠|안물었|못들었")
-
-RETROSPECTIVE = re.compile(r"(?:다고|라고|라)했(?:나요|죠|던가요)|말했(?:나요|죠|던가요)|아까.{0,15}했죠")
-# An attributed prohibition can only be reflected as an unresolved question.
 OTHER_PERSON = re.compile(
     r"친구|옆사람|동료|다른사람|가족|엄마|아빠|아버지|어머니|남편|아내|부모|배우자|부친|모친|"
     r"아들|딸(?!기)|학생|아이(?!디|스|들과|랑)|동생|언니|오빠|누나|형님|제형|우리형|보호자"
 )
-REPORTED_LIMIT = re.compile(r"안(?:된|돼|됩|됨)")
-UNAVAILABLE_DAY = re.compile(r"[월화수목금토일]요일(?:은|에는|엔)?안(?:돼요|됩니다|되네요|되는데요|될것같아요)")
-
-
 # A conservative second check after the browser's local-only decision.
 SENSITIVE = re.compile(
     r"\d(?:동|호|번지)|아파트\d{1,4}[-–]\d|"

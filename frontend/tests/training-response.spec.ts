@@ -1,6 +1,6 @@
 import { historyFixture } from './priorFixture';
 import {expect,test} from '@playwright/test';
-import {applyAlternative,blankMember,editPlan,generatePlan,finalizePlan,proposeAlternatives,reviewIsCurrent,reviewPlan,totals,type Member} from '../src/studio/model';
+import {applyAlternative,blankMember,editPlan,generatePlan,proposeAlternatives,reviewIsCurrent,reviewPlan,totals,type Member} from '../src/studio/model';
 import {doseOptions,type ResistanceRecord} from '../src/studio/resistanceDose';
 import {compatibleStart,emptyResponse,responseProposal,totalRepetitions,type TrainingResponse} from '../src/studio/trainingResponse';
 
@@ -41,8 +41,8 @@ for(const [name,patch,kind,sets,reps] of [
   expect(()=>generatePlan(m,day,2)).toThrow(/수행 반응/);
   row.start=suggestion.dose!;
   const plan=generatePlan(m,day,2);
-  const final=finalizePlan(m,plan,reviewPlan(m,plan),'합성 확인');
-  for(const session of final.plan.sessions){
+  expect(reviewPlan(m,plan).findings.filter(f=>f.blocking)).toEqual([]);
+  for(const session of plan.sessions){
     expect(session.exercises.find(e=>e.cardId===row.cardId)).toMatchObject({sets,reps,restSeconds:93});
     expect(session.exercises.find(e=>e.cardId==='bird-dog')).toMatchObject({sets:2,reps:6,restSeconds:60});
   }
@@ -66,7 +66,7 @@ test('수행 반응 · 새 통증·악화·미회복이 이전 합의와 기존 
   row.start={...row.observed};
   const p=generatePlan(m,day,1);
   const review=reviewPlan(m,p);
-  const old=finalizePlan(m,p,review,'합성');
+  expect(review.findings.filter(f=>f.blocking)).toEqual([]);
   for(const patch of [{pain:'new'},{pain:'worse'},{recovery:'not_ready'}] as const) {
     Object.assign(response,{pain:'none',recovery:'ready'},patch);
     expect(reviewIsCurrent(review,m,p)).toBe(false);
@@ -80,16 +80,15 @@ test('수행 반응 · 새 통증·악화·미회복이 이전 합의와 기존 
         }
       });
       expect(reviewPlan(m,next).findings.some(f=>f.blocking && f.title.includes('수행 반응'))).toBe(true);
-      expect(()=>finalizePlan(m,next,reviewPlan(m,next),'합성')).toThrow();
     }
     expect(proposeAlternatives(m,p,{scope:'week',week:0,goal:'유지',reason:'이동'})).toEqual([]);
-    expect(old.plan.sessions[0].exercises.find(e=>e.cardId===row.cardId)).toMatchObject({reps:8});
+    expect(p.sessions[0].exercises.find(e=>e.cardId===row.cardId)).toMatchObject({reps:8});
     const other=editPlan(p,d=>{for(const s of d.sessions)s.exercises=s.exercises.filter(e=>e.cardId!==row.cardId);});
     expect(reviewPlan(m,other).findings.some(f=>f.title.includes('수행 반응'))).toBe(false);
   }
 });
 
-test('수행 반응 · 임의 증량·짧은 휴식·쪼개기·정보 수정 후 과거 계획 재확정을 막는다',()=>{
+test('수행 반응 · 임의 증량·짧은 휴식·쪼개기·정보 수정 후 기존 초안의 충돌을 검사한다',()=>{
   const {m,row,response}=setup({rpe:8});
   row.start={...row.observed};
   expect(()=>generatePlan(m,day,2)).toThrow(/선택한 시작량/);
@@ -101,10 +100,10 @@ test('수행 반응 · 임의 증량·짧은 휴식·쪼개기·정보 수정 �
       if(change.duplicate)d.sessions[1].exercises.push({...ex,id:'second'});
       else Object.assign(ex,change);
     });
-    expect(()=>finalizePlan(m,next,reviewPlan(m,next),'합성')).toThrow();
+    expect(reviewPlan(m,next).findings.some(f=>f.blocking)).toBe(true);
   }
   response.checkedOn='2026-12-12';
-  expect(()=>finalizePlan(m,p,reviewPlan(m,p),'합성')).toThrow();
+  expect(reviewPlan(m,p).findings.some(f=>f.blocking)).toBe(true);
 });
 
 test('수행 반응 · 연속일 및 최근보다 많은 빈도, 최소 분량과 무응답을 구분한다',()=>{
@@ -226,22 +225,21 @@ test('수행 반응 · 새 초안의 해당 동작에만 동일 조건 확인을
   expect(generatePlan(m,day,1).sessions.flatMap(s=>s.exercises).every(e=>!e.load.includes('지난 수행'))).toBe(true);
 });
 
-test('수행 반응 · 수행 기록을 삭제하면 기존 안내로 재확정할 수 없고 직접 정정하면 복구된다',()=>{
+test('수행 반응 · 수행 기록을 삭제하면 기존 안내로 검토를 통과할 수 없고 직접 정정하면 복구된다',()=>{
   const {m,row}=setup(easy);
   row.start=responseProposal(m,row).dose!;
   const plan=generatePlan(m,day,1);
   m.trainingProfile!.resistanceRecords=[];
   const review=reviewPlan(m,plan);
   expect(review.findings.some(f=>f.blocking && f.exerciseFields?.includes('load'))).toBe(true);
-  expect(()=>finalizePlan(m,plan,review,'합성')).toThrow();
   const edited=editPlan(plan,draft=>{
     for(const s of draft.sessions)for(const e of s.exercises)
       if(e.cardId===row.cardId)e.load='추가 중량 없이 의자 높이를 직접 확인';
   });
-  expect(()=>finalizePlan(m,edited,reviewPlan(m,edited),'합성')).not.toThrow();
+  expect(reviewPlan(m,edited).findings.filter(f=>f.blocking)).toEqual([]);
 });
 
-test('수행 반응 · 두 회차의 기존 분량을 한 번에 한 회차씩 맞추고 남은 충돌은 확정 차단',()=>{
+test('수행 반응 · 두 회차의 기존 분량을 한 번에 한 회차씩 맞추고 남은 충돌은 재검토에서 차단',()=>{
   for(const order of [[0,1],[1,0]]){
     const {m,row,response}=setup();
     row.start={...row.observed};
@@ -255,7 +253,6 @@ test('수행 반응 · 두 회차의 기존 분량을 한 번에 한 회차씩 �
         goal:'합의량 반영',reason:'수행 후 반응'} as const;
       const findings=reviewPlan(m,p).findings;
       expect(findings.some(f=>f.blocking && f.sessionId===session.id && f.exerciseId===exercise.id)).toBe(true);
-      expect(()=>finalizePlan(m,p,reviewPlan(m,p),'합성')).toThrow();
       response.recovery='partial';
       expect(proposeAlternatives(m,p,request)).toEqual([]);
       response.recovery='ready';
@@ -265,7 +262,7 @@ test('수행 반응 · 두 회차의 기존 분량을 한 번에 한 회차씩 �
       expect(next.sessions[1-index]).toEqual(p.sessions[1-index]);
       p=next;
     }
-    expect(()=>finalizePlan(m,p,reviewPlan(m,p),'합성')).not.toThrow();
+    expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
   }
 });
 
@@ -285,12 +282,12 @@ test('수행 반응 · 같은 회차의 다른 운동이 어긋나도 하나씩 
     bird.response!.pain='new';
     expect(proposeAlternatives(m,plan,request)).toEqual([]);
     bird.response!.pain='none';
-    expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성')).toThrow();
+    expect(reviewPlan(m,plan).findings.some(f=>f.blocking)).toBe(true);
     const [option]=proposeAlternatives(m,plan,request);
     expect(option).toBeDefined();
     plan=applyAlternative(m,plan,option);
   }
-  expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성')).not.toThrow();
+  expect(reviewPlan(m,plan).findings.filter(f=>f.blocking)).toEqual([]);
 });
 
 test('피로만 높으면 세트와 반복 중 작은 변화 한 가지를 비교하고 기존 합의도 대조한다',()=>{
@@ -304,7 +301,7 @@ test('피로만 높으면 세트와 반복 중 작은 변화 한 가지를 비�
   for(const [sets,reps] of [[1,8],[2,7],[1,6]]){
     row.start={sets,reps,restSeconds:100};
     const plan=generatePlan(m,day,1);
-    expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성')).not.toThrow();
+    expect(reviewPlan(m,plan).findings.filter(f=>f.blocking)).toEqual([]);
   }
   for(const [sets,reps,restSeconds] of [[1,9,93],[2,8,93],[2,7,90]]){
     row.start={sets,reps,restSeconds};
@@ -348,9 +345,9 @@ test('한 번의 최근 수행보다 다음 주 합계가 커지는 감량은 �
   expect(()=>generatePlan(m,day,1)).toThrow(/24회.*16회/);
   row.start.reps=5;
   const plan=generatePlan(m,day,1);
-  expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성')).not.toThrow();
+  expect(reviewPlan(m,plan).findings.filter(f=>f.blocking)).toEqual([]);
   row.start.reps=8;
-  expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성')).toThrow();
+  expect(reviewPlan(m,plan).findings.some(f=>f.blocking)).toBe(true);
   row.performedOn='2026-11-27';
   expect(()=>generatePlan(m,day,1)).not.toThrow();
 });
@@ -379,9 +376,9 @@ test('8주간 네 목표의 합의량과 회복 정보 변경을 회차별로 �
       row.start=proposal.dose!;
       const plan=generatePlan(m,'2026-12-18',8);
       const review=reviewPlan(m,plan);
-      const final=finalizePlan(m,plan,review,'합성 대조',0,review);
-      expect(final.plan.sessions).toHaveLength(16);
-      for(const session of final.plan.sessions) {
+      expect(review.findings.filter(f=>f.blocking)).toEqual([]);
+      expect(plan.sessions).toHaveLength(16);
+      for(const session of plan.sessions) {
         const movement=session.exercises.find(ex=>ex.cardId===row.cardId);
         expect(movement).toMatchObject(row.start);
         if(goal==='fitness'||goal==='body_composition')expect(session.exercises.some(ex=>ex.kind==='aerobic')).toBe(true);
@@ -390,7 +387,7 @@ test('8주간 네 목표의 합의량과 회복 정보 변경을 회차별로 �
       }
       response.recovery='not_ready';
       expect(reviewIsCurrent(review,m,plan)).toBe(false);
-      expect(()=>finalizePlan(m,plan,review,'합성 대조',0,review)).toThrow();
+      expect(reviewPlan(m,plan).findings.some(f=>f.blocking)).toBe(true);
       expect(()=>generatePlan(m,'2026-12-18',8)).toThrow(/수행 반응/);
     }
   }

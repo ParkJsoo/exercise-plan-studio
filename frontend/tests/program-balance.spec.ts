@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {blankMember,daysBetween,finalizePlan,generatePlan,reviewPlan,sessionMinutes,totals,type Member,type Session} from '../src/studio/model';
+import {blankMember,daysBetween,generatePlan,reviewPlan,sessionMinutes,totals,type Member,type Session} from '../src/studio/model';
 
 const start='2026-12-16';
 function setup(goal:Member['goal'],days=[1,2,3]):Member {
@@ -23,7 +23,7 @@ test('주가 바뀌어도 연속일에는 이미 배치한 두 하체 패턴을 
       if(i && daysBetween(p.sessions[i-1].date,s.date)===1)
         expect(lifts(s).some(e=>lifts(p.sessions[i-1]).some(other=>other.purpose===e.purpose))).toBe(false);
     }
-    finalizePlan(m,p,reviewPlan(m,p),'합성');
+    expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
   }
 });
 
@@ -35,7 +35,7 @@ test('같은 목적의 시연 종목이 여러 개여도 보완할 목적 가짓
     if(prefer)m.exerciseChoices=[{cardId:'wall-push',kind:'prefer',from:'',to:''}];
     const p=generatePlan(m,start,4);
     expect(p.sessions.map(s=>lifts(s).length)).toEqual(Array(12).fill(2));
-    finalizePlan(m,p,reviewPlan(m,p),'합성');
+    expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
   }
 });
 
@@ -45,7 +45,7 @@ test('이전 주에 쓴 하체 동작이라도 당일 제외하면 다시 넣지
   const p=generatePlan(m,start,2);
   expect(lifts(p.sessions[1]).some(e=>e.cardId==='bridge')).toBe(true);
   expect(lifts(p.sessions[3]).map(e=>e.cardId)).toEqual(['machine-seated-row']);
-  finalizePlan(m,p,reviewPlan(m,p),'합성');
+  expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
 });
 
 test('같은 목적의 확인 운동을 선호로 교체할 때는 미시연 동작만 한 세트로 비교한다',()=>{
@@ -57,7 +57,7 @@ test('같은 목적의 확인 운동을 선호로 교체할 때는 미시연 동
     const p=generatePlan(m,start,2);
     expect(p.sessions.map(s=>lifts(s).find(e=>e.cardId==='wall-push')?.sets)).toEqual(Array(4).fill(sets));
     expect(lifts(p.sessions[0]).find(e=>e.cardId==='machine-seated-row')?.sets).toBe(2);
-    finalizePlan(m,p,reviewPlan(m,p),'합성');
+    expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
     ids.push('wall-push');
   }
 });

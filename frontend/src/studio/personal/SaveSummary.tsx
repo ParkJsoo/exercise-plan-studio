@@ -1,14 +1,12 @@
 import { useModalDialog } from '../ui/useModalDialog';
-import { PlanHandoff } from './PlanHandoff';
-import { useEffect, useImperativeHandle, useRef, useState, type ReactElement, type Ref } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X, Bookmark } from 'lucide-react';
 import type { Session } from '../bodyChat/session';
-import { fields, labels, type Field } from '../bodyChat/fields';
+import { fields, labels } from '../bodyChat/fields';
 import { metricName, measurementWarning } from '../bodyMeasurement';
 import { hasRecords, saveRecord, storageKey } from './records';
 
-export function Summary({session,view='all',selection}:{session:Session;view?:'all'|'body'|'exercise';
-  selection?:{hidden:Field[];toggle:(field:Field)=>void}}) {
+export function Summary({session,view='all'}:{session:Session;view?:'all'|'body'|'exercise'}) {
   const {body,answers,phase}=session;
   const warning=body && measurementWarning(body);
   return <>
@@ -21,9 +19,8 @@ export function Summary({session,view='all',selection}:{session:Session;view?:'a
       {body.conditions && <p>측정 조건 · {body.conditions}</p>}
     </>}
     {view!=='body' && phase!=='questions' && <>
-      {(!selection || view!=='exercise') && <h3>운동 상담에서 확인한 내용</h3>}
-      <dl>{fields.map(field=>answers[field] && <div key={field}><dt>{selection ? <label><input type="checkbox" aria-label={labels[field]+' 함께 보기'}
-          checked={!selection.hidden.includes(field)} onChange={()=>selection.toggle(field)}/>{labels[field]}</label> : labels[field]}</dt><dd>{answers[field]}</dd></div>)}</dl>
+      <h3>운동 상담에서 확인한 내용</h3>
+      <dl>{fields.map(field=>answers[field] && <div key={field}><dt>{labels[field]}</dt><dd>{answers[field]}</dd></div>)}</dl>
       {!!session.skipped.length && <p>나중에 확인 · {session.skipped.map(key=>labels[key]).join(', ')}</p>}
     </>}
     {phase==='held' && <p className="ph-warn">운동 상담 보류 · 증상과 운동 제한을 먼저 전문가와 확인하세요.</p>}
@@ -59,31 +56,12 @@ export function PasswordForm({action,submit,create=false,busy=false}:{
   </form>;
 }
 
-type SummaryView='summary'|'choose'|'review'|'prepare';
-
-export function SaveSummary({session,enter,chooseAnswers}:{chooseAnswers:Ref<()=>void>;session:Session;enter:(screen:ReactElement)=>void}) {
-  const [includeBody,setIncludeBody]=useState(false);
+export function SaveSummary({session}:{session:Session}) {
   const dialog=useRef<HTMLDialogElement>(null);
-  const [view,setView]=useState<SummaryView>();
-  const opened=!!view;
-  const review=view==='review'||view==='prepare';
-  const choosing=view==='choose';
+  const [opened,setOpened]=useState(false);
   const [saving,setSaving]=useState(false);
   const [saved,setSaved]=useState<Session>();
-  const [hidden,setHidden]=useState<Field[]>([]);
   const [external,setExternal]=useState(false);
-  function open(next:'summary'|'choose'){
-    setIncludeBody(false);
-    setHidden([]);
-    setExternal(false);
-    setView(next);
-  }
-  useImperativeHandle(chooseAnswers,()=>()=>open('choose'),[]);
-  function show(next:SummaryView){
-    setView(next);
-    dialog.current?.scrollTo(0,0);
-    dialog.current?.querySelector('h2')?.focus({preventScroll:true});
-  }
   useEffect(()=>{
     function storage(event:StorageEvent) {
       if(event.key===storageKey || !event.key) {
@@ -96,47 +74,17 @@ export function SaveSummary({session,enter,chooseAnswers}:{chooseAnswers:Ref<()=
   },[]);
   useModalDialog(dialog, opened);
   if(!session.turns.length && !session.body && !Object.keys(session.answers).length)return null;
-  const canReview=!session.pending && !session.editing && session.phase!=='questions' && Object.keys(session.answers).length>0;
-  const shared={...session.answers};
-  for(const field of hidden)delete shared[field];
   const question=session.turns.filter(turn=>turn.question && turn.topic!=='finish' && turn.topic!=='exercise').at(-1);
   return <>
-    <button type="button" onClick={()=>open('summary')} aria-haspopup="dialog"><Bookmark size={17} aria-hidden="true"/>요약·저장</button>
-    {opened && <dialog className="ph-summary" ref={dialog} aria-label={review?'전문가와 함께 보기':choosing?'계획에 쓸 답변':'상담 요약'} data-review={review} data-choosing={choosing}
-      onCancel={event=>{event.preventDefault();if(!saving)setView(undefined);}}>
-      <div className="ph-row"><h2 tabIndex={-1}>{review?'운동 상담 검토용':choosing?'계획에 쓸 답변':'상담 요약'}</h2>
-        <button type="button" aria-label="요약 닫기" disabled={saving} onClick={()=>setView(undefined)}><X size={20}/></button>
+    <button type="button" onClick={()=>{setExternal(false);setOpened(true);}} aria-haspopup="dialog"><Bookmark size={17} aria-hidden="true"/>요약·저장</button>
+    {opened && <dialog className="ph-summary" ref={dialog} aria-label="상담 요약"
+      onCancel={event=>{event.preventDefault();if(!saving)setOpened(false);}}>
+      <div className="ph-row"><h2>상담 요약</h2>
+        <button type="button" aria-label="요약 닫기" disabled={saving} onClick={()=>setOpened(false)}><X size={20}/></button>
       </div>
-      {review ? <>
-        <Summary session={{...session,answers:shared,skipped:[]}} view="exercise"/>
-        {includeBody && session.body && <p>{session.body.measuredOn} 측정 · {session.body.values.map(row=>
-          metricName(row.metric)+' '+row.value+row.unit).join(' · ')}</p>}
-        <p>선택한 항목만 보여요. 증상과 운동 제한은 전문가와 따로 확인해 주세요.</p>
-        <PlanHandoff autoStart={view==='prepare'} session={session} hidden={hidden} includeBody={includeBody} enter={enter}/>
-        <button type="button" onClick={()=>show(view==='prepare'?'choose':'summary')}>{view==='prepare'?'답변 다시 고르기':'내 요약으로 돌아가기'}</button>
-      </> : <>
-      {!choosing && question && <><h3>최근 질문</h3><p>{question.question}</p><p>{question.answer}</p></>}
-      {canReview && <p>{choosing?'전문가와 함께 볼 답변만 선택하세요.':'전문가와 함께 볼 답변을 고를 수 있어요.'} 직접 적은 수치나 개인정보도 함께 보여요.</p>}
-      <Summary session={session} view={choosing?'exercise':'all'} selection={canReview ? {hidden,toggle:field=>setHidden(old=>
-        old.includes(field)?old.filter(item=>item!==field):[...old,field])} : undefined}/>
-      {canReview && <>
-        {session.body && !measurementWarning(session.body) && <label className="ph-share-values">
-          <input type="checkbox" checked={includeBody} onChange={e=>setIncludeBody(e.target.checked)}/>
-          측정일과 확인한 수치도 함께 보기</label>}
-        {choosing && session.body && !measurementWarning(session.body) && <p>{session.body.measuredOn} 측정 · {session.body.values.map(row=>
-          metricName(row.metric)+' '+row.value+row.unit).join(' · ')}</p>}
-        {session.body && !measurementWarning(session.body) && <p>측정일과 수치를 선택하면 전문가와 만든 회원용 계획과 PDF에도 표시돼요.</p>}
-        {choosing ? <>
-          <p>선택한 답변은 전문가가 확인해요. 전체 상담을 개인 기록으로 남길 수도 있어요.</p>
-          {!Object.keys(shared).length && <p role="status">운동 답변을 하나 이상 선택해 주세요.</p>}
-          <button type="button" className="ph-primary" disabled={saving || !Object.keys(shared).length} onClick={()=>show('prepare')}>전문가와 운동계획 준비</button>
-          <button type="button" onClick={()=>show('summary')}>요약·저장</button>
-        </> : <>
-          <p>‘함께 보기’를 눌러도 개인 기록에 자동 저장되지 않아요.</p>
-          <button type="button" disabled={saving || !Object.keys(shared).length} onClick={()=>show('review')}>전문가와 함께 보기</button>
-        </>}
-      </>}
-      {!choosing && <><hr/>
+      {question && <><h3>최근 질문</h3><p>{question.question}</p><p>{question.answer}</p></>}
+      <Summary session={session}/>
+      <hr/>
       {session.pending || session.editing ? <p>수정 중인 답변을 확인하거나 취소한 뒤 저장해 주세요.</p> :
         saved===session ? <p role="status">이 브라우저에 저장했어요. 홈의 상담 기록에서 다시 열 수 있어요.</p> : <>
           <h3>개인 기록으로 저장</h3>
@@ -148,8 +96,6 @@ export function SaveSummary({session,enter,chooseAnswers}:{chooseAnswers:Ref<()=
             finally {setSaving(false);}
           }}/>
         </>}
-      </>}
-      </>}
     </dialog>}
   </>;
 }

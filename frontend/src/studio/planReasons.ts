@@ -77,7 +77,7 @@ function time({member,session,original}:Context) {
 
 function goal({member,plan,session,original}:Context) {
   const result=[`초안에 반영한 목표는 ‘${GOAL_LABELS[plan.goal]}’입니다.`];
-  if(member.goal!==plan.goal)result.push(`현재 회원 목표는 ‘${GOAL_LABELS[member.goal]}’입니다. 다시 검토해 주세요.`);
+  if(member.goal!==plan.goal)result.push(`현재 운동 목표는 ‘${GOAL_LABELS[member.goal]}’입니다. 다시 검토해 주세요.`);
   const lifts=session.exercises.filter(e=>e.kind==='resistance').length;
   const aerobic=session.exercises.some(e=>e.kind==='aerobic');
   if(original && !member.trainingProfile && lifts && aerobic)

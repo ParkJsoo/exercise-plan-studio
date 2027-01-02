@@ -6,7 +6,7 @@ import type { AllowedExercise, Card, Exercise, Kind, Member } from './types';
 
 export const machineCards = {
   legPress: { id: "machine-leg-press", name: "머신 레그 프레스", purpose: "하체 밀기", kind: "resistance",
-    equipment: "레그 프레스 머신", instructions: "좌석과 발판 위치를 맞추고 등을 지지한 상태에서 담당자가 확인한 범위로 발판을 밀어냅니다." },
+    equipment: "레그 프레스 머신", instructions: "좌석과 발판 위치를 맞추고 등을 지지한 상태에서 확인한 범위로 발판을 밀어냅니다." },
   hipThrust: { id: "machine-hip-thrust", name: "머신 힙 쓰러스트", purpose: "엉덩관절 펴기", kind: "resistance",
     equipment: "힙 쓰러스트 머신", instructions: "기구에 맞게 골반 패드와 발 위치를 조절하고 확인한 범위에서 엉덩관절을 펴는 동작을 연습합니다." },
   chestPress: { id: "machine-chest-press", name: "머신 체스트 프레스", purpose: "상체 밀기", kind: "resistance",
@@ -16,13 +16,13 @@ export const machineCards = {
 } satisfies Record<string, Card>;
 export const MACHINE_EQUIPMENT = Object.values(machineCards).map(card => card.equipment);
 export const CARDS: Card[] = [
-  { id: "squat", name: "맨몸 스쿼트", purpose: "하체 밀기", kind: "resistance", equipment: "맨몸", instructions: "발을 안정적으로 딛고 앉았다 일어납니다. 처음에는 발이 들리지 않고 반복할 수 있는 깊이를 담당자와 정합니다." },
-  { id: "chair-squat", name: "의자 앉았다 일어나기", purpose: "하체 밀기", kind: "resistance", equipment: "의자", instructions: "움직이지 않는 의자를 사용해 앉았다 일어납니다. 처음에 담당자와 의자 높이와 손으로 짚을 곳을 정한 후 같은 조건으로 반복합니다." },
+  { id: "squat", name: "맨몸 스쿼트", purpose: "하체 밀기", kind: "resistance", equipment: "맨몸", instructions: "발을 안정적으로 딛고 앉았다 일어납니다. 처음에는 발이 들리지 않고 반복할 수 있는 깊이로 움직입니다." },
+  { id: "chair-squat", name: "의자 앉았다 일어나기", purpose: "하체 밀기", kind: "resistance", equipment: "의자", instructions: "움직이지 않는 의자를 사용해 앉았다 일어납니다. 처음에 의자 높이와 손으로 짚을 곳을 정한 후 같은 조건으로 반복합니다." },
   { id: "goblet-squat", name: "덤벨 고블릿 스쿼트", purpose: "하체 밀기", kind: "resistance", equipment: "덤벨", instructions: "덤벨을 몸 가까이 유지하고 확인한 가동 범위에서 앉았다 일어납니다." },
   { id: "bridge", name: "힙 브리지", purpose: "엉덩관절 펴기", kind: "resistance", equipment: "맨몸", instructions: "발로 밀어 엉덩이 들기. 허리를 젖히지 않을 높이를 함께 정하세요." },
   { id: "dumbbell-hinge", name: "덤벨 힙 힌지", purpose: "엉덩관절 펴기", kind: "resistance", equipment: "덤벨", instructions: "중립을 유지할 수 있는 범위에서 엉덩이를 뒤로 보내고 일어납니다. 동작을 먼저 지도받습니다." },
   { id: "wall-push", name: "벽 밀기", purpose: "상체 밀기", kind: "resistance", equipment: "맨몸", instructions: "튼튼한 벽 짚고 팔 굽혀 펴기. 몸통은 곧게, 발 위치로 강도 조절." },
-  { id: "push-up", name: "지지 높이 조절 푸시업", purpose: "상체 밀기", kind: "resistance", equipment: "맨몸", instructions: "안정적인 지지면과 높이를 전문가가 선택하고 몸통을 유지하며 팔을 굽혔다 폅니다." },
+  { id: "push-up", name: "지지 높이 조절 푸시업", purpose: "상체 밀기", kind: "resistance", equipment: "맨몸", instructions: "안정적인 지지면과 높이를 확인하고 몸통을 유지하며 팔을 굽혔다 폅니다." },
   { id: "band-row", name: "밴드 로우", purpose: "상체 당기기", kind: "resistance", equipment: "밴드", instructions: "밴드와 고정점의 안전을 확인한 뒤 팔꿈치를 몸 뒤쪽으로 당깁니다." },
   { id: "dumbbell-row", name: "덤벨 로우", purpose: "상체 당기기", kind: "resistance", equipment: "덤벨", instructions: "몸을 안정적으로 지지하고 몸통을 돌리지 않습니다. 한 팔로 덤벨을 당겼다 내리면 하나로 셉니다. 좌우를 번갈아 합산합니다." },
   { id: "bird-dog", name: "버드독", purpose: "몸통 조절", kind: "resistance", equipment: "맨몸", instructions: "네발 기기에서 몸통을 안정적으로 유지합니다. 한쪽 팔 또는 다리를 뻗었다 돌아오면 하나로 셉니다. 좌우를 번갈아 합산합니다." },
@@ -40,15 +40,15 @@ export const CARDS: Card[] = [
   ...Object.values(machineCards),
   ...manualCards,
 ];
-const defaultAerobicIntensity = "대화가 가능한 노력으로 시작, 첫 수행에서 전문가 확인";
+const defaultAerobicIntensity = "대화가 가능한 노력으로 시작하고 첫 운동에서 호흡을 확인하세요.";
 const defaultMobilityIntensity = "편안한 범위에서 호흡이 가쁘지 않은 낮은 노력으로 수행";
 export const defaultLoads: Record<Kind, string> = {
-  resistance: "가벼운 부하로 동작을 확인한 뒤 목표 반복을 정확한 형태로 수행할 부하를 전문가가 선택합니다. 첫 세션 반응을 보고 조정합니다.",
+  resistance: "가벼운 부하로 동작을 확인하세요. 알맞은 부하가 불분명하면 전문가와 먼저 상의하세요.",
   aerobic: defaultAerobicIntensity,
   mobility: defaultMobilityIntensity,
 };
 export const defaultExerciseLoad = (kind: Kind): string => defaultLoads[kind];
-const defaultAdjustment = "새롭거나 악화되는 불편, 예상과 다른 반응이 있으면 해당 운동을 중단하고 담당자와 수행 범위를 재확인합니다.";
+export const defaultAdjustment = "새롭거나 악화되는 불편, 예상과 다른 반응이 있으면 해당 운동을 중단하고 전문가와 수행 범위를 재확인합니다.";
 
 export function makeExercise(cardId = "squat", tools?: ToolSettings): Exercise {
   const card = CARDS.find((candidate) => candidate.id === cardId);
@@ -57,8 +57,8 @@ export function makeExercise(cardId = "squat", tools?: ToolSettings): Exercise {
     equipment: card?.equipment ?? "맨몸", sets: kind === "resistance" ? 2 : null,
     reps: kind === "resistance" ? 8 : null, minutes: kind === "resistance" ? null : 5,
     restSeconds: kind === "resistance" ? 60 : 0,
-    intensity: kind === "aerobic" ? defaultAerobicIntensity : kind === "mobility" ? defaultMobilityIntensity : "시작 옵션: 자각적 노력 0~10 중 4~6, 첫 수행에서 전문가 확인",
-    load: card && toolKeys(card.equipment).length ? "확인한 장비 설정을 유지하고 바꾸기 전에 담당자와 다시 확인합니다." : defaultLoads[kind],
+    intensity: kind === "aerobic" ? defaultAerobicIntensity : kind === "mobility" ? defaultMobilityIntensity : "시작 강도는 자각적 노력 0~10 중 4~6입니다. 처음에는 체감 강도를 확인하세요.",
+    load: card && toolKeys(card.equipment).length ? "확인한 장비 설정을 유지하고 바꾸기 전에는 안전한 설정을 다시 확인하세요." : defaultLoads[kind],
     instructions: card?.instructions ?? "", adjustment: defaultAdjustment, sourceQuote: "",
     ...(everyday(cardId) ? {sets:null, reps:null, minutes:null, restSeconds:null, intensity:"", load:"", blockMinutes:null} : {}) };
 }
@@ -67,9 +67,14 @@ export function canExtendAerobicExercise(exercise: Exercise): boolean {
   if (exercise.kind !== "aerobic" || !["walk", "cycle"].includes(exercise.cardId) || exercise.sourceQuote.trim()) return false;
   const card = CARDS.find(item => item.id === exercise.cardId);
   // Individual instructions can prescribe a maximum duration which the numeric checks do not interpret.
+  // Older personal plans carry the original wording. Match the entire set
+  // so a different instruction or an individual limit still blocks extension.
+  const prior="대화가 가능한 노력으로 시작, 첫 수행에서 전문가 확인";
+  const original=exercise.intensity===prior && exercise.load===prior &&
+    exercise.adjustment==="새롭거나 악화되는 불편, 예상과 다른 반응이 있으면 해당 운동을 중단하고 담당자와 수행 범위를 재확인합니다.";
   return !!card && exercise.name === card.name && exercise.purpose === card.purpose && exercise.equipment === card.equipment &&
-    exercise.instructions === card.instructions && exercise.intensity === defaultAerobicIntensity &&
-    exercise.load === defaultLoads.aerobic && exercise.adjustment === defaultAdjustment;
+    exercise.instructions === card.instructions && (original || (exercise.intensity === defaultAerobicIntensity &&
+    exercise.load === defaultLoads.aerobic && exercise.adjustment === defaultAdjustment));
 }
 
 export function equipmentAvailable(member: Member, equipment: string): boolean {

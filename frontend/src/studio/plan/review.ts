@@ -25,18 +25,6 @@ export function reviewIsCurrent(review: Review | null, member: Member, plan: Pla
   return JSON.stringify(review.evidence) === JSON.stringify(expected);
 }
 
-// Historical records never become live recommendations. Compare only the
-// citations from a known release, using the original review date.
-export function citationHistory({member,plan,review}: import('./types').FinalizedPlan) {
-  if (!review.policyVersion.startsWith(POLICY_VERSION+'/'+edition.digest+'/')) return 'historical';
-  const time = new Date(review.reviewedAt);
-  if (!Number.isFinite(time.getTime())) return 'invalid';
-  const day = seoulDate(time);
-  const expected = evidenceRecord(planEvidence(member, plan, false, day));
-  return review.policyVersion === policyAt(day) && JSON.stringify(review.evidence) === JSON.stringify(expected)
-    ? 'matched' : 'invalid';
-}
-
 export function reviewPlan(member: Member, plan: Plan, bodyRevision = 0): Review {
   const findings: Finding[] = [];
   const add: AddFinding = (status, blocking, title, detail, location = {}) => {

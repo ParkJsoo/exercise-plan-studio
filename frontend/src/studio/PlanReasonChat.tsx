@@ -7,31 +7,24 @@ import { needsHealthReview } from './bodyChat/interview';
 import { classify } from './bodyAdvice';
 import { localDevice } from './consultationHttp';
 import { askReasons, canAskReasons, explainPlan, questionDays, type Context } from './planReasons';
-import { applicable, floorLabel } from './repeatConditions';
-import { appliedAnswer, type AppliedChange } from './appliedAnswers';
 import { planChange, type ChatChange } from './planChange';
 import { answerChange, startChanges, type Clarification } from './changeDialogue';
 import { conversationChange, type Proposal } from './conversationChange';
-import { GOAL_LABELS } from './plan/types';
 import { seoulDate } from './dates';
 import './planReasonChat.css';
 
 type Turn={days:number[]|null;question:string;lines:string[];source:string};
 const prompts=['왜 이 운동들인가요?', '왜 이 요일인가요?', '운동 시간을 줄여 줘'];
 
-export function PlanReasonChat(context:Context & {personal?:{ai:boolean;setAI:(enabled:boolean)=>void;hold:(question:string)=>void};today:string;bodyRevision:number;apply:(proposal:Proposal)=>boolean;applied?:AppliedChange;comparisonOpen:boolean;compare:(change:ChatChange)=>boolean}) {
-  const {plan,member,session,original,today,applied}=context;
+export function PlanReasonChat(context:Context & {personal:{ai:boolean;setAI:(enabled:boolean)=>void;hold:(question:string)=>void};today:string;bodyRevision:number;apply:(proposal:Proposal)=>boolean;comparisonOpen:boolean;compare:(change:ChatChange)=>boolean}) {
+  const {plan,member,session,original,today}=context;
   const [pending,setPending]=useState<ChatChange|'minutes'>();
   const [proposal,setProposal]=useState<Proposal>();
   const [ask,setAsk]=useState<Clarification>();
   const [originalRequest,setOriginalRequest]=useState('');
-  const [omit,setOmit]=useState<string[]>([]);
-  const repeat=pending && pending!=='minutes' && applicable(applied?.repeat,pending.objective)?applied?.repeat:undefined;
   const confirmation=useRef<HTMLDivElement>(null);
   const [text,setText]=useState('');
-  const [localAI,setLocalAI]=useState(false);
-  const ai=context.personal?.ai??localAI;
-  const setAI=context.personal?.setAI??setLocalAI;
+  const {ai,setAI}=context.personal;
   const [turns,setTurns]=useState<Turn[]>([]);
   const [notice,setNotice]=useState('');
   const {busy, pending: inFlight, cancel: abort, run, log}=useExplanation(turns);
@@ -43,7 +36,7 @@ export function PlanReasonChat(context:Context & {personal?:{ai:boolean;setAI:(e
     setPending(undefined);
     setNotice('');
     abort();
-  },[plan,member,session,original,today,applied,context.bodyRevision,abort]);
+  },[plan,member,session,original,today,context.bodyRevision,abort]);
   useLayoutEffect(()=>{if(context.comparisonOpen){
       setProposal(undefined);
       setAsk(undefined);
@@ -101,7 +94,7 @@ export function PlanReasonChat(context:Context & {personal?:{ai:boolean;setAI:(e
     let question=input.trim();
     if(!canSubmit(input) || inFlight())return;
     setNotice('');
-    if(context.personal){
+    {
       const topic=classify(question,null);
       const budget=/^(?:오늘은?(?:시간이)?|시간이|운동할시간이)?[1-9]\d{0,2}분밖에안(?:돼요?|됩니다)[.!]?$/.test(question.replace(/\s/g,''));
       const healthText=question.replace(/요일\s*회차/g,'요일의 회차');
@@ -128,13 +121,6 @@ export function PlanReasonChat(context:Context & {personal?:{ai:boolean;setAI:(e
     if(ask){clarify(question);return;}
     const changes=startChanges(context,question,context.bodyRevision);
     if(changes){showChanges(changes,question);return;}
-    const updated=applied && today===seoulDate() && appliedAnswer(applied,question);
-    if(updated){
-      setPending(undefined);
-      setTurns(previous=>[...previous.slice(-9),{question,days:[],lines:updated,source:'적용 전후 비교'}]);
-      setText('');
-      return;
-    }
     const direct=conversationChange(context,question,context.bodyRevision);
     if(direct){
       if(typeof direct==='string'){setNotice(direct);return;}
@@ -149,7 +135,6 @@ export function PlanReasonChat(context:Context & {personal?:{ai:boolean;setAI:(e
       if(!reply.change && !reply.askMinutes){setNotice(reply.message);return;}
       const turn:Turn={question,source:'변경 요청 · 적용 전',days:[],lines:[reply.message]};
       setTurns(previous=>[...previous.slice(-9),turn]);
-      setOmit([]);
       setPending(reply.change??'minutes');
       setText('');
       return;
@@ -183,11 +168,7 @@ export function PlanReasonChat(context:Context & {personal?:{ai:boolean;setAI:(e
       return;
     }
     try {
-      const selected=repeat && {
-        required:repeat.required.filter(r=>!omit.includes(r.key)),
-        floor:omit.includes('floor')?undefined:repeat.floor,
-      };
-      if(context.compare(selected?{...pending,repeat:selected}:pending))setPending(undefined);
+      if(context.compare(pending))setPending(undefined);
     } catch {
       setNotice('대안을 열지 못했어요. 조건을 확인하고 다시 시도해 주세요.');
     }
@@ -196,16 +177,10 @@ export function PlanReasonChat(context:Context & {personal?:{ai:boolean;setAI:(e
   return <section className="plan-reasons no-print" aria-label="계획 대화">
     <div className="reason-body" tabIndex={-1} role="group" aria-label="운동계획 상담">
       <div className="consultation-step">
-        <strong><MessageCircleQuestion size={20} aria-hidden="true"/>{applied?'변경한 계획이에요':'계획에 대해 묻거나 수정을 요청하세요'}</strong>
-        {!context.personal && <p>{GOAL_LABELS[plan.goal]} · {plan.weeks}주 계획{member.daysPerWeek!=null && ' · 주 '+member.daysPerWeek+'회 가능'}
-          {member.minutes!=null && ' · 회당 최대 '+member.minutes+'분'}</p>}
+        <strong><MessageCircleQuestion size={20} aria-hidden="true"/>계획에 대해 묻거나 수정을 요청하세요</strong>
       </div>
-      {(!context.personal || context.comparisonOpen || turns.length>0) && <p className="chat-context">{session.date || '날짜 미확인'} 회차
+      {(context.comparisonOpen || turns.length>0) && <p className="chat-context">{session.date || '날짜 미확인'} 회차
         {context.comparisonOpen?' · 먼저 열린 비교를 마쳐 주세요.':turns.length>0?' · 회차나 계획이 바뀌면 이전 답변은 지워져요.':''}</p>}
-      {applied && <div className="change-request">
-        <strong>초안에 적용한 변경 · 확정본은 별도 관리</strong>
-        <p>{applied.facts.difference}</p>
-      </div>}
       <div role="log" aria-label="운동계획 설명" ref={log}>
         {turns.map(({source,lines,question},i)=><div key={i}>
           <p className="reason-question">{question}</p>
@@ -243,38 +218,23 @@ export function PlanReasonChat(context:Context & {personal?:{ai:boolean;setAI:(e
         <strong>{session.date} · {pending==='minutes'?'목표 시간 입력':pending.scope==='week'?'선택한 회차가 속한 주':'선택한 회차만'}</strong>
         {pending!=='minutes' && <p>{context.comparisonOpen?'열어 둔 비교 조건을 보존했어요. 위의 대안 비교를 닫고 다시 시도하세요.':
           '대안을 선택해 적용하기 전까지 계획은 그대로예요.'}</p>}
-        {repeat && <fieldset className="repeat-conditions" disabled={context.comparisonOpen}>
-          <legend>이번에도 꼭 지킬 조건을 골라 주세요</legend>
-          <p>{pending && pending!=='minutes' && pending.objective==='shorten_session'
-            ? '새 목표는 '+pending.targetMinutes+'분 이내예요.':'이동량은 지금 일정에서 다시 계산해요.'}{' '}
-            체크를 빼면 이번 비교에서만 제외해요.</p>
-          {[...repeat.required.map(r=>({key:String(r.key),label:r.must})),
-            ...(repeat.floor?[{key:'floor',label:floorLabel(repeat.floor)}]:[])].map(({key,label})=>
-            <label key={key} className="check-line"><input type="checkbox" checked={!omit.includes(key)}
-              onChange={e=>setOmit(e.target.checked?omit.filter(k=>k!==key):[...omit,key])}/>{label}</label>)}
-        </fieldset>}
-        {applied?.repeat && pending!=='minutes' && !repeat &&
-          <p>변경 종류가 달라서 이전 비교 조건은 가져오지 않아요.</p>}
         <div className="button-row">
           {pending!=='minutes' && <button type="button" className="primary" disabled={context.comparisonOpen}
-            onClick={openComparison}>{repeat
-              ? omit.length===repeat.required.length+Number(!!repeat.floor)?'이전 조건 없이 비교':'선택한 조건으로 비교'
-              :'대안 비교 열기'}</button>}
+            onClick={openComparison}>대안 비교 열기</button>}
           <button type="button" onClick={()=>{
             setPending(undefined);
             setNotice('요청을 취소했어요. 계획은 그대로예요.');
           }}>요청 취소</button>
         </div>
-      </div> : <div className="reason-prompts">{(applied?['적용 후 뭐가 달라졌어?',...(applied.repeat?['다시 쓸 조건은?']:[]),'양보한 점은?','주간 합계는?']:prompts).map(prompt=>
+      </div> : <div className="reason-prompts">{prompts.map(prompt=>
         <button type="button" key={prompt} disabled={busy || !!text.trim()} onClick={()=>{setText(prompt);void submit(prompt);}}>{prompt}</button>)}
       </div>}
-      {!context.personal && !applied && !pending && !proposal && !ask && !turns.length && <p>한 번에 여러 가지를 요청해도 돼요.</p>}
       {!ask && !proposal && localDevice() && <label className="check-line"><input type="checkbox" checked={ai}
         onChange={e=>{cancel();setAI(e.target.checked);}}/>이 기기의 AI로 설명 고르기</label>}
       {!ask && !proposal && ai && <p>설명 질문만 로컬 AI에 보내요. 이름이나 건강 정보는 빼 주세요. 숫자가 든 질문과 인식한 변경 요청은 여기서 처리해요.</p>}
       <ChatComposer label="운동계획 질문" value={text} busy={busy} disabled={!!proposal}
         hidden={!!proposal && !!originalRequest} status={notice} sendLabel="묻기" cancelLabel="취소"
-        placeholder={ask?ask.example:pending==='minutes'?'예) 15분':applied?'추가 질문이나 변경 요청':'예) 걷기 6분, 스쿼트 1세트'}
+        placeholder={ask?ask.example:pending==='minutes'?'예) 15분':'예) 걷기 6분, 스쿼트 1세트'}
         onSend={submit} onCancel={cancel} onChange={value=>{
           setProposal(undefined);
           if(!ask)setOriginalRequest('');

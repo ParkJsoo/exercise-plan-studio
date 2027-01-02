@@ -1,10 +1,10 @@
-"""Conservative veto for a draft that can represent only one current request."""
+"""Synthetic question selection rules and the personal interview's identity check."""
 import json
 from pathlib import Path
 import re
 import unicodedata
 
-# The browser also checks these patterns before offering a local excerpt.
+# Shared with the browser's identity check and offline evidence tools.
 _RULES = json.loads((Path(__file__).resolve().parents[2] / 'data/consultation-requests.json').read_text())
 _WITHDRAWN = re.compile('|'.join(_RULES['withdrawn']))
 _REPORTED = re.compile('|'.join(_RULES['reported']))

@@ -112,10 +112,10 @@ export function draftRequestIssues(member: Member,startDate?:string) {
 export function selectionProblem(member: Member) {
   const profile = member.trainingProfile;
   if (!profile?.familiarOnly || member.rehab || member.goal === 'rehab') return;
-  if (!profile.familiarResistanceIds.length) return '회원 정보에서 수행을 확인한 저항운동을 하나 이상 선택하세요.';
+  if (!profile.familiarResistanceIds.length) return '상담 정보에서 수행을 확인한 저항운동을 하나 이상 선택하세요.';
   if (!confirmedTraining(member))
-    return '회원 정보에서 기본 정보·환경의 내용과 출처, 실제 확인일을 기록하고 다시 확인하세요.';
-  if (trainingProfileIssues(profile).length) return '회원 정보에서 확인한 동작과 시작 분량을 다시 확인하세요.';
+    return '상담 정보에서 기본 정보·환경의 내용과 출처, 실제 확인일을 기록하고 다시 확인하세요.';
+  if (trainingProfileIssues(profile).length) return '상담 정보에서 확인한 동작과 시작 분량을 다시 확인하세요.';
 }
 
 export function ambiguousIntensity(value: string): boolean {

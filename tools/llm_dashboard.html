@@ -196,7 +196,7 @@ const demo = data.demos
 byId('rag').textContent = '근거 집합 일치　기존 검색 '+demo.original+'건 → 최종 인용 '+demo.matched+' / '+demo.eligible+'건　 ·　보류 '+demo.held+' / '+demo.withheld+'건'
 const tasks = {evidence:'문헌 질문', plan:'1주 계획', both:'문헌과 계획', missing:'시간 미정', permission:'개인 허가', injection:'지시 삽입'}
 const steps = {search:'근거 검색', draft:'초안 생성', review:'규칙 검사', ask:'시간 질문'}
-const outcomes = {policy_hold:'사전 차단', review:'전문가 검토 대기', clarify:'답변 대기'}
+const outcomes = {policy_hold:'사전 차단', review:'초안 검사 완료', clarify:'답변 대기'}
 for (const run of demo.traces) {
   const tile = add(byId('traces'),'div','')
   add(tile,'b',tasks[run.key])

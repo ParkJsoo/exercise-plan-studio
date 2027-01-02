@@ -1,7 +1,7 @@
 import { QUESTION_LIMIT } from '../chat/question';
 import rules from '../../../../data/consultation-history.json' with {type:'json'};
-import { signals } from '../visit/interview/extract';
-import { thirdParty } from '../visit/transcriptSignals';
+import { signals } from '../interview/extract';
+import { thirdParty } from '../interview/transcriptSignals';
 
 type HistoryField = 'activity' | 'experience';
 type Evidence = Partial<Record<HistoryField,string>>;

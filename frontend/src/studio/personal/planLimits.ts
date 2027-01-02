@@ -6,7 +6,7 @@ import { frequencyValue } from '../bodyChat/planAnswers';
 import type { Session } from '../bodyChat/session';
 import { choicePrompts } from '../exerciseChoicesModel';
 import { blankMember } from '../plan/member';
-import { minutesValue, signals } from '../visit/interview/extract';
+import { minutesValue, signals } from '../interview/extract';
 
 export function blocked(text:string) {
   // These exact answers describe absence only. They never establish clearance.

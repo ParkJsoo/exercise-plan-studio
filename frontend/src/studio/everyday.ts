@@ -102,7 +102,7 @@ export const impactCards: EverydayCard[] = [
     checks:[...supervision,'바닥이 평평하고 안정적이며 미끄럽지 않고 충격을 흡수','머리 위와 착지 지점 주변에 장애물 없음',
       '점프 허용 범위를 확인하고 준비운동 실시','통증이나 부종 없이 양발 착지와 멈추기를 직접 확인']},
 ];
-const suspensionChecks=[...supervision,'이 모델의 실내 시설 사용과 해당 회원의 하중 조건 확인',
+const suspensionChecks=[...supervision,'이 모델의 실내 시설 사용과 해당 본인의 하중 조건 확인',
   '시설 점검 기록과 제조사 지침에 맞는 전용 고정점·연결 방식',
   '줄·손잡이·연결부에 마모나 손상, 날카로운 접촉면 없음',
   '매회 시작 전 지도자가 연결과 하중을 점검하고 흔들리면 중지하기로 함',
@@ -122,7 +122,7 @@ export const facilityCards: EverydayCard[] = [
   {id:facilities.cane.id,name:'한점 지팡이 동반 직선 보행',english:'Accompanied straight walk with a fitted cane',purpose:'맞춤 보조기 보행',
     kind:'mobility',sideType:'cane',equipment:facilities.cane.equipment,units:1,compare:[],
     instructions:'동반자와 함께 확인한 지지 방법으로 출발해 표시선에서 멈춥니다.',
-    checks:['전문가가 개인에게 맞춘 지팡이와 높이·사용 측 확인','해당 회원의 지지 범위와 체중 부하 및 보행 방법 확인',
+    checks:['전문가가 개인에게 맞춘 지팡이와 높이·사용 측 확인','해당 본인의 지지 범위와 체중 부하 및 보행 방법 확인',
       '손잡이·잠금과 고무 팁 마모 여부 및 신발 확인','평탄하고 건조한 실내 직선 통로와 쉴 곳 확보',
       '동반자가 매번 곁에서 필요한 보조를 제공할 수 있음','정지와 쉬는 위치 및 다음 출발점 이동 지원 확인']},
   {id:facilities.water.id,name:'수중 난간 잡고 앞으로 걷기',english:'Supervised forward pool walk',purpose:'물속에서 걷기',
@@ -136,7 +136,7 @@ export const facilityCards: EverydayCard[] = [
   {id:facilities.dome.id,name:domeStance,english:'Supported dome stance',purpose:'양발 균형 유지',
     kind:'mobility',sideType:'dome',equipment:facilities.dome.equipment,support:'난간',units:1,compare:[],
     instructions:'지도자가 곁에 있을 때 난간을 잡고 돔에 오릅니다. 정한 간격으로 서서 유지한 뒤 난간을 잡은 채 내려옵니다.',
-    checks:['매회 지도자가 곁에서 직접 보조','제품 설명서와 회원의 사용·하중 조건 대조','돔이 위로 향하고 공기 주입 상태와 손상 여부 점검',
+    checks:['매회 지도자가 곁에서 직접 보조','제품 설명서와 본인의 사용·하중 조건 대조','돔이 위로 향하고 공기 주입 상태와 손상 여부 점검',
       '평평하고 건조한 바닥과 주변 여유 공간 확보','오르고 내릴 때까지 양손으로 고정 난간을 잡을 수 있음','눈을 뜨고 정한 간격으로 양발 지지와 내려오기 확인']},
 ];
 export const manualCards: EverydayCard[] = [
@@ -174,7 +174,7 @@ export function comparable(from: string, to: string) {
   const a = everyday(from), b = everyday(to);
   return (!a || a.compare.includes(to)) && (!b || b.compare.includes(from));
 }
-export const inventoryHint = '회원 정보에서 장소별 장비 관리를 시작한 뒤 장소를 확인하세요. 도구를 쓰면 규격과 수량도 등록하세요.';
+export const inventoryHint = '상담 정보에서 장소별 장비 관리를 시작한 뒤 장소를 확인하세요. 도구를 쓰면 규격과 수량도 등록하세요.';
 export const timingHint = '직접 입력한 총시간에는 준비·전환과 휴식이 포함됩니다. 나머지는 운동 전환 30초와 휴식을 더하고 저항운동은 반복당 3초로 계산합니다.';
 
 export const sideTimingHint = '실행량을 나누어 적은 운동은 입력한 동작·유지·휴식·준비·이동·보조 시간을 더합니다. 동시 동작은 한 번만 셉니다.';

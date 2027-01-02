@@ -6,11 +6,12 @@ import { firstWalk, type Session } from '../bodyChat/session';
 import {seoulDate} from '../dates';
 import {briefMinutes} from '../impactTotals';
 import {applyAlternative, proposeAlternatives} from '../plan/alternatives';
-import {defaultLoads} from '../plan/catalog';
+import { confirmDose, cues, dose, doseChanges } from './exerciseText';
+import { DownloadPlan } from './DownloadPlan';
 import {generatePlan} from '../plan/generate';
 import {reviewPlan} from '../plan/review';
 import {sessionMinutes} from '../plan/timing';
-import {GOAL_LABELS, type Alternative, type Exercise, type Member, type Plan} from '../plan/types';
+import {GOAL_LABELS, type Alternative, type Member, type Plan} from '../plan/types';
 import {conversationChange, type Proposal} from '../conversationChange';
 import type {ChatChange} from '../planChange';
 import {PlanReasonChat} from '../PlanReasonChat';
@@ -22,11 +23,6 @@ import './week.css';
 
 type Props={session:Session;saved?:PersonalWeek;onSave:(week:PersonalWeek)=>void;initial?:PersonalWeek;ai:boolean;setAI:(enabled:boolean)=>void;back:()=>void;onHold:(question:string)=>void};
 
-function dose(e:Exercise){
-  if(e.minutes!=null)return e.minutes+'분';
-  return e.sets+'세트 × '+e.reps+'회'+(e.sets!>1 && e.restSeconds ? ' · 휴식 '+e.restSeconds+'초':'');
-}
-
 function checkPlan(plan:Plan,member:Member){
   if(plan.goal!==member.goal || plan.sessions.length!==member.daysPerWeek ||
       plan.sessions.some(s=>sessionMinutes(s)>member.minutes! || member.availableWeekdays && !member.availableWeekdays.includes(isoWeekday(s.date))))
@@ -34,11 +30,6 @@ function checkPlan(plan:Plan,member:Member){
   const issue=reviewPlan(member,plan).findings.find(f=>f.blocking);
   if(issue)throw Error(issue.detail);
   return plan;
-}
-
-function cues(e:Exercise){
-  const load=e.equipment==='맨몸' && e.load===defaultLoads.resistance?'맨몸 운동 · 추가 중량 없음':e.load;
-  return [...new Set([e.instructions,e.intensity,load,e.adjustment].filter(Boolean))];
 }
 
 export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Props){
@@ -105,6 +96,8 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
     try{
       current();
       const plan=checkPlan(applyAlternative(member,week.plan,option),member);
+      if(!confirmDose(plan))return false;
+      current();
       setFirst(undefined);setUndo(week);setWeek({...week,plan});setChoices(undefined);
       setMessage(option.changed);setError('');
       return true;
@@ -127,6 +120,7 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
   }
   const plan=week?.plan;
   const row=plan?.sessions[index];
+  const changedDose=week && doseChanges(week.plan).length>0;
   const canEdit=member && week && plan && row && !hold && !first;
   const feedback=useRef<HTMLDivElement>(null);
   useLayoutEffect(()=>{
@@ -151,7 +145,7 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
     </div>:!week ? <form className="pw-setup" onSubmit={e=>{e.preventDefault();create();}}>
       <h3>일주일 계획을 만들어 볼까요?</h3>
       <p>{answers.goal} · {answers.place} · {answers.frequency} {answers.weekdays} · {answers.minutes} · {answers.equipment}</p>
-      <p>본인이 확인한 조건으로 만드는 성인용 초안이에요. 운동 허가나 전문가의 확정은 포함하지 않아요.</p>
+      <p>본인이 확인한 조건으로 만드는 성인용 초안이에요. 이 계획은 운동 허가를 대신하지 않아요.</p>
       <label>만 나이<input type="number" inputMode="numeric" min="18" max="120" required value={age}
         onChange={e=>{setAge(e.target.value);setError('');}} placeholder="나이를 적어 주세요"/></label>
       <fieldset>
@@ -164,8 +158,10 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
     </form> : plan && row ? <>
       <div className="pw-heading">
         <h3>{GOAL_LABELS[plan.goal]} · 1주 {plan.sessions.length}회</h3>
-        <p>개인 초안 · 전문가 확인 전 · 회당 최대 {answers.minutes}</p>
+        <p>개인 초안 · 회당 최대 {answers.minutes}</p>
       </div>
+      {changedDose && <p className="pw-dose-note">기본 분량보다 세트나 반복이 많거나 휴식이 짧아요. 적용한 분량과 단위를 확인하세요.</p>}
+      {canEdit && <DownloadPlan key={plan.revision} plan={plan} today={today}/>}
       <div className="pw-days" role="group" aria-label="회차 선택">
         {plan.sessions.map((s,i)=><button key={s.id} type="button" disabled={!!first} aria-pressed={index===i} onClick={()=>{
           if(index===i)return;
@@ -184,7 +180,7 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
       {undo && <button onClick={()=>{setWeek(undo);setUndo(undefined);setChoices(undefined);setMessage('직전 변경을 되돌렸어요.');setError('');}}><Undo2 size={16}/>변경 되돌리기</button>}
       {locked ? <div className="pw-day">
         <h3>저장한 계획이에요</h3>
-        <p>수정하려면 오늘도 불편한 증상과 운동 제한이 모두 없는지 확인해 주세요.</p>
+        <p>수정하거나 PDF를 받으려면 오늘도 불편한 증상과 운동 제한이 모두 없는지 확인해 주세요.</p>
         <button onClick={()=>{
           try{
             current();
@@ -201,7 +197,7 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
         <button onClick={()=>setFirst(undefined)}>원래대로 두기</button>
       </section>:member && <PlanReasonChat key={row.id} plan={plan} member={member} session={row} original={plan.revision===1} today={today}
         personal={{ai,setAI,hold:question=>{setHold(question);setChoices(undefined);setError('');}}} bodyRevision={0} comparisonOpen={!!choices} compare={compare} apply={p=>apply(p.option)}/> }
-      {choices && <section className="pw-day" aria-label="대안 비교">
+      {choices && <section className="pw-day pw-options" aria-label="대안 비교">
         <h3>{choices.length?'어느 쪽이 더 잘 맞나요?':'현재 조건에 맞는 대안이 없어요.'}</h3>
         {!choices.length && <p>시간이나 다른 운동을 요청하거나, 상담으로 돌아가 가능한 요일을 바꿔 보세요.</p>}
         {choices.map((option,i)=><div key={option.id}>

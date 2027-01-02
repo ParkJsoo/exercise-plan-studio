@@ -2,7 +2,7 @@ import { QUESTION_LIMIT } from '../chat/question';
 import rules from '../../../../data/consultation-history.json' with {type:'json'};
 import { aboutSomeoneElse } from './history';
 import { setting } from '../bodyAdvice';
-import { minutesValue, signals } from '../visit/interview/extract';
+import { minutesValue, signals } from '../interview/extract';
 
 type Schedule = { place?:string; minutes?:string; availability?:string };
 type Contrast = Schedule & { experience:string; activity?:string; barrier?:string };

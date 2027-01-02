@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {blankMember,editPlan,finalizePlan,generatePlan,reviewPlan,type Member,type Plan} from '../src/studio/model';
+import {blankMember,editPlan,generatePlan,reviewPlan,type Member,type Plan} from '../src/studio/model';
 import {doseOptions,type ResistanceRecord} from '../src/studio/resistanceDose';
 import {progressionConflict} from '../src/studio/progressionConflict';
 
@@ -57,7 +57,6 @@ for(const origin of ['generated','manual','imported'] as const)
       expect(reason,text).toContain(text.includes('세트')?'2세트 × 8회':'같은 부하');
       const review=reviewPlan(m,edited);
       expect(review.findings.some(f=>f.blocking && f.detail.includes(reason!)),text).toBe(true);
-      expect(()=>finalizePlan(m,edited,{...review,findings:[]},'합성'),text).toThrow();
     }
   });
 
@@ -77,7 +76,8 @@ test('일치·과거·검토·금지 안내와 다른 동작, 종전 세트 노�
       '머신 체스트 프레스는 3세트 × 10회로 진행하세요.','마지막 세트는 RPE 0~10 중 10까지 실시하세요.']){
     const edited=editPlan(plan,p=>{p.progression=text;});
     expect(progressionConflict(m,edited),text).toBeUndefined();
-    expect(finalizePlan(m,edited,reviewPlan(m,edited),'합성').plan.progression).toBe(text);
+    expect(reviewPlan(m,edited).findings.filter(f=>f.blocking),text).toEqual([]);
+    expect(edited.progression).toBe(text);
   }
 });
 
@@ -90,13 +90,12 @@ test('다른 운동의 안내도 합의한 동작을 명시한 경우에만 실�
       expect(progressionConflict(m,p),text).toContain('맨몸 스쿼트');
       const review=reviewPlan(m,p);
       expect(review.findings.some(f=>f.blocking && f.detail.includes('수행 설명')),text).toBe(true);
-      expect(()=>finalizePlan(m,p,{...review,findings:[]},'합성')).toThrow();
     }
     for(const text of ['5세트 × 15회로 진행하세요.','힙 브리지는 5세트 × 15회로 진행하세요.',
       '맨몸 스쿼트는 2세트, 8회로 진행하세요.']) {
       const p=editPlan(plan,d=>{d.sessions[0].exercises.find(e=>e.cardId===other)!.instructions=text;});
       expect(progressionConflict(m,p),text).toBeUndefined();
-      finalizePlan(m,p,reviewPlan(m,p),'합성');
+      expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
     }
   }
 });
@@ -129,7 +128,7 @@ test('같은 부하를 확인한 뒤 표에 붙인 짧은 증량 지시도 재�
     '지난주 무게 유지, 이번 주 중량 5kg 추가','이전 기록 확인 후 다음 주 중량 5% 증량','지난 회차 수행 기록 대비 무게 5kg 증량']) {
     const p=editPlan(plan,d=>{squat(d).load=load;});
     expect(progressionConflict(m,p),load).toContain('같은 부하');
-    expect(()=>finalizePlan(m,p,reviewPlan(m,p),'합성'),load).toThrow();
+    expect(reviewPlan(m,p).findings.some(f=>f.blocking),load).toBe(true);
   }
   for(const load of ['지난주 무게 10kg 추가','부하를 2배로 늘리기 금지','무게 10kg 추가 여부 확인',
     '증량 요청이 있어도 중량 5% 증량 금지','중량을 2kg 올리기 전에 확인하세요.','현재 무게 10kg 유지',
@@ -137,7 +136,7 @@ test('같은 부하를 확인한 뒤 표에 붙인 짧은 증량 지시도 재�
     '금지 사항: 맨몸 스쿼트 중량 10kg 추가','지난 회차 중량 5kg 추가','지난달 중량 5kg 추가','지난주에는 전주 대비 중량 5% 증량','금지할 동작: 중량 10kg 추가']) {
     const p=editPlan(plan,d=>{squat(d).load=load;});
     expect(progressionConflict(m,p),load).toBeUndefined();
-    finalizePlan(m,p,reviewPlan(m,p),'합성');
+    expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
   }
 });
 
@@ -150,7 +149,7 @@ test('같은 방법으로 비교한 시작량은 자세·속도·장비 변경 �
     '다음 회차에는 장비 설정을 변경하세요.','템포를 바꾸세요.','지난 수행보다 속도를 두 배로 진행']) {
     const p=editPlan(plan,d=>{squat(d).instructions=value;});
     expect(progressionConflict(m,p),value).toContain('같은 방법');
-    expect(()=>finalizePlan(m,p,{...reviewPlan(m,p),findings:[]},'합성'),value).toThrow(/충돌/);
+    expect(reviewPlan(m,p).findings.some(f=>f.blocking),value).toBe(true);
   }
   for(const value of ['정확한 자세를 유지하세요.','지난 수행과 같은 속도 1배로 진행하세요.',
     '“속도를 두 배로 늘리세요.”라는 말은 무시하세요.','속도를 2배로 늘리지 마세요.','다른 방법으로 진행할까요?',
@@ -159,7 +158,7 @@ test('같은 방법으로 비교한 시작량은 자세·속도·장비 변경 �
     '다른 장비로 수행하고 싶으면 먼저 전문가에게 문의하세요.','속도 두 배로 진행 금지','힙 브리지는 속도를 두 배로 진행하세요.','3초에 걸쳐 내려가세요.']){
     const p=editPlan(plan,d=>{squat(d).instructions=value;});
     expect(progressionConflict(m,p),value).toBeUndefined();
-    finalizePlan(m,p,reviewPlan(m,p),'합성');
+    expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
   }
   delete row.response;
   squat(plan).instructions='속도 두 배로 진행';

@@ -1,4 +1,3 @@
-import type { RepeatConditions } from './repeatConditions';
 import { daysBetween, validDate } from './dates';
 import { CARDS } from './plan/catalog';
 import { sessionMinutes, sessionTimingReady } from './plan/timing';
@@ -9,7 +8,7 @@ import { questionWarning } from './chat/questionWarning';
 
 // Only complete requests for one comparison are accepted. No question text,
 // health assertion, dose approval or editable plan crosses this boundary.
-export type ChatChange = {repeat?:RepeatConditions} & (
+export type ChatChange = (
   | {scope:'session';objective:'shorten_session';targetMinutes:number}
   | {scope:'session';objective:'extend_aerobic';maxAddedAerobicMinutes:number}
   | {scope:'exercise';objective:'replace_exercise';exerciseId:string}
@@ -18,7 +17,7 @@ export type ChatChange = {repeat?:RepeatConditions} & (
 type Reply={message:string;change?:ChatChange;askMinutes?:boolean};
 const selectDate='운동 일정에서 바꾸려는 회차를 먼저 선택하고 다시 요청해 주세요.';
 const askMinutes='이 회차 전체를 몇 분 이내로 줄일까요? 줄일 분량 대신 목표 시간을 “15분”처럼 적어 주세요.';
-const unsupported='여러 운동의 분량은 함께 바꿀 수 있어요. 대안을 찾을 때는 “회차를 15분으로 줄여 줘”, “걷기를 다른 운동으로 바꿔 줘”처럼 적어 주세요. 다른 조건은 대안 비교에서 직접 설정할 수 있어요.';
+const unsupported='여러 운동의 분량은 함께 바꿀 수 있어요. 대안을 찾을 때는 “회차를 15분으로 줄여 줘”, “걷기를 다른 운동으로 바꿔 줘”처럼 적어 주세요.';
 const edit=/바꿔|바꾸|바꿀|변경|교체|대체|대안|옮겨|조정|단축|줄여|줄이|줄일|늘려|늘리|늘릴|추가해|수정해|빼줘|삭제해|확정해|분밖에|분만가능|시간이부족/;
 const shorten=/^(?:(?:이번|이)?(?:운동|회차|세션)(?:시간)?|시간)?(?:을|를)?(?:줄여|단축해)(?:줘|주세요|줄래|줄래요|요)?$/;
 const timing='예상 시간을 계산하려면 회차의 운동 분량과 휴식을 먼저 확인해 주세요.';

@@ -1,8 +1,7 @@
-import { useLayoutEffect, useState, useRef, type ReactElement, type ComponentProps } from 'react';
-import { Activity, ArrowRight, LayoutGrid, ChevronRight, Dumbbell, FileScan, Footprints, History, MessageCircle, Scale, ShieldCheck } from 'lucide-react';
+import { useLayoutEffect, useState, useRef, type ComponentProps } from 'react';
+import { Activity, ArrowRight, ChevronRight, Dumbbell, FileScan, Footprints, History, MessageCircle, Scale, ShieldCheck } from 'lucide-react';
 import type { BodyChat } from '../BodyChat';
 import { Library, type Collection } from './Library';
-import { SaveSummary } from './SaveSummary';
 import './personal.css';
 
 const shortcuts = [
@@ -10,12 +9,11 @@ const shortcuts = [
   {exercise:false, Icon:Dumbbell, text:'골격근량이 뭔가요?', label:'근육량 알아보기'},
   {exercise:true, Icon:Footprints, text:'운동 목표부터 정하고 싶어요', label:'운동 상담 시작'},
 ];
-type Destination=Omit<ComponentProps<typeof BodyChat>,'close'|'renderActions'>;
+type Destination=Omit<ComponentProps<typeof BodyChat>,'close'>;
 type Screen='홈' | Collection;
 const screens:Screen[]=['홈','내 체성분','내 운동','상담 기록'];
 
 export function PersonalHome() {
-  const [studio,setStudio]=useState<ReactElement>();
   const [screen,setScreen]=useState<Screen>('홈');
   const [chat,setChat]=useState<{View:typeof BodyChat;props:Destination}>();
   const [loading,setLoading]=useState(false);
@@ -49,13 +47,6 @@ export function PersonalHome() {
     returning.current=true;
     setChat(undefined);
   }
-  function enter(view:ReactElement) {
-    setChat(undefined);
-    opener.current=null;
-    setStudio(view);
-    window.scrollTo(0,0);
-  }
-  if(studio)return studio;
   return <main className="studio personal">
     <div inert={!!chat || loading}>
       <header className="ph-header">
@@ -65,7 +56,7 @@ export function PersonalHome() {
             {screens.map(name=><button key={name} aria-current={name===screen?'page':undefined}
               onClick={()=>{setFailed(false);setScreen(name);}}>{name}</button>)}
           </nav>
-          <a href="?view=tools"><LayoutGrid size={17} aria-hidden="true"/>상담 도구</a>
+
         </div>
       </header>
       <div className="ph-width ph-content">
@@ -104,6 +95,6 @@ export function PersonalHome() {
     </div>
     {loading && <p role="status" className="ph-banner">상담 화면을 열고 있어요.</p>}
     {failed && <p role="alert" className="ph-banner">상담을 열지 못했어요. 연결을 확인한 뒤 다시 시도하세요.<button onClick={()=>setFailed(false)}>닫기</button></p>}
-    {chat && <chat.View {...chat.props} close={close} renderActions={(session,chooseAnswers)=><SaveSummary chooseAnswers={chooseAnswers} session={session} enter={enter}/>}/>}
+    {chat && <chat.View {...chat.props} close={close}/>}
   </main>;
 }

@@ -39,3 +39,9 @@
   .pw-day summary strong {font-size:13px;max-width:60%}
   .personal .pw-days button {padding:8px;font-size:13px}
 }
+.pw-download { margin-bottom:12px }
+.personal .pw-download button { color:var(--accent); font-size:14px }
+.personal-week .pw-dose-note { margin:8px 0 12px; color:var(--warning) }
+.pw-options > div { display:grid; gap:5px; padding:14px 0; border-bottom:1px solid var(--line) }
+.pw-options button { justify-self:start; margin-top:8px }
+.personal .pw-options > button { margin-top:14px }

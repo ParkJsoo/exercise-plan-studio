@@ -4,11 +4,11 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import {
-  applyAlternative, blankMember, editPlan, finalizePlan, generatePlan, type Member,
+  applyAlternative, blankMember, editPlan, reviewIsCurrent, generatePlan, type Member,
   proposeAlternatives, reviewPlan, sessionMinutes, totals,
 } from '../src/studio/model';
 
-test('계획·상담·가져오기 모델은 화면에 의존하지 않고 순환 참조 없이 실행된다', () => {
+test('계획 모델은 화면에 의존하지 않고 순환 참조 없이 실행된다', () => {
   const visited = new Set<string>();
   function visit(file: string, stack: string[]) {
     if (stack.includes(file)) throw Error([...stack, file].join(' → '));
@@ -27,17 +27,15 @@ test('계획·상담·가져오기 모델은 화면에 의존하지 않고 순�
         // Business rules can only depend on other pure TS modules.
         // Keep browser, component and storage adapters outside the graph.
         const target = resolve(dirname(file), source.text + '.ts');
-        if (/\/(?:storage|visitStorage|vault|handoutPdf)\.ts$/.test(target)) throw Error(file+' → '+target);
+        if (/\/(?:storage|encryption|personalPdf)\.ts$/.test(target)) throw Error(file+' → '+target);
         visit(target, [...stack, file]);
       }
     }
   }
-  for (const entry of ['model', 'visitModel', 'importer']) {
-    visit(fileURLToPath(new URL('../src/studio/'+entry+'.ts', import.meta.url)), []);
-  }
+  visit(fileURLToPath(new URL('../src/studio/model.ts', import.meta.url)), []);
 });
 
-test('공개 모델에서 2주 계획 생성부터 단축·재검토·확정까지 같은 판을 사용한다', () => {
+test('공개 모델에서 2주 계획 생성부터 단축·재검토까지 같은 판을 사용한다', () => {
   const start = '2026-12-14';
   const fact = { status:'confirmed' as const, source:'교육용 합성 사례', confirmedAt:start };
   const member: Member = {
@@ -59,11 +57,10 @@ test('공개 모델에서 2주 계획 생성부터 단축·재검토·확정까�
   }, 1);
   expect(() => applyAlternative(member, edited, choice, 2)).toThrow(/바뀌었습니다/);
   const changed = applyAlternative(member, edited, choice, 1);
-  expect(() => finalizePlan(member, changed, prior, '합성 확인자', 1)).toThrow(/다시 검토/);
-  const result = finalizePlan(member, changed, reviewPlan(member, changed, 1), '합성 확인자', 1);
-  expect(totals([result.plan.sessions[0]])).toMatchObject({ minutes:30, sets:6, aerobicMinutes:17.1 });
-  expect(result.plan.sessions.slice(1)).toEqual(draft.sessions.slice(1));
-  expect(Object.isFrozen(walk(result.plan.sessions[0]))).toBe(true);
+  expect(reviewIsCurrent(prior, member, changed, 1)).toBe(false);
+  expect(reviewPlan(member, changed, 1).findings.filter(f => f.blocking)).toEqual([]);
+  expect(totals([changed.sessions[0]])).toMatchObject({ minutes:30, sets:6, aerobicMinutes:17.1 });
+  expect(changed.sessions.slice(1)).toEqual(draft.sessions.slice(1));
 });
 
 test('측정값 검사는 지표마다 허용한 단위와 수치 범위를 적용한다',async()=>{

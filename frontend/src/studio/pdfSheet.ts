@@ -1,6 +1,5 @@
 import { PageSizes, rgb, type PDFDocument, type PDFFont, type PDFPage } from 'pdf-lib';
 import { PdfStructure } from './pdfStructure';
-import type { MeasurementTable } from './handoutDocument';
 
 export const ink = rgb(.075,.15,.21), teal = rgb(.02,.36,.35), muted = rgb(.28,.36,.41);
 export const mint = rgb(.89,.96,.94), fog = rgb(.944,.958,.966), rule = rgb(.73,.79,.81);
@@ -75,7 +74,7 @@ export class Sheet {
     for(const source of raw.normalize('NFC').replace(/\r\n?/g,'\n').replace(/\t/g,'    ').split('\n')){
       let line='',span=0,last=-1;
       for(const c of source){
-        if(!this.chars.has(c.codePointAt(0)!)) throw new Error('PDF 글꼴이 지원하지 않는 문자('+c+')가 있습니다. 초안에서 해당 문자를 수정하고 다시 확정하세요.');
+        if(!this.chars.has(c.codePointAt(0)!)) throw new Error('PDF 글꼴이 지원하지 않는 문자('+c+')가 있습니다. 계획 화면에서 확인해 주세요.');
         if(!this.advances.has(c)) this.advances.set(c,Math.max(this.regular.widthOfTextAtSize(c,1),this.bold.widthOfTextAtSize(c,1)));
         const delta=this.advances.get(c)!*size;
         if(line && span+delta>w-1){
@@ -104,83 +103,13 @@ export class Sheet {
       }
     });
   }
-  heading(value:string,reserve=32) {
-    this.ensure(34+reserve);
-    this.tags.within('H2',()=>this.text(value,0,this.y+7,15,ink,true));
-    this.y+=33;
-  }
-  // Repeat the label for a multi-page field. Keep ordinary fields intact.
-  field(label:string,value:string,tone:'plain'|'note'|'stop'='plain',size=11) {
-    if(!value.trim())return;
-    const leading=size+5;
-    const lines=this.wrap(value,W-122,size);
-    const color=tone==='stop'?rust:teal;
-    const total=lines.length*leading+18;
-    if(total<=580) this.ensure(total);
-    let offset=0;
-    while(offset<lines.length){
-      this.ensure(leading+18);
-      const part=lines.slice(offset,offset+Math.floor((bottom-this.y-18)/leading));
-      const h=part.length*leading+18;
-      if(tone!=='plain'){
-        this.box(0,this.y,W,h,tone==='stop'?sand:mint);
-        this.box(0,this.y,3,h,color);
-      }else this.line(0,this.y,W,this.y);
-      this.tags.within('P',()=>{
-        this.text(label,11,this.y+10,10.5,color,true);
-        this.lines(part,110,this.y+9,size,leading);
-      });
-      this.y+=h;offset+=part.length;
-    }
-  }
-  table(titles:string[],h:number,color:typeof ink,draw:(title:string,i:number)=>void) {
-    const table=this.tags.node('Table');
-    this.box(0,this.y,W,h,color);
-    const repeat=this.tags.header(table,titles,draw);
-    this.y+=h;
-    this.onContinue=()=>{
-      this.box(0,this.y,W,h,color);
-      repeat();
-      this.y+=h;
-    };
-    return table;
-  }
-  measure(table?:MeasurementTable) {
-    if(!table?.rows.length)return;
-    this.heading('확인한 측정값  ·  '+table.date,58);
-    for(let i=0;i<table.rows.length;i+=5){
-
-      const group=table.rows.slice(i,i+5);
-      const w=W/group.length;
-      const values=group.map(r=>this.wrap(r.value,w-18,12));
-      const h=32+Math.max(...values.map(v=>v.length))*16;
-      this.ensure(h);
-      this.box(0,this.y,W,h-2,fog);
-      const measurements=this.tags.node('Table');
-      // Keep the visual rows in the tag tree, but pair each metric with its
-      // value in the stream for readers that do not navigate table headers.
-      const headings=this.tags.node('TR',measurements);
-      const row=this.tags.node('TR',measurements);
-      group.forEach(({name},j)=>{
-        if(j)this.line(j*w,this.y+6,j*w,this.y+h-8);
-        this.tags.within(this.tags.node('TH',headings,{Scope:'Column'}),()=>{
-          this.text(name,j*w+10,this.y+6,10,muted);
-        });
-        this.tags.within(this.tags.node('TD',row),()=>{
-          this.lines(values[j],j*w+10,this.y+23,12,16,ink,true);
-        });
-      });
-      this.y+=h;
-    }
-    this.paragraph(table.context,10,15,muted);
-  }
   finish() {
     const pages=this.doc.getPages();
     pages.forEach((p,i)=>{
       this.page=p;
       this.line(0,800,W,800);
       this.tags.within('Artifact',()=>{
-        this.text('운동계획 스튜디오',0,810,9,muted,true);
+        this.text('운동상담 스튜디오',0,810,9,muted,true);
         this.right((i+1)+' / '+pages.length,W,809,10,ink,true);
       });
     });

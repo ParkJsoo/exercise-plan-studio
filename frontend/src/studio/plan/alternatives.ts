@@ -4,7 +4,7 @@ import type { Alternative, AlternativeRequest, Member, Plan } from './types';
 import { buildAlternatives } from './options/search';
 export { alternativeObstacle } from './options/obstacles';
 
-// Keep a different criterion separate until the professional explicitly selects it.
+// Keep a different criterion separate until explicitly selected.
 // A custom goal has no automatic translation to the new criterion.
 export function compareAlternatives(member:Member,plan:Plan,request:AlternativeRequest,bodyRevision:number,spacingGoal?:string):
   {options:Alternative[]; spacing?:{request:AlternativeRequest;options:Alternative[]}} {

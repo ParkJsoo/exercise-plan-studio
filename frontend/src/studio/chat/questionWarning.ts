@@ -1,6 +1,6 @@
 import { classify } from '../bodyAdvice';
 import { needsHealthReview } from '../bodyChat/interview';
-import { privateAttribution, privateInterview } from '../visit/interviewPrivacy';
+import { privateAttribution, privateInterview } from '../interview/interviewPrivacy';
 
 export function questionWarning(question:string) {
   const q=question.replace(/\s/g,'');

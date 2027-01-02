@@ -5,7 +5,10 @@ registerHooks({resolve(specifier, context, next) {
     return next(specifier + '.ts', context)
   return next(specifier, context)
 }})
-const {generatePlan, reviewPlan, blankMember, sessionMinutes} = await import('../frontend/src/studio/model.ts')
+const {generatePlan} = await import('../frontend/src/studio/plan/generate.ts')
+const {reviewPlan} = await import('../frontend/src/studio/plan/review.ts')
+const {blankMember} = await import('../frontend/src/studio/plan/member.ts')
+const {sessionMinutes} = await import('../frontend/src/studio/plan/timing.ts')
 
 // Fixed synthetic profile. Never infer facts or clearance from a model response.
 const fact = {status:'confirmed', source:'합성 면담', confirmedAt:'2026-12-14'}

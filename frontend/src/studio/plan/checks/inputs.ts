@@ -36,13 +36,13 @@ export function checkPlanInputs(member: Member, plan: Plan, add: AddFinding) {
     const date=plan.sessions.find(s=>forbidden(member,s.date,r.cardId))?.date;
     if(date && !plan.sessions.some(s=>!forbidden(member,s.date,r.cardId) && s.exercises.some(ex=>matchesRecord(r,s,ex))))add('conflict',true,'합의와 운동 조건 대조',date+' · '+CARDS.find(c=>c.id===r.cardId)?.name+'의 시작량과 제외 기간이 겹칩니다.',{memberField:'exerciseChoices'});
   }
-  if(pendingChoice)add('unknown',true,'회원 운동 요청 확인',pendingChoice,{memberField:'exerciseChoices'});
+  if(pendingChoice)add('unknown',true,'운동 요청 확인',pendingChoice,{memberField:'exerciseChoices'});
   if (!wholePositive(member.age) || member.age! > 120) add("unknown", true, "나이 확인 필요", "실제 나이를 확인하세요.", { memberField: "age" });
   else if (member.age! < 18) add("unsupported", true, "성인 외 자동 추천은 지원 밖", "청소년·아동 경로의 콘텐츠와 절차는 검증 전입니다.", { memberField: "age" });
   for (const field of ["information", "health", "restrictions"] as const) {
     const fact = member[field];
     if (!factReady(fact, field !== "information")) add(fact.status === "conflict" ? "conflict" : "unknown", true,
-      `${{ information: "회원 정보", health: "현재 증상·건강 관련 확인", restrictions: "운동 제한" }[field]} 확인 필요`, "확인 내용과 출처, 오늘까지의 실제 확인일을 기록하세요. 미확인과 해당 없음은 다릅니다.", { memberField: field });
+      `${{ information: "상담 정보", health: "현재 증상·건강 관련 확인", restrictions: "운동 제한" }[field]} 확인 필요`, "확인 내용과 출처, 오늘까지의 실제 확인일을 기록하세요. 미확인과 해당 없음은 다릅니다.", { memberField: field });
   }
   if (unresolved(member.experience)) add("unknown",true,"경험·현재 활동 확인 필요","운동 경험과 수행 가능한 동작을 확인한 뒤 기본 정보·환경을 다시 확인하세요.",{memberField:"experience"});
   if (unresolved(member.activity)) add("unknown",true,unresolved(member.experience)?"최근 활동 확인 필요":"경험·현재 활동 확인 필요",
@@ -50,7 +50,7 @@ export function checkPlanInputs(member: Member, plan: Plan, add: AddFinding) {
   if (member.restrictions.status==='not_applicable' && member.restrictions.value.trim())
     add("conflict",true,"제한 없음과 기록된 내용이 함께 있음","이전 제한 내용과 출처를 대조하고 상태를 정정하세요.",{memberField:"restrictions"});
   if (!wholePositive(member.daysPerWeek) || member.daysPerWeek! > 7 || !finitePositive(member.minutes)) add("unknown", true, "횟수·시간 확인 필요", "주당 1~7회와 회당 가능한 시간을 입력하세요.", { memberField: "daysPerWeek" });
-  if (plan.goal !== member.goal) add("conflict", true, "회원 목표와 계획 목표가 다름", "목표에 맞게 계획을 수정하거나 새 초안을 구성하세요.", { planField: "setup" });
+  if (plan.goal !== member.goal) add("conflict", true, "운동 목표와 계획 목표가 다름", "목표에 맞게 계획을 수정하거나 새 초안을 구성하세요.", { planField: "setup" });
   if (!validDate(plan.startDate) || !Number.isInteger(plan.weeks) || plan.weeks < 1 || plan.weeks > 8) add("unknown", true, "계획 기간 확인 필요", "유효한 시작일과 1~8주 범위를 사용하세요.", { planField: "setup" });
   if (!validDate(plan.checkpoint) || unresolved(plan.progression)) add("unknown", true, "재확인 시점·진행 조건 필요", "일정만으로 증량하지 않고 반응과 조건을 확인할 시점을 정하세요.", { planField: "period" });
   if (validDate(plan.startDate) && validDate(plan.checkpoint) && plan.checkpoint<plan.startDate)
@@ -155,7 +155,7 @@ export function checkPlanInputs(member: Member, plan: Plan, add: AddFinding) {
   }
   const notes=aerobicNotes(member);
   const progressionIssue=planDirectionIssue(member,'진행 조건',plan.progression);
-  if(progressionIssue)add(progressionIssue.status,true,'회원 기록의 제한 대조',progressionIssue.detail,{planField:'period'});
+  if(progressionIssue)add(progressionIssue.status,true,'상담 기록의 제한 대조',progressionIssue.detail,{planField:'period'});
 
   return {
     member, plan, add, rehab, profile, days, compareRequest, limits, profileIssues,

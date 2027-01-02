@@ -1,6 +1,6 @@
 import { emptyResponse } from '../src/studio/trainingResponse';
 import {expect,test} from '@playwright/test';
-import {alternativeObstacle,blankMember,generatePlan,reviewPlan,finalizePlan,daysBetween,totals,type Member,type Session} from '../src/studio/model';
+import {alternativeObstacle,blankMember,generatePlan,reviewPlan,daysBetween,totals,type Member,type Session} from '../src/studio/model';
 import {doseOptions} from '../src/studio/resistanceDose';
 
 const start='2026-12-14';
@@ -26,7 +26,7 @@ test('한 번의 운동일에도 기본 분할 밖의 확인 운동과 시작량
     agreementOnly:true,observed:{sets:null,reps:null,restSeconds:null},performedOn:'',source:'',start:dose}];
   const plan=generatePlan(m,start,3);
   for(const session of plan.sessions)expect(lifts(session)[0]).toMatchObject({cardId:'bridge',...dose});
-  finalizePlan(m,plan,reviewPlan(m,plan),'합성 검토');
+  expect(reviewPlan(m,plan).findings.filter(f=>f.blocking)).toEqual([]);
 });
 
 for(const days of [[2,3,4],[1,7],[2,4,6]])test('주간 분배 · '+days.join('/')+' 운동일과 목적을 보존하고 주 경계까지 분산한다',()=>{
@@ -45,7 +45,7 @@ for(const days of [[2,3,4],[1,7],[2,4,6]])test('주간 분배 · '+days.join('/'
     expect(new Set(week.flatMap(purposes)).size).toBe(count);
     expect(totals(week).sets).toBe(days.length===2 ? 8 : days[1]===3 ? 16 : 18);
   }
-  finalizePlan(m,p,reviewPlan(m,p),'합성 검토');
+  expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
 });
 
 test('여러 날 · 같은 확인 목록을 반복하며 번갈아 가능한 하체 두 목적을 모두 놓치지 않는다',()=>{
@@ -73,7 +73,7 @@ for(const only of [true,false])test('이틀에 나눌 수 있는 합의를 첫�
     expect(new Set(week.flatMap(purposes)).size).toBe(ids.length);
     expect(totals(week).sets).toBe(ids.length*2);
   }
-  finalizePlan(m,p,reviewPlan(m,p),'합성 검토');
+  expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
 });
 
 for(const days of [[5,6],[3,5]])test('8분 두 회차에 합의한 동작을 하나씩 배치 · '+days.join('/'),()=>{
@@ -86,7 +86,7 @@ for(const days of [[5,6],[3,5]])test('8분 두 회차에 합의한 동작을 하
   const p=generatePlan(m,start,2);
   expect(p.sessions.map(s=>lifts(s).length)).toEqual([1,1,1,1]);
   expect(p.sessions.slice(0,2).flatMap(lifts).map(e=>e.cardId).sort()).toEqual(['bridge','squat']);
-  finalizePlan(m,p,reviewPlan(m,p),'합성 검토');
+  expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
   expect(()=>generatePlan({...m,minutes:7},start,2)).toThrow(/시작량/);
 });
 
@@ -100,7 +100,7 @@ for(const longest of ['squat','bridge','push-up'])test('길게 합의한 종목�
   const p=generatePlan(m,start,2);
   expect(p.sessions.map(s=>lifts(s).length).sort()).toEqual([1,1,2,2]);
   expect(p.sessions.map(s=>totals([s]).sets)).toEqual([4,4,4,4]);
-  finalizePlan(m,p,reviewPlan(m,p),'합성 검토');
+  expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
 });
 
 test('교대하는 하체를 포함해 연속 이틀에도 밀기와 당기기를 모두 둔다',()=>{
@@ -151,16 +151,14 @@ test('수행 이력과 합의 구분 · 기록 초과를 보류하고 수정·�
   for(const s of plan.sessions)expect(lifts(s)[0]).toMatchObject({sets:1,reps:3,restSeconds:131});
   lifts(plan.sessions[0])[0].reps=6;
   expect(reviewPlan(m,plan).findings.filter(f=>f.blocking)).toMatchObject([{status:'unknown',memberField:'resistanceRecords'}]);
-  expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성')).toThrow();
   for(const s of plan.sessions)lifts(s)[0].reps=3;
   const current=reviewPlan(m,plan);
-  expect(()=>finalizePlan(m,plan,current,'합성')).toThrow(/여러 주/);
-  finalizePlan(m,plan,current,'합성',0,current);
+  expect(current.findings.filter(f=>f.blocking)).toEqual([]);
   plan.sessions[0].exercises.push({...lifts(plan.sessions[0])[0],id:'second'});
-  expect(()=>finalizePlan(m,plan,reviewPlan(m,plan),'합성')).toThrow();
+  expect(reviewPlan(m,plan).findings.some(f=>f.blocking)).toBe(true);
   Object.assign(row,{start:{sets:1,reps:4,restSeconds:129}});
   const next=generatePlan(m,start,2);
-  finalizePlan(m,next,reviewPlan(m,next),'합성');
+  expect(reviewPlan(m,next).findings.filter(f=>f.blocking)).toEqual([]);
   expect(lifts(next.sessions[0])[0]).toMatchObject({sets:1,reps:4,restSeconds:129});
   expect(lifts(plan.sessions[0])[0].reps).toBe(3);
 });
@@ -180,7 +178,7 @@ test('주간 증가는 단위별로 다시 대조하고 복원하면 증가 의�
   expect(changes()).toHaveLength(0);
 });
 
-test('미완성·출처 누락·확인 뒤의 기록을 0회로 계산하거나 확정을 막지 않는다',()=>{
+test('미완성·출처 누락·확인 뒤의 기록을 0회로 계산하거나 계획 생성을 막지 않는다',()=>{
   const m=setup([2],['squat']);
   const record={cardId:'squat',equipmentKey:doseOptions(m,'squat')[0].key,performedOn:'2026-12-08',
     source:'합성',observed:{sets:1,reps:2,restSeconds:90},start:null};
@@ -189,7 +187,7 @@ test('미완성·출처 누락·확인 뒤의 기록을 0회로 계산하거나 
     m.trainingProfile!.resistanceRecords=[{...record,...patch}];
     const p=generatePlan(m,start,1);
     expect(totals(p.sessions).sets).toBe(2);
-    finalizePlan(m,p,reviewPlan(m,p),'합성 검토');
+    expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
   }
 });
 
@@ -311,20 +309,19 @@ test('목적값을 생략한 기본 대안도 미보유 장비와 유지할 시�
   expect(alternativeObstacle(m,p,{...base,scope:'week',week:0,targetFirstDate:'2026-12-15'})).toContain('요일');
 });
 
-test('최근 근력 일수 정정 뒤 이전 자동 여유 기준을 재확인하되 직접 쓴 강도와 확정 이력은 유지한다',()=>{
+test('최근 근력 일수 정정 뒤 이전 자동 여유 기준을 재확인하되 직접 쓴 강도는 유지한다',()=>{
   const m={...setup([1,4],['bridge','push-up']),recentSessions:2,recentWeekEnd:'2026-12-10',recentResistanceDays:2};
   const p=generatePlan(m,start,1);
-  const snapshot=finalizePlan(m,p,reviewPlan(m,p),'합성 확인');
+  expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
   for(const days of [undefined,0,1]){
     const edited={...m,recentResistanceDays:days};
     const r=reviewPlan(edited,p);
     expect(r.findings.some(f=>f.blocking && f.title.includes('반복 여유'))).toBe(true);
-    expect(()=>finalizePlan(edited,p,r,'합성 확인')).toThrow();
     const direct=structuredClone(p);
     direct.sessions.flatMap(lifts).forEach(e=>{e.intensity='현장에서 합의한 강도';});
     expect(reviewPlan(edited,direct).findings.some(f=>f.title.includes('반복 여유'))).toBe(false);
   }
-  expect(lifts(snapshot.plan.sessions[0])[0].intensity).toContain('여유');
+  expect(lifts(p.sessions[0])[0].intensity).toContain('여유');
 });
 
 for(const goal of ['strength','hypertrophy'] as const)test(goal+' · 전체 횟수만 확인한 경우 미시연 동작만 한 세트로 비교한다',()=>{
@@ -354,7 +351,7 @@ for(const goal of ['strength','hypertrophy'] as const)test(goal+' · 전체 횟�
   restored.equipment='맨몸';
   expect(recheck()).toContain('체스트 프레스');
   expect(totals(known.sessions).sets).toBe(24);
-  finalizePlan(m,p,reviewPlan(m,p),'합성 확인');
+  expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
 });
 
 test('미응답 초안도 합의량과 관찰 상한, 다른 목표의 구성을 보존한다',()=>{
@@ -397,7 +394,7 @@ for(const only of [false,true])test('같은 목적에서 최근 수행 기록 �
     expect(ex.startBinding).toBeUndefined();
   }
   const p=plan();
-  finalizePlan(m,p,reviewPlan(m,p),'합성 확인');
+  expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
   for(const goal of ['hypertrophy','fitness','body_composition'] as const){
     m.goal=goal;
     expect(names()).toEqual([press,'wall-push','push-up']);
@@ -408,7 +405,7 @@ for(const only of [false,true])test('같은 목적에서 최근 수행 기록 �
   m.restrictions={...m.information,value:'머신 체스트 프레스 금지'};
   expect(names()).toEqual(Array(3).fill('wall-push'));
   const held=plan();
-  expect(()=>finalizePlan(m,held,reviewPlan(m,held),'합성 확인')).toThrow();
+  expect(reviewPlan(m,held).findings.some(f=>f.blocking)).toBe(true);
   m.restrictions=clear;
   const healthy=m.health;
   m.health={...healthy,value:"머신 체스트 프레스 사용 금지"};

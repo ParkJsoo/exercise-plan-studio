@@ -25,7 +25,7 @@ import { buildAlternatives } from './search';
 export function alternativeObstacle(member: Member, plan: Plan, request: AlternativeRequest): string {
   const pending=choiceProblem(member);
   if(pending)return pending;
-  if (memoChecks(member).some(c=>c.status!=='linked')) return '회원 정보의 메모에서 읽지 못한 합의나 시작량을 먼저 대조하세요.';
+  if (memoChecks(member).some(c=>c.status!=='linked')) return '상담 정보의 메모에서 읽지 못한 합의나 시작량을 먼저 대조하세요.';
   const recordIssue=draftRequestIssues(member,plan.startDate).find(i=>i.memberField==='resistanceRecords');
   if(recordIssue)return recordIssue.detail;
   const limitIssue=rehabLimitProblem(member);
@@ -61,7 +61,7 @@ export function alternativeObstacle(member: Member, plan: Plan, request: Alterna
       if (limit) return limit;
     }
     if (session && request.targetEquipment && !equipmentAvailable(member.inventory ? sessionEnvironment(member,session) : member,request.targetEquipment))
-      return '이 회차에서 사용할 수 있는 장비에 '+request.targetEquipment+'이(가) 없습니다. 회원의 장비와 장소를 확인하세요.';
+      return '이 회차에서 사용할 수 있는 장비에 '+request.targetEquipment+'이(가) 없습니다. 본인의 장비와 장소를 확인하세요.';
     const choices=buildAlternatives(member,plan,request,0,reasons);
     if(!choices.length && !reasons.length && member.rehab && ex) {
       const group=orderFor(member.rehab,ex)?.group;
@@ -120,7 +120,7 @@ export function alternativeObstacle(member: Member, plan: Plan, request: Alterna
     if (request.objective==='redistribute_week') {
       if (!flexible) return '재활 계획은 담당자가 확인한 일정과 간격을 대조하세요.';
       if (!plan.sourceConfirmed) return '원문과 일정·실행량을 먼저 대조하세요.';
-      if (!days) return '회원 정보에서 운동 가능 요일을 먼저 선택하세요.';
+      if (!days) return '상담 정보에서 운동 가능 요일을 먼저 선택하세요.';
       if (selected.length<2) return '회차가 한 번뿐입니다. 간격을 유지하는 날짜 이동을 선택하세요.';
       if (plan.sessions.some(s=>!validDate(s.date)) || new Set(selected.map(s=>s.date)).size!==selected.length)
         return '회차 날짜를 확인하세요. 간격 조정은 하루에 한 회차씩 있는 주에서 비교합니다.';

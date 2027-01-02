@@ -1,6 +1,6 @@
 import { QUESTION_LIMIT } from '../chat/question';
 import rules from '../../../../data/consultation-history.json' with {type:'json'};
-import { minutesValue, signals } from '../visit/interview/extract';
+import { minutesValue, signals } from '../interview/extract';
 import { aboutSomeoneElse } from './history';
 import { equipmentValues, frequencyValue, parsePlanAnswers, weekdayValues } from './planAnswers';
 import { interviewFields, isPlanField } from './fields';

@@ -20,8 +20,9 @@ For someone new to exercise, a schedule alone can leave two questions unanswered
 - **[Personal exercise plans](public-docs/en/first-consultation.md)** — Build a one-week plan around your goals, experience, available days and time, location and equipment.
 - **[Edits and comparisons in chat](public-docs/en/plan-chat.md)** — Ask why an exercise was chosen, adjust a specific day or compare alternatives. Preview the changes in exercise amounts and estimated duration before applying them.
 - **[Body composition](public-docs/en/body-input.md)** — Ask what a metric means without a report, or compare readings you have verified across dates. You can finish after the explanation.
+- **[Save or download](public-docs/en/storage.md)** — Reopen your plan in the same browser or download a PDF of the weekly schedule.
 
-[Save your initial consultation and updated plan](public-docs/en/storage.md) in encrypted browser storage and reopen them in the same browser. Automatic device sync and password recovery are unavailable.
+When you choose to save, the browser encrypts your consultation and plan. Store downloaded PDFs separately. Automatic device sync and password recovery are unavailable.
 
 ## Quick start
 
@@ -42,11 +43,7 @@ Optional **local AI** uses FastAPI and Ollama on the same computer to select exp
 
 ## Scope
 
-Personal plans are drafts for adults aged 18 or older who report no current symptoms or exercise restrictions. Planning pauses if either applies or the user is unsure. Automated checks can miss restrictions. A professional determines exercise clearance and gives final approval.
-
-Separate [professional tools](public-docs/en/index.md#professional-tools) support reviewing and finalizing one- to eight-week plans and preparing single-visit handouts. The app and PDFs are in Korean. The examples use synthetic data.
-
-[Sample two-week plan](public-docs/assets/sample-outputs/plan.pdf) · [Sample action guide](public-docs/assets/sample-outputs/consultation.pdf) · [Sample follow-up guide](public-docs/assets/sample-outputs/memo-guide.pdf)
+Personal plans are drafts for adults aged 18 or older who report no current symptoms or exercise restrictions. Planning pauses if either applies or the user is unsure. Automated checks can miss restrictions. The app cannot determine whether you are cleared to exercise.
 
 ---
 

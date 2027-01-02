@@ -1,5 +1,5 @@
 import type { Topic } from '../bodyAdvice';
-import { minutesValue } from '../visit/interview/extract';
+import { minutesValue } from '../interview/extract';
 import { frequencyValue } from './planAnswers';
 import type { Field } from './fields';
 

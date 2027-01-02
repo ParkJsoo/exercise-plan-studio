@@ -1,15 +1,13 @@
-// Only the fixed public catalogue may be fetched from a non-local deployment.
-// Callers own note filtering, status messages and endpoint-specific validation.
 export function localDevice(host = location.hostname): boolean {
   return ['localhost', '127.0.0.1', '[::1]'].includes(host);
 }
 
 const options = { cache: 'no-store', redirect: 'error', credentials: 'omit' } as const;
 const base = '/api/v1/consultation/';
-type TopicTask = 'plan-topics'|'comparison-topics'|'retry-topics'|'priority-topics';
+type TopicTask = 'plan-topics';
 type RequestData =
-  | { task: 'body-topic' | TopicTask | 'excerpts' | 'locate' | 'wording'; text: string }
-  | { task: 'agent' | 'next'; json: object };
+  | { task: 'body-topic' | TopicTask; text: string }
+  | { task: 'next'; json: object };
 
 export type ConsultationResponse = Pick<Response, 'status' | 'ok'> & {
   json(): Promise<unknown>;
@@ -26,12 +24,6 @@ export async function postConsultation(data: RequestData, signal: AbortSignal): 
     },
     body: 'text' in data ? data.text : JSON.stringify(data.json),
   });
-}
-
-export async function fetchCatalogue(signal: AbortSignal): Promise<unknown> {
-  const response = await fetch(base + 'library', { ...options, signal });
-  if (!response.ok) throw new Error('자료를 불러오지 못했습니다.');
-  return response.json();
 }
 
 export async function askTopics<T extends string>(task:TopicTask,allowed:readonly T[],question:string,signal:AbortSignal):Promise<T[]> {

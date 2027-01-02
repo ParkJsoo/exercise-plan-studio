@@ -56,8 +56,11 @@ export function weekConditions(owner:Member,frequency:number) {
   return {moreResistance,stableSchedule,regularWeek:resistanceDays!=null && stableSchedule};
 }
 
-// The editor and the generator compare the same pre-budget values. The
-// comparison is not a claim that a manual edit was produced by this rule.
+// Shared starting values for a plan without a performance history.
+export function startingDose(goal:Member['goal']){
+  return {sets:2,reps:goal==='strength'?6:goal==='hypertrophy'?10:8,restSeconds:60};
+}
+
 export function draftResistanceDose(owner:Member,session:Session,ex:Exercise,startDate:string,
     frequency:number,repeated:boolean) {
   const {goal}=owner;
@@ -75,8 +78,9 @@ export function draftResistanceDose(owner:Member,session:Session,ex:Exercise,sta
   const reduced=moreResistance || repeated;
   const guidance=!start && stableSchedule && (regularWeek || practiced) && !reduced && (!record || !hasResponse(record))
     ? goalDose(ex,goal,regularWeek && practiced) : undefined;
-  const base={sets:reduced || trial?1:Math.min(2,profile?.maxResistanceSets??Infinity),
-    reps:goal==='strength'?6:goal==='hypertrophy'?10:8,restSeconds:guidance?.restSeconds??60};
+  const initial=startingDose(goal);
+  const base={sets:reduced || trial?1:Math.min(initial.sets,profile?.maxResistanceSets??Infinity),
+    reps:initial.reps,restSeconds:guidance?.restSeconds??initial.restSeconds};
   const dose={...base};
   if (record) {
     const observed=record.observed;
@@ -88,7 +92,7 @@ export function draftResistanceDose(owner:Member,session:Session,ex:Exercise,sta
     dose.restSeconds=Math.max(base.restSeconds,observed.restSeconds!);
   }
   const reason=moreResistance?'최근보다 운동일 증가':repeated?'전날 같은 목적 수행 예정':
-    displaced?'장비·회원 요청으로 바뀐 미확인 동작':trial?'근력운동 일수와 동작 미확인':
+    displaced?'장비·본인 요청으로 바뀐 미확인 동작':trial?'근력운동 일수와 동작 미확인':
     base.sets===1?'운동당 세트 상한':'기본 세트';
   return {dose:start??dose,base,reason,guidance,record,start,practiced};
 }

@@ -6,6 +6,7 @@ import pytest
 
 from backend.app import consultation as api
 from backend.app import consultation_next as followup
+from backend.app.local_model import MODEL
 from backend.app.main import app
 
 ORIGIN = "http://127.0.0.1:8185"
@@ -39,8 +40,8 @@ def client(host="127.0.0.1"):
 def test_default_local_boundaries_and_busy_slot(monkeypatch):
     calls = []
 
-    async def generate(message, prompt, schema, *, write):
-        assert write and prompt and json.loads(message) == TURN
+    async def generate(message, prompt, schema):
+        assert prompt and json.loads(message) == TURN
         assert schema["properties"]["questionId"]["enum"] == ["availability", "support", None]
         calls.append(message)
         return json.dumps(ANSWER), "gemma4:e4b"
@@ -74,7 +75,9 @@ def test_default_local_boundaries_and_busy_slot(monkeypatch):
 
 @pytest.mark.parametrize("turn", [
     {**TURN, "version": True}, {**TURN, "model": "external"}, latest(text=" "), latest(text="가" * 1001),
-    latest(asked=["barrier"]), latest(kind="sensitive"), latest(id=1), {**TURN, "allowed": ["priority"]},
+    latest(asked=["barrier"]), latest(kind="sensitive"), latest(kind="note"), latest(id=1), {**TURN, "allowed": ["priority"]},
+    {**TURN, "context": {**TURN["context"], "purpose": "facility"}},
+    {**TURN, "allowed": ["preference"]}, {**TURN, "allowed": ["equipment"]},
     {**TURN, "allowed": ["experience"]}, {**TURN, "allowed": ["support", "support"]},
     {**TURN, "context": {**TURN["context"], "deferred": ["support"]}},
     {**TURN, "context": {**TURN["context"], "cues": ["free text"]}},
@@ -141,8 +144,6 @@ def test_ambiguous_or_clipped_minutes(text, quote):
     data = {**ANSWER, "quotes": [{"field": "minutes", "quote": quote}]}
     with pytest.raises(ValueError):
         followup.proposal(latest(text=text), json.dumps(data))
-    with pytest.raises(ValueError):
-        followup.check_quote(text, "minutes", quote)
 
 
 @pytest.mark.parametrize("text,quote", [
@@ -181,8 +182,8 @@ def test_hypothetical_is_not_experience_or_current_activity(field, text, quote):
 
 
 def test_multiple_quotes_without_a_topic_and_explicit_abstention():
-    quotes = [{"field": "equipment", "quote": "밴드"}, {"field": "preference", "quote": "걷기를 좋아해요"}]
-    turn = latest(text="밴드가 있어요. 걷기를 좋아해요.")
+    quotes = [{"field": "barrier", "quote": "야근이 잦아요"}, {"field": "activity", "quote": "평소에 걸어요"}]
+    turn = latest(text="야근이 잦아요. 평소에 걸어요.")
     for items in [quotes, []]:
         proposal = {"quotes": items, "questionId": None}
         assert followup.proposal(turn, json.dumps(proposal)) == {**proposal, "reasonCode": "abstain"}
@@ -219,10 +220,10 @@ def test_exclude_uncertain_or_hypothetical_quotes_before_generation(text, field,
 
 
 def test_model_cannot_reintroduce_known_or_deferred_fields():
-    turn = latest(text="밴드가 있어요. 요가 경험이 있어요. 야근이 잦아요.")
-    turn["context"] = {**turn["context"], "deferred": ["equipment"]}
+    turn = latest(text="평소에 걸어요. 요가 경험이 있어요. 야근이 잦아요.")
+    turn["context"] = {**turn["context"], "deferred": ["activity"]}
     assert followup.quote_fields(turn) == ["barrier"]
-    for field, quote in [("equipment","밴드"), ("experience","요가 경험"), ("barrier","밴드")]:
+    for field, quote in [("activity", "평소에 걸어요"), ("experience", "요가 경험"), ("barrier", "걸어요")]:
         with pytest.raises(ValueError):
             followup.proposal(turn, json.dumps(
                 {"questionId": None, "quotes": [{"field": field, "quote": quote}]}))
@@ -239,7 +240,7 @@ def test_timeout_cancels_job_before_retry(monkeypatch):
                 await asyncio.sleep(10)
             finally:
                 cancelled = True
-        return json.dumps(ANSWER), api.MODEL
+        return json.dumps(ANSWER), MODEL
 
     monkeypatch.setattr(api, "generate", generate)
 
@@ -265,7 +266,7 @@ def test_invalid_output_and_disconnect_do_not_keep_slot(monkeypatch):
                     await asyncio.sleep(10)
                 finally:
                     cancelled.set()
-            return "malformed internal output", api.MODEL
+            return "malformed internal output", MODEL
 
         monkeypatch.setattr(api, "generate", generate)
 
@@ -297,10 +298,10 @@ def test_personal_history_selects_sentences_by_id_in_one_request(monkeypatch):
     turn = history_turn()
     calls = []
 
-    async def generate(message, prompt, schema, *, write):
+    async def generate(message, prompt, schema):
         data = json.loads(message)
         assert data["sentences"] == {"1": "주말마다 배드민턴을 쳐요", "2": "한동안 클라이밍을 했어요"}
-        assert "latest" not in data and write
+        assert "latest" not in data
         assert schema["properties"]["activity"]["enum"] == [1, 2, None]
         calls.append(message)
         return json.dumps({"activity": 1, "experience": 2, "questionId": "place"}), "gemma4:e4b"

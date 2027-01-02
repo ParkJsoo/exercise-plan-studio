@@ -122,13 +122,13 @@ export function proposeChanges({member,plan,session}:Context,changes:Change[],bo
     if(extended.aerobic.id!==extension.id || extended.minutes!==extension.minutes)return restricted;
   }
   const issue=reviewPlan(member,next).findings.find(f=>f.blocking);
-  if(issue)return '현재 조건으로는 변경할 수 없어요. 검토 결과를 전문가와 먼저 확인해 주세요.';
+  if(issue)return '현재 조건으로는 변경할 수 없어요. 운동 시간과 제한을 먼저 확인해 주세요.';
   const lines=changes.map(c=>c.unchanged?c.label+' · '+c.value+' 유지':c.difference);
   const difference=lines.join(' / ');
   return {total:briefMinutes(duration),lines,option:{
     id:'request-'+session.id,baseKey:reviewKey(member,plan,bodyRevision),scope:move?'week':'session',objective:'manual',
     title:'요청한 변경',reason:'상담에서 선택한 조건',requestedGoal:difference,changed:difference,plan:next,
-    preserved:'이 회차의 다른 항목과 나머지 회차는 그대로예요.',tradeoff:'변경한 조건이 맞는지 전문가와 검토해 주세요.',
+    preserved:'이 회차의 다른 항목과 나머지 회차는 그대로예요.',tradeoff:'변경한 조건이 맞는지 확인해 주세요.',
   }};
 }
 

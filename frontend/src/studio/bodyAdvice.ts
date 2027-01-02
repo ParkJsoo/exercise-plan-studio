@@ -1,6 +1,6 @@
 import { QUESTION_LIMIT } from './chat/question';
-import { privateAttribution, privateInterview } from './visit/interviewPrivacy';
-import { introduction } from './visit/requestHold';
+import { privateAttribution, privateInterview } from './interview/interviewPrivacy';
+import { introduction } from './interview/requestHold';
 import { metricName, measurementWarning, type BodyMeasurement } from './bodyMeasurement';
 
 export const topics = ['fat', 'ratio', 'mass', 'muscle', 'weight', 'change', 'unknown'] as const;

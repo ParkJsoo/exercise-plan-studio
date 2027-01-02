@@ -1,13 +1,6 @@
-import asyncio
-import json
-
-import httpx
 import pytest
 
-from backend.app import consultation as api
-from backend.app.consultation_requests import request_hold
-from backend.app.consultation_wording import wording
-from backend.app.main import app
+from backend.app.consultation_requests import request_hold, separate_question
 
 MULTIPLE = [
     '신청 방법이 궁금하고요. 대기자 명단은 어디서 보는지도요.',
@@ -59,11 +52,8 @@ UNCLEAR = [
 
 
 @pytest.mark.parametrize('note', MULTIPLE + UNCLEAR)
-def test_model_output_cannot_override_source_request_count(note):
+def test_request_count(note):
     assert request_hold(note) == ('multiple' if note in MULTIPLE else 'unclear')
-    raw = json.dumps(dict(evidence=note, question='운동을 언제 하면 좋을까요?',
-                          summary='운동할 시간이 궁금하시군요.', check='시간'))
-    assert wording(note, raw) == dict(evidence='', question='', summary='', check='', fallback=[])
 
 
 @pytest.mark.parametrize('note', [
@@ -81,47 +71,9 @@ def test_one_current_request(note):
     assert request_hold(note) is None
 
 
-def test_api_holds_before_inference_without_losing_other_fields(monkeypatch):
-    async def unexpected(*args, **kwargs):
-        pytest.fail('a held question must not reach the model')
-
-    async def extract(text):
-        return {'question': '숨은 어디서 쉬나요?', 'activity': '평소 산책'}
-
-    monkeypatch.setattr(api, 'generate', unexpected)
-    monkeypatch.setattr(api, 'extract', extract)
-
-    async def exercise():
-        origin = 'http://127.0.0.1:5174'
-        headers = {'origin': origin, 'x-studio-local': '1', 'content-type': 'text/plain'}
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=origin) as client:
-            async def post(path, text):
-                return await client.post('/api/v1/consultation/' + path, content=text.encode(), headers=headers)
-            with api.slot:
-                for note, hold in [(MULTIPLE[0], 'multiple'), (UNCLEAR[0], 'unclear')]:
-                    for path, key in [('wording', 'draft'), ('locate', 'note')]:
-                        response = await post(path, note)
-                        assert response.status_code == 200 and response.json() == {key: None, 'hold': hold}
-                        assert response.headers['cache-control'] == 'no-store'
-                assert (await post('wording', '내부 기록. ' + MULTIPLE[0])).status_code == 422
-            response = await post('excerpts', '평소 산책. ' + MULTIPLE[0])
-            assert response.json()['quotes'] == {'activity': '평소 산책'}
-
-    asyncio.run(exercise())
-
-
-def test_corrected_background_does_not_supply_an_unrelated_decision_question():
-    text = '안에서 찍었어요. 아니, 야외에서 찍었어요. 영상 편집 방법이 궁금해요.'
-    raw = json.dumps(dict(evidence='야외에서 찍었어요', question='어디에서 찍을까요?',
-                          summary='', check='일상'))
-    assert wording(text, raw)['question'] == ''
-
-
 def test_comparison_of_quantities_is_not_a_request_to_choose():
     note = '두 기계에서 오른 양을 비교하려면 어떤 기준을 쓰는 게 좋을지 궁금해요.'
     assert request_hold(note) is None
-    raw = json.dumps(dict(evidence=note, question='', summary='', check='비교'))
-    assert not wording(note, raw)['question']
 
 SEPARATED = [
     ('엄마가 “어디로 가니?” 하고 물어보셨어요. ', '저는 어느 쪽으로 걸어가죠?'),
@@ -138,9 +90,7 @@ SEPARATED = [
 def test_separated_request_never_replays_a_previous_speaker(before, question):
     text = before + question
     assert request_hold(text) is None
-    raw = json.dumps(dict(evidence=before, question=before, summary=before, check='일상'))
-    assert wording(text, raw) == dict(evidence=question, question=question,
-                                     summary='', check='', fallback=['question'])
+    assert separate_question(text) == question
 
 
 @pytest.mark.parametrize('tail', [
@@ -167,26 +117,3 @@ def test_ambiguous_or_sensitive_followup_is_not_reopened(tail):
 ])
 def test_incomplete_attribution_and_unresolved_questions_stay_held(before):
     assert request_hold(before + '저는 어디서 기다릴까요?')
-
-
-def test_api_returns_only_the_current_request_without_inference():
-    async def exercise():
-        origin = 'http://127.0.0.1:5174'
-        headers = {'origin': origin, 'x-studio-local': '1', 'content-type': 'text/plain'}
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=origin) as client:
-            with api.slot:
-                for before, question in SEPARATED:
-                    for path, field in [('excerpts', 'quotes'), ('locate', 'note'), ('wording', 'draft')]:
-                        response = await client.post('/api/v1/consultation/' + path,
-                                                     content=(before + question).encode(), headers=headers)
-                        assert response.status_code == 200 and response.headers['cache-control'] == 'no-store'
-                        data = response.json()
-                        assert data['questionOnly'] and 'model' not in data
-                        assert data[field]['question'] == question
-                        if path == 'locate':
-                            assert data[field] == dict(before=before, question=question, after='')
-                        elif path == 'wording':
-                            assert data[field]['summary'] == data[field]['check'] == ''
-                        else:
-                            assert data[field] == dict(question=question)
-    asyncio.run(exercise())

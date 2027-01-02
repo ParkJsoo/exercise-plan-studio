@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { stock } from '../src/studio/inventory';
-import { MACHINE_EQUIPMENT,makeExercise,movementReasons,blankMember,generatePlan,reviewPlan,finalizePlan,sessionMinutes,type Member,type Session } from '../src/studio/model';
+import { MACHINE_EQUIPMENT,makeExercise,movementReasons,blankMember,generatePlan,reviewPlan,sessionMinutes,type Member,type Session } from '../src/studio/model';
 
 const start='2026-12-14';
 const fact={status:'confirmed' as const,confirmedAt:start,source:'합성 기록',value:'장소 확인'};
@@ -26,7 +26,8 @@ function twoPlaces(goal:Member['goal']):Member {
 function sessions(m:Member,weeks=8){
   const p=generatePlan(m,start,weeks);
   expect(p.sessions.every(s=>sessionMinutes(s)<=m.minutes!)).toBe(true);
-  return finalizePlan(m,p,reviewPlan(m,p),'합성').plan.sessions;
+  expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
+  return p.sessions;
 }
 
 for(const goal of ['strength','hypertrophy'] as const){
@@ -42,6 +43,7 @@ for(const goal of ['strength','hypertrophy'] as const){
     m.trainingProfile!.familiarOnly=true;
     expect(sessions(m).flatMap(lifts).every(e=>m.trainingProfile!.familiarResistanceIds.includes(e.cardId))).toBe(true);
   });
+
   test(goal+' · 주 1회 10분 계획에서 같은 종목 구성은 순서와 세트 수를 유지한다',()=>{
     const m=oneDay(goal);
     m.minutes=10;
@@ -59,6 +61,7 @@ for(const goal of ['strength','hypertrophy'] as const){
       expect(rows.map(s=>lifts(s).reduce((sum,e)=>sum+e.sets!,0))).toEqual(Array(8).fill(3));
     }
   });
+
   test(goal+' · 비연속 두 장소에서 시연한 선호 머신을 쓸 수 있는 날에 하체 목적을 맞바꾼다',()=>{
     const m=twoPlaces(goal);
     for(const weekly of [['gym','home'],['home','gym']]){
@@ -121,7 +124,8 @@ for (const goal of ['fitness','body_composition'] as const) {
     const review=reviewPlan(m,p);
     expect(review.findings).toContainEqual(expect.objectContaining({title:'하체 운동은 현재 초안에 없음',blocking:false}));
     expect(review.findings).toContainEqual(expect.objectContaining({title:'선호 운동 미배정',blocking:false,detail:expect.stringMatching(/레그 프레스.*확인한 동작/)}));
-    expect(finalizePlan(m,p,review,'합성').plan.sessions.flatMap(lifts).every(e=>m.trainingProfile!.familiarResistanceIds.includes(e.cardId))).toBe(true);
+    expect(review.findings.filter(f=>f.blocking)).toEqual([]);
+    expect(p.sessions.flatMap(lifts).every(e=>m.trainingProfile!.familiarResistanceIds.includes(e.cardId))).toBe(true);
   });
 
   test(goal+' · 날짜별 제외와 선호 적용 기간, 장비, 편집 후 현재 회차를 대조한다',()=>{

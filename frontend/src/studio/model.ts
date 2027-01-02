@@ -5,7 +5,6 @@ export { alternativeObstacle, compareAlternatives, applyAlternative, proposeAlte
 export { allowedExercise, CARDS, defaultExerciseLoad, MACHINE_EQUIPMENT, makeExercise } from './plan/catalog';
 export { ambiguousIntensity } from './plan/constraints';
 export { editPlan, emptyPlan, filterSessions, refreshDraftLoadGuidance, restorePlan } from './plan/edit';
-export { finalizePlan } from './plan/finalize';
 export { generatePlan } from './plan/generate';
 export {
   blankFact, blankMember, confirmedRecentSessions, confirmedResistanceDays, confirmedTraining, factReady,
@@ -17,7 +16,7 @@ export { movementReasons, resistanceSelection } from './plan/selection';
 export { executionSets, sessionMinutes, sessionTimeText, sessionTimingReady, totals } from './plan/timing';
 export {
   type AllowedExercise, type Alternative, type AlternativeObjective, type AlternativeRequest, type Card,
-  type Exercise, EXERCISE_FIELD_LABELS, type ExerciseField, type Fact, type FactStatus, type FinalizedPlan,
+  type Exercise, EXERCISE_FIELD_LABELS, type ExerciseField, type Fact, type FactStatus,
   type Finding, type Goal, GOAL_LABELS, type Kind, type Member, type Plan, type Rehab, type Review,
   type Session, type TrainingProfile,
 } from './plan/types';

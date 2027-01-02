@@ -56,7 +56,7 @@ function initialAerobicObstacle(member:Member,plan:Plan,session:Session,ex:Exerc
     return extensionProhibited(text) || /하지않|안됨|안돼|제외|제한|미정|미확인|고정|상한|초과|이내|최대|넘지|넘기지|이하|미만|까지만/.test(value) ||
       /(?:현행|기존|그대로|시간|분량|운동량)(?:은|는|을|를)?유지|(?:\d|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열)분|\dmin/i.test(value);
   }) || [progression,...executionTextFields.map(k=>ex[k])].some(mentionsDose))
-    return '진행 조건·회원 기록이나 운동 지시에 별도 분량 또는 제한이 있습니다. 원문을 대조하고 직접 조정하세요.';
+    return '진행 조건·상담 기록이나 운동 지시에 별도 분량 또는 제한이 있습니다. 원문을 대조하고 직접 조정하세요.';
   const blocker=reviewPlan(member,plan).findings.find(f=>f.blocking && (!f.sessionId || f.sessionId===session.id));
   if (blocker) return blocker.title+' · '+blocker.detail;
 }
@@ -72,13 +72,13 @@ function aerobicRange(member:Member,plan:Plan,session:Session,request:Alternativ
     return '최대 추가 유산소 시간을 0.5분(30초) 단위로 입력하세요.';
   if (request.targetMinutes!=null && !finitePositive(request.targetMinutes)) return '목표 시간을 양수로 입력하세요.';
   if ([member.information,member.health,member.restrictions].some(f=>f.status==='conflict'))
-    return '회원 정보와 건강·제한 기록에서 상충하는 내용을 먼저 확인하세요.';
+    return '상담 정보와 건강·제한 기록에서 상충하는 내용을 먼저 확인하세요.';
   if (member.restrictions.status==='confirmed' || member.restrictions.value.trim())
     return '운동 제한에 적힌 조건을 직접 대조하세요. 시간을 자동으로 늘리지 않습니다.';
   if ([healthLimitText(member),member.information.value,member.activity,member.experience,session.title,
       ...session.exercises.flatMap(ex=>[ex.sourceQuote,...executionTextFields.map(k=>ex[k])])].some(
       text=>writtenLimit(text) || extensionProhibited(text)))
-    return '회원 정보나 회차에 적힌 분량 제한을 직접 대조하세요. 시간을 자동으로 늘리지 않습니다.';
+    return '상담 정보나 회차에 적힌 분량 제한을 직접 대조하세요. 시간을 자동으로 늘리지 않습니다.';
   const cap=member.trainingProfile?.maxAerobicMinutes;
   if (cap!=null && !confirmedTraining(member)) return '기본 정보·환경에서 유산소 시간 상한의 출처와 확인일을 다시 확인하세요.';
   const choices=session.exercises.filter(e=>e.kind==='aerobic');

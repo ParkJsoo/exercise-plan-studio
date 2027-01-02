@@ -115,7 +115,4 @@ export type Alternative = {
   objective: AlternativeObjective; targetMinutes?: number; requestedGoal: string; preserved: string; changed: string; tradeoff: string; plan: Plan;
 };
 
-export type FinalizedPlan = {
-  id: string; confirmedAt: string; confirmedBy: string; member: Member; plan: Plan; review: Review; bodyRevision: number;
-};
 export type Card = { id: string; name: string; purpose: string; kind: Kind; equipment: string; instructions: string };

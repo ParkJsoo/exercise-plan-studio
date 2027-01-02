@@ -28,7 +28,7 @@ export function checkSessions(context: ReviewContext) {
     const direction=writtenChoiceIssue(member,session.date,session.title,plan.progression);
     if(direction)add('conflict',true,'제외한 운동의 안내 확인',session.date+' · '+direction,loc);
     const titleIssue=planDirectionIssue(member,'회차 제목',session.title);
-    if(titleIssue)add(titleIssue.status,true,'회원 기록의 제한 대조',session.date+' · '+titleIssue.detail,loc);
+    if(titleIssue)add(titleIssue.status,true,'상담 기록의 제한 대조',session.date+' · '+titleIssue.detail,loc);
     const note=aerobicNoteIssue(notes,session);
     if (note) add(note.status,true,'메모의 유산소 제한 대조',note.detail,{...loc,exerciseId:note.exerciseId});
     if (!rehab && member.goal!=='rehab' && plan.goal!=='rehab' && plan.sourceConfirmed) {
@@ -39,7 +39,7 @@ export function checkSessions(context: ReviewContext) {
       const excluded=choiceIssue(member,session.date,ex);
       if(excluded)add('conflict',true,'제외한 운동이 포함됨',session.date+' · '+excluded,{...loc,exerciseId:ex.id});
       const block=exerciseRestriction(member,ex,session.exercises);
-      if(block && note?.exerciseId!==ex.id) add(block.status,true,'회원 기록의 제한 대조',session.date+' · '+block.detail,{...loc,exerciseId:ex.id,memberField:block.memberField});
+      if(block && note?.exerciseId!==ex.id) add(block.status,true,'상담 기록의 제한 대조',session.date+' · '+block.detail,{...loc,exerciseId:ex.id,memberField:block.memberField});
     }
     const operation=circuitFindings(member,session);
     if (operation.length) {

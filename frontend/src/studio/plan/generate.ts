@@ -139,7 +139,7 @@ export function generatePlan(member: Member, startDate: string, weeks = 4): Plan
   if (rehab) {
     const errors=member.rehab ? rehabIssues(member.rehab) : ['허용표 필요'];
     if(errors.length) throw new Error('프로토콜의 출처·현재 단계·기능·허용 운동과 실행량을 확인하세요. '+errors.join(' / '));
-    if ((member.rehab!.sessionsPerWeek??0)>member.daysPerWeek!) throw new Error('지시한 주당 구성 횟수가 회원의 가능 횟수를 넘습니다.');
+    if ((member.rehab!.sessionsPerWeek??0)>member.daysPerWeek!) throw new Error('지시한 주당 구성 횟수가 본인의 가능 횟수를 넘습니다.');
   }
   const problem = selectionProblem(member);
   if (problem) throw new Error(problem);

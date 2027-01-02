@@ -122,7 +122,7 @@ export function choiceProblem(m:Member):string|undefined {
   const all=prompts(m);
   const pending=all.find(p=>!choices.some(c=>binds(c,p)));
   if(pending)return '메모 “'+pending.memo.quote+'” · '+(pending.medical?'건강·운동 제한과 허용 범위를 먼저 대조하세요.':
-    !pending.cardId?'운동과 적용 조건을 한 문장씩 나누어 확인하세요.':pending.timed?'운동 요청의 실제 적용 날짜를 확인하세요.':'운동 선호와 제외에서 회원 요청을 확인하세요.');
+    !pending.cardId?'운동과 적용 조건을 한 문장씩 나누어 확인하세요.':pending.timed?'운동 요청의 실제 적용 날짜를 확인하세요.':'운동 선호와 제외에서 본인 요청을 확인하세요.');
   for(const c of choices) {
     const name=CARDS.find(card=>card.id===c.cardId && ['resistance','aerobic'].includes(card.kind))?.name;
     if(!name || !['prefer','avoid','exclude','unable'].includes(c.kind))return '운동 조건의 동작과 종류를 확인하세요.';
@@ -176,6 +176,6 @@ export function choiceIssue(m:Member,date:string,ex:Pick<Exercise,'cardId'|'name
     const instructions=[original?.instructions===ex.instructions?'':ex.instructions,ex.load,ex.adjustment,ex.intensity,ex.purpose];
     if(instructions.some(t=>t && positiveMention(card,t)))return card.name+' · 제외 기간의 실행 지시를 대조하세요.';
     if(c.cardId===ex.cardId || named || (card.id.startsWith('machine-') && compact(ex.equipment)===compact(card.equipment)))
-      return card.name+' · '+(c.kind==='unable'?'수행 불가':'회원 제외 요청')+' ('+(c.from?c.from+' ~ '+c.to:'기간 전체')+')';
+      return card.name+' · '+(c.kind==='unable'?'수행 불가':'직접 제외한 운동')+' ('+(c.from?c.from+' ~ '+c.to:'기간 전체')+')';
   }
 }

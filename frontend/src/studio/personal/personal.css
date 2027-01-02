@@ -4,13 +4,11 @@ main.personal {
 }
 .ph-width { width:min(1080px,91%); margin-inline:auto }
 .ph-header { background:white; border-bottom:1px solid var(--line) }
-.ph-header .ph-width,.ph-header nav,.ph-brand,.ph-header a,.ph-privacy,.ph-row,.ph-choices,
+.ph-header .ph-width,.ph-header nav,.ph-brand,.ph-privacy,.ph-row,.ph-choices,
 .personal :is(.ph-choices,.ph-row,.ph-privacy) button { display:flex; align-items:center; gap:10px }
 .ph-header .ph-width,.ph-row { justify-content:space-between; flex-wrap:wrap }
 .ph-brand { font-size:20px; letter-spacing:-.05em; font-weight:800 }
 .ph-brand svg { color:var(--accent) }
-.ph-header a { font-size:14px; color:var(--muted); text-decoration:none; font-weight:600; gap:7px; min-height:44px }
-.ph-header a:hover { text-decoration:underline }
 .ph-header nav { gap:clamp(12px,3vw,42px) }
 .personal .ph-header button,.personal .ph-privacy button {
   background:transparent; border:none; border-radius:0; color:var(--muted); padding:0 5px;
@@ -89,7 +87,6 @@ main.personal {
   .ph-prompts > div { grid-template-columns:1fr }
   .personal .ph-prompts button { padding:14px 18px }
   .ph-brand { font-size:17px; gap:6px }
-  .ph-header a { font-size:13px }
   .ph-hero::before { background-size:54% auto }
   .personal .ph-choices button { padding:10px 13px; font-size:15px }
 }
@@ -113,20 +110,14 @@ main.personal {
 .ph-card summary { cursor:pointer; min-height:44px; line-height:44px; font-weight:bold }
 .ph-card table { table-layout:fixed; width:100%; margin-top:18px; font-size:14px; border-collapse:collapse }
 .ph-card :is(th,td) { border-bottom:1px solid var(--line); padding:9px 2px; text-align:center }
-.ph-summary[data-review=true]::backdrop { background:#eff7f3 }
 
-.personal .ph-summary dt label { display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer }
-.personal .ph-summary dt input { flex:none; width:20px; height:20px; margin:0 }
 .personal .ph-summary dl div { align-items:center }
 .personal .ph-plan {
   width:100%; max-width:none; height:100dvh; max-height:none; margin:0; padding:0;
   border:0; border-radius:0; background:#f4f7f5; color:var(--ink); font-size:16px;
 }
 .ph-plan::backdrop { background:#f4f7f5 }
-.personal .ph-plan .visit-plan-check { border:1px solid var(--line); border-radius:12px; min-width:0; padding:12px }
-.personal .ph-plan .visit-plan-check legend { font-size:16px }
 .personal .ph-summary .ph-primary { width:100%; margin:12px 0 }
-.personal .ph-share-values { display:flex; align-items:center; gap:8px; min-height:44px }
 
 .personal .ph-plan-start {
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
@@ -135,13 +126,4 @@ main.personal {
 .personal .ph-plan-start:hover {text-decoration:underline;text-underline-offset:4px}
 @media (max-width:600px) {
   .personal .ph-plan-start {width:100%;border:1px solid #bbd8cb;border-radius:14px;background:white;font-size:15px}
-}
-
-.personal .ph-summary[data-choosing=true] dl div { padding-block:1px }
-.personal .ph-summary[data-choosing=true] p { line-height:1.5 }
-.personal .ph-summary[data-choosing=true] button.ph-primary { margin-bottom:0 }
-.ph-plan-answers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2px 12px; margin-top:8px }
-.personal .ph-plan-answers p { margin:0; color:#154f47; overflow-wrap:anywhere }
-@media(max-width:360px) {
-  .ph-plan-answers { grid-template-columns:1fr }
 }

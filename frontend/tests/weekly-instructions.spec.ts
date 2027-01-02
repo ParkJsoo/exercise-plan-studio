@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {blankMember,editPlan,finalizePlan,generatePlan,proposeAlternatives,reviewPlan,type Member} from '../src/studio/model';
+import {blankMember,editPlan,generatePlan,proposeAlternatives,reviewPlan,type Member} from '../src/studio/model';
 
 function example(){
   const fact={status:'confirmed' as const,value:'장소 확인',source:'합성 기록',confirmedAt:'2026-12-14'};
@@ -30,7 +30,6 @@ test('별도 시작량이 없어도 주차별 고정 지시와 편집된 실행�
       assign(text);
       const r=reviewPlan(m,p);
       expect(r.findings.some(f=>f.blocking && f.detail.includes('맨몸 스쿼트') && f.sessionId===p.sessions[2].id),text).toBe(true);
-      expect(()=>finalizePlan(m,p,{...r,findings:[]},'합성')).toThrow();
     }
     for(const text of ['1주차 맨몸 스쿼트는 2세트를 수행하세요.','2주차부터 맨몸 스쿼트 1세트 유지',
       '맨몸 스쿼트는 최대 2세트 이내로 진행하세요.','지난주 맨몸 스쿼트 2세트 유지',
@@ -84,5 +83,5 @@ test('다른 주의 짧은 운동명이 명시한 운동의 세트 지시를 가
   expect(proposeAlternatives(m,plan,{scope:'session',sessionId:plan.sessions[2].id,
     reason:'이용 시간',goal:'시간 단축',keepVolume:'aerobic',targetMinutes:7})).toEqual([]);
   const changed=editPlan(plan,p=>{p.sessions[2].exercises.find(e=>e.cardId==='squat')!.sets=1;});
-  expect(()=>finalizePlan(m,changed,reviewPlan(m,changed),'합성')).toThrow(/충돌/);
+  expect(reviewPlan(m,changed).findings.some(f=>f.blocking)).toBe(true);
 });

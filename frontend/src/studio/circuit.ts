@@ -133,7 +133,7 @@ export function circuitFindings(member:Member, session:OperatingSession) {
   if (member.rehab || member.goal==='rehab') report('재활 허용표는 그룹 순환을 지원하지 않습니다.','unsupported');
   const place=member.inventory && placeAt(member.inventory,session.placeId);
   if (!member.inventory || placeIssue(member.inventory,place)) missing('장소별 장비 관리에서 이 회차의 운동 장소를 확인하세요.');
-  if (member.minutes==null || !Number.isFinite(member.minutes) || member.minutes<=0) missing('회원 정보의 회당 가능 시간을 확인하세요.');
+  if (member.minutes==null || !Number.isFinite(member.minutes) || member.minutes<=0) missing('상담 정보의 회당 가능 시간을 확인하세요.');
   if (!offset(c.transfer)) (c.transfer==null?missing:report)('최소 이동 시간은 0초 이상의 정수로 입력하세요.');
   if (!positive(c.coverage)) (c.coverage==null?missing:report)('동시에 관찰할 수 있는 구역 수를 확인하세요.');
   if (!c.zones.length || !c.teams.length || !session.exercises.length) missing('운동과 구역, 참여 조가 모두 필요합니다.');

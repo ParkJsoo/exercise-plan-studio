@@ -1,8 +1,8 @@
 import { postConsultation } from '../consultationHttp';
 import { isRecord } from '../jsonValue';
-import type { Proposal } from '../visit/interview/types';
-import { askNext, maySendAnswer, type RequestBody } from '../visit/interview/client';
-import { scheduleFirst } from '../visit/interview/policy';
+import type { Proposal } from '../interview/types';
+import { askNext, maySendAnswer, type RequestBody } from '../interview/client';
+import { scheduleFirst } from '../interview/policy';
 import { aboutSomeoneElse, historyEvidence } from './history';
 import { isConcern } from './concerns';
 import { interviewFields, isPlanField, planFields } from './fields';

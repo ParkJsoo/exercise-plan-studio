@@ -14,9 +14,10 @@ def test_studio_api_exposes_current_local_routes():
             schema = (await client.get("/openapi.json")).json()
             assert set(schema["paths"]) == {
                 "/api/v1/health", "/api/v1/body-input/read",
-                "/api/v1/consultation/excerpts", "/api/v1/consultation/wording",
-                "/api/v1/consultation/locate", "/api/v1/consultation/library",
             }
+            assert (await client.get("/api/v1/consultation/library")).status_code == 404
+            for task in ("excerpts", "wording", "locate", "agent", "comparison-topics", "retry-topics", "priority-topics"):
+                assert (await client.post(f"/api/v1/consultation/{task}")).status_code in (404, 405)
             for path in ("cases", "rulesets"):
                 assert (await client.get(f"/api/v1/{path}")).status_code == 404
             for path in ("audits", "audits/text", "audits/structured"):

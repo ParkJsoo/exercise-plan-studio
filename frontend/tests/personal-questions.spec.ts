@@ -41,7 +41,7 @@ test('답변 생략과 수정 취소를 보존하고 새 조건의 복수 정정
   expect(changed.answers).toEqual(ready.answers);
   const after=resolve(changed,true);
   expect(after.skipped).toEqual([]);
-  expect(personalSeed(after,[],false).member).toMatchObject({daysPerWeek:3,availableWeekdays:[1,3,5],equipment:['맨몸']});
+  expect(personalSeed(after).member).toMatchObject({daysPerWeek:3,availableWeekdays:[1,3,5],equipment:['맨몸']});
   expect(send(after,'주 3회가 아니라 주 2회').pending).toEqual({frequency:'주 2회'});
 });
 
@@ -61,26 +61,26 @@ test('주간 상한과 요일 한정 답변을 이전 계획에 바로 덮어쓰
   for(const text of ['주 1번만 가능해요','일주일에 한 번만 가능해요','주 1회만 가능해요','주 2회가 아니라 주 1회만 가능해요']){
     const next=send(original,text);
     expect(next.pending,text).toEqual({frequency:'주 1회'});
-    expect(()=>personalSeed(next,[],false)).toThrow();
-    expect(personalSeed(resolve(next,true),[],false).member.daysPerWeek).toBe(1);
+    expect(()=>personalSeed(next)).toThrow();
+    expect(personalSeed(resolve(next,true)).member.daysPerWeek).toBe(1);
   }
   for(const text of ['한 번만 가능해요','1회만 가능해요']){
     const accepted=resolve(send(core,text),true);
-    expect(personalSeed(accepted,[],false).member.daysPerWeek).toBe(1);
+    expect(personalSeed(accepted).member.daysPerWeek).toBe(1);
   }
   const shifted=resolve(send(original,'월수금 말고 화요일과 목요일만 가능해요'),true);
   expect(shifted.answers.weekdays).toBe('화·목');
-  expect(personalSeed(shifted,[],false).member.availableWeekdays).toEqual([2,4]);
+  expect(personalSeed(shifted).member.availableWeekdays).toEqual([2,4]);
   const monday=resolve(send(original,'월요일만 가능해요'),true);
-  expect(personalSeed(monday,[],false).member.availableWeekdays).toEqual([1]);
-  expect(personalSeed(resolve(send(original,'주말만 가능해요'),true),[],false).member.availableWeekdays).toEqual([6,7]);
-  expect(()=>personalSeed(send(original,'격주 주말만 가능해요'),[],false)).toThrow();
+  expect(personalSeed(monday).member.availableWeekdays).toEqual([1]);
+  expect(personalSeed(resolve(send(original,'주말만 가능해요'),true)).member.availableWeekdays).toEqual([6,7]);
+  expect(()=>personalSeed(send(original,'격주 주말만 가능해요'))).toThrow();
   const changed=resolve(send(original,'주 2회 말고 주 3회'),true);
-  expect(personalSeed(changed,[],false).member.daysPerWeek).toBe(3);
+  expect(personalSeed(changed).member.daysPerWeek).toBe(3);
   const dumbbell=choose(original,'equipment','덤벨');
   const band=resolve(send(dumbbell,'장비는 덤벨 말고 밴드로 바꿔줘'),true);
-  expect(personalSeed(band,[],false).member.equipment).toEqual(['밴드']);
-  expect(()=>personalSeed(send(original,'걷기 말고 스쿼트'),[],false)).toThrow();
+  expect(personalSeed(band).member.equipment).toEqual(['밴드']);
+  expect(()=>personalSeed(send(original,'걷기 말고 스쿼트'))).toThrow();
 });
 
 test('장비 무게 수정과 측정값 질문이 상담 중인 다른 값을 지우지 않는다',()=>{
@@ -109,7 +109,7 @@ async function interview(page:Page){
   return click;
 }
 
-test('계획 질문은 로컬 AI를 추가 호출하지 않고 확정한 값만 공유한다',async({page})=>{
+test('계획 질문은 로컬 AI를 추가 호출하지 않고 확인한 답으로 개인 계획을 준비한다',async({page})=>{
   const requests:string[]=[];
   await page.route('**/consultation/**',route=>{requests.push(route.request().url());return route.abort();});
   const click=await interview(page);
@@ -117,16 +117,9 @@ test('계획 질문은 로컬 AI를 추가 호출하지 않고 확정한 값만 
   await page.getByLabel('체성분 질문').fill(combined);
   await click('질문 보내기');
   await click('모두 맞아요');
-  await expect(page.getByRole('log').getByRole('button',{name:'계획 상담에 쓸 답변 고르기'})).toBeVisible();
-  await click('요약·저장');
-  await page.getByLabel('주당 횟수 함께 보기').uncheck();
-  await click('전문가와 함께 보기');
-  await click('전문가와 운동계획 준비');
-  const form=page.getByRole('dialog',{name:'운동 조건 확인'});
-  await expect(form.getByLabel('주당 가능 횟수')).toHaveValue('');
-  await expect(form.getByLabel('운동 가능한 요일').locator('[aria-pressed=true]')).toHaveCount(2);
-  await expect(form.getByLabel('사용 장비',{exact:true})).toHaveValue('custom');
-  await expect(form).not.toContainText('주당 횟수 · 주 2회');
+  await expect(page.getByRole('button',{name:/쓸 답변 고르기|전문가/})).toHaveCount(0);
+  await click('내 계획 만들기');
+  await expect(page.getByRole('dialog',{name:'내 운동계획'})).toContainText('주 2회');
   expect(requests).toEqual([]);
 });
 
@@ -150,13 +143,8 @@ test('요일 수 부족 안내, 수정, 저장 후 재개와 계획 입력을 �
   await click('기록 열기');
   await click('상담 다시 열기');
   await expect(page.getByRole('log')).toContainText('가능한 요일 · 월·목');
-  await click('요약·저장');
-  await click('전문가와 함께 보기');
-  await click('전문가와 운동계획 준비');
-  const form=page.getByRole('dialog',{name:'운동 조건 확인'});
-  await expect(form.getByLabel('주당 가능 횟수')).toHaveValue('2');
-  await expect(form.getByLabel('사용 장비',{exact:true})).toHaveValue('none');
-  await expect(form.getByLabel('운동 가능한 요일').locator('[aria-pressed=true]')).toHaveCount(2);
+  await click('내 계획 만들기');
+  await expect(page.getByRole('dialog',{name:'내 운동계획'})).toContainText('주 2회 월·목 · 20분 · 장비 없음');
 });
 
 test('모두 건너뛰면 없는 버튼 대신 답변을 다시 시작할 방법을 안내한다',async({page})=>{
@@ -179,7 +167,7 @@ test('자연스러운 요일·장비 답변과 수치가 든 지표 질문을 �
   for(const text of ['화요일과 토요일 주 2회, 도구 없이 할 수 있어요','화요일과 토요일에 주 2회, 기구 없이 운동해요']){
     const proposed=send(core,text);
     expect(proposed.pending).toEqual({frequency:'주 2회',weekdays:'화·토',equipment:'장비 없음'});
-    expect(personalSeed(resolve(proposed,true),[],false).member.equipment).toEqual(['맨몸']);
+    expect(personalSeed(resolve(proposed,true)).member.equipment).toEqual(['맨몸']);
   }
   for(const text of ['도구 없이 할 수 없어요','기구 없이 하다가 아파요','덤벨 또는 기구 없이'])expect(send(core,text).pending?.equipment).toBeUndefined();
   const response=send(initial,'2026년 12월 14일에 체지방률 24%라는데 그게 무슨 뜻인가요?');
@@ -195,7 +183,7 @@ test('좁은 화면에서 실패 안내 다음의 새 선택지도 보인다',as
   await click('질문 보내기');
   await expect(page.getByText(/아직 반영하지 않았어요/)).toBeInViewport();
   for(const label of ['주 2회','월','금','요일 확인','장비 없음'])await click(label);
-  await expect(page.getByRole('button',{name:'계획 상담에 쓸 답변 고르기'})).toBeInViewport();
+  await expect(page.getByRole('button',{name:'내 계획 만들기'})).toBeInViewport();
 });
 
 test('입력 오류와 범위, 여러 시간, 알 수 없는 답을 구분하고 화면 안에서 다시 답한다',async({page})=>{

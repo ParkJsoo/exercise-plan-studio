@@ -41,7 +41,7 @@ export function replacementLimit(member:Member, plan:Plan, session:Session, ex:E
   const prohibited=(text:string)=>/금지|제외|불가|하지\s*않|피하|보류|제한/.test(
     text.normalize('NFKC').replace(/제한\s*(?:사항|조건)?\s*:?\s*(?:없음|없습니다|없다|해당\s*없음)(?=\s|[.,;|]|$)/g,''));
   if (values.some(prohibited))
-    return '기존 운동과 회원 정보에 기록된 제한을 먼저 확인하세요.';
+    return '기존 운동과 상담 정보에 기록된 제한을 먼저 확인하세요.';
 }
 
 // A source quote describes the old plan. Live execution instructions must stay consistent.
@@ -65,7 +65,7 @@ export function startChange(member:Member,plan:Plan,request:AlternativeRequest,r
     return '기록된 건강·운동 제한을 먼저 대조하세요.';
   if (writtenLimit(member.information.value) || session.exercises.some(other=>
     other!==ex && executionTextFields.some(key=>writtenLimit(other[key]))))
-    return '회원 정보와 다른 운동에 적힌 분량 제한을 직접 대조하세요.';
+    return '상담 정보와 다른 운동에 적힌 분량 제한을 직접 대조하세요.';
   if (replacement && equipmentIssues(member,session,replacement).some(issue=>issue.target==='quantity'))
     return '장비 사용 수량은 자동 지정하지 않습니다. 회차에서 운동을 직접 추가한 뒤 장비와 사용 수량을 확인하세요.';
   if (writtenLimit(plan.sourceText) || writtenLimit(ex.sourceQuote) || writtenLimit(session.title))

@@ -1,7 +1,7 @@
 import { doseOptions } from "../src/studio/resistanceDose";
 import { emptyResponse } from "../src/studio/trainingResponse";
 import { test,expect } from '@playwright/test';
-import { blankMember,generatePlan,finalizePlan,reviewPlan,type Member } from '../src/studio/model';
+import { blankMember,generatePlan,reviewPlan,type Member } from '../src/studio/model';
 
 const start='2026-12-16'; // Wednesday
 const fact={status:'confirmed' as const,value:'합성 확인',source:'합성 면담',confirmedAt:'2026-12-14'};
@@ -21,7 +21,8 @@ function schedule(m:Member,weeks:number){
   for (const s of p.sessions) {
     expect(s.exercises.filter(e=>e.kind==='aerobic')).toMatchObject([{cardId:'walk',minutes:6}]);
   }
-  return finalizePlan(m,p,reviewPlan(m,p),'합성').plan.sessions.map(s=>s.date);
+  expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
+  return p.sessions.map(s=>s.date);
 }
 test('제외일과 겹치면 가능한 다른 요일에서 합의한 분량과 횟수를 유지한다',()=>{
   const m=member();
@@ -61,7 +62,7 @@ test('주 경계에서 합의량과 수행 반응이 충돌하면 같은 주의 
   const p=generatePlan(m,start,2);
   expect(p.sessions.map(s=>s.date)).toEqual(['2026-12-22','2026-12-28']);
   for(const s of p.sessions) expect(s.exercises.find(e=>e.cardId==='squat')).toMatchObject(dose);
-  finalizePlan(m,p,reviewPlan(m,p),'합성');
+  expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
   m.availableWeekdays=[2,3];
   expect(()=>generatePlan(m,start,2)).toThrow(/수행 반응|제외/);
 
@@ -72,7 +73,7 @@ test('주 경계에서 합의량과 수행 반응이 충돌하면 같은 주의 
   const onlySlot=generatePlan(m,start,2);
   expect(onlySlot.sessions[0].date).toBe('2026-12-22');
   expect(onlySlot.sessions[0].exercises.find(e=>e.cardId==='squat')).toMatchObject(dose);
-  finalizePlan(m,onlySlot,reviewPlan(m,onlySlot),'합성');
+  expect(reviewPlan(m,onlySlot).findings.filter(f=>f.blocking)).toEqual([]);
 
   m.trainingProfile.familiarResistanceIds=['squat'];
   m.recentResistanceDays=m.recentSessions=m.daysPerWeek=2;
@@ -80,7 +81,7 @@ test('주 경계에서 합의량과 수행 반응이 충돌하면 같은 주의 
   m.exerciseChoices=['2026-12-16','2026-12-28','2026-12-29'].map(day=>({...omit(day),cardId:'squat'}));
   const next=generatePlan(m,start,2);
   expect(next.sessions.map(s=>s.date)).toEqual(['2026-12-19','2026-12-21','2026-12-23','2026-12-26']);
-  finalizePlan(m,next,reviewPlan(m,next),'합성');
+  expect(reviewPlan(m,next).findings.filter(f=>f.blocking)).toEqual([]);
 });
 
 test('주별 요일이 달라도 시간 안에 합의량을 나눠 배치하고 휴식을 보존한다',()=>{
@@ -96,5 +97,5 @@ test('주별 요일이 달라도 시간 안에 합의량을 나눠 배치하고 
   expect(p.sessions.map(s=>s.date)).toEqual(['2026-12-18','2026-12-20','2026-12-23','2026-12-25']);
   const exercises=p.sessions.flatMap(s=>s.exercises);
   for(const card of ids) expect(exercises.find(e=>e.cardId===card)).toMatchObject(dose);
-  finalizePlan(m,p,reviewPlan(m,p),'합성');
+  expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
 });

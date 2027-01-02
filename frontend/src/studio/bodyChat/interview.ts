@@ -1,8 +1,8 @@
-import { allowedQuote, extract, minutesValue, signals } from '../visit/interview/extract';
-import type { Turn } from '../visit/interview/types';
-import { scheduleBarrier } from '../visit/interview/policy';
+import { allowedQuote, extract, minutesValue, signals } from '../interview/extract';
+import type { Turn } from '../interview/types';
+import { scheduleBarrier } from '../interview/policy';
 import { concernAnswer, conditional, concerns, type Concern } from './concerns';
-import { hasVisitLimit } from '../visit/transcriptSignals';
+import { hasExerciseLimit } from '../interview/transcriptSignals';
 import { aboutSomeoneElse, historyEvidence, interrupted, nonActivity, pastAction } from './history';
 import { pausedAfterExperience } from './timeline';
 import { parsePlanAnswers } from './planAnswers';
@@ -60,7 +60,7 @@ export function needsHealthReview(text:string) {
   const contextual=text.replace(/건강/g,'')
     .replace(/한\s*번\s*만|일회|오늘만|단발|거절|거부|원치|원하지|하지\s*않|안\s*할/g,'')
     .replace(/최대\s*(?=\d+\s*분)|(\d+\s*분)\s*(?:이내|이하|미만)/g,'$1');
-  return hasVisitLimit(scheduleBarrier(text) ? contextual.replace(/못\s*해/g,'') : contextual);
+  return hasExerciseLimit(scheduleBarrier(text) ? contextual.replace(/못\s*해/g,'') : contextual);
 }
 
 export function negativeHistory(text:string, asked?:Field):Answers|undefined {

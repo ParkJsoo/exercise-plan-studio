@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {blankMember,editPlan,generatePlan,reviewPlan,finalizePlan,proposeAlternatives,alternativeObstacle,makeExercise,type Member} from '../src/studio/model';
+import {blankMember,editPlan,generatePlan,reviewPlan,proposeAlternatives,alternativeObstacle,makeExercise,type Member} from '../src/studio/model';
 
 const start='2027-04-05';
 function member(minutes=4):Member {
@@ -12,12 +12,12 @@ function member(minutes=4):Member {
 
 test('유산소 메모 · 명시 상한에 맞는 네 회차는 보존하고 상한을 넘는 시작량은 자동 축소하지 않는다',()=>{
   const m=member(),p=generatePlan(m,start,2);
-  const snapshot=finalizePlan(m,p,reviewPlan(m,p),'합성');
+  expect(reviewPlan(m,p).findings.filter(f=>f.blocking)).toEqual([]);
   expect(p.sessions.map(s=>s.exercises.find(e=>e.cardId==='cycle')?.minutes)).toEqual([4,4,4,4]);
   m.trainingProfile!.startAerobicMinutes=9;
   expect(()=>generatePlan(m,start,2)).toThrow(/최대 4분까지.*9분/);
   expect(m.trainingProfile!.startAerobicMinutes).toBe(9);
-  expect(snapshot.member.trainingProfile?.startAerobicMinutes).toBe(4);
+  expect(p.sessions.map(s=>s.exercises.find(e=>e.cardId==='cycle')?.minutes)).toEqual([4,4,4,4]);
 });
 
 test('유산소 메모 · 다른 운동과 과거 수행 시간은 구분하고 금지·허용 경계·불명확한 단위는 보류한다',()=>{
@@ -34,18 +34,17 @@ test('유산소 메모 · 다른 운동과 과거 수행 시간은 구분하고 
   }
 });
 
-test('유산소 메모 · 수기로 나눈 동작과 직접 바꾼 시간도 회차 합계로 대조하고 대안과 확정을 막는다',()=>{
+test('유산소 메모 · 수기로 나눈 동작과 직접 바꾼 시간도 회차 합계로 대조하고 대안과 변경을 막는다',()=>{
   const m=member(),p=generatePlan(m,start,1);
   const next=editPlan(p,d=>d.sessions[0].exercises.push({...makeExercise('cycle'),cardId:'custom',name:'실내 자전거',minutes:1}));
   const request={scope:'week' as const,week:0,goal:'분량 유지',reason:'일정 변경'};
   const review=reviewPlan(m,next);
   expect(review.findings.some(f=>f.blocking && f.status==='conflict' && f.detail.includes('합계 5분'))).toBe(true);
-  expect(()=>finalizePlan(m,next,review,'합성')).toThrow();
   expect(proposeAlternatives(m,next,request)).toEqual([]);
   expect(alternativeObstacle(m,next,request)).toContain('합계 5분');
   m.information.value='유산소 운동 최대 4분';
   const mixed=editPlan(p,d=>d.sessions[0].exercises.push({...makeExercise('walk'),minutes:1}));
-  expect(()=>finalizePlan(m,mixed,reviewPlan(m,mixed),'합성')).toThrow();
+  expect(reviewPlan(m,mixed).findings.some(f=>f.blocking)).toBe(true);
 });
 
 test('합산 대상이나 금지 범위가 불분명한 원문은 앞 동작도 보류한다',()=>{

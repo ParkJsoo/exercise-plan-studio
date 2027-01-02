@@ -17,13 +17,10 @@ function localMacReaderAvailable(): boolean {
   return loopback && /Mac/i.test(navigator.platform) && !mobile;
 }
 
-export function BodyInput({ value, onChange, onInvalidate, onDraftChange, onReturn, onSkip, self = false }: {
-  self?: boolean;
+export function BodyInput({ value, onChange, onDraftChange, onSkip }: {
   value: BodyMeasurement | null;
   onChange: (value: BodyMeasurement | null) => void;
-  onInvalidate: () => void;
   onDraftChange?: (dirty: boolean) => void;
-  onReturn?: () => void;
   onSkip?: () => void;
 }) {
   const headingId = useId();
@@ -41,7 +38,6 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange, onRetu
   const measuredOn = dateInput.value;
   const [device, setDevice] = useState(value?.device ?? "");
   const [conditions, setConditions] = useState(value?.conditions ?? "");
-  const [confirmedBy, setConfirmedBy] = useState(value?.confirmedBy ?? "");
   const [checked, setChecked] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
@@ -53,7 +49,7 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange, onRetu
   // A conversational correction can revoke a confirmed report outside this editor.
   const lastConfirmed = useRef(value);
   useEffect(() => {
-    if (self && lastConfirmed.current && !value && !draftDirty && rowsHaveInput()) {
+    if (lastConfirmed.current && !value && !draftDirty && rowsHaveInput()) {
       setChecked(false);
       setDraftDirty(true);
       setMessage("상담에서 확인을 취소했어요. 원본과 다시 대조한 뒤 확인해 주세요.");
@@ -62,7 +58,7 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange, onRetu
     function rowsHaveInput() {
       return metrics.some(({ id }) => rows[id].value !== "");
     }
-  }, [self, value, draftDirty, rows]);
+  }, [value, draftDirty, rows]);
   const currentPreview = useRef("");
   const fileControl = useRef<HTMLInputElement>(null);
   useEffect(() => () => {
@@ -80,7 +76,7 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange, onRetu
   }
   function edit() {
     interrupt(); setChecked(false); setDraftDirty(true);
-    if (value) { setPrevious(value); onInvalidate(); onChange(null); }
+    if (value) { setPrevious(value); onChange(null); }
   }
   function editRow(id: Metric, change: Partial<Row>) {
     edit();
@@ -152,31 +148,30 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange, onRetu
   });
   const today=seoulDate();
   const future=validDate(measuredOn) && measuredOn>today;
-  const canConfirm = draftDirty && checked && !future && validDate(measuredOn) && validValues && (self || Boolean(confirmedBy.trim())) && !busy;
+  const canConfirm = draftDirty && checked && !future && validDate(measuredOn) && validValues && !busy;
   function confirm() {
     if (!canConfirm) return;
-    onChange({ measuredOn, device: device.trim(), conditions: conditions.trim(), confirmedBy: self ? "본인" : confirmedBy.trim(),
+    onChange({ measuredOn, device: device.trim(), conditions: conditions.trim(), confirmedBy: "본인",
       confirmedAt: new Date().toISOString(), source: file ? file.type === "application/pdf" ? "pdf" : "image" : "manual",
       values: filled.map(({ id }) => ({ metric: id, value: Number(rows[id].value), unit: rows[id].unit,
         page: file ? rows[id].page : null, region: file ? rows[id].region.trim() : "직접 확인한 수기 입력" })),
     });
     clearPreview(); setReading(null); setChecked(false); setPrevious(null); setDraftDirty(false);
-    setMessage(self ? "" : "확인값만 계획 참고에 반영했습니다. 원본 미리보기는 제거했습니다. 원본 재대조에는 다시 첨부해야 합니다.");
+    setMessage("");
   }
   function skipMeasurement() {
-    if (self && (value || draftDirty) && !window.confirm("이 상담에서 체성분 수치와 입력한 자료를 지울까요?")) return;
+    if ((value || draftDirty) && !window.confirm("이 상담에서 체성분 수치와 입력한 자료를 지울까요?")) return;
     edit();
     clearPreview();
     setRows(emptyRows()); setDateInput({ value: "", edited: false });
-    setDevice(""); setConditions(""); setReading(null); setPrevious(null); setConfirmedBy("");
+    setDevice(""); setConditions(""); setReading(null); setPrevious(null);
     setDraftDirty(false);
-    if (!self) onChange(null);
-    setMessage(self ? "" : "체성분 자료를 제외했습니다. 자료 없이 계획을 계속 작성할 수 있습니다.");
+    setMessage("");
     onSkip?.();
   }
   return <section className="body-input" aria-labelledby={headingId}>
-    <h3 id={headingId}>{self ? "결과지 입력" : "선택 · 체성분 자료"}</h3>
-    <p>{self ? "본인 결과지에서 측정일과 궁금한 항목만 입력해 주세요. 사진이나 PDF를 열어 옆에 두고 대조할 수도 있어요." : "측정 대상자의 동의와 사용 권한을 확인한 자료만 입력하세요. 자료 없이도 진행할 수 있습니다."}</p>
+    <h3 id={headingId}>결과지 입력</h3>
+    <p>본인 결과지에서 측정일과 궁금한 항목만 입력해 주세요. 사진이나 PDF를 열어 옆에 두고 대조할 수도 있어요.</p>
     <details><summary>지원 형식과 자료 처리</summary>
       <p>확인값은 목표 상담과 재평가에 참고합니다. 근력·통증 원인·재활 단계·운동 허가를 추정하지 않습니다.</p>
       <p>10 MB 이하 PNG·JPEG 사진/스크린샷과 단일 페이지 PDF를 원본 대조용으로 엽니다. HEIC·HEIF는 지원하지 않으며 JPEG·PNG로 내보내거나 화면 캡처/PDF를 사용하세요.</p>
@@ -185,14 +180,12 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange, onRetu
       <p>지표명·수치·단위가 한 줄에 적힌 자료와 InBody270S 한국어 전체 지면의 일부 그래프를 읽습니다. 검사일시와 상단 키, 골격근·지방분석과 비만분석의 현재 측정값을 대조하세요. 잘리거나 흐린 자료, 다른 표 형식은 직접 입력하세요. 자동 단위 변환·소수점 보정은 하지 않습니다.</p>
     </details>
     {value && <p role="status">확인값 사용 중 · {value.measuredOn} · {value.values.length}개 지표 · 확인자 {value.confirmedBy}</p>}
-    <p className="body-reader-status">{self
-      ? canReadLocally ? "이 Mac에서 자동 읽기를 시도할 수 있어요. 읽은 값은 꼭 원본과 비교해 주세요." : "이 기기에서는 결과지를 보면서 수치를 직접 입력해 주세요."
-      : canReadLocally ? "자동 읽기 시도 가능 · macOS 로컬 API 실행이 필요합니다. 실패하면 원본을 보며 직접 입력하세요." : "이 브라우저에서는 원본 대조·수기 입력을 사용합니다. 모바일 자동 읽기는 제공하지 않습니다."}</p>
+    <p className="body-reader-status">{canReadLocally ? "이 Mac에서 자동 읽기를 시도할 수 있어요. 읽은 값은 꼭 원본과 비교해 주세요." : "이 기기에서는 결과지를 보면서 수치를 직접 입력해 주세요."}</p>
     <label className="body-file-field">결과지 선택<input ref={fileControl} type="file" accept="image/png,image/jpeg,application/pdf,.heic,.heif,image/heic,image/heif" onChange={(event) => selectFile(event.target.files?.[0] ?? null)} /></label>
     {file && <p className="body-source-kind">대조 중인 원본: {file.type === "application/pdf" ? "PDF" : file.type === "image/png" ? "PNG 이미지" : "JPEG 이미지"} · 확인 전 임시 열람</p>}
     {file && <div className="button-row">{canReadLocally && <button type="button" onClick={read} disabled={busy}>결과지에서 값 읽기</button>}
-      <button type="button" onClick={() => { edit(); clearPreview(); setReading(null); setRows(emptyRows()); setDateInput({ value: "", edited: false }); setDevice(""); setConditions(""); setConfirmedBy(""); setPrevious(null); setDraftDirty(false); setMessage("결과지를 제외했습니다. 직접 확인한 값은 수기로 입력하세요."); }}>결과지 제외</button></div>}
-    {busy && <p role="status">{self ? "이 기기에서 결과지를 읽고 있어요…" : "macOS 로컬 API에서 읽는 중…"} <button type="button" onClick={() => { interrupt(); setMessage("읽기 대기를 중단했습니다. 직접 수정하거나 다시 읽을 수 있습니다."); }}>읽기 중단</button></p>}
+      <button type="button" onClick={() => { edit(); clearPreview(); setReading(null); setRows(emptyRows()); setDateInput({ value: "", edited: false }); setDevice(""); setConditions(""); setPrevious(null); setDraftDirty(false); setMessage("결과지를 제외했습니다. 직접 확인한 값은 수기로 입력하세요."); }}>결과지 제외</button></div>}
+    {busy && <p role="status">이 기기에서 결과지를 읽고 있어요…<button type="button" onClick={() => { interrupt(); setMessage("읽기 대기를 중단했습니다. 직접 수정하거나 다시 읽을 수 있습니다."); }}>읽기 중단</button></p>}
     {message && <p role="status">{message}</p>}
     {previous && <p className="notice">이전 확인값({previous.measuredOn}: {previous.values.map((item) => `${metricName(item.metric)} ${item.value} ${item.unit}`).join(", ")})과 비교해 사용할 날짜·단위를 정하세요. 현재 참고에서는 제외되어 다시 확인해야 합니다.</p>}
     {preview && <div className="body-pane-nav" role="group" aria-label="결과지 대조 화면">
@@ -244,14 +237,10 @@ export function BodyInput({ value, onChange, onInvalidate, onDraftChange, onRetu
           })}
         </div>
         <label>측정 조건 / 다음 비교 때 확인할 점 (선택)<textarea value={conditions} placeholder="측정 시점·수분 상태 등 확인한 조건. 변화의 원인을 운동 효과로 단정하지 않습니다." onChange={(event) => { edit(); setConditions(event.target.value); }} /></label>
-        {!self && <label>체성분 확인자<input value={confirmedBy} onChange={(event) => { edit(); setConfirmedBy(event.target.value); }} /></label>}
         <label><input type="checkbox" checked={checked} onChange={(event) => setChecked(event.target.checked)} disabled={!draftDirty || busy} />한 측정일의 지표명·수치·소수점·단위를 원본 또는 직접 확인한 기록과 대조했습니다.</label>
-        <div className="button-row body-confirm-actions"><button type="button" disabled={!canConfirm} onClick={confirm}>{self ? "확인하고 설명 보기" : "확인값 사용 · 원본 제거"}</button>
+        <div className="button-row body-confirm-actions"><button type="button" disabled={!canConfirm} onClick={confirm}>확인하고 설명 보기</button>
           <button type="button" onClick={skipMeasurement}>체성분 없이 계속</button></div>
-        {onReturn && <div className="body-return" data-pending={draftDirty}>
-          {draftDirty && <span>확인 전 입력은 계획에 반영되거나 저장되지 않습니다.</span>}
-          <button type="button" onClick={onReturn}>계획 준비로 돌아가기</button>
-        </div>}
+
       </div>
     </div>
   </section>;

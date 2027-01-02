@@ -41,7 +41,7 @@ export function checkExercises(context: ReviewContext, session: Session, exercis
          member.goal!==plan.goal || !factReady(member.health,true) || member.restrictions.status!=='not_applicable' ||
          !!member.restrictions.value.trim() || !factReady(member.restrictions,true) ||
          weekForMove(plan,Math.floor(daysBetween(plan.startDate,session.date)/7)).selected.length>verifiedDays))
-      add('unknown',true,'이전 반복 여유 안내 재확인',ex.name+' · 근력운동 일수 또는 수행 조건이 달라졌습니다. 강도를 직접 정하거나 현재 회원 정보로 초안을 다시 구성하세요.',{...exLoc,exerciseFields:['intensity']});
+      add('unknown',true,'이전 반복 여유 안내 재확인',ex.name+' · 근력운동 일수 또는 수행 조건이 달라졌습니다. 강도를 직접 정하거나 현재 상담 정보로 초안을 다시 구성하세요.',{...exLoc,exerciseFields:['intensity']});
     if (!rehab && member.goal!=='rehab' && plan.goal!=='rehab' && plan.sourceConfirmed) {
       const conflict=reserveConflict(ex,plan.progression,session,scope=>inScope(scope,plan,session));
       if (conflict) add('conflict',true,'반복 여유 지시 대조',session.date+' · '+conflict,exLoc);
@@ -64,7 +64,7 @@ export function checkExercises(context: ReviewContext, session: Session, exercis
           observed.memberRevision!==member.revision || observed.sessionDate!==session.date || observed.sessionId!==session.id ||
           observationScheduleIssue(member,plan,session,ex) || session.circuit || ex.blockMinutes!=null ||
           daysBetween(record.performedOn,session.date)>28 || record.performedOn>session.date)
-        add('unknown',true,'교체 운동의 수행 기록 재확인',ex.name+' · 적용 당시와 기록·회원 정보·회차 조건이 달라졌습니다. 운동 상세에서 분량을 직접 검토하고 기록 연결을 해제하세요.',exLoc);
+        add('unknown',true,'교체 운동의 수행 기록 재확인',ex.name+' · 적용 당시와 기록·상담 정보·회차 조건이 달라졌습니다. 운동 상세에서 분량을 직접 검토하고 기록 연결을 해제하세요.',exLoc);
     }
     if (ex.startBinding && !matchesRecord(ex.startBinding,session,ex))
       add('conflict',true,'시작량을 선택한 운동·장비와 다름','변경된 동작과 장비에 맞게 실행량과 휴식을 다시 확인하세요.',exLoc);
@@ -149,7 +149,7 @@ export function checkExercises(context: ReviewContext, session: Session, exercis
       if (mismatch==='unknown')
         add('unknown',true,'저항운동 이름 대조 필요',ex.name+' · 확인한 동작의 이름과 장비를 대조하세요.',{...exLoc,exerciseFields:['name']});
       if (mismatch==='conflict')
-        add('conflict',true,'확인한 저항운동과 불일치',ex.name+' · 회원 정보에서 확인한 동작과 종류·장비가 일치해야 합니다.',exLoc);
+        add('conflict',true,'확인한 저항운동과 불일치',ex.name+' · 상담 정보에서 확인한 동작과 종류·장비가 일치해야 합니다.',exLoc);
     }
     if (card && (member.inventory || toolKeys(card.equipment).length || toolKeys(ex.equipment).length) && ex.equipment !== card.equipment)
       add("conflict", true, "운동 카드의 필요 장비와 다름", `${card.name}에는 ${card.equipment} 장비가 필요합니다.`, { ...exLoc, exerciseFields: ["equipment"] });
@@ -158,8 +158,8 @@ export function checkExercises(context: ReviewContext, session: Session, exercis
     if (missing.length && !facility(movement?.sideType) && !suspension(movement?.sideType)) add("unknown", true, "사용할 장비 설정 확인", "장비 조건은 원문 또는 현장에서 확인하세요. 높이와 중량은 양수로 입력하세요.", { ...exLoc, exerciseFields: missing });
     else if (!member.inventory && mismatch.length && equipmentAvailable(member, ex.equipment)) {
       const current = setupLabel(ex.equipment, member.tools);
-      add(current ? "conflict" : "unknown", true, current ? "사용 가능한 설정과 다름" : "회원의 장비 설정 확인 필요",
-        current ? `회원 환경은 ${current}입니다. 실제 사용할 설정을 대조하세요.` : "회원 정보에서 사용할 장비의 설정을 입력하고 기본 정보·환경을 확인하세요.",
+      add(current ? "conflict" : "unknown", true, current ? "사용 가능한 설정과 다름" : "본인의 장비 설정 확인 필요",
+        current ? `운동 환경은 ${current}입니다. 실제 사용할 설정을 대조하세요.` : "상담 정보에서 사용할 장비의 설정을 입력하고 기본 정보·환경을 확인하세요.",
         current ? { ...exLoc, exerciseFields: mismatch } : { memberField: "equipment" });
     }
     const identity = rehab ? ex.orderId || ex.cardId || ex.name :

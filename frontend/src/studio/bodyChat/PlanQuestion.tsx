@@ -25,7 +25,7 @@ export function PlanQuestion({field,session,busy,select,skip}:
     : days?'운동할 수 있는 요일은 언제인가요?':'어떤 운동 장비를 쓸 수 있나요?';
   const help=field==='frequency'?'횟수만 정해도 돼요. 요일과 장비를 함께 적어도 좋아요.'
     : days?(answers.frequency ? answers.frequency+' 운동할 날을 고를 수 있도록 ' : '')+'가능한 요일을 모두 골라 주세요.'
-    :'쓸 수 있는 장비를 모두 골라 주세요. 무게나 설정은 전문가와 확인해요.';
+    :'쓸 수 있는 장비를 모두 골라 주세요. 무게나 설정이 확실하지 않으면 사용 전에 전문가에게 확인하세요.';
   return <>
     <strong>{prompt}</strong>
     <p>{help}</p>

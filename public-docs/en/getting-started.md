@@ -8,9 +8,6 @@
 - [Install and start](#install-and-start)
 - [Optional API setup](#optional-api-setup)
 - [Local AI setup](#local-ai-setup)
-- [First exercise](#first-exercise)
-- [Keyboard navigation](#keyboard-navigation)
-- [Save and reopen](#save-and-reopen)
 
 </details>
 
@@ -20,9 +17,9 @@ The app and PDFs use Korean. **To create, edit and save your weekly plan**, inst
 
 | What you need | Setup | Where to open the app |
 |---|---|---|
-| Personal plans, chat edits, saving and consultation tools | [Web app](#install-and-start) | [Home on 5174](http://127.0.0.1:5174/) |
+| Personal plans, chat edits, saving and PDFs | [Web app](#install-and-start) | [Home on 5174](http://127.0.0.1:5174/) |
 | Automatic report reading on Mac | [Optional API](#optional-api-setup) | [Home on 8002](http://127.0.0.1:8002/) |
-| Local model for explanations and visit handouts | [Optional API](#optional-api-setup) → [Local AI](#local-ai-setup) | [Home on 8002](http://127.0.0.1:8002/) |
+| Local model for explanations and follow-up questions | [Optional API](#optional-api-setup) → [Local AI](#local-ai-setup) | [Home on 8002](http://127.0.0.1:8002/) |
 
 Follow one path from the repository root. To get a fresh copy, run these commands.
 
@@ -38,7 +35,7 @@ npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-From [home](http://127.0.0.1:5174/), choose **운동계획 상담 바로 시작** and follow the [first consultation](first-consultation.md). Use [consultation tools](http://127.0.0.1:5174/?view=tools) for a [single visit](consultation.md) or the [two-week plan exercise](practice.md).
+From [home](http://127.0.0.1:5174/), choose **운동계획 상담 바로 시작** and follow the [first consultation](first-consultation.md).
 
 ## Optional API setup
 
@@ -57,7 +54,7 @@ npm --prefix frontend run build
 AUDITOR_SERVE_WEB=1 .venv/bin/python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8002
 ```
 
-**Open the [combined app home](http://127.0.0.1:8002).** Through the development server on port 5174, consultation AI requests fail the origin check with a 403 error. Rebuild after changing the web source. A different host or port has separate browser storage. To move plans or single visits from consultation tools, create an [encrypted backup](storage.md#move-editable-work-between-devices) at the original address first.
+**Open the [combined app home](http://127.0.0.1:8002).** Through the development server on port 5174, consultation AI requests fail the origin check with a 403 error. Rebuild after changing the web source. A different host or port has separate browser storage.
 
 Check for `"status":"ok"` in the [health response](http://127.0.0.1:8002/api/v1/health). The same server provides [local API documentation](http://127.0.0.1:8002/docs).
 
@@ -77,40 +74,19 @@ Check the Ollama logs for `Ollama cloud disabled: true`. The app’s health resp
 
 ### 2. Download a model
 
-In another terminal, download only the model you need. The approximate download sizes below were observed on a Mac and can vary by version.
+In another terminal, download a model and check the installed tag. This example requires about 2.5 GB, depending on the version.
 
-| Goal | Command | Download |
-|---|---|---|
-| Use the demo model for **AI로 안내문 작성** (drafting) | `ollama pull gemma4:e4b` | 9.5 GB |
-| Use one model for both drafting and **로컬 AI로 정리** (excerpts) | `ollama pull qwen3:4b-instruct-2507-q4_K_M` | 2.5 GB |
+```sh
+ollama pull qwen3:4b-instruct-2507-q4_K_M
+ollama list
+```
 
-Run `ollama ls` to check installed tags. The default port is 11434. With both models installed, the app defaults to Gemma for drafting and Qwen3 for excerpts.
-
-Set `STUDIO_OLLAMA_PORT` before starting the API to specify the local server port for excerpts, question location and tool selection. If set, `STUDIO_WRITING_PORT` handles handout drafting, follow-up selection and topic selection for body composition, exercise plans, comparisons, retries and priorities. Otherwise these requests use the same port.
+If several models are installed, the app looks for a local model in [the supported order](../../backend/app/local_model.py). To choose one, set `export STUDIO_WRITING_MODEL=qwen3:4b-instruct-2507-q4_K_M` in the integrated app terminal before starting the API. The default Ollama port is 11434. Use `STUDIO_OLLAMA_PORT` for a different port. If set, `STUDIO_WRITING_PORT` takes precedence.
 
 ### 3. Check the connection
 
-**Check the connection in your plan** — From the [integrated home page](http://127.0.0.1:8002/), open a [weekly plan](first-consultation.md) and enable **이 기기의 AI로 설명 고르기** (Use local AI to select explanations). Choose a session with walking and type “걷기는 왜 들어가 있나요?” (Why include walking?). Look for **로컬 AI** in the response. The browser may handle questions containing digits and edit requests itself, so avoid those for this check.
+From the [integrated home page](http://127.0.0.1:8002/), open a [weekly plan](first-consultation.md) and enable **이 기기의 AI로 설명 고르기** (Use local AI to select explanations). Choose a session with walking and type “걷기는 왜 들어가 있나요?” (Why include walking?). Look for **로컬 AI** in the response. The browser may handle questions containing digits and edit requests itself, so avoid those for this check.
 
-**Check professional handout drafting**
-
-In the [combined app home](http://127.0.0.1:8002/?view=tools), choose **메모로 상담 시작**. Enter the [consultation example](consultation.md#draft-a-guide-from-conversational-notes) and select **AI로 안내문 작성**. Look for the local model name above the draft. Loading the model can take longer on the first request. Omit real names, contact details and private records.
-
-- If the connection fails, check that the web app, local API and Ollama are running on the same computer. Check ports and installed model tags. If a new model will not download, check the Ollama version too. You can keep the note and continue with the browser’s default fields.
-- To pin a drafting model, set `STUDIO_WRITING_MODEL` before starting the API. See [supported models and ports](consultation.md#optional-local-ai-assistance) for the complete list.
-
-## First exercise
-
-[Personal exercise interview](first-consultation.md) · [Create a two-week plan](practice.md) · [Import a plan](practice.md#import-an-existing-plan)
-
-## Keyboard navigation
-
-[Tab order and skip links](practice.md#keyboard-navigation) · [Small screens](practice.md#small-screens-and-measurements)
-
-## Save and reopen
-
-[Personal history and workspace storage](storage.md) · [Back up and restore on another device](storage.md#move-editable-work-between-devices)
-
----
+Loading the model can take longer on the first request. If the connection fails, verify that the app, API and Ollama are running on the same computer and check the ports and model tag. Turn off AI to continue with the default explanations and questions. [What gets sent](first-consultation.md#with-local-ai-enabled)
 
 [Your first consultation and plan →](first-consultation.md)

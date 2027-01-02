@@ -1,6 +1,6 @@
-import { signals } from '../visit/interview/extract';
-import { thirdParty } from '../visit/transcriptSignals';
-import { scheduleBarrier, scheduleFirst } from '../visit/interview/policy';
+import { signals } from '../interview/extract';
+import { thirdParty } from '../interview/transcriptSignals';
+import { scheduleBarrier, scheduleFirst } from '../interview/policy';
 
 import { conditional } from './fields';
 export { conditional };
