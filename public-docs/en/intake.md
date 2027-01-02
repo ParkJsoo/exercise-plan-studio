@@ -21,3 +21,35 @@ The interview runs in browser memory. [Optional sentence analysis](getting-start
 - The app draws on [ACSM screening principles](https://pubmed.ncbi.nlm.nih.gov/26473759/). Excluding known cardiovascular, metabolic or renal disease, separate care such as pregnancy, rehabilitation and high intensity reflects this app’s scope. It does not mean exercise is prohibited for a condition.
 
 [Questions and checks](../../frontend/src/studio/intake.ts) · [Stops and review](../../frontend/src/studio/Safety.tsx) · [Synthetic tests](../../frontend/tests/intake.spec.ts) · [Validation](validation.md)
+
+## Replay one interview three ways
+
+[Example summary](../media/interview.png) · [Mobile hold example](../media/hold.png) · [Comparison code](../../tools/compare_intake.mjs)
+
+Follow [setup](getting-started.md) to build and run the integrated app on port 8002 of 127.0.0.1. [Install the browsers](validation.md), then run the following from the repository root. The default command runs three manual-entry trials with the public synthetic sheet in isolated Chromium contexts. The sample date is 2026-12-28.
+
+```sh
+node tools/compare_intake.mjs
+```
+
+To compare sentence analysis and retrieval, use the [combined server with both features enabled](evidence.md). On a Mac, use the following command to include automatic reading. Omit `--vision` elsewhere to keep manual entry. To use installed Chrome, set `AUDITOR_CHROME_PATH` to its executable.
+
+```sh
+node tools/compare_intake.mjs --model --vision
+```
+
+The script rotates direct selection (A), sentence analysis with fixed explanations (B) and sentence analysis with retrieval (C) in ABC, BCA and CAB order. It checks 18.0 kg against 25.0%, changes the percentage to 24.0% to trigger a discrepancy, then restores the original. It checks for repeated questions about thighs, Monday and Friday, home and 20 minutes, verifies completion of recent performance and recovery answers, and reconfirms after removing the wall from available equipment. All three paths use direct interview responses. Retrieval only supports report explanations.
+
+Check each row for `step` equal to `complete`. On failure the script records the step and elapsed time and exits with an error after all trials. `questionMs` covers choosing or entering a question through viewing the answer. `interviewMs` runs from entering the interview through reconfirming equipment. `totalMs` includes reading and model waits from opening the app through exit. One file selection is excluded from click, dropdown and text-input counts.
+
+### Synthetic results
+
+On 2027-01-02 we ran three trials per condition on macOS with Chrome 159.0.8154.113 at 1366×900, Mac Vision and local Qwen3 4B Instruct 2507 Q4_K_M. Times are first trial / median / P90 in milliseconds. Here P90 equals the maximum.
+
+| Path | Question | Interview | Total | Clicks / dropdowns | Inputs / characters |
+|---|---:|---:|---:|---:|---:|
+| A | 167/167/167 | 2020/2002/2020 | 4338/4338/4343 | 88 / 2 | 8 / 15 |
+| B | 1361/1361/1380 | 2000/2000/2000 | 6448/6448/6452 | 89 / 0 | 10 / 82 |
+| C | 3187/3186/3187 | 2001/2001/2021 | 9292/9292/9295 | 91 / 0 | 10 / 82 |
+
+All nine trials completed without repeated questions for the four carried selections, missing required answers, unexpected errors or external model charges. Electricity was unmeasured. A single sentence yielded five candidates for review. Direct selection was fastest in this example. These automated repetitions of one development case exclude human reading and decision time and do not assess usability on physical devices.
