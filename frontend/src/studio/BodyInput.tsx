@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction, type RefObject } from 'react';
 import './body-input.css';
 import { seoulDate, validDate } from './dates';
 import { conflicts, metrics, metricName, validReading, type Metric } from './bodyMeasurement';
@@ -16,13 +16,15 @@ function localMacReaderAvailable(): boolean {
 }
 
 type Props = {
+  draft: Draft;
+  setDraft: Dispatch<SetStateAction<Draft>>;
   onConfirm: (value: BodyMeasurement) => void;
   finish: () => void;
   stopReading: RefObject<(() => void) | null>;
 };
 const percent = (n: number) => n * 100 + '%';
 
-export function BodyInput({ onConfirm, finish, stopReading }: Props) {
+export function BodyInput({ draft, setDraft, onConfirm, finish, stopReading }: Props) {
   const [canReadLocally] = useState(localMacReaderAvailable);
   const [comparePane, setComparePane] = useState<'source' | 'values'>('values');
   const [zoom, setZoom] = useState(1);
@@ -30,7 +32,6 @@ export function BodyInput({ onConfirm, finish, stopReading }: Props) {
   const valuesPane = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<Partial<Record<Metric, HTMLFieldSetElement>>>({});
   const [target, setTarget] = useState<Metric | 'date' | null>(null);
-  const [draft, setDraft] = useState(emptyDraft);
   const { rows, date, reading, manualOnly } = draft;
   const graph = !manualOnly && reading?.layout === 'ko-270s' ? reading : null;
   const highlight = target === 'date' ? graph?.region : target ? rows[target].candidate?.region : null;
@@ -40,7 +41,9 @@ export function BodyInput({ onConfirm, finish, stopReading }: Props) {
   const [message, setMessage] = useState('');
   const request = useRef<AbortController | null>(null);
   const fileControl = useRef<HTMLInputElement>(null);
-  const fieldStart = useRef<{ label: string; before: string; index: number; revision: number } | null>(null);
+  const fieldStart = useRef<{
+    label: string; before: string; index: number; revision: number; initialRows: Draft['rows'];
+  } | null>(null);
 
   function interrupt() {
     const pending = request.current;
@@ -67,12 +70,17 @@ export function BodyInput({ onConfirm, finish, stopReading }: Props) {
 
   // Group keystrokes in a single edit. A new history row on blur would move
   // touch targets between pointer-down and click near the bottom of the page.
-  function correct(next: Draft, label: string, previous: string, after: string) {
+  function correct(id: Metric | 'date', after: string) {
     // The reader can finish while an empty field already has focus.
+    const label = id === 'date' ? '측정일' : metricName(id);
     const start = fieldStart.current;
-    const { before, index } = start?.revision === draft.revision && start.label === label
-      ? start : { before: previous, index: draft.history.length };
-    fieldStart.current = { label, before, index, revision: next.revision };
+    const { before, index, initialRows } = start?.revision === draft.revision && start.label === label
+      ? start : { before: id === 'date' ? date.value : rows[id].value, index: draft.history.length, initialRows: rows };
+    // Recheck every keystroke against the rows at the start of this edit.
+    // A transient "7" on the way to "72" must not permanently uncheck other rows.
+    const next = id === 'date' ? changeDate(draft, after)
+      : changeRow({ ...draft, rows: initialRows }, id, { value: after });
+    fieldStart.current = { label, before, index, initialRows, revision: next.revision };
     const history = next.history.slice(0, index);
     if (before && before !== after) history.push({ revision: next.revision, label, before, after });
     edit({ ...next, history });
@@ -195,7 +203,7 @@ export function BodyInput({ onConfirm, finish, stopReading }: Props) {
         <div className="body-date-fields">
           <label>측정일<input autoComplete="off" type="date" max={today} value={date.value}
             onBlur={() => { fieldStart.current = null; }}
-            onChange={e => correct(changeDate(draft, e.target.value), '측정일', date.value, e.target.value)} /></label>
+            onChange={e => correct('date', e.target.value)} /></label>
           {file && <button className="body-compare-metric" onClick={() => showPane('source', 'date')}>측정일 원본 대조</button>}
           {graph && <small>상단 검사일시 · 전체 판독 {graph.stamp}</small>}
           {future && <p role="alert">측정일이 미래입니다. 한국시간 오늘({today})까지의 실제 측정일을 확인하세요.</p>}
@@ -214,7 +222,7 @@ export function BodyInput({ onConfirm, finish, stopReading }: Props) {
               <div className="body-measurement">
                 <input aria-label={label + ' 값'} type="text" autoComplete="off" inputMode="decimal" maxLength={32}
                   placeholder="수치" value={row.value} onBlur={() => { fieldStart.current = null; }}
-                  onChange={e => correct(changeRow(draft, id, { value: e.target.value }), label, row.value, e.target.value)} />
+                  onChange={e => correct(id, e.target.value)} />
                 <select aria-label={label + ' 단위'} value={row.unit} onChange={e => {
                   const clear = Boolean(row.candidate);
                   const unit = e.target.value, value = clear ? '' : row.value;
@@ -244,7 +252,7 @@ export function BodyInput({ onConfirm, finish, stopReading }: Props) {
         {!!draft.history.length && <details><summary>이 결과지의 정정 내역</summary>
           {draft.history.map((entry, index) => <p key={index}>{entry.label} · {entry.before} → {entry.after || '지움'}</p>)}
         </details>}
-        <p>검사일과 한 항목 이상을 대조하세요. 체크한 항목만 설명에 사용해요.</p>
+        <p>검사일과 한 항목 이상을 대조하세요. 체지방량과 체지방률을 비교하려면 체중까지 세 항목을 확인하세요.</p>
         <div className="button-row body-confirm-actions">
           <button disabled={busy || !report} onClick={() => { const current = confirmed(draft); if (!busy && current) onConfirm(current); }}>
             확인하고 설명 보기{report && ' · ' + report.values.length + '개'}

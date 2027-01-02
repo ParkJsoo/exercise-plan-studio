@@ -20,6 +20,14 @@ npm --prefix frontend run test:compat -- --project=firefox --project=webkit
 
 브라우저 화면 크기는 기기를 모사합니다. 모의 판독 응답으로 실제 지면에 대한 macOS Vision의 정확도를 판단할 수 없습니다.
 
+## 질문과 정정 확인
+
+[설명 규칙](../../frontend/src/studio/explanation.ts)은 지면과 입력 판, 설명 자료 판을 대조합니다. [규칙 시험](../../frontend/tests/explanation.spec.ts)과 [화면 시험](../../frontend/tests/report.spec.ts)은 위 명령에 포함됩니다.
+
+1. [체지방 예시](body-input.md)에 골격근량 28.0 kg을 더해 확인하세요. 24.0%로 바꿔 골격근량만 확인한 상태로 돌아오면 이전 비율의 계산과 인용이 사라져야 합니다.
+2. 세 값을 59.1 kg, 21.5 kg, 36.3%로 바꿔 다시 확인하세요. 같은 질문에서 인쇄값 36.3%와 재계산한 약 36.4%가 구분돼야 합니다. 이는 표시 자릿수로 설명 가능한 차이입니다. 기기 내부 산식이나 측정 오차를 확인하는 시험은 아닙니다.
+3. 골격근량과 내장지방레벨 질문을 차례로 열어 이전 질문의 수치가 남지 않는지 확인하세요. 종료하고 다시 시작하면 질문과 관심사가 비어 있어야 합니다.
+
 ## 판독 계약과 재시도
 
 [서버 계약](../../backend/app/body_contract.py)과 [브라우저 검사](../../frontend/src/studio/bodyReader.ts)를 함께 갱신해야 합니다. `POST /api/v1/body-input/read`의 본문은 파일 바이트입니다. 헤더 `X-Sheet`와 `X-Request`는 각각 지면과 시도마다 새로 만드는 소문자 16진수 32자이며 `X-Revision`은 0부터 시작하는 입력 판입니다. 세 값은 성공 응답의 `identity`에 돌아옵니다. 같은 판을 재시도해도 요청 ID를 새로 만듭니다. 이전 형식의 클라이언트는 호환되지 않습니다.

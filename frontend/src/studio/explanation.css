@@ -1,0 +1,32 @@
+.summary:focus {outline:none}
+.summary h2 {font-size:clamp(21px,3vw,26px);line-height:1.4;letter-spacing:-.03em;margin:14px 0}
+.summary h3 {color:var(--accent);font-size:16px;margin:22px 0 4px}
+.summary p {margin:4px 0 12px}
+.summary .location {display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px}
+.summary .location span,.summary small,.summary dd {font-size:14px;color:var(--muted)}
+.summary .questions {display:grid;gap:9px;margin:10px 0}
+.summary .questions button {display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;padding:14px 16px;font-size:17px}
+.summary .questions button::after {content:'›';font-size:22px;line-height:1;color:var(--accent)}
+.summary .facts {display:flex;flex-wrap:wrap;gap:12px 28px;padding:16px 0;border-block:1px solid var(--line)}
+.summary .facts > div {border:0;padding:0}
+.summary dd {margin:0}
+.summary .options {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.summary .options button {min-width:44px}
+.summary .options button[aria-pressed=true] {background:var(--accent);color:white}
+.summary .options select {width:auto}
+.summary .context,.summary .calculation {background:var(--subtle);border-radius:12px;padding:14px 16px;margin:16px 0;font-size:15px}
+.summary .context strong {margin-right:8px}
+.summary .context p {margin:6px 0 0}
+.summary .calculation strong {display:block;font-size:clamp(19px,3vw,25px);font-variant-numeric:tabular-nums;margin:4px 0}
+.summary .evidence {border-block:1px solid var(--line);margin-top:14px}
+.summary .evidence small {display:block;margin:2px 0 8px}
+.summary .evidence a {display:inline-flex;align-items:center;min-height:44px;font-weight:600;scroll-margin-top:80px}
+.summary .primary {margin-left:auto}
+@media(max-width:520px) {
+  .summary .facts {gap:8px;margin:12px 0;padding:12px 0}
+  .summary .facts > div {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;width:100%;gap:0 8px}
+  .summary dt {gap:8px}
+  .summary dt strong {font-size:18px;white-space:nowrap}
+  .summary dd {flex:1 1 118px;text-align:right;line-height:1.45}
+  .summary .questions button {padding:12px}
+}

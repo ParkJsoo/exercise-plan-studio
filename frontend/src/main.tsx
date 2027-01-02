@@ -3,22 +3,15 @@ import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import './style.css';
 import { BodyInput } from './studio/BodyInput';
-import { metricName, type Metric } from './studio/bodyMeasurement';
-import { sourceText, type BodyMeasurement } from './studio/bodyRows';
-
-const meaning: Record<Metric, string> = {
-  height: '검사에 사용한 신장이에요.',
-  weight: '지방과 근육, 뼈, 수분 등을 모두 포함한 몸의 무게예요.',
-  skeletalMuscle: '몸을 움직이는 골격근의 추정 무게예요. 근력이나 들 수 있는 무게를 나타내지는 않아요.',
-  fatMass: '몸속 지방의 추정 무게예요.',
-  fatPercent: '체중에서 지방이 차지하는 비율이에요. 체지방량을 체중으로 나누고 100을 곱한 값이에요.',
-};
+import { emptyDraft } from './studio/bodyRows';
+import { currentReport, edition, type Review } from './studio/explanation';
+import { Explanation } from './studio/ExplanationView';
 
 function Start({ start }: { start: () => void }) {
   const [owner, setOwner] = useState(false);
   const [consent, setConsent] = useState(false);
   return <section className="welcome">
-    <p>검사일과 궁금한 수치를 원본과 대조하고 항목의 의미를 확인하세요.</p>
+    <p>검사일과 수치를 원본과 대조하고, 궁금한 질문을 골라 설명과 근거를 확인하세요.</p>
     <div className="guide">
       <strong>한국어 InBody270S 한 장을 준비하세요</strong>
       <p>상단의 기종·검사일시와 골격근·지방분석, 비만분석이 보여야 해요. 종이를 보며 직접 입력하거나 파일을 열 수 있어요.</p>
@@ -34,7 +27,9 @@ function Start({ start }: { start: () => void }) {
 }
 
 function Report() {
-  const [report, setReport] = useState<BodyMeasurement | null>(null);
+  const [draft, setDraft] = useState(emptyDraft);
+  const [review, setReview] = useState<Review | null>(null);
+  const report = currentReport(draft, review);
   const [started, setStarted] = useState(false);
   const [session, setSession] = useState(0);
   const title = useRef<HTMLHeadingElement>(null);
@@ -44,7 +39,8 @@ function Report() {
   function finish() {
     stopReading.current?.();
     emergency.current?.close();
-    setReport(null);
+    setReview(null);
+    setDraft(emptyDraft());
     setStarted(false);
     setSession(n => n + 1);
   }
@@ -56,7 +52,7 @@ function Report() {
   useEffect(() => {
     title.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
-  }, [started, report, session]);
+  }, [started, review, session]);
 
   return <main className="studio">
     <header>
@@ -82,21 +78,13 @@ function Report() {
     </dialog>
     <h1 ref={title} tabIndex={-1}>{report ? '확인한 수치의 의미' : started ? '원본과 대조하기' : '인바디 결과지 확인'}</h1>
     {!started ? <Start key={session} start={() => setStarted(true)} /> :
-      <div hidden={!!report}><BodyInput onConfirm={setReport} finish={finish} stopReading={stopReading} /></div>}
-    {report && <section className="summary">
-      <p>{report.measuredOn} · {report.values.length}개 항목 확인</p>
-      <p className="location">상단 검사일시 · {report.stamp ? '전체 판독 ' + report.stamp : '직접 입력'}</p>
-      <dl>{report.values.map(row => <div key={row.metric}>
-        <dt>{metricName(row.metric)} <strong>{row.value} {row.unit}</strong></dt>
-        <dd>{meaning[row.metric]}</dd>
-        <dd className="location">{row.location} · {sourceText(row.candidate)} · 본인 확인</dd>
-      </div>)}</dl>
-      <p>측정값만으로 건강 상태나 운동 가능 여부를 판단할 수 없어요.</p>
-      <div className="button-row">
-        <button onClick={() => setReport(null)}>결과지 입력 수정</button>
-        <button className="primary" onClick={finish}>마치고 입력 지우기</button>
-      </div>
-    </section>}
+      <>
+        <div hidden={!!report}>
+          <BodyInput draft={draft} setDraft={setDraft} finish={finish} stopReading={stopReading}
+            onConfirm={({ sheet, revision }) => setReview({ sheet, revision, edition })} />
+        </div>
+        <Explanation key={draft.sheet} report={report} edit={() => setReview(null)} finish={finish} />
+      </>}
     <footer>결과는 저장하지 않아요. 창을 닫거나 새로고침하면 입력이 사라져요.</footer>
   </main>;
 }

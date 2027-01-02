@@ -107,5 +107,5 @@
 .body-input [role=status] {padding:10px 12px;background:var(--subtle)}
 .body-input .body-values-pane fieldset:focus {outline:2px solid var(--accent);outline-offset:4px}
 @media(min-width:1000px) {
-  main.studio:has(.has-preview) {max-width:1240px}
+  main.studio:has(.has-preview):not(:has(.summary)) {max-width:1240px}
 }
