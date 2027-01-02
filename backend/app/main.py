@@ -7,9 +7,11 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from .body_input import router as body_input_router
+from .intent_api import router as intent_router
 
 app = FastAPI(title="Exercise Plan Studio")
 app.include_router(body_input_router)
+app.include_router(intent_router)
 
 
 @app.get("/api/v1/health")

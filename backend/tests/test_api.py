@@ -13,7 +13,7 @@ def test_studio_api_exposes_current_local_routes():
             assert health.json() == {"status": "ok"}
             schema = (await client.get("/openapi.json")).json()
             assert set(schema["paths"]) == {
-                "/api/v1/health", "/api/v1/body-input/read",
+                "/api/v1/health", "/api/v1/body-input/read", "/api/v1/report/intent",
             }
             assert (await client.get("/api/v1/consultation/library")).status_code == 404
             for task in ("body-topic", "plan-topics", "next", "excerpts", "wording", "locate", "agent", "comparison-topics", "retry-topics", "priority-topics"):
