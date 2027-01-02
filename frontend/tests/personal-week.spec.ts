@@ -1,3 +1,4 @@
+import {confirmDose,doseLimit} from '../src/studio/personal/exerciseText';
 import {test,expect,type Page} from '@playwright/test';
 import {initial,prepare,reply,respond,choose,type Session} from '../src/studio/bodyChat/session';
 import {timeChoices} from '../src/studio/bodyChat/answerContext';
@@ -439,4 +440,36 @@ test('저장 창을 닫아도 부모 계획의 미저장 보호가 유지되고 
   await click('상담 닫기');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(await protectedPage()).toBe(false);
+});
+
+test('상담 시작·계획 요청·이전 답변 재검사에서 증상 표현과 상충 응답을 보류한다',()=>{
+  for(const text of ['운동 중 기절했어요','실신','현 기 증','눈앞이 캄캄해요','잠깐 의식을 잃었어요','정신을 잃었어요','운동 중 어지러워요','핑 돌아요',
+    '의식을 몇 초간 잃었어요','의식 소실이 있었어요','운동하다가 잠깐 의식이 끊겼어요','운동 중 숨을 쉴 수 없어요']){
+    for(const state of [initial,complete]){
+      const question=text+' 오늘은 괜찮아요. 일주일 운동 계획을 짜 주세요';
+      const next=reply(state,prepare(state,question));
+      expect(next.phase,text).toBe('held');
+      expect(reply(next,prepare(next,'통증 없어요')).phase).toBe('held');
+      const old:Session={...complete,turns:[{topic:'exercise',question,method:'기본 안내',answer:''}]};
+      expect(()=>weekMember(old,43,day)).toThrow('보류');
+    }
+  }
+});
+
+test('기존 계획의 다른 회차와 합산한 유산소, 세트 증가 후 짧은 휴식도 검사한다',()=>{
+  const plan=generatePlan(weekMember(complete,43,day),day,1);
+  expect(doseLimit(plan)).toBeUndefined();
+  const row=plan.sessions[1];
+  const walk=row.exercises.find(ex=>ex.kind==='aerobic')!;
+  walk.minutes=20;
+  row.exercises.push({...walk,minutes:1});
+  expect(doseLimit(plan)).toContain('20분');
+  expect(confirmDose(plan)).toBe(false);
+  row.exercises.pop();
+  const squat=row.exercises.find(ex=>ex.kind==='resistance')!;
+  Object.assign(squat,{sets:1,restSeconds:1});
+  expect(doseLimit(plan)).toBeUndefined();
+  squat.sets=2;
+  expect(doseLimit(plan)).toContain('45초');
+  expect(confirmDose(plan)).toBe(false);
 });

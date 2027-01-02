@@ -30,7 +30,7 @@ The browser stores up to 100 encrypted personal records. Original files, unfinis
 
 ## Download your plan as a PDF
 
-If sets or repetitions exceed the starting values for your goal or rest between sets is shorter, the app asks you to double-check the amounts and units before applying changes and downloading a PDF. This check does not assess your ability to perform the exercises.
+Personal plans allow up to 20 minutes of aerobic activity per session and up to two sets per resistance exercise, with repetitions capped at the starting value for your goal. Rest between sets must be at least 45 seconds. For rest below 60 seconds, the app asks for confirmation before applying changes or downloading a PDF. These editing limits do not assess ability or provide medical clearance. Older plans outside the limits remain readable but cannot be saved again or exported unchanged.
 
 1. When reopening a saved plan, choose **둘 다 없어요 · 계획 수정하기** (Neither applies – Edit plan) only if you have no symptoms or exercise restrictions today. Otherwise, or if unsure, select **있거나 잘 모르겠어요** (Yes or unsure) to pause.
 2. Check the preview and choose **이대로 적용** (Apply) for changes you want to keep. Verify the sessions and exercise amounts for the week.

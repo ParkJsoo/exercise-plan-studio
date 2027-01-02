@@ -54,8 +54,7 @@ export function expressesGoal(text:string) {
   return goal.test(compact) && intention.test(compact) && !/[?？]|인가요|일까요|뭔가요/.test(compact);
 }
 
-// In the professional workflow, declining an action and scheduling limits
-// also trigger review. Neither is a clinical hold in a personal interview.
+// Keep limits on available time separate from limits on physical activity.
 export function needsHealthReview(text:string) {
   const contextual=text.replace(/건강/g,'')
     .replace(/한\s*번\s*만|일회|오늘만|단발|거절|거부|원치|원하지|하지\s*않|안\s*할/g,'')

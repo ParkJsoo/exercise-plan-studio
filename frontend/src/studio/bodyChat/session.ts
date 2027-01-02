@@ -90,7 +90,7 @@ export function prepare(state: Session, question: string) {
   const active=state.phase==='exercise';
   const asked=active ? nextField(state) : undefined;
   const q=question.normalize('NFKC').replace(/\s/g,'');
-  if(endsConversation(q))topic='finish';
+  if(topic!=='safety' && endsConversation(q))topic='finish';
   else if(topic==='finish' && describesRepeatedStop(q))topic='unknown';
   const current=state.pending?.minutes || state.answers.minutes;
   const field=state.pending ? undefined : asked;

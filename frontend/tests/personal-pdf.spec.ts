@@ -40,13 +40,13 @@ test('직접 입력한 분량과 휴식을 다시 확인하고 거절 시 적용
     await action;
     return message;
   };
-  await ask('스쿼트 휴식 1초, 스쿼트 40세트');
-  expect(await confirm('이대로 적용')).toContain('40세트 × 6회 · 휴식 1초');
-  await expect(row).not.toContainText('40세트');
-  await click('요청 취소');
-  await ask('스쿼트를 200회로 바꿔 줘');
-  expect(await confirm('이대로 적용')).toContain('200회');
-  await click('요청 취소');
+  for(const text of ['스쿼트 휴식 1초, 스쿼트 40세트','스쿼트를 200회로 바꿔 줘','스쿼트 휴식 1초로 바꿔 줘']){
+    await ask(text);
+    await expect(page.getByText(/개인 계획 편집 범위/)).toBeVisible();
+    await expect(button('이대로 적용')).toHaveCount(0);
+    await expect(page.getByLabel('운동계획 질문')).toHaveValue(text);
+    await expect(row).toContainText('2세트 × 6회 · 휴식 60초');
+  }
   await ask('스쿼트 휴식 45초로 바꿔 줘');
   expect(await confirm('이대로 적용',true)).toContain('휴식 45초');
   await expect(row).toContainText('휴식 45초');
@@ -93,4 +93,17 @@ test('PDF 글꼴 오류 후 재시도하며 계획 변경 시 진행 중인 다�
   expect(pdf.getTitle()).toBe('내 일주일 운동계획');
   expect(pdf.getPageCount()).toBe(2);
   expect(downloads).toHaveLength(1);
+});
+
+test('비교 중 현기증을 알리면 수정·저장·PDF와 상담 복귀 후 계획 재개를 막는다',async({page})=>{
+  const {ask,button,click}=await openPlan(page);
+  await ask('10분으로 줄여 줘');
+  await click('대안 비교 열기');
+  await ask('운동 중 현기증이 나요');
+  await expect(page.getByRole('alert')).toContainText('보류');
+  for(const name of ['이대로 적용','대안 1 적용','계획 저장','내 계획 PDF 받기'])await expect(button(name)).toHaveCount(0);
+  page.once('dialog',dialog=>dialog.accept());
+  await click('상담으로 돌아가기');
+  await expect(page.getByRole('log')).toContainText('보류');
+  await expect(button('내 계획 만들기')).toHaveCount(0);
 });

@@ -1,3 +1,4 @@
+import { doseLimit } from './personal/exerciseText';
 import { ChatComposer } from './chat/ChatComposer';
 import { canSubmit } from './chat/question';
 import { useExplanation } from './chat/useExplanation';
@@ -59,6 +60,7 @@ export function PlanReasonChat(context:Context & {personal:{ai:boolean;setAI:(en
     setNotice('');
     setPending(undefined);
     if(context.comparisonOpen){setNotice('진행 중인 비교를 마친 뒤 다시 요청해 주세요.');return;}
+    if(typeof result!=='string' && 'option' in result)result=doseLimit(result.option.plan) || result;
     if(typeof result==='string'){
       setAsk(undefined);
       setNotice(result);
@@ -98,7 +100,7 @@ export function PlanReasonChat(context:Context & {personal:{ai:boolean;setAI:(en
       const topic=classify(question,null);
       const budget=/^(?:오늘은?(?:시간이)?|시간이|운동할시간이)?[1-9]\d{0,2}분밖에안(?:돼요?|됩니다)[.!]?$/.test(question.replace(/\s/g,''));
       const healthText=question.replace(/요일\s*회차/g,'요일의 회차');
-      if(topic==='safety' || /증상|의사|금기|부어|저림|다쳤|다친|부상|골절|흉통/.test(question) ||
+      if(topic==='safety' || /의사/.test(question) ||
         (topic!=='restriction' && !budget && needsHealthReview(healthText))){
         context.personal.hold(question);
         return;
@@ -123,10 +125,7 @@ export function PlanReasonChat(context:Context & {personal:{ai:boolean;setAI:(en
     if(changes){showChanges(changes,question);return;}
     const direct=conversationChange(context,question,context.bodyRevision);
     if(direct){
-      if(typeof direct==='string'){setNotice(direct);return;}
-      if(context.comparisonOpen){setNotice('진행 중인 비교를 마친 뒤 다시 요청해 주세요.');return;}
-      setPending(undefined);
-      setProposal(direct);
+      showChanges(direct,question);
       return;
     }
     const reply=planChange(context,question,today,pending==='minutes');

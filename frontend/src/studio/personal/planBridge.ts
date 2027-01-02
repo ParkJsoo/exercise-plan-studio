@@ -1,3 +1,4 @@
+import { symptomSignal } from '../interview/transcriptSignals';
 import { blocked, blockedTurn } from './planLimits';
 import { isPlanContrast, isProposalDecision } from '../bodyChat/correction';
 import { choicePrompts } from '../exerciseChoicesModel';
@@ -30,7 +31,7 @@ function unclear(text:string) {
 export function personalSeed(session:Session) {
   if(session.phase!=='exercise' || session.pending || session.editing)
     throw Error('운동 상담 보류나 수정 중인 답변을 먼저 확인하세요.');
-  if(blocked(session.body?.conditions??'') || session.turns.some(t=>t.topic==='safety' ||
+  if(blocked(session.body?.conditions??'') || session.turns.some(t=>t.topic==='safety' || symptomSignal(t.question) ||
       (!isProposalDecision(t.question) && !isPlanContrast(t.question) &&
         !Object.keys(parsePlanAnswers(t.question,t.planField)).length && blockedTurn(t.question,session.answers))) ||
       Object.values(session.answers).some(blocked))

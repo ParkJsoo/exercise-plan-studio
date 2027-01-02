@@ -1,3 +1,4 @@
+import { symptomSignal } from './interview/transcriptSignals';
 import { QUESTION_LIMIT } from './chat/question';
 import { privateAttribution, privateInterview } from './interview/interviewPrivacy';
 import { introduction } from './interview/requestHold';
@@ -28,7 +29,7 @@ export function correctsMeasurement(text:string) {
 export function classify(text: string, body: BodyMeasurement | null, previous?: Topic): Topic {
   const q = text.normalize('NFKC').toLowerCase().replace(/\s/g, '');
   if (/^(?:운동)?(?:제한|통증|불편한곳)(?:은|는|이|가)?(?:없어요|없습니다|없음)[.!]*$/.test(q)) return 'restriction';
-  if (/통증|아프|아파|아픈|아픔|의료|불편|금지|제한|수술|처방|질환|진단|질병|부상|허가|허용|병원|운동해도|어지럽|어지럼|흉통|재활|주치의/.test(q)) return 'safety';
+  if (symptomSignal(q) || /통증|아프|아파|아픈|아픔|의료|불편|금지|제한|수술|처방|질환|진단|질병|부상|허가|허용|병원|운동해도|재활|주치의/.test(q)) return 'safety';
   if (correctsMeasurement(text)) return 'check';
   if (/그만(?!뒀|두었|둔)|마칠|여기까지|이것만궁금|설명만들을/.test(q)) return 'finish';
   if (/정상|비만|심각|높|낮|많|적은|건강|괜찮|평균|표준|위험|부족/.test(q)) return 'range';

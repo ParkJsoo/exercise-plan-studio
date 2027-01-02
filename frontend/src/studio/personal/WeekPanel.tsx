@@ -6,7 +6,7 @@ import { firstWalk, type Session } from '../bodyChat/session';
 import {seoulDate} from '../dates';
 import {briefMinutes} from '../impactTotals';
 import {applyAlternative, proposeAlternatives} from '../plan/alternatives';
-import { confirmDose, cues, dose, doseChanges } from './exerciseText';
+import { confirmDose, cues, dose, doseChanges, doseLimit } from './exerciseText';
 import { DownloadPlan } from './DownloadPlan';
 import {generatePlan} from '../plan/generate';
 import {reviewPlan} from '../plan/review';
@@ -85,9 +85,10 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
       const plan=checkPlan(week?.plan??generatePlan(m,today,1),m);
       const minutes=!week && firstWalk(session.turns.at(-1)?.question??'');
       const proposal=minutes && conversationChange({member:m,plan,session:plan.sessions[0],original:true},'걷기를 '+minutes+'분으로 바꿔 줘');
-      if(proposal && typeof proposal!=='string')setFirst(proposal);
+      const problem=proposal && typeof proposal!=='string' && doseLimit(proposal.option.plan);
+      if(proposal && typeof proposal!=='string' && !problem)setFirst(proposal);
       setWeek({age:Number(age),checkedOn:today,plan});
-      setError('');setMessage(minutes && (!proposal || typeof proposal==='string')?'첫날 걷기 '+minutes+'분 요청은 적용하지 않았어요. 현재 회차의 걷기 시간을 확인해 주세요.':'');
+      setError('');setMessage(problem || (minutes && (!proposal || typeof proposal==='string')?'첫날 걷기 '+minutes+'분 요청은 적용하지 않았어요. 현재 회차의 걷기 시간을 확인해 주세요.':''));
       ref.current?.scrollTo(0,0);
     }catch(e){fail(e);}
   }
@@ -96,6 +97,8 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
     try{
       current();
       const plan=checkPlan(applyAlternative(member,week.plan,option),member);
+      const problem=doseLimit(plan);
+      if(problem)throw Error(problem);
       if(!confirmDose(plan))return false;
       current();
       setFirst(undefined);setUndo(week);setWeek({...week,plan});setChoices(undefined);
@@ -110,16 +113,17 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
       ...change,sessionId:week.plan.sessions[index].id,week:0,goal:'내 계획 조정',reason:'개인 상담 요청',
     });
     const valid=options.filter(option=>{
-      try{checkPlan(applyAlternative(member,week.plan,option),member);return true;}
+      try{return !doseLimit(checkPlan(applyAlternative(member,week.plan,option),member));}
       catch{return false;}
     });
     setChoices(valid);setError('');
     if(!valid.length && options.length)
-      setError('교체할 운동의 실행량이나 강도를 전문가와 먼저 확인해야 해요. 기존 운동의 분량은 대화로 조정할 수 있어요.');
+      setError(options.map(option=>doseLimit(option.plan)).find(Boolean) || '교체할 운동의 실행량이나 강도를 전문가와 먼저 확인해야 해요. 기존 운동의 분량은 대화로 조정할 수 있어요.');
     return true;
   }
   const plan=week?.plan;
   const row=plan?.sessions[index];
+  const limit=plan && doseLimit(plan);
   const changedDose=week && doseChanges(week.plan).length>0;
   const canEdit=member && week && plan && row && !hold && !first;
   const feedback=useRef<HTMLDivElement>(null);
@@ -133,7 +137,7 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
     <div className="pw-top">
       <button onClick={leave}><ArrowLeft size={18}/>상담으로</button>
       <h2>내 운동계획</h2>
-      {canEdit && <button className="ph-primary" disabled={saving || saved===week} onClick={()=>setSaveOpen(true)}>
+      {canEdit && !limit && <button className="ph-primary" disabled={saving || saved===week} onClick={()=>setSaveOpen(true)}>
         <Bookmark size={17}/>{week===saved?'저장됨':'계획 저장'}
       </button>}
     </div>
@@ -160,8 +164,9 @@ export function WeekPanel({session,initial,saved,ai,setAI,back,onHold,onSave}:Pr
         <h3>{GOAL_LABELS[plan.goal]} · 1주 {plan.sessions.length}회</h3>
         <p>개인 초안 · 회당 최대 {answers.minutes}</p>
       </div>
-      {changedDose && <p className="pw-dose-note">기본 분량보다 세트나 반복이 많거나 휴식이 짧아요. 적용한 분량과 단위를 확인하세요.</p>}
-      {canEdit && <DownloadPlan key={plan.revision} plan={plan} today={today}/>}
+      {limit && <p role="alert">{limit} 저장한 원본은 유지돼요. 상담에서 새 계획을 만들 수도 있어요.</p>}
+      {!limit && changedDose && <p className="pw-dose-note">기본 휴식보다 짧아요. 적용한 분량과 단위를 확인하세요.</p>}
+      {canEdit && !limit && <DownloadPlan key={plan.revision} plan={plan} today={today}/>}
       <div className="pw-days" role="group" aria-label="회차 선택">
         {plan.sessions.map((s,i)=><button key={s.id} type="button" disabled={!!first} aria-pressed={index===i} onClick={()=>{
           if(index===i)return;

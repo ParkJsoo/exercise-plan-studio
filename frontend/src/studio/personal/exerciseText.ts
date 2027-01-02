@@ -15,6 +15,23 @@ export function cues(e:Exercise){
   return [...new Set([e.instructions,e.intensity,load,e.adjustment].filter(Boolean))];
 }
 
+// Product editing limits for personal drafts without measured performance.
+// Old records stay readable, but cannot be applied, saved or exported above these limits.
+export function doseLimit(plan:Plan) {
+  const start=startingDose(plan.goal);
+  for(const row of plan.sessions){
+    let aerobic=0;
+    for(const ex of row.exercises){
+      if(ex.kind==='aerobic')aerobic+=ex.minutes??0;
+      if(ex.kind!=='resistance')continue;
+      if((ex.sets??0)>start.sets || (ex.reps??0)>start.reps ||
+        ((ex.sets??0)>1 && (ex.restSeconds??0)<45))
+        return row.date+' · '+ex.name+'의 분량이 개인 계획 편집 범위를 벗어나요. 최대 '+start.sets+'세트, 세트당 '+start.reps+'회까지, 세트 사이 휴식은 45초 이상으로 정해 주세요.';
+    }
+    if(aerobic>20)return row.date+' · 개인 계획에서는 한 회차의 유산소 운동을 합계 20분까지 조정할 수 있어요.';
+  }
+}
+
 // Compare to the generator's starting values, not a clinical safety threshold.
 // Recheck the whole plan, including restored records and combined edits.
 export function doseChanges(plan:Plan){
@@ -32,6 +49,7 @@ export function doseChanges(plan:Plan){
 }
 
 export function confirmDose(plan:Plan){
+  if(doseLimit(plan))return false;
   const changes=doseChanges(plan);
   return !changes.length || window.confirm(
     '기본 분량보다 세트나 반복이 많거나 휴식이 짧아요.\n'+changes.join('\n')+
