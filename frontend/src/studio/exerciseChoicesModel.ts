@@ -33,6 +33,12 @@ export function withoutRoutineRest(text:string) {
 const decline=(s:string)=>limited(s) || refusal.test(withoutRoutineRest(s)
   .replace(/(?:악화되|심해지|증가하)지(?:는)?않(?:았)?(?:음|습니다)/g,'')
   .replace(/(?:금지|보류|중단)(?:하|되)지않(?:았)?(?:음|습니다)/g,''));
+
+// Personal intake must also retain refusals for movements outside the catalog.
+export function hasExerciseRefusal(text:string) {
+  return decline(compact(text));
+}
+
 const cue=/선호|좋아해|좋아함|비선호|별로|하고싶|원해|원함/;
 const medicalRefusal=/불가|금지|보류|중지/;
 const amount=/세트|\d+\s*(?:회(?!차)|개|분|초|kg|[×x])|반복|시작량|휴식|증량|감량|부하|중량/;

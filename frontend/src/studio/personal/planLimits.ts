@@ -1,25 +1,40 @@
-import { personalGoal } from '../bodyChat/goal';
+import { weightLossContext } from '../bodyChat/goal';
 import { aerobicNotes } from '../aerobicNotes';
 import { classify } from '../bodyAdvice';
 import { answerContext, clockWindow, explicitCeiling } from '../bodyChat/answerContext';
 import { needsHealthReview, negativeHistory } from '../bodyChat/interview';
 import { frequencyValue } from '../bodyChat/planAnswers';
 import type { Session } from '../bodyChat/session';
-import { choicePrompts } from '../exerciseChoicesModel';
+import { choicePrompts, hasExerciseRefusal, onlyHistoryOrRelease } from '../exerciseChoicesModel';
 import { blankMember } from '../plan/member';
 import { minutesValue, signals } from '../interview/extract';
+
+// A second clause may describe an inability or an unresolved restriction
+// without naming a catalog exercise. Keep complete history answers distinct.
+function possibleLimit(clause:string) {
+  const q=clause.replace(/\s/g,'');
+  if(negativeHistory(clause,'activity') || onlyHistoryOrRelease(clause))return false;
+  if(/^(?:(?:직장|회사|학교)(?:이|가)?멀어서|야근때문에|시간이부족해서)(?:자주|거의)?못(?:해요|하고있어요|합니다)$/.test(q))return false;
+  if(/^(?:평일|주말|[월화수목금토일]요일|퇴근후)(?:에|에는|은|는)?(?:운동)?할수있을것같아요$/.test(q))return false;
+  const uncertain=/모르|몰라|미확인|미정|불확실|확실하지|상충|확인필요|가능한지|해도될|해도되|괜찮을|할수있을/;
+  const refusal=/빼|원치|원하지|멈추|멈춰|지워|삭제|없애|안되|안돼/;
+  const difficulty=/수가?없|어렵|어려|(?<!마)무리|불가능|못|곤란|부담|힘듭|아려|아리다/;
+  return hasExerciseRefusal(clause) || uncertain.test(q) || refusal.test(q) || difficulty.test(q);
+}
 
 export function blocked(text:string) {
   // These exact answers describe absence only. They never establish clearance.
   if(!text || negativeHistory(text,'activity') || classify(text,null)==='restriction')return false;
-  // “살을 빼고 싶어요” describes a goal. Keep every other clause for the
-  // exclusion check, including requests such as “스쿼트는 빼고 싶어요”.
-  const compact=text.normalize('NFKC').split(/[.!。,]/).map(clause=>
-    personalGoal(clause)==='body_composition' ? '체지방관리' : clause).join('.').replace(/\s/g,'');
+  const rest=weightLossContext(text);
+  if(rest?.some(possibleLimit))return true;
+  // “빼고” in a goal must not attach to a nearby activity in either
+  // exclusion check. Health and dose checks still see the original text.
+  const choices=rest?.join('.') ?? text.normalize('NFKC');
+  const compact=choices.replace(/\s/g,'');
   const context={...blankMember(),activity:text};
   return needsHealthReview(text) || signals(text).hold ||
     /하지마|하지말|할수없|제외|빼(?:줘|주|고|세요|자)|생략|안된|쉬어|못하게|최대|상한|(?:요일|주말|평일|번)만|(?:\d+|한|두|세|네|반|다섯|여섯|일곱)(?:시간반?|분|초|회|번|세트)(?:이내|까지|이하|미만|만)/.test(compact) ||
-    choicePrompts(context).some(p=>p.kind!=='prefer') || aerobicNotes(context).length>0;
+    choicePrompts({...context,activity:choices}).some(p=>p.kind!=='prefer') || aerobicNotes(context).length>0;
 }
 
 // Only fully parsed availability statements can distinguish an occasional

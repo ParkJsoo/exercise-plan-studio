@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { BodyMeasurement } from '../bodyMeasurement';
 import { canSubmit } from '../chat/question';
 import { useChatRequest } from '../chat/useChatRequest';
+import { signals } from '../interview/extract';
+import { weightLossContext } from './goal';
 import { blockedTurn } from '../personal/planLimits';
 import { quantityDraft } from './answerContext';
 import type { Field } from './interview';
@@ -47,7 +49,9 @@ export function useBodyChat(seed=initial,prompt?:string) {
     if(!quick && again){
       // Invalid drafts stay in the form. Preserve limits for the planner,
       // even if compatible with today's answers, in case of a later edit.
-      const recorded=blockedTurn(question,{});
+      // A mixed goal may need a manual choice. Retain its source without
+      // treating the choice as acceptance of the rest of the turn.
+      const recorded=blockedTurn(question,{}) || (weightLossContext(question)!==undefined && !signals(question).privateNote);
       setRetry({target:again,question,message:result.turns.at(-1)!.answer,recorded});
       if(!recorded)return;
     }else if(!quick)setInput('');
