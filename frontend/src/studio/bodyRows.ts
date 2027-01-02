@@ -99,7 +99,8 @@ export function confirmed(draft: Draft) {
     ({ metric: id, location, ...rows[id] }));
   if (!values.length) return null;
   const stamp = !date.typed && reading?.layout === 'ko-270s' ? reading.stamp : undefined;
-  return { sheet, revision, layout: 'ko-270s', measuredOn: date.value, stamp, values };
+  const wrongUnit = metrics.filter(({ id, units }) => rows[id].unit !== units[0]).map(({ id }) => id);
+  return { sheet, revision, layout: 'ko-270s', measuredOn: date.value, stamp, values, blocked, wrongUnit };
 }
 
 export type BodyMeasurement = NonNullable<ReturnType<typeof confirmed>>;
