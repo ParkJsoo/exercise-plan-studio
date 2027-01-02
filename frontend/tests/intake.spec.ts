@@ -105,7 +105,10 @@ test('희망 목표·요일·장소·시간 승계, 미경험 경로와 정정 �
   await next(page);
   await expect(page.locator('.context')).toContainText('월·금 · 아파트 · 20분');
   await button(page,'이 내용으로 확인').click();
-  await expect(page.getByRole('status')).toContainText('운동안은 생성하지 않아요');
+  await button(page,'첫 주 후보 확인하기').click();
+  await expect(page.locator('.week')).toContainText('운동안을 만들지 않아요');
+  await expect(page.getByRole('article')).toHaveCount(0);
+  await button(page,'상담 응답으로 돌아가기').click();
   await button(page,'운동 여건 수정').click();
   await answer(page,'tools','의자'); await expect(button(page,'답변 대조하기')).toBeDisabled();
   await answer(page,'surface','안정적'); await next(page);
@@ -354,4 +357,83 @@ test('기존 수행 시점·생활 과제·시간·부하가 달라지면 해당
     const q = prompts(current,i).flat().find(q => q.id === id)!;
     expect(revise(current,q,value,i)[key]).toBeUndefined();
   }
+});
+
+test('첫 주 제안에서 시간 초과와 선택 변경을 대조하고 새 증상과 정정 뒤 재선별',async ({page})=>{
+  await report(page); await goal(page);
+  await negative(page,6);await next(page);await negative(page,5);await next(page);
+  await negative(page,5);
+  const pick=(id:string,name:string)=>answer(page,id,name);
+  const num=(id:string,n:string)=>field(page,id).locator('input').fill(n);
+  await pick('change','변화 없음');await pick('intensity','중강도 이내 · 여유 있게');await next(page);
+  await pick('period','3개월 내내');await pick('aerobic','최근에 했어요');await pick('strength','최근에 했어요');await next(page);
+  await pick('walkLast','지난 7일');await pick('route','평지 걷기');await num('walkDays','3');await num('walkTime','20');
+  await pick('talk','대화만 가능');await pick('commute','포함');await pick('walkRecovery','둘 다 평소와 같음');
+  await pick('liftLast','지난 7일');await pick('frequency','여러 차례');await num('liftDays','2');
+  for (const [move,method] of [['의자 일어나기','손 없이 천천히 앉기'],['벽 밀기','두 손 대고 팔 굽혔다 펴기']]) {
+    const id='move.'+move+'.';
+    await pick('moves',move);await pick(id+'method',method);
+    await num(id+'sets','2');await num(id+'reps','8');await num(id+'rest','90');
+    await pick(id+'effort','조금 더 가능');await pick(id+'recovery','평소처럼 회복');
+  }
+  await next(page);
+  for (const day of ['월','금']) await pick('days',day);
+  await pick('place','집');await num('minutes','20');await pick('inclusive','모두 포함');
+  for (const tool of ['의자','벽']) await pick('tools',tool);
+  await pick('surface','안정적');await pick('prefer','저항운동');await pick('avoid','뛰기');await pick('barrier','층간 소음');
+  const click=(name:string)=>button(page,name).click();
+  await next(page);await click('이 내용으로 확인');await click('첫 주 후보 확인하기');
+  for (const box of await page.locator('.movement input').all()) await box.check();
+  const day=(name:RegExp,value:string)=>page.getByRole('group',{name}).getByRole('button',{name:value,exact:true}).click();
+  for (const v of ['월','금']) await day(/가능한 날 중/,v);
+  for (const v of ['화','목','토']) await day(/기존 걷기/,v);
+  for (const v of ['화','목']) await day(/통근으로/,v);
+  const select=(name:string,v:string)=>page.getByLabel(new RegExp(name)).selectOption(v);
+  for (const [name,v] of [['제자리 걷기','4'],['한 세트 예산','60'],['세트 사이 휴식','90'],['별도 이동','30'],
+    ['세트 후 전환','0'],['여유가 있으면','0'],['느린 걷기','3'],['가볍게 준비','4'],['천천히 정리','4']]) await select(name,v);
+  await page.getByLabel(/최근에도 매번/).check();
+  await select('가볍게 준비','2');
+  await expect(button(page,'가능한 조합 보기')).toBeDisabled();
+  await select('가볍게 준비','4');await page.getByLabel(/최근에도 매번/).check();
+  await click('가능한 조합 보기');
+  const result=page.getByRole('article',{name:'검사한 첫 주'});
+  const show=async (what:RegExp,total:string)=>{
+    const choices=button(page,what);
+    await expect(choices).toHaveCount(2);
+    for (const option of await choices.all()) await option.click();
+    await page.getByLabel(/선택한 순서/).check();
+    await click('검사하고 첫 주 보기');
+    await expect(result).toContainText('한 주 예상 · '+total);
+    await expect(result).toContainText('중강도 목표 36분');
+  };
+  await show(/의자 일어나기 2세트 .*벽 밀기 2세트/,'92분');
+  await click('시간과 조합 다시 선택');
+  await select('월요일 상한','5');
+  await expect(page.getByRole('alert')).toContainText('시간이 부족');
+  await expect(result).toHaveCount(0);
+  for (const v of ['월','금']) await select(v+'요일 상한','12');
+  await expect(button(page,/의자 일어나기 2세트 .*벽 밀기/)).toHaveCount(0);
+  await show(/의자 일어나기 1세트 .*벽 밀기 1세트/,'82분');
+  await click('상담 응답으로 돌아가기');
+  await click('설명으로 돌아가기');
+  await page.getByLabel(/한 번에/).selectOption('12분');
+  await click('운동 전 상담하기');
+  await click('답변과 남은 질문 보기');
+  await click('운동 여건 수정');
+  await pick('inclusive','모두 포함');await next(page);
+  await click('이 내용으로 확인');await click('첫 주 후보 확인하기');
+  await expect(page.getByLabel(/최근에도 매번/)).toBeChecked();
+  await expect(page.locator('.movement input:checked')).toHaveCount(2);
+  await click('가능한 조합 보기');
+  await show(/의자 일어나기 1세트 .*벽 밀기 1세트/,'82분');
+  await notice(page);
+  await expect(result).toHaveCount(0);
+  await page.getByLabel(/증상이나 제한 알리기/).fill('무릎이 아파요');
+  await page.getByLabel(/증상이나 제한 알리기/).fill('');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('alert')).toContainText('보류');
+  await correct(page);
+  await expect(field(page,'acute')).toBeVisible();
+  await expect(result).toHaveCount(0);
+  await finish(page);
 });

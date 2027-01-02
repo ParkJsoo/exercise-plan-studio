@@ -8,5 +8,6 @@
 4. [Run tests](validation.md)
 5. [Synthetic walkthrough and retrieval comparison](evidence.md)
 6. [Pre-exercise interview and holds](intake.md)
+7. [First-week preview and time checks](week.md)
 
 [Usage rights](license.md) · [Third-party notices](third-party-notices.md)

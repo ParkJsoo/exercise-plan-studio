@@ -90,12 +90,12 @@ function Answer({ report, question, stop }: { report: BodyMeasurement; question:
 
 type Props = {
   correction?: Correction; defer: (s: Signal) => void; checkWarning?: () => void; flag: (s: Signal) => void;
-  consult:boolean; open:(value:boolean) => void;
+  blocked:boolean; consult:boolean; open:(value:boolean) => void;
   stop: RefObject<(() => void) | null>; recheck: (id: Metric | 'date') => void;
   report: BodyMeasurement | null; edit: () => void; finish: () => void };
 
 // Mounted once per sheet. Editing keeps the selection only, never a rendered answer.
-export function Explanation({ correction, defer, checkWarning, flag, consult, open, report, edit, finish, stop, recheck }: Props) {
+export function Explanation({ blocked, correction, defer, checkWarning, flag, consult, open, report, edit, finish, stop, recheck }: Props) {
   const [writing, compose] = useState(false);
   const [text, write] = useState('');
   const [question, choose] = useState<Question | Topic | null>(null);
@@ -143,7 +143,7 @@ export function Explanation({ correction, defer, checkWarning, flag, consult, op
     save(next);
     open(false);
   }
-  if (consult) return <Intake {...{report,interests,state,set,flag,finish}}
+  if (consult) return <Intake {...{blocked,report,interests,state,set,flag,finish}}
     edit={() => { leaveIntake(); edit(); }}
     back={() => { choose(null); leaveIntake(); editChoices(true); }} />;
   const context = [...interests.topics, interests.days.join('·'), interests.place, interests.minutes].filter(Boolean);

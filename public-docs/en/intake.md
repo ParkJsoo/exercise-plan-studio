@@ -2,7 +2,7 @@
 
 [Guides](index.md) · [한국어](../ko/intake.md) · [Synthetic report](../media/sample.png)
 
-Select **마치고 입력 지우기** to finish after the explanation. For exercise, **운동 전 상담하기** collects the information needed to discuss a first week. It does not generate a plan, grant exercise clearance or provide clinically validated screening.
+Select **마치고 입력 지우기** to finish after the explanation. For exercise, **운동 전 상담하기** collects the information needed to discuss a first week. After confirmation you can open the [first-week preview](week.md). The interview does not grant exercise clearance or provide clinically validated screening.
 
 ## Review your answers
 

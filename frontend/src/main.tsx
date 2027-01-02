@@ -13,7 +13,7 @@ function Start({ start }: { start: () => void }) {
   const [owner, setOwner] = useState(false);
   const [consent, setConsent] = useState(false);
   return <section className="welcome">
-    <p>검사일과 수치를 원본과 대조하고, 궁금한 질문을 골라 설명과 근거를 확인하세요. 원하면 목표와 운동 전 상태, 실제 운동 경험까지 정리할 수 있어요.</p>
+    <p>검사일과 수치를 원본과 대조하고, 궁금한 질문을 골라 설명과 근거를 확인하세요. 원하면 목표와 운동 전 상태, 실제 운동 경험을 확인하고 첫 주 제안을 검토할 수 있어요.</p>
     <div className="guide">
       <strong>한국어 InBody270S 한 장을 준비하세요</strong>
       <p>상단의 기종·검사일시와 골격근·지방분석, 비만분석이 보여야 해요. 종이를 보며 직접 입력하거나 파일을 열 수 있어요.</p>
@@ -121,7 +121,7 @@ function Report() {
           <BodyInput draft={draft} setDraft={setDraft} finish={finish} stopReading={stopReading}
             onConfirm={({ sheet, revision }) => { open(false); setReview({ sheet, revision, edition }); }} />
         </div>
-        <Explanation key={draft.sheet} flag={flag} consult={consult} open={open}
+        <Explanation blocked={notice || !!signal || !!warnings.length} key={draft.sheet} flag={flag} consult={consult} open={open}
           defer={s => queue(old => s.level === 'urgent' ? [s,...old] : [...old,s])}
           checkWarning={warnings.length ? checkWarning : undefined}
           correction={correction?.sheet === draft.sheet ? correction : undefined} report={report} stop={stopIntent}

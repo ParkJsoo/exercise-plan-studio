@@ -1,0 +1,133 @@
+import { expect,test } from '@playwright/test';
+import { changeDate,changeRow,checkDate,confirmed,emptyDraft } from '../src/studio/bodyRows';
+import { prompts,type Answers } from '../src/studio/intake';
+import { chair,combinations,emptySettings,exclusion,press,propose,squat,walk,wall,
+  type IntakeData,type Settings } from '../src/studio/week';
+import { missing,verified } from '../src/studio/weekCheck';
+
+function example(goal='근비대',fat='18.0',percent='25.0') {
+  let draft=checkDate(changeDate(emptyDraft(),'2026-12-28'),true);
+  const values={weight:'72.0',skeletalMuscle:'28.0',fatMass:fat,fatPercent:percent};
+  for (const metric of Object.keys(values) as (keyof typeof values)[])
+    draft=changeRow(changeRow(draft,metric,{value:values[metric]}),metric,{checked:true});
+  const report=confirmed(draft)!;
+  const interests={topics:[],days:['월','금'],minutes:'20분',place:'집'};
+  const a:Answers={goal,secondary:'해당 없음',change:'변화 없음',intensity:'중강도 이내 · 여유 있게',
+    period:'3개월 내내',aerobic:'최근에 했어요',strength:'최근에 했어요',walkLast:'지난 7일',route:walk,
+    walkDays:'3',walkTime:'20',talk:'대화만 가능',commute:'포함',walkRecovery:'둘 다 평소와 같음',
+    liftLast:'지난 7일',frequency:'여러 차례',liftDays:'2',moves:chair+' · '+wall,inclusive:'모두 포함',
+    tools:'의자 · 벽',surface:'안정적',prefer:'저항운동',avoid:'뛰기',barrier:'층간 소음'};
+  Object.assign(a,goal==='근비대'?{area:'허벅지',resistance:'맨몸'}:goal==='체지방 관리'?
+    {keep:'일어나기 횟수',sustain:'걷기'}:{task:'통근 걷기',limit:'쉬지 않고 마침'});
+  for (const q of prompts(a,interests).flat()) if(q.choices.includes('없어요')) a[q.id]='없어요';
+  for (const [m,method] of [[chair,'손 없이 천천히 앉기'],[wall,'두 손 대고 팔 굽혔다 펴기']]) {
+    for (const [id,v] of Object.entries({method,sets:'2',reps:'8',rest:'90',effort:'조금 더 가능',recovery:'평소처럼 회복'}))
+      a['move.'+m+'.'+id]=v;
+  }
+  const d:IntakeData={report,answers:a,interests,agreed:report.revision,evaluated:[],blocked:false};
+  const s:Settings={...emptySettings(),lifts:[chair,wall],liftDays:['월','금'],walkDays:['화','목','토'],
+    commute:['화','목'],confirmedMinutes:12,easy:4,end:4,warm:4,work:60,cool:3,rest:90,transfer:30,exit:0,extra:0,checked:true,
+    picks:{월:'의자 일어나기2/벽 밀기2',금:'의자 일어나기2/벽 밀기2'}};
+  return {d,s,a};
+}
+function checked(d:IntakeData,s:Settings) {
+  expect(missing(d,s)).toBe('');
+  const w=propose(d,s)!;
+  expect(verified(d,s,w)).toBe(true);
+  return w;
+}
+const both='의자 일어나기1/벽 밀기1';
+test('J+ 목표별 동일 선호, 시간과 선호만 변경, R07 지면 정정',()=>{
+  for (const goal of ['근비대','체지방 관리','일상 체력']) {
+    const {d,s}=example(goal);
+    const w=checked(d,s);
+    expect(w.sessions.map(x=>x.total)).toEqual([960,1200,1200,960,1200]);
+    expect([w.total,w.walking,w.moderate]).toEqual([5520,3600,2160]);
+    expect(w.volume.map(x=>[x.sets,x.reps])).toEqual([[4,32],[4,32]]);
+    const changed=example(goal,'21.6','30.0');
+    expect(checked(changed.d,changed.s).sessions).toEqual(w.sessions);
+    const short={...s,caps:{월:12,금:12}};
+    expect(propose(d,short)).toBeNull();
+    expect(combinations(d,short,'월').map(x=>x.total)).toEqual([660,630,630,480,480]);
+    const same={...short,picks:{월:both,금:both}};
+    expect(checked(d,same).total).toBe(4920);
+    const pref=checked(d,{...same,picks:{월:'의자 일어나기2',금:both}});
+    expect(pref.total).toBe(4890);
+    expect(pref.volume.map(v=>v.reps)).toEqual([24,8]);
+    expect(propose(d,{...same,rest:180})).toBeNull();
+    expect(combinations(d,{...same,rest:180},'월').every(x=>x.blocks.length===1)).toBe(true);
+  }
+});
+test('한 번 경험과 R10 시간 단축은 편한 걷기만 제외',()=>{
+  const {d,s,a}=example('체지방 관리');
+  d.interests.days=['월','목'];
+  Object.assign(a,{frequency:'한 번',walkTime:'15',commute:'별도'});
+  for (const m of [chair,wall]) {a['move.'+m+'.sets']='1'; delete a['move.'+m+'.rest'];}
+  Object.assign(s,{liftDays:['월','목'],walkDays:['화','수','토'],commute:[],confirmedMinutes:11,easy:2,end:2,cool:2,
+    rest:60,exit:30,extra:2,picks:{월:both,목:both}});
+  expect(checked(d,s).total).toBe(69*60);
+  const short=checked(d,{...s,caps:{목:10}});
+  expect([short.total,short.moderate]).toEqual([67*60,33*60]);
+  expect(short.sessions[3]).toMatchObject({exit:30,cool:120,rest:60,transfer:30,extra:0});
+  a.intensity='가볍게 · 여유 있게';
+  expect(checked(d,s).moderate).toBe(0);
+});
+test('R08·09 위험·이전 판·중복 요일·무단 변경과 누락은 검사를 통과하지 못한다',()=>{
+  const {d,s}=example();
+  const w=checked(d,s);
+  for (const patch of [{sheet:'다른 지면'},{revision:0},{total:0},{walking:1},{moderate:1},{volume:[]},
+    {volume:[w.volume[0],w.volume[0]]},{sessions:w.sessions.slice(1)}])
+    expect(verified(d,s,{...w,...patch})).toBe(false);
+  for (const patch of [{unit:'초'},{sides:'한쪽당'},{kg:'60'},{sets:3},{reps:9},{move:squat}]) {
+    const x=checked(d,s);
+    Object.assign(x.sessions[0].blocks[0],patch);
+    expect(verified(d,s,x)).toBe(false);
+  }
+  for (const field of ['transfer','cool','work','rest','warm'] as const) {
+    const x=checked(d,s), day=x.sessions[0];
+    day.total-=day[field]; x.total-=day[field]; day[field]=0;
+    expect(verified(d,s,x)).toBe(false);
+  }
+  for (const patch of [{blocked:true},{agreed:0},{evaluated:['past0'],blocked:true}]) {
+    const input={...d,...patch};
+    expect(verified(input,s,propose(input,s))).toBe(false);
+  }
+  for (const patch of [{confirmedMinutes:11},{checked:false},{walkDays:['화','화']},{commute:['수']},{rest:60},{liftDays:['월','화']}]) {
+    const settings={...s,...patch};
+    expect(verified(d,settings,propose(d,settings))).toBe(false);
+  }
+  for (const patch of [{acute:'있어요'},{past2:'있었어요'},{special:'있어요'},{restriction:''},{pain:'잘 모르겠어요'},
+    {tools:'벽'},{surface:'불안정·미확인'},{strength:'하다가 중단'},{strength:'해 본 적 없음'},
+    {'move.벽 밀기.method':'고정된 벽 밀어 버티기'},{'move.벽 밀기.recovery':'피로가 남음'},
+    {'move.의자 일어나기.effort':'여유 없음'},{talk:'강도 미상'},{walkRecovery:'다음 날에도 피로'}]) {
+    const input={...d,answers:{...d.answers,...patch}};
+    expect(verified(input,s,propose(input,s))).toBe(false);
+  }
+});
+test('방법·기구·지지 변경과 미경험에서 이전 중량이나 횟수 승계 금지',()=>{
+  const {d,s,a}=example();
+  a.tools='기구';
+  a.moves=press;
+  a.resistance='기구';
+  for (const id of ['sets','reps','effort','rest','recovery']) a['move.'+press+'.'+id]=a['move.'+chair+'.'+id];
+  a['move.'+press+'.method']='앉아서 핀 방식 · 양발 동시';
+  a['move.'+press+'.pin']='60.0';
+  s.lifts=[press];s.picks={월:press+'2',금:press+'2'};
+  expect(verified(d,s,propose(d,s))).toBe(false);
+  s.exit=30;
+  expect(checked(d,s).sessions[0].blocks[0].kg).toBe('60.0');
+  a['move.'+press+'.method']='한쪽씩·다른 기구·설정 미상';
+  expect(verified(d,s,propose(d,s))).toBe(false);
+  a.strength='해 본 적 없음';a.daily='혼자 안정적으로';a.familiar='시범이 필요해요';
+  expect(exclusion(a,chair)).toContain('미경험');
+  expect(checked(d,{...s,liftDays:[],lifts:[]}).total).toBe(3600);
+});
+
+test('이번 주 통근이 없어도 과거 통근 기록과 별도 걷기 유지',()=>{
+  const {d,s}=example();
+  const separate={...s,walkDays:['토'],commute:[]};
+  expect(missing(d,separate)).toContain('통근');
+  const w=checked(d,{...separate,noCommute:true});
+  expect(w.sessions.map(x=>x.type)).toEqual(['저항','저항','걷기']);
+  expect(w.walking).toBe(1200);
+});

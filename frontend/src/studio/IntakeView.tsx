@@ -5,9 +5,11 @@ import { screen, topics, type Interests } from './intent';
 import { conflict, dependent, goalOptions, prompts, reportGaps, revise, sections, valid,
   type Answers, type Correction, type Prompt, type Signal } from './intake';
 import './intake.css';
+import { emptySettings, type Settings } from './week';
+import { WeekView } from './WeekView';
 
 type State = {
-  answers: Answers; step: number; agreed?: number; corrections: Correction[];
+  settings?: Settings; answers: Answers; step: number; agreed?: number; corrections: Correction[];
 };
 export const fresh = (): State => ({ answers:{}, step:0, corrections:[] });
 
@@ -16,7 +18,14 @@ export function changedInterests(state: State, before: Interests, next: Interest
   if (before.days.join() !== next.days.join()) { delete a.days; delete a.inclusive; }
   if (before.minutes !== next.minutes) { delete a.minutes; delete a.inclusive; }
   if (before.place !== next.place) { delete a.place; delete a.surface; }
-  return { ...state, answers:a, step:0, agreed:undefined };
+  let settings=state.settings;
+  if (settings) {
+    settings={...settings,checked:false,picks:{}};
+    if (before.minutes!==next.minutes) settings.caps={};
+    if (before.days.join()!==next.days.join()) settings.liftDays=settings.liftDays.filter(day=>next.days.includes(day));
+    if (before.place!==next.place) settings={...settings,lifts:[],liftDays:[],transfer:undefined,exit:undefined};
+  }
+  return { ...state, settings, answers:a, step:0, agreed:undefined };
 }
 
 export function rescreen(state: State, interests: Interests, correction: Correction): State {
@@ -55,26 +64,28 @@ const hints = [
 
 type Props = {
   report: BodyMeasurement; interests: Interests; state: State; set: (next:State) => void;
-  flag: (s:Signal) => void;
+  blocked:boolean; flag: (s:Signal) => void;
   back: () => void; edit: () => void; finish: () => void;
 };
 
-export function Intake({ report, interests, state, set, flag, back, edit, finish }: Props) {
+export function Intake({ blocked, report, interests, state, set, flag, back, edit, finish }: Props) {
   const { answers:a, step, agreed, corrections } = state;
   const groups = prompts(a,interests, corrections.flatMap(c => c.evaluated ? [c.evaluated] : []));
   const gaps = reportGaps(report);
   const missing = groups.map(group => group.filter(q => !valid(q,a[q.id])));
   const problem = conflict(a) || (a.goal === '근비대' && interests.topics.includes(topics.thigh) &&
     a.area && a.area !== '허벅지' ? '허벅지 관심사와 고른 부위가 달라요. 관심사나 목표를 다시 확인하세요.' : '');
-  const ready = !gaps.length && !problem && !missing.flat().length && agreed === report.revision;
+  const ready = !blocked && !gaps.length && !problem && !missing.flat().length && agreed === report.revision;
   const review = step === groups.length;
+  const [planning, plan] = useState(false);
   const [editing, setEditing] = useState(false);
   useLayoutEffect(() => setEditing(false), [corrections.length]);
+  useLayoutEffect(()=>{ if (!ready) plan(false); },[ready]);
   const heading = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
     heading.current?.focus({preventScroll:true});
     window.scrollTo(0,0);
-  }, [step,ready]);
+  }, [step,ready,planning]);
   const context = [...interests.topics.filter(t => t !== topics.exercise),interests.days.join('·'),interests.place,interests.minutes].filter(Boolean);
   function update(q: Prompt, value: string) {
     const level = q.unit ? screen(value) : q.risk?.[value];
@@ -89,7 +100,20 @@ export function Intake({ report, interests, state, set, flag, back, edit, finish
     const active = new Set(prompts(answers,interests).flat().map(p => p.id));
     const retained = corrections.map(c => c.evaluated && (!active.has(c.evaluated) || dependent(c.evaluated,q.id))
       ? {reason:c.reason} : c);
-    set({ ...state, answers, corrections:retained, agreed:undefined });
+    let settings=state.settings;
+    if (settings) {
+      const empty=emptySettings();
+      if (step===4 || step===5) {
+        const walkEdit=/^(aerobic|route|walk|talk|commute)/.test(q.id);
+        settings=walkEdit ? {...settings,walkDays:[],commute:[],noCommute:false,easy:undefined,end:undefined,confirmedMinutes:undefined} :
+          {...empty,walkDays:settings.walkDays,commute:settings.commute,noCommute:settings.noCommute,easy:settings.easy,end:settings.end,confirmedMinutes:settings.confirmedMinutes};
+      }
+      if (step===6 && ['tools','surface','place'].includes(q.id)) settings={...settings,lifts:[],liftDays:[]};
+      if (q.id==='minutes'||q.id==='days') settings={...settings,caps:{},liftDays:[]};
+      if (q.id==='intensity') settings={...settings,confirmedMinutes:undefined};
+      settings={...settings,checked:false,picks:{}};
+    }
+    set({ ...state, answers, settings, corrections:retained, agreed:undefined });
   }
   function go(index: number) {
     setEditing(true);
@@ -102,6 +126,10 @@ export function Intake({ report, interests, state, set, flag, back, edit, finish
   const selected = goalOptions(interests);
   const title = gaps.length ? '결과지 확인 필요' : ready ? '다음 단계 준비 완료' :
     review ? '답변을 대조해 주세요' : sections[step];
+  if (planning && ready) return <WeekView
+    d={{report,interests,answers:a,agreed,blocked,evaluated:corrections.flatMap(c=>c.evaluated?[c.evaluated]:[])}}
+    s={state.settings??emptySettings()} save={settings=>set({...state,settings})}
+    back={()=>{set({...state,settings:{...(state.settings??emptySettings()),checked:false}});plan(false);}} finish={finish}/>;
   return <section className="summary intake" aria-label="운동 전 상담">
     <div className="location">본인 응답 · {report.measuredOn} 검사
       <span>{!gaps.length && !review ? (step+1)+' / '+groups.length : ''}</span></div>
@@ -118,10 +146,11 @@ export function Intake({ report, interests, state, set, flag, back, edit, finish
       </>}
       {review ? <>
         {ready ? <div className="ready" role="status"><b>첫 주 운동을 의논할 정보가 모였어요.</b>
-          <p>필수 응답과 결과지 네 값을 확인했어요. 운동 허가나 체력 검사가 아니며, 운동안은 생성하지 않아요.</p>
+          <p>필수 응답과 결과지 네 값을 확인했어요. 운동 허가나 체력 검사가 아니에요. 외부 전문가 검증 전인 내부 시제품이에요.</p>
           {a.surface === '불안정·미확인' && <p>안정성을 확인하지 못한 도구는 제외하세요.</p>}
           {a.familiar === '시범이 필요해요' && <p>동작을 이해하기 어려우면 대면 시범을 먼저 요청하세요.</p>}
-          <p>증상이나 제한이 생기면 운동을 멈추고 위의 ‘증상 알리기’를 눌러 주세요.</p></div> :
+          <p>증상이나 제한이 생기면 운동을 멈추고 위의 ‘증상 알리기’를 눌러 주세요.</p>
+          <button className="primary" onClick={()=>{set({...state,settings:{...(state.settings??emptySettings()),checked:false}});plan(true);}}>첫 주 후보 확인하기</button></div> :
           <p>{first >= 0 ? '아직 답하지 않은 항목이 있어요.' : '검사 당시의 값과 본인이 답한 내용을 구분해 확인하세요.'}</p>}
         {problem && <p role="alert">{problem}</p>}
         {corrections.map(({reason},n) => <p key={n}>재확인 {n+1} · {reason}</p>)}

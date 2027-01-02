@@ -1,0 +1,24 @@
+.week :is(.week-head,.week-goal,.movement) {padding:16px;border-radius:12px;margin:12px 0}
+.week .week-head {background:var(--accent);color:white}
+.week .week-head strong {color:white;font-size:22px}
+.week .week-head small {color:#ebfff6}
+.week .week-goal {background:var(--subtle)}
+.week .movement {border:1px solid var(--control)}
+.week .excluded {border-left:3px solid var(--control);padding:8px 14px;color:var(--muted)}
+.week .timing {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));gap:12px;margin:16px 0}
+.week .pick {border-top:1px solid var(--line);padding-top:6px}
+.week .pick label {display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.week .pick select {width:auto;margin:0}
+.week .pick button {text-align:left;flex:1 1 280px}
+.week .pick b {display:block}
+.week .week-grid {margin:10px 0 16px}
+.week .week-grid > * {border-bottom:1px solid var(--line)}
+.week .week-grid > div {padding:10px 0;color:var(--muted)}
+.week .week-grid summary {display:grid;align-items:baseline;gap:8px;grid-template-columns:auto 1fr auto auto}
+.week .week-grid summary::after {content:'+'}
+.week .week-grid details[open] summary::after {content:'−'}
+.week :is(ol,ul) {padding-left:20px}
+.week li {margin:8px 0}
+.week h3 {font-size:19px}
+.week .day-sum {display:block;margin:5px 0 12px}
+.week .week-grid details[open] {background:var(--subtle);padding:0 12px 4px}

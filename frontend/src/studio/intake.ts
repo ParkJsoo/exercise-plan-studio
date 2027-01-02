@@ -61,7 +61,7 @@ function goalQuestions(a: Answers, i: Interests) {
     list.push(ask('resistance','어떤 저항을 반복해서 쓸 수 있나요?', '맨몸','밴드','덤벨','기구','아직 정하지 않음'));
   } else if (a.goal === life) {
     list.push(ask('task','편해지고 싶은 일은요?', '통근 걷기','계단 오르기','의자에서 일어나기'),
-      ask('limit','무엇 때문에 멈추나요?', '시간 부족','근육 피로','평소 수준의 숨참',risk));
+      ask('limit','어떤 부담이 있거나 무엇 때문에 멈추나요?', '쉬지 않고 마침', '시간 부족','근육 피로','평소 수준의 숨참',risk));
   } else {
     list.push(ask('keep','지키고 싶은 수행은요?', '걷는 시간','일어나기 횟수','익숙한 저항과 횟수','아직 기준 없음'));
     if (a.goal === manage) list.push(ask('sustain','꾸준히 이어 갈 활동은요?', '걷기','자전거','저항운동','처음부터 탐색'));
@@ -86,16 +86,19 @@ function performance(a: Answers) {
     list.push(ask('liftLast','마지막 저항운동은 언제였나요?', '지난 7일','8~30일 전','1~3개월 전'),
       ask('frequency','최근 저항운동 경험', once,'여러 차례'),
       ...(a.frequency === '여러 차례' ? [amount('liftDays','보통 일주일에 며칠 저항운동을 했나요?', '일')] : []),
-      { ...ask('moves','실제로 한 동작을 모두 고르세요', '의자 일어나기','벽 밀기','스쿼트','덤벨 들기'), multiple:true });
+      { ...ask('moves','실제로 한 동작을 모두 고르세요', '의자 일어나기','벽 밀기','스쿼트','레그프레스','덤벨 들기'), multiple:true });
     for (const move of a.moves ? a.moves.split(' · ') : []) {
       const key = 'move.' + move + '.';
       const methods: Record<string,string[]> = {
         '의자 일어나기':['손 없이 천천히 앉기','손 짚고 앉기'],
         '벽 밀기':['두 손 대고 팔 굽혔다 펴기','고정된 벽 밀어 버티기'],
         '스쿼트':['맨몸 양발','손으로 지지',load],
+        '레그프레스':['앉아서 핀 방식 · 양발 동시','한쪽씩·다른 기구·설정 미상'],
         '덤벨 들기':['양손 동시에','한쪽씩 번갈아'],
       };
       list.push(ask(key+'method',move+' · 방법과 지지',...methods[move]));
+      if (move === '레그프레스' && a[key+'method'] === methods[move][0])
+        list.push(amount(key+'pin','레그프레스 · 핀 표시 무게','kg'));
       if (move === '덤벨 들기' || a[key+'method'] === load)
         list.push(amount(key+'kg',move+' · 한 손당 무게','kg'));
       list.push(amount(key+'sets',move+' · 최근 실제 세트 수','세트'),
@@ -200,7 +203,7 @@ export function dependent(key: string, edited: string) {
   if (!key.startsWith('move.')) return false;
   if (['strength','liftLast','frequency','liftDays'].includes(edited)) return true;
   const prefix = key.slice(0,key.lastIndexOf('.')+1);
-  return edited.startsWith(prefix) && ['method','kg','sets','reps','rest'].includes(edited.slice(prefix.length));
+  return edited.startsWith(prefix) && ['method','kg','pin','sets','reps','rest'].includes(edited.slice(prefix.length));
 }
 
 export function revise(a: Answers, q: Prompt, value: string, i: Interests): Answers {
