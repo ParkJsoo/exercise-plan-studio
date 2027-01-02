@@ -654,7 +654,8 @@ test('메모에 연결한 운동을 모두 지우면 다른 운동에 합의량�
   });
   const missing=remove(2);
   const r=reviewPlan(m,missing);
-  expect(r.findings.some(f=>f.blocking && f.memberField==='memoDose' && f.detail.includes('맨몸 스쿼트'))).toBe(true);
+  const issue=r.findings.find(f=>f.blocking && f.memberField==='memoDose' && f.detail.includes('맨몸 스쿼트'));
+  expect(issue?.detail).toContain('기록한 내용을 다시 확인하세요');
   const one=remove(1);
   expect(reviewPlan(m,one).findings.filter(f=>f.blocking)).toEqual([]);
   m.information.value='실내 장소 확인';

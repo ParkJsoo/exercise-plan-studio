@@ -85,7 +85,7 @@ export function checkPlanInputs(member: Member, plan: Plan, add: AddFinding) {
         plan.sessions.some(s=>s.exercises.some(ex=>matchesRecord(row,s,ex)))) continue;
     const name=CARDS.find(c=>c.id===row.cardId)!.name;
     if (agreements.some(a=>a.cardId===row.cardId))
-      add('conflict',true,'메모에 합의한 운동 미배치',name+' · 합의한 동작과 장비가 일치하는 회차가 없습니다. 운동을 복원하거나 회원과 합의를 다시 대조하세요.',{memberField:'memoDose'});
+      add('conflict',true,'기록한 운동이 계획에 없습니다',name+' · 기록한 동작과 장비가 일치하는 회차가 없습니다. 운동을 복원하거나 기록한 내용을 다시 확인하세요.',{memberField:'memoDose'});
     else add('option',false,'선택한 시작량 미배치',name+' · 해당 동작과 장비를 이번 계획에서 뺀 것이 맞는지 확인하세요.',{memberField:'resistanceRecords'});
   }
   for (const issue of responseIssues(member,plan))

@@ -41,6 +41,8 @@ test('강도만 편집한 계획도 현재 척도 밖의 목표값을 보류한�
   for (const value of ['Borg RPE 6~20 중 13','C.R.10 13','13/20 (6~20)','13점 (6~20)','자체 노력도 11','노력도 0〜10 중 12','CR10 12','RPE 0~10 중 11','RPE 6~20 중 4','RPE 0~10']){
     const q=editPlan(p,d=>{d.sessions[0].exercises[0].intensity=value;});
     const check=reviewPlan(m,q);
-    expect(check.findings.some(f=>f.blocking&&f.title.includes('강도 척도')),value).toBe(true);
+    const issue=check.findings.find(f=>f.blocking&&f.title.includes('강도 척도'));
+    expect(issue,value).toBeDefined();
+    if(value.startsWith('Borg'))expect(issue?.detail).toContain('운동 강도의 기준을 다시 확인하세요');
   }
 });
