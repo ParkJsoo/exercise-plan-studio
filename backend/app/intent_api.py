@@ -56,26 +56,20 @@ def exchange(path: str, payload: dict | None = None) -> dict:
         conn.close()
 
 
-def infer(text: str) -> Suggestion:
-    choices = options(text)
-    if not choices:
-        raise ValueError("unsupported")
+def chat(prompt: str, question: str, schema: dict, settings: dict) -> dict:
     models = exchange("/api/tags").get("models")
     if not isinstance(models, list) or not any(
         isinstance(m, dict) and m.get("name") == MODEL and m.get("digest") == DIGEST for m in models
     ):
         raise OSError("missing model")
-    question = json.dumps(
-        {"text": text, "spans": {ref: pair[1] for ref, pair in choices.items()}}, ensure_ascii=False
-    )
     result = exchange(
         "/api/chat",
         {
             "model": MODEL,
             "stream": False,
-            "format": schema_for(choices),
-            "messages": [{"role": "system", "content": PROMPT}, {"role": "user", "content": question}],
-            "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 1024},
+            "format": schema,
+            "messages": [{"role": "system", "content": prompt}, {"role": "user", "content": question}],
+            "options": settings,
         },
     )
     if (
@@ -87,6 +81,17 @@ def infer(text: str) -> Suggestion:
         or not isinstance(result["message"].get("content"), str)
     ):
         raise ValueError("incomplete")
+    return result
+
+
+def infer(text: str) -> Suggestion:
+    choices = options(text)
+    if not choices:
+        raise ValueError("unsupported")
+    question = json.dumps(
+        {"text": text, "spans": {ref: pair[1] for ref, pair in choices.items()}}, ensure_ascii=False
+    )
+    result = chat(PROMPT, question, schema_for(choices), {"temperature": 0, "num_ctx": 4096, "num_predict": 1024})
     return resolve(result["message"]["content"], choices)
 
 
@@ -105,14 +110,7 @@ def run(text: str):
         slot.release()
 
 
-@router.post(
-    "/api/v1/report/intent",
-    response_model=Reply,
-    openapi_extra={
-        "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object"}}}}
-    },
-)
-async def propose(request: Request):
+async def local_body(request: Request):
     try:
         origin = request.headers.get("origin")
         if (
@@ -129,7 +127,24 @@ async def propose(request: Request):
             if len(body) + len(chunk) > 4096:
                 return failure(413)
             body.extend(chunk)
-        turn = Input.model_validate(loads(body.decode()))
+        return loads(body.decode())
+    except (ClientDisconnect, ValueError, RecursionError):
+        return failure(400)
+
+
+@router.post(
+    "/api/v1/report/intent",
+    response_model=Reply,
+    openapi_extra={
+        "requestBody": {"required": True, "content": {"application/json": {"schema": {"type": "object"}}}}
+    },
+)
+async def propose(request: Request):
+    raw = await local_body(request)
+    if isinstance(raw, JSONResponse):
+        return raw
+    try:
+        turn = Input.model_validate(raw)
         if turn.identity.version != RULES["version"] or not turn.text.strip():
             return failure(400)
     except (ClientDisconnect, ValueError, RecursionError):

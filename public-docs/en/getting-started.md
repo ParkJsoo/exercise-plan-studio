@@ -41,3 +41,9 @@ Direct selection and fixed explanations work independently. Sentence analysis is
    ```
 
 3. Follow the [guide](body-input.md) with synthetic inputs first. Use a trusted private computer with debug logging and external proxies disabled. If the port, model version or configuration differs, use direct selection.
+
+## Optional evidence retrieval API
+
+Prepare the same model and prepend `STUDIO_LOCAL_EVIDENCE=1` to the integrated server command. This feature is off by default. `POST /api/v1/report/evidence` accepts a [listed question](../../shared/claims.json), measurement date and the confirmed fields needed for that question. Retrieval and model selection receive no personal readings, dates, files or utterances. Sentence analysis has its own switch.
+
+At startup the server checks the [release and digest](../../backend/app/evidence.py) and rebuilds the index in memory. For changes, review sentence support, source location, scope, exclusions, rights and question tests again, then update the edition and digest together. Rebuild the web app, restart the server and refresh. Previous input will be lost. A `412` indicates a catalog mismatch, `409` a busy model and `503` a configuration or connection issue. From the repository root run `.venv/bin/python -m pytest -q backend/tests/test_evidence.py` offline.

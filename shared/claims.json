@@ -1,0 +1,93 @@
+{
+  "edition": "2027-01-02.3",
+  "review": "internal-source-check",
+  "reviewer": "Codex",
+  "rights": "original-summary-and-link-only",
+  "audience": "ko-270s-self-19-64",
+  "questions": {
+    "ratio": {
+      "title": "체지방량과 체지방률은 왜 다른가요?",
+      "query": "체지방량 무게 체지방률 체중 비율",
+      "needs": ["fat-mass", "fat-share"],
+      "facts": ["weight", "fatMass", "fatPercent"],
+      "calculation": "percent",
+      "limit": "표시값으로 계산한 비율이에요. 반올림으로 차이가 날 수 있어 결과지 수치는 그대로 둬요. 개인의 감량 필요성은 판단하지 않아요."
+    },
+    "skeletalMuscle": {
+      "title": "골격근량으로 들 수 있는 무게를 알 수 있나요?",
+      "query": "골격근량 제지방량 근력 검사 들 수 있는 무게",
+      "needs": ["muscle-mass", "strength-test"],
+      "facts": ["skeletalMuscle"],
+      "calculation": "none",
+      "limit": "이 앱은 골격근량에서 들 수 있는 무게나 반복 횟수를 추정하지 않아요. 실제로 할 수 있는 동작과 무게는 따로 확인해야 해요."
+    },
+    "visceral": {
+      "title": "내장지방레벨은 무슨 뜻인가요?",
+      "query": "내장지방레벨 표시 항목 뜻",
+      "needs": ["level-field", "level-meaning"],
+      "facts": [],
+      "calculation": "none",
+      "limit": "개인의 레벨을 해석하거나 다른 기종의 점수 기준을 적용하지 않아요. 측정한 곳에 기기별 기준을 문의하세요."
+    },
+    "conversion": {
+      "title": "내장지방레벨을 kg으로 바꿀 수 있나요?",
+      "query": "내장지방레벨 체지방량 무게 환산",
+      "needs": [],
+      "facts": [],
+      "calculation": "none",
+      "limit": "내장지방레벨을 kg으로 바꿀 근거가 없어요. 체지방량으로 대신 답하지 않아요."
+    },
+    "swimming": {
+      "title": "수영할 때 숨을 코로 내쉬어야 하나요?",
+      "query": "수영 호흡 코 날숨",
+      "needs": [],
+      "facts": [],
+      "calculation": "none",
+      "limit": "수영 중 호흡법은 이 결과지 설명 자료에서 다루지 않아요."
+    }
+  },
+  "claims": [
+    {
+      "id": "C1", "supports": "fat-mass",
+      "sentence": "체지방량은 몸속 지방의 전체 무게를 뜻해요.",
+      "source": "인바디 · 항목별 해석 가이드", "version": "2026-06-26",
+      "url": "https://inbody.com/kr/ko/blog/209701", "location": "근육-지방 분석 · 체지방량 행",
+      "scope": "체지방량의 정의", "exclude": "지방 분포와 개인별 정상 판정"
+    },
+    {
+      "id": "C2", "supports": "muscle-mass",
+      "sentence": "골격근량은 골격근의 무게예요. 뼈와 장기까지 포함하는 제지방량과 구분해요.",
+      "source": "인바디 · 항목별 해석 가이드", "version": "2026-06-26",
+      "url": "https://inbody.com/kr/ko/blog/209701", "location": "근육-지방 분석 · FAQ 2",
+      "scope": "골격근량과 제지방량의 구분", "exclude": "근력이나 훈련 효과 판정"
+    },
+    {
+      "id": "C3", "supports": "level-field",
+      "sentence": "한국어 InBody270S 체성분결과지에는 내장지방레벨 항목이 있어요.",
+      "source": "인바디 · InBody270S", "version": "2027-01-02 확인",
+      "url": "https://inbody.com/kr/ko/products/category/body-composition/2", "location": "Result · 체성분결과지",
+      "scope": "270S 예시의 표시 항목", "exclude": "써멀 출력과 개인 점수 판정"
+    },
+    {
+      "id": "C4", "supports": "strength-test",
+      "sentence": "강동구보건소에서는 체성분 검사와 별도로 다리 근력과 악력을 검사해요.",
+      "source": "강동구보건소 · 체력검사와 운동처방", "version": "2025-10-15",
+      "url": "https://health.gangdong.go.kr/health/site/main/content/GD00020040", "location": "내용 · 체력검사 측정항목",
+      "scope": "한 기관의 근력 검사 사례", "exclude": "개인별 운동 중량 산출"
+    },
+    {
+      "id": "C5", "supports": "fat-share",
+      "sentence": "체지방률은 체중에서 체지방량이 차지하는 비율을 %로 표시한 값이에요.",
+      "source": "인바디 · 항목별 해석 가이드", "version": "2026-06-26",
+      "url": "https://inbody.com/kr/ko/blog/209701", "location": "BMI와 체지방률 · PBF",
+      "scope": "체지방률의 분모와 단위", "exclude": "개인별 감량 목표"
+    },
+    {
+      "id": "C6", "supports": "level-meaning",
+      "sentence": "제조사의 InBody270 해설에서 내장지방레벨은 복부 장기 주변의 지방량을 추정해 표시한 지표예요.",
+      "source": "인바디 · InBody270 성인 해설", "version": "2027-01-02 확인",
+      "url": "https://qr.inbody.com/ri/270/adult", "location": "Visceral Fat Level",
+      "scope": "270의 일반 용어 설명", "exclude": "270S에 기준 적용, 질량 환산"
+    }
+  ]
+}
