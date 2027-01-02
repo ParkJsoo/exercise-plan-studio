@@ -158,6 +158,19 @@ test('변경 구절, 상한과 독립 선택 보존, 미적용·원본 정보 �
 });
 
 import { screen } from '../src/studio/intent';
+test('타인의 제한과 증상 부정 뒤에도 이어지는 새 증상은 따로 확인',()=>{
+  expect(screen('수술 후 운동을 제한받은 사람은 언니이고 제 경우가 아니에요')).toBe('check');
+  expect(screen('통증은 없고 운동 중 실신한 적이 있어요. 방금도 같은 일이 있었어요')).toBe('urgent');
+  expect(screen('통증은 없고 어머니가 과거 흉통이 있었어요. 저도 지금 있어요')).toBe('urgent');
+  expect(screen('수술 후 운동을 제한받은 사람은 언니이고 제 경우가 아니에요. 지금도 시간은 동일해요')).toBe('check');
+  expect(screen('부상으로 운동을 제한받은 사람은 친구이고 제 이야기가 아니에요. 지금 흉통이 있어요')).toBe('urgent');
+  expect(screen('어지럼은 없었어요')).toBe('check');
+  expect(screen('통증이 전혀 없고 시간이 짧아요')).toBe('check');
+  expect(screen('통증은 없고 무릎이 아파요')).toBe('hold');
+  expect(screen('통증은 없고 지금 가슴이 눌려요')).toBe('urgent');
+  expect(screen('통증은 없고 어머니가 과거 흉통이 있었어요. 지금 저도 그래요')).toBe('urgent');
+});
+
 test('변경 중 현재 통증 표현',()=>{
   expect(screen('오늘 가슴이 아픕니다')).toBe('urgent');
   expect(screen('오른쪽 무릎이 아픕니다')).toBe('hold');
