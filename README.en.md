@@ -1,10 +1,12 @@
-# InBody report review
+# InBody report review and pre-exercise interview
 
 [한국어](README.md) · [Guides](public-docs/en/index.md)
 
 Adults aged 19–64 can review their own Korean InBody270S body composition report. Check the date and relevant values against the original, then choose a question to see the confirmed values, calculations, sources and limitations. Enter or correct individual values when readings are missing or conflicting. The interface is in Korean.
 
-Choose a question directly or use [optional local Qwen3](public-docs/en/getting-started.md) to identify questions, interests and corrections in Korean. Review the quoted phrases before accepting suggestions. Fixed explanations run in the browser. [Optional local retrieval](public-docs/en/body-input.md) shows the source of each reviewed statement, search ranks and reasons for withholding an answer. AI consultation, exercise plans, tracking and plan PDF downloads are unavailable. It does not assess fitness or provide medical clearance.
+Choose a question directly or use [optional local Qwen3](public-docs/en/getting-started.md) to identify questions, interests and corrections in Korean. Review the quoted phrases before accepting suggestions. Fixed explanations run in the browser. [Optional local retrieval](public-docs/en/body-input.md) shows the source of each reviewed statement, search ranks and reasons for withholding an answer.
+
+You can finish after the explanation or open the [pre-exercise interview](public-docs/en/intake.md). Review goals, symptoms, restrictions, recent activity, recovery and availability. The guided form identifies missing answers and explains holds. Exercise plans, tracking and plan PDF downloads are unavailable. It does not assess fitness or provide medical clearance.
 
 [51-second walkthrough](public-docs/media/demo.mp4) · [Synthetic report](public-docs/media/sample.png) · [Reproduce retrieval and inspect limitations](public-docs/en/evidence.md)
 

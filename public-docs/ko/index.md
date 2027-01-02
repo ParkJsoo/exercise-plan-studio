@@ -7,5 +7,6 @@
 3. [이전 버전 기록 내보내기](storage.md)
 4. [검증 방법](validation.md)
 5. [합성 지면 시연과 근거 검색 비교](evidence.md)
+6. [운동 전 상담과 보류 후 확인](intake.md)
 
 [이용 범위](license.md) · [제3자 고지](third-party-notices.md)

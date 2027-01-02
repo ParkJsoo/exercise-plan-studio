@@ -1,4 +1,4 @@
-import rules from '../../../shared/intent.json';
+import rules from '../../../shared/intent.json' with { type:'json' };
 import { newId, type Identity } from './bodyReader';
 import { questions, type Question } from './explanation';
 import { isRecord } from './jsonValue';

@@ -5,7 +5,7 @@ import { questions, type Question } from './explanation';
 import { correction, IntentError, labels, preview, screen, stances, suggest, type Interests, type Proposal } from './intent';
 
 type Props = {
-  sheet: string; revision: number;
+  sheet: string; revision: number; onWarning: (risk: NonNullable<Risk>) => void;
   stop: RefObject<(() => void) | null>;
   text: string; write: (value: string) => void;
   interests: Interests; accept: (next: Interests, question: Question | null) => void;
@@ -44,7 +44,7 @@ function warning(level: Risk) {
     증상이나 제한이 불확실하면 운동을 보류하고 의료진과 확인하세요.</>;
 }
 
-export function IntentReview({ sheet, revision, text, write, stop, interests, accept, recheck }: Props) {
+export function IntentReview({ onWarning, sheet, revision, text, write, stop, interests, accept, recheck }: Props) {
   const [utterance, setUtterance] = useState(newId);
   const [proposal, show] = useState<Proposal | null>(null);
   const [message, notify] = useState('');
@@ -131,7 +131,7 @@ export function IntentReview({ sheet, revision, text, write, stop, interests, ac
       placeholder="예) 지방량과 비율은 왜 달라요? 집에서 월·금에 20분 돼요." />
     {risk ? <>
       <div className="warning" role="alert">{warning(risk)}</div>
-      <button onClick={() => { update(''); locked.current = false; setRisk(null); }}>오입력 또는 타인·부정 표현 확인 후 문장 지우기</button>
+      <button onClick={() => { onWarning(risk); update(''); locked.current = false; setRisk(null); }}>오입력 또는 타인·부정 표현 확인 후 문장 지우기</button>
     </> : <>
       <div className="analysis-row">
         <small>{text.length} / 300</small>

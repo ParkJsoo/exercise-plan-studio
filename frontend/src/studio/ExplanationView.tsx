@@ -8,10 +8,12 @@ import { sourceText, type BodyMeasurement } from './bodyRows';
 import { edition, explain, questions, type Question } from './explanation';
 import './explanation.css';
 
-const days = ['월','화','수','목','금','토','일'];
+import { carrySchedule, sections, weekdays as days, type Correction, type Signal } from './intake';
+import { changedInterests, fresh, Intake, rescreen } from './IntakeView';
+
 const initial = { topics: [] as string[], days: [] as string[], place: '', minutes: '' };
 
-function InterestsForm({ value, change }: { value: Interests; change: (next: Interests) => void }) {
+function InterestsForm({ value, change, expanded }: { expanded:boolean; value: Interests; change: (next: Interests) => void }) {
   function choices(key: 'topics' | 'days', items: string[]) {
     const selected = value[key];
     return items.map(item => <button key={item} aria-pressed={selected.includes(item)}
@@ -19,9 +21,9 @@ function InterestsForm({ value, change }: { value: Interests; change: (next: Int
         ? selected.filter(other => other !== item)
         : items.filter(other => other === item || selected.includes(other)) })}>{item}</button>);
   }
-  return <details className="interests">
+  return <details className="interests" open={expanded}>
     <summary>질문에 관심사 덧붙이기 (선택)</summary>
-    <p>함께 궁금한 점이나 이미 정한 여건만 표시하세요. 결과지 설명에만 쓰며 운동을 처방하지 않아요.</p>
+    <p>함께 궁금한 점이나 이미 정한 여건만 표시하세요. 운동 전 상담에서도 이 선택을 이어 써요.</p>
     <div className="options" role="group" aria-label="관심사">{choices('topics', Object.values(topics))}</div>
     <div className="options" role="group" aria-label="생각한 요일">{choices('days', days)}</div>
     <div className="options">
@@ -87,41 +89,83 @@ function Answer({ report, question, stop }: { report: BodyMeasurement; question:
 }
 
 type Props = {
+  correction?: Correction; defer: (s: Signal) => void; checkWarning?: () => void; flag: (s: Signal) => void;
+  consult:boolean; open:(value:boolean) => void;
   stop: RefObject<(() => void) | null>; recheck: (id: Metric | 'date') => void;
   report: BodyMeasurement | null; edit: () => void; finish: () => void };
 
 // Mounted once per sheet. Editing keeps the selection only, never a rendered answer.
-export function Explanation({ report, edit, finish, stop, recheck }: Props) {
+export function Explanation({ correction, defer, checkWarning, flag, consult, open, report, edit, finish, stop, recheck }: Props) {
   const [writing, compose] = useState(false);
   const [text, write] = useState('');
   const [question, choose] = useState<Question | Topic | null>(null);
-  const [interests, change] = useState(initial);
+  const [interests, save] = useState(initial);
+  const [state, set] = useState(fresh);
+  const [pending, mark] = useState(false);
+  const [editing, editChoices] = useState(false);
+  function change(next: Interests) {
+    set(old => changedInterests(old, interests, next));
+    save(next);
+  }
+  useLayoutEffect(() => {
+    if (correction) set(old => rescreen(old, interests, correction));
+  }, [correction]);
+  const date = useRef(report?.measuredOn);
+  useLayoutEffect(() => {
+    if (!report || date.current === report.measuredOn) return;
+    date.current = report.measuredOn;
+    set(old => {
+      const answers = {...old.answers};
+      for (const key of ['change','direction','healthChange']) delete answers[key];
+      return {...old, answers, agreed:undefined, step:0};
+    });
+  }, [report?.measuredOn]);
+  function enter() {
+    if (checkWarning) return checkWarning();
+    stop.current?.();
+    set(old => ({...old,agreed:undefined, step:old.agreed !== undefined ? sections.length : old.step}));
+    open(true);
+  }
   const panel = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     panel.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
-  }, [question, writing]);
+  }, [question, writing, consult]);
   if (!report) return null;
 
+  function leaveIntake() {
+    const answers = {...state.answers};
+    const next = carrySchedule(interests,answers);
+    if (next.minutes) delete answers.minutes;
+    delete answers.days;
+    delete answers.place;
+    set({...state, answers, agreed:undefined});
+    save(next);
+    open(false);
+  }
+  if (consult) return <Intake {...{report,interests,state,set,flag,finish}}
+    edit={() => { leaveIntake(); edit(); }}
+    back={() => { choose(null); leaveIntake(); editChoices(true); }} />;
   const context = [...interests.topics, interests.days.join('·'), interests.place, interests.minutes].filter(Boolean);
   return <section className="summary" ref={panel} tabIndex={-1} aria-label="결과지 설명">
     <p className="location">{report.measuredOn} · {report.values.length}개 항목 확인
       <span>상단 검사일시 · {report.stamp ? '전체 판독 ' + report.stamp : '직접 입력'} · 본인 확인</span>
     </p>
-    {writing ? <IntentReview key={report.revision} sheet={report.sheet} revision={report.revision} stop={stop}
-      text={text} write={write} interests={interests} accept={(next, q) => {
+    {writing ? <IntentReview onWarning={level => defer({level,reason:'질문에서 지운 표현 · 본인 상태 별도 확인 필요'})} key={report.revision} sheet={report.sheet} revision={report.revision} stop={stop}
+      text={text} write={value => { write(value); mark(true); }} interests={interests} accept={(next, q) => {
         change(next);
         choose(q);
         compose(false);
-        if (next !== interests) write('');
+        if (next !== interests) { write(''); mark(false); }
       }} recheck={id => {
         compose(false);
         write('');
+        mark(false);
         recheck(id);
       }} /> : question ? <Answer key={report.revision + question} report={report} question={question} stop={stop} /> : <>
       <h2>어떤 점이 가장 궁금하세요?</h2>
       <button className="compose" onClick={() => compose(true)}>문장으로 질문하기</button>
-      <InterestsForm value={interests} change={change} />
+      <InterestsForm value={interests} change={change} expanded={editing} />
       <div className="questions">
         {(['ratio','skeletalMuscle','visceral'] as const).map(id =>
           <button key={id} onClick={() => choose(id)}>{questions[id]}</button>)}
@@ -151,8 +195,13 @@ export function Explanation({ report, edit, finish, stop, recheck }: Props) {
       {question && interests.topics.includes('근육 유지') &&
         <p>근육이 유지되고 있는지는 한 번의 검사로 알 수 없어요.</p>}
       {question && interests.topics.includes('운동도 하고 싶어요') &&
-        <p>여기서는 결과지만 설명해요. 운동 가능 여부나 적절한 강도는 따로 확인해야 해요.</p>}
+        <p>운동 상담에서 현재 상태와 원하는 강도를 따로 확인해요.</p>}
     </div>}
+    {!writing && checkWarning && <p>지운 문장에 확인할 표현이 남아 있어요. 운동 상담은 보류 중이에요.</p>}
+    {!writing && (pending && text.trim() ? <div className="pending-text">
+      <p>아직 반영하지 않은 문장이 있어요. 정정이나 취소한 내용이 있다면 먼저 직접 수정하세요.</p>
+      <button onClick={() => { mark(false); write(''); }}>직접 선택한 내용만 남기기</button>
+    </div> : <button className="primary" onClick={enter}>{checkWarning ? '보류 내용 확인' : '운동 전 상담하기'}</button>)}
     <p className="location">설명만 보고 마쳐도 돼요. 측정값만으로 건강 상태나 운동 가능 여부를 판단할 수 없어요.</p>
     <div className="button-row">
       {question && <button onClick={() => choose(null)}>다른 질문 보기</button>}
